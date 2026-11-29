@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+29-nov-2026 · **AUT-14 hecha:** el equipo de Hampton está invitado al canal de Telegram con los avisos y el resumen del día; Luis aprueba cada entrada y sigue de dueño. 174 → 175 de 216.
+
 29-nov-2026 · **PUB-14 hecha:** la web está verificada en Google Search Console y Google ya lee su sitemap (9 páginas). 173 → 174 de 216.
 
 27-nov-2026 · **AUT-23 hecha:** desde la ficha del contrato se aprueban y envían por correo los recordatorios y la carta de atrasos al inquilino y los mensajes de renovación. Probado con un contrato de prueba y el buzón de Luis. 172 → 173 de 216.

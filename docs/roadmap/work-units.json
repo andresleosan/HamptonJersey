@@ -2732,7 +2732,7 @@
       "preferredSlot": "hermes",
       "priority": 173,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
