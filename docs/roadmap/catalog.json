@@ -6628,7 +6628,7 @@
       "preferredSlot": "codex-desktop",
       "priority": 278,
       "kind": "decision",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
@@ -18270,10 +18270,10 @@
       "titulo": "Enlace propio por ficha con vista previa y datos para buscadores",
       "origen": "plan",
       "fase": "F4",
-      "estado": "parcial",
-      "responsable": "Luis",
-      "hecho": "Cada ficha tiene /p/<id> con título, descripción e imagen para la vista previa en WhatsApp y redes, JSON-LD RealEstateListing, sitemap.xml, robots.txt y botones Share y WhatsApp; site/_redirects lleva las URL viejas de Wix a /p/<id>. Desde c9ac1ec todo apunta a https://www.hamptonestatesjersey.com, que sirve la app desde el 1-nov: SITE_URL, la meta site-url, el canonical, og:url, og:image y el JSON-LD de la portada, el sitemap y robots.txt. Solo ese host se indexa: en el dominio sin www, en hamptonjersey.pages.dev y en las vistas previas, las fichas, el sitemap y robots.txt responden noindex, y Cloudflare redirige los dos primeros a www.",
-      "falta": "Enviar el sitemap (https://www.hamptonestatesjersey.com/sitemap.xml) a Google Search Console, con el dominio verificado allí.",
+      "estado": "hecho",
+      "responsable": "—",
+      "hecho": "Cada ficha tiene /p/<id> con título, descripción e imagen para la vista previa en WhatsApp y redes, JSON-LD RealEstateListing, sitemap.xml, robots.txt y botones Share y WhatsApp; site/_redirects lleva las URL viejas de Wix a /p/<id>. Desde c9ac1ec todo apunta a https://www.hamptonestatesjersey.com, que sirve la app desde el 1-nov: SITE_URL, la meta site-url, el canonical, og:url, og:image y el JSON-LD de la portada, el sitemap y robots.txt. Solo ese host se indexa: en el dominio sin www, en hamptonjersey.pages.dev y en las vistas previas, las fichas, el sitemap y robots.txt responden noindex, y Cloudflare redirige los dos primeros a www. Desde el 29-nov la web está verificada en Google Search Console (propiedad de prefijo de URL, sin tocar los DNS de Wix) y el sitemap enviado.",
+      "falta": "",
       "bloqueo": "",
       "evidencia": [
         "functions/p/[id].js:1-33",
@@ -18284,19 +18284,21 @@
         "site/_redirects:1-32",
         "wrangler.toml:10",
         "tests/server/seo.test.mjs:125-171",
-        "commit 2bc363a"
+        "commit 2bc363a",
+        "29-nov-2026: Luis creó la propiedad https://www.hamptonestatesjersey.com/ (prefijo de URL) en Search Console. Archivo de verificación servido por functions/google2a7d62f807d7ec36.html.js (un .html estático se redirige sin .html en Pages); curl devolvió 200 con el contenido exacto. Propiedad verificada; sitemap.xml enviado: Estado «Correcto», 9 URLs descubiertas, las mismas 9 <loc> que sirve el sitemap en producción."
       ],
       "assignedSlot": "codex-desktop",
       "allocationStatus": "proposed",
       "assignmentRole": "seguimiento; no sustituye al responsable externo",
       "executionEligibility": "needs_scope_and_evidence_review",
       "dependencies": [],
-      "externalBlocker": "Luis: dominio verificado y acceso a Search Console para enviar sitemap.",
+      "externalBlocker": "",
       "resources": [
         "public-site",
         "external-account-config"
       ],
-      "nextStep": "Gestionar con Luis el envío del sitemap en Search Console con el dominio verificado."
+      "nextStep": "Nada pendiente. Search Console › Sitemaps muestra si Google lee el sitemap; functions/google2a7d62f807d7ec36.html.js mantiene la propiedad verificada (no borrarlo).",
+      "actualizado": "2026-11-29"
     },
     {
       "id": "PUB-15",

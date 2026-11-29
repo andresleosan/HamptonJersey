@@ -6628,7 +6628,7 @@
       "preferredSlot": "codex-desktop",
       "priority": 278,
       "kind": "decision",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
