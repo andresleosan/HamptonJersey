@@ -2,6 +2,248 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 41 · Seguimiento y ampliación · 29-nov-2026
+
+### Consolidación de duplicados
+
+Se integraron HE-R215 en **HE-R012**, HE-S003 en **HE-R025**. Se conservaron 73 fotos, 3 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.429 fichas**, con **1.416 archivadas**, 6 en borrador y 7 publicadas. Faltan **571** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.472 filas.
+
+### Consolidación de Melrose
+
+Se integraron HE-R567 en **HE-R302**, HE-R542 en **HE-R303**. Se conservaron 8 fotos, 0 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.427 fichas**, con **1.414 archivadas**, 6 en borrador y 7 publicadas. Faltan **573** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.470 filas.
+
+### Lote 1
+
+Se archivaron **36 fichas nuevas** con **63 fotos privadas**. La ronda suma 36 altas y 51 coincidencias con Listings.
+
+Se revisaron 156 de las 156 fichas abiertas de la ronda 40. Quedan **138**. Del grupo de 83 que ya venía en seguimiento quedan **83**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.463 fichas**, con **1.450 archivadas**, 6 en borrador y 7 publicadas. Faltan **537** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivaron **25 fichas nuevas** con **46 fotos privadas**. La ronda suma 61 altas y 51 coincidencias con Listings.
+
+Se revisaron 156 de las 156 fichas abiertas de la ronda 40. Quedan **133**. Del grupo de 83 que ya venía en seguimiento quedan **83**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.488 fichas**, con **1.475 archivadas**, 6 en borrador y 7 publicadas. Faltan **512** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Consolidación en Melrose, The Olde House y A503
+
+Se integraron HE-R561 en **HE-R301**, HE-R573 en **HE-R304**, HE-R564 en **HE-R306**, HE-R571 en **HE-R307**, HE-R109 en **HE-R583**, HE-R252 en **HE-R995**. Se conservaron 54 fotos, 2 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.482 fichas**, con **1.469 archivadas**, 6 en borrador y 7 publicadas. Faltan **518** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.602 filas.
+
+### Consolidación de 4 Centre Ville
+
+Se integraron HE-R241 en **HE-R367**. Se conservaron 17 fotos, 0 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.481 fichas**, con **1.468 archivadas**, 6 en borrador y 7 publicadas. Faltan **519** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.601 filas.
+
+## Ronda 40 · Seguimiento y ampliación · 29-nov-2026
+
+### Consolidación de duplicados
+
+Se integraron HE-R205 en **HE-R436**, HE-R273 en **HE-R406**, HE-R572 en **HE-R305**. Se conservaron 26 fotos, 1 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.388 fichas**, con **1.375 archivadas**, 6 en borrador y 7 publicadas. Faltan **612** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.437 filas.
+
+### Consolidación de Ste Claire House
+
+Se integraron HE-R037 en **HE-R545**. Se conservaron 34 fotos, 1 planos y sus miniaturas, los registros de historial, los avisos y las notas originales.
+
+Listings quedó en **1.387 fichas**, con **1.374 archivadas**, 6 en borrador y 7 publicadas. Faltan **613** para llegar a 2.000. Se actualizó el CSV general y quedó en 2.436 filas.
+
+### Lote 1
+
+Se archivaron **18 fichas nuevas** con **30 fotos privadas**. La ronda suma 18 altas y 54 coincidencias con Listings.
+
+Se revisaron 159 de las 159 fichas abiertas de la ronda 39. Quedan **156**. Del grupo de 84 que ya venía en seguimiento quedan **83**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.405 fichas**, con **1.392 archivadas**, 6 en borrador y 7 publicadas. Faltan **595** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivaron **26 fichas nuevas** con **47 fotos privadas**. La ronda suma 44 altas y 72 coincidencias con Listings.
+
+Se revisaron 159 de las 159 fichas abiertas de la ronda 39. Quedan **156**. Del grupo de 84 que ya venía en seguimiento quedan **83**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.431 fichas**, con **1.418 archivadas**, 6 en borrador y 7 publicadas. Faltan **569** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+## Ronda 39 · Seguimiento y ampliación · 29-nov-2026
+
+### Consolidación de duplicados
+
+Se consolidaron HE-R308 en **HE-R610** (Baycroft, apartamento 3), HE-S072 en **HE-S185** (1 Cape View) y HE-S073 en **HE-S186** (2 Cape View). En cada ficha se reunieron las descripciones y los enlaces de origen. Se conservaron las seis fotos y miniaturas privadas, los siete eventos originales, los siete avisos y la nota previa. El expediente privado incluye el respaldo de las seis fichas y los recibos de producción.
+
+Tras retirar las tres copias, Listings quedó en **1.342 fichas**, con **1.329 archivadas**, 6 en borrador y 7 publicadas. El CSV general reúne las apariciones de cada par bajo su código conservado y mantiene la procedencia de los códigos anteriores.
+
+### Lote 1
+
+Se archivaron **26 fichas nuevas** con **47 fotos privadas**. La ronda suma **26 altas verificadas** y 22 coincidencias con fichas de Listings.
+
+Se revisaron 88 de las 88 pendientes previas. De ese grupo se resolvieron 2 y quedan **86**. De los 68 alquileres de Reside, se confirmaron 0 fechas exactas de cierre.
+
+Listings quedó en **1.368 fichas**, con **1.355 archivadas**, 6 en borrador y 7 publicadas. Faltan **632** para llegar a 2.000. Se actualizó el CSV general y se verificaron las fotos y miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivaron **23 fichas nuevas** con **35 fotos privadas**. La ronda suma **49 altas verificadas** y 78 coincidencias con fichas de Listings.
+
+Se revisaron 88 de las 88 pendientes previas. De ese grupo se resolvieron 4 y quedan **84**. De los 68 alquileres de Reside, se confirmaron 0 fechas exactas de cierre.
+
+Listings quedó en **1.391 fichas**, con **1.378 archivadas**, 6 en borrador y 7 publicadas. Faltan **609** para llegar a 2.000. Se actualizó el CSV general y se verificaron las fotos y miniaturas en almacenamiento privado.
+
+La ampliación dejó en revisión tres posibles duplicados históricos. El Nº 7 de Melrose figura como HE-R305 y HE-R572. El 11 de Seale Street figura como HE-R205 y HE-R436. El apartamento 7 de Churchill House figura como HE-R273 y HE-R406 y comparte precio, dirección y una referencia en el CSV general.
+
+## Ronda 38 · Seguimiento y ampliación · 29-nov-2026
+
+### Lote 1
+
+Se archivaron **22 fichas nuevas** con **38 fotos privadas**. Tras este lote, la ronda suma **22 altas verificadas** y 12 apariciones cruzadas con fichas de Listings.
+
+De las 92 pendientes previas se resolvieron 2 y quedan **90**. Los 68 alquileres de Reside conservan pendiente la fecha exacta de cierre.
+
+Listings quedó en **1.320 fichas**, con **1.307 archivadas**, 6 en borrador y 7 publicadas. Faltan **680** para llegar a 2.000. Se consolidó el CSV general al cierre de este lote y se verificaron sus portadas y miniaturas privadas.
+
+Se confirmaron tres pares duplicados históricos: HE-R308/HE-R610, HE-S072/HE-S185 y HE-S073/HE-S186. Los seis códigos siguen en Listings. La evidencia quedó en el CSV general y en el paquete privado.
+
+### Lote 2
+
+Se archivaron **25 fichas nuevas** con **43 fotos privadas**. Tras este lote, la ronda suma **47 altas verificadas** y 75 apariciones cruzadas con fichas de Listings.
+
+De las 92 pendientes previas se resolvieron 4 y quedan **88**. Los 68 alquileres de Reside conservan pendiente la fecha exacta de cierre.
+
+Listings quedó en **1.345 fichas**, con **1.332 archivadas**, 6 en borrador y 7 publicadas. Faltan **655** para llegar a 2.000. Se consolidó el CSV general al cierre de este lote y se verificaron sus portadas y miniaturas privadas.
+
+## Ronda 37 · Seguimiento y ampliación · 29-nov-2026
+
+### Lote 1
+
+Se archivaron **29 fichas nuevas** con **46 fotos privadas**: 18 de ND Estates, 10 de Property Store Jersey y 1 de Broadlands. Una de las 95 pendientes previas quedó resuelta con el alta de Apartment 1, Linden Hall. El cotejo del lote confirmó 24 coincidencias en Listings. La relectura validó las 29 portadas y sus miniaturas en almacenamiento privado.
+
+Listings pasó a **1.281 fichas**, con **1.268 archivadas**, 6 en borrador y 7 publicadas. Faltan **719** para la meta de 2.000. Se consolidó el CSV general y se guardó una copia del corte del lote 1 en el paquete privado de la ronda 37.
+
+### Lote 2
+
+Se archivaron **17 fichas nuevas** con **27 fotos privadas**. Los dos lotes dejaron **46 altas** verificadas. El cruce de la ronda confirmó 30 coincidencias con Listings y dejó 3 pares anteriores a la ronda señalados para revisión.
+
+De las 95 fichas pendientes se resolvieron 3 y quedan **92**. Los 68 alquileres de Reside conservan pendiente la fecha exacta de cierre.
+
+Listings quedó en **1.298 fichas**, con **1.285 archivadas**, 6 en borrador y 7 publicadas. Faltan **702** para la meta de 2.000. Se consolidó el CSV general al cierre del lote 2. El paquete privado conserva la matriz, el manifiesto de archivos, la cobertura y los dos recibos cotejados con producción.
+
+## Ronda 36 · Seguimiento y ampliación · 29-nov-2026
+
+Se revisaron **181 fichas**. La tanda cubrió las 98 pendientes de la ronda 35 y 83 adicionales. Los dos recibos, con lotes de 18 y 6, acreditaron **24 altas privadas en Archived**. 27 coincidían con fichas de Listings y 130 conservan comprobaciones pendientes. Tres altas proceden del grupo de 98, del que quedan 95 fichas pendientes.
+
+Listings pasó a **1.252 fichas**, de las cuales **1.239 están archivadas**, 6 en borrador y 7 publicadas. Faltan **748** para llegar a 2.000. Se verificaron 44 fotos privadas y sus miniaturas. Las 24 portadas y miniaturas se reabrieron en almacenamiento privado. Las 48 consultas públicas devolvieron 404.
+
+Se revisaron los 68 alquileres de Reside. Tres permitieron situar un cambio de estado del anuncio entre dos observaciones. Ninguno tiene una fecha de cierre acreditada en las fuentes consultadas. Se corrigió Crown Villa al número 2 en la ficha archivada existente. Los cruces y recibos se conservaron en el paquete privado de la ronda 36 y el CSV maestro se consolidó con el respaldo del corte de la ronda 35.
+
+## Ronda 35 · Revisión de 106 fichas · 29-nov-2026
+
+Se retomaron las **106 fichas con una sola comprobación pendiente** de la ronda 34. La revisión y la relectura del recibo acreditaron **2 altas privadas en Archived** de Broadlands, 3 coincidencias con Listings y 3 fichas fuera del alcance. Quedaron 98 pendientes en la tanda y 964 en el grupo de 972 de la ronda 34.
+
+Listings quedó en **1.228 fichas**, con **1.215 archivadas**, 6 en borrador y 7 publicadas. Faltan **772** para llegar a 2.000. Se guardaron seis fotos privadas con sus miniaturas y se verificaron las dos portadas en almacenamiento privado.
+
+El paquete privado `ronda35` conserva el CSV, la procedencia, los motivos por inmueble, la cobertura parcial de nueve canales y los recibos. Quedan por acreditar las fechas de cierre de 68 alquileres de Reside y el alcance del permiso de archivo para fotos incrustadas en tres folletos. El CSV general se consolidó hasta la ronda 34 con el respaldo del corte anterior.
+
+## Ronda 34 · Revisión de pendientes · 28-nov-2026
+
+Se repitió el cruce de las **1.056 fichas pendientes de la ronda 33** con los **1.201 registros** de Listings. La revisión priorizó las fichas con una sola comprobación pendiente. Los dos recibos y una relectura independiente confirmaron **25 altas privadas en Archived**.
+
+Listings quedó en **1.226 fichas**, con **1.213 archivadas**, 6 en borrador y 7 publicadas. Faltan **774** para llegar a 2.000. Se guardaron **227 fotos privadas** con sus miniaturas.
+
+La matriz conserva 53 coincidencias confirmadas, 6 fichas fuera del alcance y 972 pendientes. De estas últimas, 106 tienen una sola comprobación documentada. El paquete privado `ronda34` contiene el nivel de revisión, los motivos por ficha y los dos recibos conciliados en `recibo-releido.json`.
+
+## Ronda 33 · Catálogos oficiales · 27-nov-2026
+
+Se cruzaron **1.425 fichas** de catálogos oficiales tras descontar las revisiones previas y las apariciones duplicadas comprobadas. Hubo **340 coincidencias confirmadas** y **1.085 fichas sin coincidencia confirmada**. La lectura inicial cubrió 1.190 registros de Listings. Las 130 fichas complementarias de Fine & Country se cotejaron con el inventario después de la carga.
+
+El recibo y una consulta independiente acreditaron **11 altas privadas en Archived**. Entraron 5 fichas de Reside, 4 de Jersey Development Company y 2 de Gaudin & Co. Listings quedó en **1.201 fichas**, con **1.188 archivadas**, 6 en borrador y 7 publicadas. Faltan **799** para la meta de 2.000.
+
+Se guardaron 77 fotos privadas con sus miniaturas. Las cuatro unidades sobre plano de Westward conservan el enlace a su plano individual. Quedaron 1.056 fichas pendientes y 18 fuera del alcance de carga. El paquete privado `ronda33` contiene la matriz de identidad, los motivos pendientes, las referencias de medios, la cobertura de los canales y los recibos de producción.
+
+## Ronda 32 · Catálogos oficiales · 27-nov-2026
+
+Se revisaron **195 fichas** de diez agencias de Jersey y se repitió el cruce con los **1.156 registros** de Listings. El recibo y una segunda consulta de producción acreditaron **34 altas privadas en Archived**. Listings pasó a **1.190 fichas**, con **1.177 archivadas**, 6 en borrador y 7 publicadas. Faltan **810** para la meta de 2.000.
+
+| Fuente primaria | Altas verificadas |
+|---|---:|
+| Le Maistre Estates | 12 |
+| Reside | 8 |
+| Hunt Estates | 6 |
+| Quérée Property Consultants | 5 |
+| Rolland Estates | 2 |
+| Gaudin & Co | 1 |
+
+La búsqueda documentó 103 coincidencias con el inventario, 50 fichas pendientes y 8 fuera del alcance de carga. Se guardaron **132 fotos privadas con sus miniaturas**. El paquete `ronda32` conserva los identificadores y recuentos de los canales, la identidad de las ofertas, los motivos pendientes, las referencias de galería y los recibos de producción.
+
+## Lista 01 · Séptimo lote del 27-nov-2026
+
+Se revisaron en detalle las **18 fichas restantes de las 74 originales** y se repitió el cruce con los **1.150 registros** de Listings. La relectura del recibo y una consulta independiente de producción acreditaron **6 altas privadas en Archived**. El inventario quedó en **1.156 fichas**, con **1.143 archivadas**, 6 en borrador y 7 publicadas. Faltan **844** para la meta de 2.000.
+
+Las seis altas son unidades sobre plano que el visor oficial de Jersey Development Company muestra como `Sold`. Cada ficha conserva el código de unidad, bloque, planta, dormitorios y la referencia al visor. El promotor omite el precio de esas unidades. Las imágenes comunes quedan fuera de las galerías de Listings. [Visor de Westward](https://westward.chipchop.co.uk/spin/index.htm)
+
+| Canal | Fichas revisadas | Altas releídas |
+|---|---:|---:|
+| A Place Called Yours Jersey · `bus19-review-00abf9c11ad90080` | 18 | 6 |
+| Broadlands · `bus19-review-254ab1b437fd3984` | 9 | 0 |
+| Jersey Development Company · `bus19-review-7b55d8a256cd44b6` | 9 | 6 |
+
+Las apariciones del portal se solapan con las de las dos fuentes directas. Quedaron pendientes tres Westward con `Reserved`, sin equivalencia comprobada en Listings, y nueve de Broadlands por medios autorizados o comprobaciones de identidad o estado. El paquete privado `ronda31` conserva las 18 decisiones, los cruces, 155 referencias de medios y la relectura del recibo.
+
+## Ronda 30 · Catálogos oficiales · 27-nov-2026
+
+Se cotejaron las candidatas con las **1.130 fichas** de Listings. La relectura del recibo y una segunda consulta de producción acreditaron **20 altas privadas en Archived**. El inventario pasó a **1.150 fichas**, con **1.137 en Archived**, 6 en borrador y 7 publicadas. Faltan **850** para la meta de 2.000.
+
+| Fuente primaria | Canal | Altas verificadas |
+|---|---|---:|
+| Quérée Property Consultants | `bus19-review-c1e771d39c19e643` | 7 |
+| Gaudin & Co | `bus19-review-bee6eff620bf6d44` y `bus19-review-1571ffe57d7cfee0` | 3 |
+| Le Maistre Estates | `bus19-review-e8ede2ed43c76804` | 3 |
+| Hunt Estates | `bus19-review-2bb4bd0cb21deb65` | 3 |
+| Reside | `bus19-review-201e738ec1ad0402` y `bus19-review-0f9419738d30b523` | 4 |
+
+Se verificaron **84 fotos privadas y sus miniaturas**. Se reabrieron las 20 portadas y sus miniaturas desde almacenamiento privado. Las 40 solicitudes públicas correspondientes devolvieron 404. Los medios adicionales y documentos conservados por URL se detallan en el manifiesto. El paquete privado `ronda30` conserva el cruce, la cobertura parcial por canal y los recibos.
+
+Quedaron pendientes un local cuyo alquiler comercial carece de soporte en el importador y unas oficinas cuya imagen de fachada no acredita las plantas ofertadas. Las 18 fichas originales que quedaban por revisar siguen en la cola anterior.
+
+## Lista 01 · Sexto lote del 27-nov-2026
+
+Se repitió el cotejo con Listings de las 36 fichas que quedaban fuera de los dos lotes anteriores. Se revisaron **18 fichas en detalle**, con **0 altas verificadas**. La relectura de solo lectura contó **1.130 fichas**, de las cuales **1.117 están en Archived**, 6 en borrador y 7 publicadas.
+
+El paquete privado `ronda29` conserva los cruces, las referencias de medios y los motivos pendientes por ficha. Se confirmaron las direcciones de las cuatro fincas comerciales y los estados publicados de las seis unidades de Dandara. Las fichas de la tanda requieren comprobaciones adicionales de identidad, estado comercial o permiso de copia. Quedan 18 de las 74 fichas originales sin revisión detallada.
+
+## Lista 01 · Quinto lote del 27-nov-2026
+
+Se cotejaron 56 fichas fuera del cuarto lote. Se revisaron en detalle **20 fichas distintas**. La relectura del recibo confirmó **3 altas privadas en Archived** de Quérée Property Consultants, con tres portadas y tres miniaturas privadas. Listings pasó de 1.127 a **1.130** fichas, con **1.117 archivadas**, 6 borradores y 7 publicadas. Quedan 870 para la meta de 2.000.
+
+El canal del portal `bus19-review-00abf9c11ad90080` reúne las 20 fichas revisadas y las tres altas. Las tres corresponden al canal original de Quérée `bus19-review-c1e771d39c19e643`. Se verificó una coincidencia previa con Archived para la venta del apartamento 1 de Park Place, en el canal de Red Properties `bus19-review-c40ae7fcedca0091`.
+
+Las otras 16 fichas de la tanda siguen pendientes. El paquete privado `ronda28` conserva las decisiones, los cruces, los medios y el desglose por canal. Quedan 36 de las 74 fichas originales por revisar en detalle.
+
+## Lista 01 · Cuarto lote del 27-nov-2026
+
+Se revisaron 18 de las 74 fichas verificadas en fuente y sin coincidencia preliminar. La relectura del recibo confirmó **8 altas privadas en Archived**, con **60 fotos externas privadas** y sus miniaturas. Se reabrieron las portadas en almacenamiento privado. Listings pasó de 1.119 a **1.127** fichas, con **1.114 archivadas**, 6 borradores y 7 publicadas. Quedan 873 para la meta de 2.000.
+
+| Canal | Fichas revisadas | Altas releídas |
+|---|---:|---:|
+| A Place Called Yours Jersey · `bus19-review-00abf9c11ad90080` | 18 | 8 |
+| Red Properties · `bus19-review-c40ae7fcedca0091` | 1 | 0 |
+| Gaudin & Co · `bus19-review-bee6eff620bf6d44` | 3 | 3 |
+| Reside · `bus19-review-20533e68c6941b82` | 6 | 4 |
+| Reside · `bus19-review-0f9419738d30b523` | 7 | 1 |
+| ND Estates · `bus19-review-d4b84add91c6018c` | 1 | 0 |
+
+Las apariciones por agencia se solapan con las del portal. El paquete privado `ronda27` conserva las diez decisiones pendientes, los permisos aplicables, los recursos por ficha y los recibos. Los folletos y planos se conservaron como referencias a la fuente.
+
+La revisión paralela de las ocho unidades identificadas confirmó **Sold** para B10 de Challenger House. La confirmación deja **30 de 31 fichas comerciales pendientes**, incluidas 18 a la espera de una fuente oficial para ambas comprobaciones. Para B10, el archivo privado `lista-01-estado-comercial-2026-11-27/actualizacion-b10.json` registra la evidencia y el cotejo con Listings. [Plano oficial de Dandara](https://www.dandara.com/new-homes-for-sale/jersey/st-helier/challenger-house-new-market-yard/)
+
 ## Lista 01 · investigación y cargas del 26–27 de noviembre de 2026
 
 Se conciliaron los **2.079 registros** del inventario anterior y se ejecutó la vista previa de Listings para las **2.123 URL históricas**. El portal de Jersey contenía **1.964 identificadores**, con **1.855** en las 78 páginas del catálogo. Se inspeccionaron las **1.962 fichas individuales incluidas** en la revisión. Dos identificadores se excluyeron por instrucción de Hampton. Un identificador del portal puede agrupar viviendas distintas.
@@ -39,7 +281,7 @@ La consulta contó **1.119 propiedades en Listings** en todos los estados editor
 - Comprueba unidad y estado de la misma operación en fuentes autorizadas. Las rutas de la cola pueden corresponder a páginas antiguas. Una redirección o una ficha ausente no confirman venta, alquiler o retirada.
 - Con cada confirmación, vuelve a cotejar Listings por URL o referencia y por dirección, unidad y operación. Guarda los códigos de Listings y la evidencia por inmueble en el cruce de la tanda privada.
 
-El paquete de trabajo corresponde a `lista-01-lote-03-reconstruido` en el almacenamiento privado. Empieza allí por `resultado-31-confirmaciones.csv`, `cola-lote-03.csv` y `evidencia-septima-pasada/`. Huella SHA-256 del CSV privado de esta pasada `a4f062b808de91f21ea1c2bd6e2a677dc44e697352b1ff54e7749b7d85ce07fe`.
+El paquete de trabajo corresponde a `lista-01-lote-03-reconstruido` en el almacenamiento privado. Empieza allí por `resultado-31-confirmaciones.csv`, `cola-lote-03.csv` y `evidencia-septima-pasada/`. La huella SHA-256 de `resultado-31-confirmaciones.csv` es `a4f062b808de91f21ea1c2bd6e2a677dc44e697352b1ff54e7749b7d85ce07fe`.
 
 ## Lista 01 · revisión del 26-nov-2026
 
