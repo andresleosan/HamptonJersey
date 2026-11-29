@@ -2,6 +2,32 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 42 · Seguimiento y ampliación · 29-nov-2026
+
+### Lote 1
+
+Se archivaron **37 fichas nuevas** con **71 fotos privadas**. La ronda suma 37 altas y 131 coincidencias con Listings.
+
+Se revisaron 20 de las 133 fichas abiertas de la ronda 41. Quedan **119**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.514 fichas**, con **1.501 archivadas**, 6 en borrador y 7 publicadas. Faltan **486** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivaron **6 fichas nuevas** con **10 fotos privadas**. La ronda suma 43 altas y 131 coincidencias con Listings.
+
+Se revisaron 20 de las 133 fichas abiertas de la ronda 41. Quedan **119**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.520 fichas**, con **1.507 archivadas**, 6 en borrador y 7 publicadas. Faltan **480** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Cierre de la ronda y duplicados
+
+Se consolidaron **7 fichas duplicadas** en 6 propiedades. HE-R393 → **HE-R031**, HE-R400 → **HE-R042**, HE-R048 → **HE-R805**, HE-R551 → **HE-R805**, HE-R054 → **HE-C052**, HE-S132 → **HE-R361**, HE-S080 → **HE-R036**.
+
+Se preservaron las fuentes, las fotos, los planos, las notas y el historial. Se respaldaron y reabrieron las fotos y miniaturas que cambiaron de ficha.
+
+Listings quedó en **1.517 fichas**, con **1.504 archivadas**, 6 en borrador y 7 publicadas. Faltan **483** para llegar a 2.000. El CSV general quedó en **2.676 filas**.
+
 ## Ronda 41 · Seguimiento y ampliación · 29-nov-2026
 
 ### Consolidación de duplicados
