@@ -102,12 +102,12 @@ test("switched on, the tick writes what Google did not take, and leaves a discon
 });
 
 const vars = text => Object.fromEntries([...text.split(/^\[(?!vars\])/m)[0].matchAll(/^(\w+) = "(.*)"$/gm)].map(m => [m[1], m[2]]));
-test("the website and the clock carry the same calendar switches (absent means off), both off today", () => {
+test("the website and the clock carry the same calendar switches (absent means off), calendar on (Luis 29-nov), invitations off", () => {
   const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
   const jobs = vars(read("jobs/wrangler.toml")), pages = vars(read("wrangler.toml"));
-  for (const flag of ["VIS12_CALENDAR_READY", "VIS12_CALENDAR_INVITES_READY"]) {
+  for (const [flag, want] of [["VIS12_CALENDAR_READY", "1"], ["VIS12_CALENDAR_INVITES_READY", "0"]]) {
     assert.equal(jobs[flag] ?? "0", pages[flag] ?? "0", flag);
-    assert.equal(jobs[flag] ?? "0", "0", `${flag} stays off until Luis switches it on`);
+    assert.equal(jobs[flag] ?? "0", want, `${flag} as Luis set it`);
   }
 });
 

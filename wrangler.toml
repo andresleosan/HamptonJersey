@@ -186,6 +186,10 @@ HERMES_MAIL_READY = "1"
 # email each, sent verbatim through the carrier with no review one by one (the switch is the approval), and Confirm /
 # another time / Cancel on AGE-12's private page. Sends messages: only Luis switches it on, in both wrangler.toml at once.
 VIS13_REMINDERS_READY = "1"
+# VIS-12: confirmed viewings written to the negotiator's Google Calendar (Settings > Availability). On by Luis 29-nov;
+# the invitation to the applicant (Google emails in the negotiator's name) stays off until Luis says yes. Equal in jobs/wrangler.toml.
+VIS12_CALENDAR_READY = "1"
+VIS12_CALENDAR_INVITES_READY = "0"
 # AUT-22: the week's saved Insights (weekly_insights) by email to the team summary's recipients and its configuration
 # revision (Settings > Automations), once per week and recipient, never to an owner, through the approved queue sent by
 # Hermes's carrier (no migration). Sends messages: only Luis switches it on, here and in jobs/wrangler.toml at once.
