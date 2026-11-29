@@ -13,6 +13,7 @@ Estados: `pendiente` (sin envolver), `cubierta` (envuelta y con prueba propia), 
 | `functions/rental-application.js` | Sin D1 ni R2: según `ADM18_APPLICATION_READY` sirve la página del aplicante (ADM-18) o la del sitio (probado en `tests/adm-18-application-page.test.js`). | excluida |
 | `functions/sitemap.xml.js` → `server/seo.js` | Solo lee (probado). | excluida |
 | `functions/robots.txt.js` → `server/seo.js` | Sin datos (probado). | excluida |
+| `functions/google2a7d62f807d7ec36.html.js` | Sin datos: texto fijo de verificación de Search Console (PUB-14). | excluida |
 | `functions/admin/_middleware.js` → `server/access.js` | Sin D1 ni R2: solo valida la aserción de Access (PRE-06) y sirve los archivos del panel (probado). | excluida |
 | `server/jobs.js` `scheduled` | Reloj, retención (G2 y demanda), avisos, llamadas AGE-08, informes, seguimiento de ventas, cierres de alquiler, correo saliente. Todo el tick en un permiso `jobs:scheduled`; con la compuerta cerrada no escribe ni envía (el siguiente tick recupera). Después, fuera del permiso y de `gated()`, `backupStartPass` (`server/backup-start.js`, Task 4) solo escribe el control de la copia (`backup_runs`) e inicia el Workflow; una semana perdida escribe su aviso dentro de un permiso `backup:missed`. | cubierta |
 | `server/jobs.js` `email` → `server/email-inbound.js` | Correo entrante. En un permiso `jobs:email`. Con la compuerta cerrada, hasta Task 5, se rechaza con `setReject` y motivo visible; el spool cifrado lo sustituye (Task 5, `stageInboundDuringBackup`). | cubierta |
