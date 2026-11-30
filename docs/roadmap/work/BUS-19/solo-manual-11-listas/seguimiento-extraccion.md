@@ -2,6 +2,38 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 44 · Seguimiento y ampliación · 29-nov-2026
+
+### Lote 1
+
+Se archivaron **15 fichas nuevas** con **26 fotos privadas**. La ronda suma 15 altas y 62 coincidencias con Listings.
+
+Se revisaron 12 de las 103 fichas abiertas de la ronda 43. Quedan **103**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.548 fichas**, con **1.535 archivadas**, 6 en borrador y 7 publicadas. Faltan **452** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivaron **3 fichas nuevas** con **5 fotos privadas**. La ronda suma 18 altas y 63 coincidencias con Listings.
+
+Se revisaron 13 de las 103 fichas abiertas de la ronda 43. Quedan **101**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.549 fichas**, con **1.536 archivadas**, 6 en borrador y 7 publicadas. Faltan **451** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Cierre de la ronda
+
+Se revalidaron **13 de las 103 pendientes**. Se archivó la unidad 11 de Millais House y se confirmó que The Old Coach Stores ya figuraba en Listings. Quedan **101 pendientes**.
+
+En Reside se intentó reabrir 22 fichas de los 68 alquileres pendientes. El catálogo permitió cotejar 4 anuncios. Se acreditaron 0 fechas de cierre.
+
+Se corrigieron dos direcciones en Listings y en el CSV general. HE-S183 → **4 Cape View**, HE-S220 → **3 Le Clos de la Chasse**. Se preservaron sus códigos, fotos e historial.
+
+Se consolidaron **3 fichas duplicadas**. HE-S028 → **HE-R175**, HE-R107 → **HE-R1079**, HE-S156 → **HE-R1123**.
+
+Se conservaron las fuentes, los medios, las notas y el historial.
+
+Listings quedó en **1.549 fichas**, con **1.536 archivadas**, 6 en borrador y 7 publicadas. Faltan **451** para llegar a 2.000. El CSV general quedó en **2.717 filas**.
+
 ## Ronda 43 · Seguimiento y ampliación · 29-nov-2026
 
 ### Lote 1
