@@ -2,6 +2,36 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 43 · Seguimiento y ampliación · 29-nov-2026
+
+### Lote 1
+
+Se archivaron **19 fichas nuevas** con **33 fotos privadas**. La ronda suma 19 altas y 36 coincidencias con Listings.
+
+Se revisaron 13 de las 119 fichas abiertas de la ronda 42. Quedan **117**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.534 fichas**, con **1.521 archivadas**, 6 en borrador y 7 publicadas. Faltan **466** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Lote 2
+
+Se archivó **1 ficha nueva** con **2 fotos privadas**. La ronda suma 20 altas y 43 coincidencias con Listings.
+
+Se revisaron 91 de las 119 fichas abiertas de la ronda 42. Quedan **103**. El cotejo confirmó 0 fechas exactas de cierre entre los 68 alquileres de Reside.
+
+Listings quedó en **1.534 fichas**, con **1.521 archivadas**, 6 en borrador y 7 publicadas. Faltan **466** para llegar a 2.000. Se actualizó el CSV general y se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+### Cierre de la ronda y duplicados
+
+Se revalidaron **91 de las 119 pendientes**. 9 ya estaban en Listings y 7 eran fichas de demostración. Quedan **103 pendientes**.
+
+Entre los 68 alquileres de Reside se leyeron 46 fichas oficiales. 22 detalles no se pudieron recuperar. Se acreditaron 0 fechas de cierre. Las fechas editoriales quedaron como evidencia de la ficha.
+
+Se consolidaron **3 fichas duplicadas** en 3 propiedades. HE-R364 → **HE-R055**, HE-S068 → **HE-S119**, HE-S074 → **HE-S182**.
+
+Se preservaron las fuentes, las fotos, los planos, las notas y el historial. Se respaldaron y reabrieron las fotos y miniaturas que cambiaron de ficha.
+
+Listings quedó en **1.534 fichas**, con **1.521 archivadas**, 6 en borrador y 7 publicadas. Faltan **466** para llegar a 2.000. El CSV general quedó en **2.696 filas**.
+
 ## Ronda 42 · Seguimiento y ampliación · 29-nov-2026
 
 ### Lote 1
