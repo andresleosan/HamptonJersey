@@ -4,7 +4,7 @@ import { fmtDate, fmtAgo, OPERATION, priceText } from "./format.js";
 import { setUnsaved } from "./unsaved.js";
 import { createDraft } from "./createDraft.js";
 import PhotoQualitySuggestions from "./PhotoQualitySuggestions.jsx";
-import { readPropertyText, draftBody, labelFromName, kindsOf, pickCover } from "../../server/listing-import.js";
+import { readPropertyText, draftBody, labelFromName, kindsOf, pickCover, countryFor } from "../../server/listing-import.js";
 
 // PUB-21 (spec 2026-11-05): Properties Queue. A Drive folder and a note go to Hermes; its proposal becomes a draft here
 // (the photos of the Edited folder, reduced in the browser like Add new property) and the editor approves it (D11).
@@ -13,7 +13,7 @@ const STATUS = { queued: ["Waiting for Hermes", "neutral"], working: ["Waiting f
 const MAX_NOTE = 2000; // as server/routes/queue.js
 // Errors about the link itself, shown under its field; the rest go above the list.
 const LINK_ERROR = /^(Paste the link|The app can't open|This is a Records)/;
-const SHOWN = [["operation", "Sale or rent", v => OPERATION[v] ?? v], ["property_type", "Type"], ["parish", "Parish"], ["location", "Location"],
+const SHOWN = [["operation", "Sale or rent", v => OPERATION[v] ?? v], ["property_type", "Type"], ["country", "Country"], ["parish", "Parish"], ["location", "Location"],
   ["road_name", "Road"], ["bedrooms", "Bedrooms"], ["bathrooms", "Bathrooms"], ["price", "Price"], ["summary", "Summary"], ["description", "Description"]];
 
 const LABEL = Object.fromEntries(SHOWN.map(([k, l]) => [k, l]));
@@ -102,9 +102,9 @@ function Proposal({ item, onClose }) {
   const fields = { ...read.fields, title: item.folder_name }; // D14: the folder's name, as it is
   const operation = fields.operation ?? "sale";
   const five = { title: item.folder_name, use: fields.use ?? "residential", operation,
-    availability: fields.availability ?? (operation === "rent" ? "to_let" : "for_sale"), country: fields.country ?? "Jersey" };
+    availability: fields.availability ?? (operation === "rent" ? "to_let" : "for_sale"), country: countryFor(fields, item.folder_name) };
   const draft = draftBody(fields, five);
-  const values = { ...fields, operation, price: ["sale_price", "rent", "price_text"].some(k => draft.body[k] != null) ? priceText(draft.body) : null };
+  const values = { ...fields, operation, country: five.country, price: ["sale_price", "rent", "price_text"].some(k => draft.body[k] != null) ? priceText(draft.body) : null };
   const [out, setOut] = useState(() => new Set()), [busy, setBusy] = useState(false), [status, setStatus] = useState(null);
   const [progress, setProgress] = useState(null), [err, setErr] = useState(null), [done, setDone] = useState(null);
   const alive = useRef(true), running = useRef(false);

@@ -157,6 +157,17 @@ export function readPropertyText(text) {
   return { fields, notes: ordered(notes), warnings: ordered(warnings) };
 }
 
+// The draft's country when the file has no Country line. Jersey and the UK are priced in GBP only, so a price in another
+// currency (EUR) means International: the country is the end of Location ("…, Normandy, France"), else the start of the
+// folder's name ("France, Le Presbytere"). Staff can correct it in the editor.
+export function countryFor(fields, folder = "") {
+  if (fields.country) return fields.country;
+  if (!fields.currency || fields.currency === "GBP") return "Jersey";
+  const guess = [fields.location?.split(",").pop(), folder.split(",")[0]].map(s => s?.trim())
+    .find(s => s && !own(COUNTRIES, fold(s)) && fold(s) !== "jersey");
+  return guess ?? "Jersey"; // ponytail: no place to read a country from; the server then asks for GBP, as before
+}
+
 const FIVE = ["title", "use", "operation", "availability", "country"];
 
 // The POST /admin/listings body: the file's fields, the form's five (which win), and the amount under the form's operation.

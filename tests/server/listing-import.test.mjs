@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decodeText, readPropertyText, draftBody, labelFromName, planFolder, readDrop } from "../../server/listing-import.js";
+import { decodeText, readPropertyText, draftBody, labelFromName, planFolder, readDrop, countryFor } from "../../server/listing-import.js";
 import { checkPrice } from "../../server/listing.js";
 
 test('EST-17: imported rental statuses are observations, never confirmed marketing states',()=>{
@@ -166,4 +166,13 @@ test("readDrop: one folder read in batches, its subfolders named, nothing else a
   assert.deepEqual([r.items.map(i => i.path), r.subfolders, r.error], [["Le Clos/01.jpg", "Le Clos/property.txt", "Le Clos/02.jpg"], ["360 photos"], null]);
   assert.deepEqual((await readDrop([file("a.jpg"), file("b.jpg")])).items.map(i => i.path), ["a.jpg", "b.jpg"]);
   for (const e of [[dir("A", []), dir("B", [])], [dir("A", []), file("a.jpg")]]) assert.equal((await readDrop(e)).error, "Drop one property folder at a time.");
+});
+
+test("queue: a EUR price with no Country line is International, not Jersey", () => {
+  const { fields } = readPropertyText("Use: residential\nLocation: Near La Haye-du-Puits, Manche, Normandy, France\nPrice: 394000\nCurrency: EUR\n");
+  assert.equal(countryFor(fields, "France, Le Presbytere"), "France");
+  assert.equal(countryFor({ currency: "EUR" }, "Spain, Villa Sol"), "Spain");
+  assert.equal(countryFor({ currency: "GBP", location: "Paris, France" }, "x"), "Jersey");
+  assert.equal(countryFor({ country: "Portugal", currency: "EUR" }), "Portugal");
+  assert.equal(countryFor({ currency: "EUR", location: "St Helier, Jersey" }, "Jersey"), "Jersey");
 });
