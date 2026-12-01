@@ -34,9 +34,9 @@ test("text: decodeText reads UTF-8 with a BOM, else Windows-1252", () => {
 });
 
 test("text: field names in any form, CRLF, # lines, unknown and repeated lines", () => {
-  const r = readPropertyText("tour-URL: https://example.test/t\r\n# a note\r\nBEDROOMS: 2\r\nGarage: double\r\nBedrooms: 3\r\nhello\r\n");
+  const r = readPropertyText("tour-URL: https://example.test/t\r\n# a note\r\nBEDROOMS: 2\r\nGazebo: double\r\nBedrooms: 3\r\nhello\r\n");
   assert.deepEqual(r.fields, { tour_url: "https://example.test/t", bedrooms: 3 });
-  assert.deepEqual(r.notes, ['Line 4: "Garage: double" isn\'t a field of the template.', 'Line 6: "hello" isn\'t a field of the template.']);
+  assert.deepEqual(r.notes, ['Line 4: "Gazebo: double" isn\'t a field of the template.', 'Line 6: "hello" isn\'t a field of the template.']);
   assert.deepEqual(r.warnings, ["Bedrooms appears more than once: line 5 is used."]);
   // Lookups are own keys only: «Constructor» is not a field, and «constructor» is a country like any other text.
   assert.deepEqual(readPropertyText("Constructor: x\nCountry: constructor"), { fields: { country: "constructor" }, notes: ['Line 1: "Constructor: x" isn\'t a field of the template.'], warnings: [] });
@@ -175,4 +175,20 @@ test("queue: a EUR price with no Country line is International, not Jersey", () 
   assert.equal(countryFor({ currency: "GBP", location: "Paris, France" }, "x"), "Jersey");
   assert.equal(countryFor({ country: "Portugal", currency: "EUR" }), "Portugal");
   assert.equal(countryFor({ currency: "EUR", location: "St Helier, Jersey" }, "Jersey"), "Jersey");
+});
+
+test("queue: Hermes's details fill the editor's fields, and Features become Property details rows", () => {
+  const { fields, notes } = readPropertyText(["Interior area (sq ft): 2,530", "Reception rooms: 2", "Floor level: 3", "Building floors: 2",
+    "Garage: No", "Storage: Yes", "Lift: maybe", "Heating: Oil, Heat pump, wood", "Amenities: Communal areas", "Available from: 2027-01-31",
+    "Features: Parking spaces: 2; Garden: Yes; Terrace: No; Sea views"].join("\n"));
+  assert.equal(fields.interior_area_sqft, 2530);
+  assert.equal(fields.reception_rooms, 2);
+  assert.equal(fields.floor_level, undefined); // not below Building floors
+  assert.deepEqual([fields.has_garage, fields.has_storage, fields.has_lift], [0, 1, undefined]);
+  assert.deepEqual(fields.heating_types, ["oil", "heat_pump"]);
+  assert.deepEqual(fields.amenities, ["communal_areas"]);
+  assert.equal(fields.available_on, "2027-01-31");
+  assert.deepEqual(fields.specs, [{ group: "Features", label: "Parking spaces", value: "2" },
+    { group: "Features", label: "Garden", value: "Yes" }, { group: "Features", label: "Sea views", value: "Yes" }]);
+  assert.equal(notes.length, 3); // floor, lift, heating
 });

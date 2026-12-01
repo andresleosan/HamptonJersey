@@ -2,6 +2,7 @@ import { priceOperation, priceField } from "./listing-pricing.js";
 // PUB-01 (spec 2026-11-03): «Add new property» from a folder. Pure, so the panel shares it (like applicants.js) and node
 // tests it: no DOM, env or network. The server still validates the draft as for one typed by hand.
 import { validateListing, ENUMS, COMPLIANCE, COMPLIANCE_FIELDS } from "./listing.js";
+import { checkPhysical } from "./listing-physical.js";
 
 // The template's fields (admin/public/property.txt) and their columns. Nothing else can be set from the file.
 const FIELDS = { Title: "title", Type: "property_type", Use: "use", Operation: "operation", Availability: "availability",
@@ -10,7 +11,31 @@ const FIELDS = { Title: "title", Type: "property_type", Use: "use", Operation: "
   "Rent period": "rent_period", Currency: "currency", "Tour URL": "tour_url", Occupancy: "occupancy",
   "Rented dwelling licence": "rental_licence", "Licence valid until": "rental_licence_valid_until",
   "Energy performance certificate": "energy_certificate", "Certificate valid until": "energy_certificate_valid_until",
+  // The details the editor has fields for (PUB-05 physical details and the public text terms).
+  "Interior area (sq ft)": "interior_area_sqft", "Reception rooms": "reception_rooms", "Separate WCs": "separate_wcs",
+  "Floor level": "floor_level", "Building floors": "building_floors", "Year built": "year_built", Garage: "has_garage",
+  Storage: "has_storage", Lift: "has_lift", "Double glazing": "double_glazing", Heating: "heating_types", Amenities: "amenities",
+  "Tenure details": "tenure", "Price per sq ft": "price_per_sqft", "Parish rates": "parish_rates", "Service charge": "service_charge",
+  Deposit: "rental_deposit", "Utilities included": "utilities_included", "Available from": "available_on", Features: "specs",
   Summary: "summary", Description: "description" };
+const FLAGS = ["has_garage", "has_storage", "has_lift", "double_glazing"];
+const NUMBERS = ["interior_area_sqft", "reception_rooms", "separate_wcs", "floor_level", "building_floors", "year_built"];
+const MULTI = { heating_types: ["oil", "gas", "electric", "heat_pump", "lpg"], amenities: ["pool", "gym", "communal_areas"] };
+// Features: "Parking spaces: 2; Garden: Yes; Sea views" → rows of the listing's Property details, group Features. The text
+// reading of matching (listing-features.js) takes parking, pets, furnished and outdoor space from these rows, as automatic
+// facts, never as a person's confirmation (PUB-05 D12). Only what the property has: "Garden: No" would read as a garden.
+const MAX_FEATURES = 40;
+function features(v, line, note) {
+  const rows = [];
+  for (const item of v.split(";").map(s => s.trim()).filter(Boolean)) {
+    const m = /^([^:]{1,100}):\s*(.+)$/.exec(item), label = (m ? m[1] : item).trim(), value = m ? m[2].trim() : "Yes";
+    if (/^(no|none)$/i.test(value) && /garden|terrace|balcon|patio/i.test(label)) continue;
+    if (label.length > 100 || value.length > 300) { note(line, `Features: "${clip(item)}" is too long.`); continue; }
+    if (rows.length === MAX_FEATURES) { note(line, `Features: only the first ${MAX_FEATURES} are imported.`); break; }
+    rows.push({ group: "Features", label, value });
+  }
+  return rows;
+}
 // PUB-07's staff-only lines (PUB-01). A licence or certificate line holds the document's reference, saved as provided
 // (only staff mark it verified, in the editor), or "Not applicable". legalFields keeps them apart from the draft.
 const LISTS = { ...ENUMS, occupancy: COMPLIANCE.occupancy };
@@ -109,6 +134,21 @@ export function readPropertyText(text) {
       }
     } else if (col === "country") value = own(COUNTRIES, fold(v)) ?? v;
     else if (col === "bedrooms" || col === "bathrooms") value = /^(\d+)(\s+[a-z][a-z\s]*)?$/i.test(v) ? parseInt(v, 10) : v;
+    else if (FLAGS.includes(col)) {
+      value = { yes: 1, no: 0 }[fold(v)];
+      if (value === undefined) { note(line, `${label}: write Yes or No.`); continue; }
+    } else if (MULTI[col]) {
+      const items = v.split(/[,;]/).map(fold).filter(Boolean), known = items.filter(x => MULTI[col].includes(x));
+      if (known.length < items.length) note(line, `${label}: only ${MULTI[col].map(x => x.replace(/_/g, " ")).join(", ")} are recorded.`);
+      if (!known.length) continue;
+      value = [...new Set(known)];
+    } else if (NUMBERS.includes(col)) value = /^-?\d{1,3}(,\d{3})*(\.\d+)?$|^-?\d+(\.\d+)?$/.test(v) ? Number(v.replace(/,/g, "")) : v;
+    else if (col === "specs") {
+      value = features(v, line, note);
+      if (!value.length) continue;
+      if (value.some(r => contact(`${r.label} ${r.value}`)))
+        warn(line, "Features seem to include an email address or phone number. They will be public once the listing is published.");
+    }
     else if (EVIDENCE.includes(col)) {
       const f = fold(v);
       if (f === "unknown") continue;
@@ -120,13 +160,18 @@ export function readPropertyText(text) {
     }
     const r = validateListing({ [key]: value }, { partial: true, compliance: true });
     if (r.errors) { note(line, `${label}: ${r.errors[key]}`); continue; }
-    fields[key] = r.value[key];
+    fields[key] = Array.isArray(value) ? value : r.value[key]; // lists stay lists for the draft's body
     if (key !== col) fields[col] = "provided";
     if (PUBLIC_TEXT.includes(col) && contact(fields[col])) {
       warn(line, `${label} seems to include an email address or phone number. It will be public once the listing is published.`);
     }
   }
 
+  // A floor at or above the building's floors would refuse the whole draft (checkPhysical): leave it to the editor.
+  if (checkPhysical(fields).floor_level) {
+    delete fields.floor_level;
+    note(at["Floor level"], "Floor level: must be below Building floors, so it wasn't imported.");
+  }
   // An expiry date belongs to a document that was given (server/listing.js checkCompliance).
   for (const [label, col] of Object.entries(FIELDS)) if (col.endsWith("_valid_until") && fields[col]
     && fields[col.replace("_valid_until", "")] !== "provided") {

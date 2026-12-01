@@ -15,6 +15,9 @@
 # Occupancy: Vacant or Tenanted.   The licence and certificate lines are for staff only, never shown on the website:
 # write the document's number (it is saved as provided; staff verify it in the editor) or Not applicable.
 # Valid until: a date like 2027-06-30.
+# Garage, Storage, Lift and Double glazing: Yes or No.   Heating: Oil, Gas, Electric, Heat pump or LPG (several with commas).
+# Amenities: Pool, Gym or Communal areas.   Interior area: in square feet.   Available from: a date like 2027-01-31.
+# Features: everything else the property has, separated by ";", like "Parking spaces: 2; Garden: Yes; Sea views".
 
 Title:
 Type:
@@ -39,6 +42,26 @@ Rented dwelling licence:
 Licence valid until:
 Energy performance certificate:
 Certificate valid until:
+Interior area (sq ft):
+Reception rooms:
+Separate WCs:
+Floor level:
+Building floors:
+Year built:
+Garage:
+Storage:
+Lift:
+Double glazing:
+Heating:
+Amenities:
+Tenure details:
+Price per sq ft:
+Parish rates:
+Service charge:
+Deposit:
+Utilities included:
+Available from:
+Features:
 
 # Summary: one point per line, up to the Description line.
 Summary:

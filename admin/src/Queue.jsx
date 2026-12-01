@@ -14,7 +14,16 @@ const MAX_NOTE = 2000; // as server/routes/queue.js
 // Errors about the link itself, shown under its field; the rest go above the list.
 const LINK_ERROR = /^(Paste the link|The app can't open|This is a Records)/;
 const SHOWN = [["operation", "Sale or rent", v => OPERATION[v] ?? v], ["property_type", "Type"], ["country", "Country"], ["parish", "Parish"], ["location", "Location"],
-  ["road_name", "Road"], ["bedrooms", "Bedrooms"], ["bathrooms", "Bathrooms"], ["price", "Price"], ["summary", "Summary"], ["description", "Description"]];
+  ["road_name", "Road"], ["bedrooms", "Bedrooms"], ["bathrooms", "Bathrooms"], ["price", "Price"],
+  ["interior_area_sqft", "Interior area", v => `${v.toLocaleString("en-GB")} sq ft`], ["reception_rooms", "Reception rooms"],
+  ["separate_wcs", "Separate WCs"], ["floor_level", "Floor level"], ["building_floors", "Building floors"], ["year_built", "Year built"],
+  ...[["has_garage", "Garage"], ["has_storage", "Storage"], ["has_lift", "Lift"], ["double_glazing", "Double glazing"]]
+    .map(([k, l]) => [k, l, v => (v ? "Yes" : "No")]),
+  ["heating_types", "Heating", v => v.join(", ").replace(/_/g, " ")], ["amenities", "Amenities", v => v.join(", ").replace(/_/g, " ")],
+  ["tenure", "Tenure details"], ["price_per_sqft", "Price per sq ft"], ["parish_rates", "Parish rates"], ["service_charge", "Service charge"],
+  ["rental_deposit", "Deposit"], ["utilities_included", "Utilities included"], ["available_on", "Available from"],
+  ["specs", "Features", v => v.map(s => (s.value === "Yes" ? s.label : `${s.label}: ${s.value}`)).join("; ")],
+  ["summary", "Summary"], ["description", "Description"]];
 
 const LABEL = Object.fromEntries(SHOWN.map(([k, l]) => [k, l]));
 
