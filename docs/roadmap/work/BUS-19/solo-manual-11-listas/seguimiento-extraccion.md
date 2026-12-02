@@ -30,6 +30,14 @@ Se revisaron 156 de las 156 pendientes anteriores. Siguen abiertas 152 del corte
 
 Listings quedó en **1.622 fichas**, con **1.608 archivadas**, 7 en borrador y 7 publicadas. Faltan **378** para llegar a 2.000. El CSV general quedó en **2.840 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
 
+### Lote 4
+
+Se archivaron **27 fichas** con **47 fotos privadas**. La ronda suma 81 altas. Fichas duplicadas consolidadas hasta este lote: 14.
+
+Se revisaron 156 de las 156 pendientes anteriores. Siguen abiertas 147 del corte anterior y 20 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.649 fichas**, con **1.635 archivadas**, 7 en borrador y 7 publicadas. Faltan **351** para llegar a 2.000. El CSV general quedó en **2.875 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
 ## Ronda 45 · Seguimiento y ampliación · 29-nov-2026
 
 ### Lote 1
