@@ -54,6 +54,16 @@ Listings quedó en **1.834 fichas**, con **1.820 archivadas**, 7 en borrador y 7
 
 24 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
 
+### Lote 6
+
+Se archivaron **24 fichas** con **11 fotos privadas**. La ronda suma 209 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 25 de las 167 pendientes anteriores. Siguen abiertas 151 del corte anterior y 44 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.858 fichas**, con **1.844 archivadas**, 7 en borrador y 7 publicadas. Faltan **142** para llegar a 2.000. El CSV general quedó en **2.838 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+16 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
