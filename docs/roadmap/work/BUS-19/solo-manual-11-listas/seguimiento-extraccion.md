@@ -14,6 +14,14 @@ Se reabrieron Savills y Broadlands tras aceptar las cookies. También se revisar
 
 Listings quedó en **1.590 fichas**, con **1.576 archivadas**, 7 en borrador y 7 publicadas. Faltan **410** para llegar a 2.000. El CSV general quedó en **2.819 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
 
+### Lote 2
+
+Se archivaron **14 fichas** con **17 fotos privadas**. La ronda suma 23 altas. Fichas duplicadas consolidadas hasta este lote: 7.
+
+Se revisaron 156 de las 156 pendientes anteriores. Siguen abiertas 152 del corte anterior y 3 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.598 fichas**, con **1.584 archivadas**, 7 en borrador y 7 publicadas. Faltan **402** para llegar a 2.000. El CSV general quedó en **2.816 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
 ## Ronda 45 · Seguimiento y ampliación · 29-nov-2026
 
 ### Lote 1
