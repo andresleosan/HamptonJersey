@@ -64,6 +64,18 @@ Listings quedó en **1.858 fichas**, con **1.844 archivadas**, 7 en borrador y 7
 
 16 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
 
+### Lote 7
+
+Se archivaron **56 fichas** con **5 fotos privadas**. La ronda suma 265 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 26 de las 167 pendientes anteriores. Siguen abiertas 151 del corte anterior y 58 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.914 fichas**, con **1.900 archivadas**, 7 en borrador y 7 publicadas. Faltan **86** para llegar a 2.000. El CSV general quedó en **2.910 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+52 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
+
+Les Arches aporta 39 ventas identificadas en el plano numerado de la promoción y las tablas de las tres fases. Cada ficha conserva el número de plano y su fila de origen. Seis cruces siguen pendientes por la posible equivalencia con el domicilio postal 39 Jardin du Hocq. [Plano oficial de las fases](https://www.grangedevelopments.co.uk/media/qsed3s5q/phase-plan.jpg)
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
