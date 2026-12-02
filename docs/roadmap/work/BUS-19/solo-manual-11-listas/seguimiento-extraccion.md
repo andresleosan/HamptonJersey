@@ -2,6 +2,16 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
+
+### Lote 1
+
+Se archivaron **29 fichas** con **72 fotos privadas**. La ronda suma 29 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 18 de las 167 pendientes anteriores. Siguen abiertas 163 del corte anterior y 12 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.678 fichas**, con **1.664 archivadas**, 7 en borrador y 7 publicadas. Faltan **322** para llegar a 2.000. El CSV general quedó en **2.903 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
