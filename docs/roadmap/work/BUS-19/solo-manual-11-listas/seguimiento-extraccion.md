@@ -12,6 +12,18 @@ Se revisaron 18 de las 167 pendientes anteriores. Siguen abiertas 163 del corte 
 
 Listings quedó en **1.678 fichas**, con **1.664 archivadas**, 7 en borrador y 7 publicadas. Faltan **322** para llegar a 2.000. El CSV general quedó en **2.903 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
 
+### Lote 2
+
+Se archivaron **35 fichas** con **63 fotos privadas**. La ronda suma 64 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 19 de las 167 pendientes anteriores. Siguen abiertas 162 del corte anterior y 15 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.713 fichas**, con **1.699 archivadas**, 7 en borrador y 7 publicadas. Faltan **287** para llegar a 2.000. El CSV general quedó en **2.864 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+El CSV agrupó apariciones de una misma oferta y conservó los 3.911 identificadores de origen del corte anterior.
+
+En Rockproperty, el aviso de cookies desapareció al pulsar «Allow All». La portada y dos fotos ya se habían comprobado. Después se contaron 17 fotos en la galería y se verificó el avance con la flecha.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
