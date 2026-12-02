@@ -76,6 +76,18 @@ Listings quedó en **1.914 fichas**, con **1.900 archivadas**, 7 en borrador y 7
 
 Les Arches aporta 39 ventas identificadas en el plano numerado de la promoción y las tablas de las tres fases. Cada ficha conserva el número de plano y su fila de origen. Seis cruces siguen pendientes por la posible equivalencia con el domicilio postal 39 Jardin du Hocq. [Plano oficial de las fases](https://www.grangedevelopments.co.uk/media/qsed3s5q/phase-plan.jpg)
 
+### Lote 8
+
+Se archivaron **51 fichas** con **6 fotos privadas**. La ronda suma 316 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 26 de las 167 pendientes anteriores. Siguen abiertas 151 del corte anterior y 61 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.965 fichas**, con **1.951 archivadas**, 7 en borrador y 7 publicadas. Faltan **35** para llegar a 2.000. El CSV general quedó en **2.958 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+48 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
+
+Grange aporta 42 ventas de seis promociones y Castletree aporta seis casas de Elysian Court. Se cotejaron 4 Centre Ville, 4 The Yews y 2 The Priory con sus fichas existentes y se conservaron las ofertas de Grange en el CSV.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
