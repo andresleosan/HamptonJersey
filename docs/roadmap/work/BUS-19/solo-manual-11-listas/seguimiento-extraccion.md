@@ -44,6 +44,16 @@ Listings quedó en **1.797 fichas**, con **1.783 archivadas**, 7 en borrador y 7
 
 En Le Rossignol se aceptó el aviso de cookies y se recorrieron 86 tarjetas con estado «Sold». El clic comprobado dejó la vista en el catálogo. La revisión conservó las referencias de las portadas publicadas.
 
+### Lote 5
+
+Se archivaron **37 fichas** con **15 fotos privadas**. La ronda suma 185 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 24 de las 167 pendientes anteriores. Siguen abiertas 152 del corte anterior y 39 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.834 fichas**, con **1.820 archivadas**, 7 en borrador y 7 publicadas. Faltan **166** para llegar a 2.000. El CSV general quedó en **2.840 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+24 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
