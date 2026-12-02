@@ -24,6 +24,14 @@ El CSV agrupó apariciones de una misma oferta y conservó los 3.911 identificad
 
 En Rockproperty, el aviso de cookies desapareció al pulsar «Allow All». La portada y dos fotos ya se habían comprobado. Después se contaron 17 fotos en la galería y se verificó el avance con la flecha.
 
+### Lote 3
+
+Se archivaron **49 fichas** con **87 fotos privadas**. La ronda suma 113 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 22 de las 167 pendientes anteriores. Siguen abiertas 160 del corte anterior y 27 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **1.762 fichas**, con **1.748 archivadas**, 7 en borrador y 7 publicadas. Faltan **238** para llegar a 2.000. El CSV general quedó en **2.859 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
