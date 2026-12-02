@@ -88,6 +88,18 @@ Listings quedó en **1.965 fichas**, con **1.951 archivadas**, 7 en borrador y 7
 
 Grange aporta 42 ventas de seis promociones y Castletree aporta seis casas de Elysian Court. Se cotejaron 4 Centre Ville, 4 The Yews y 2 The Priory con sus fichas existentes y se conservaron las ofertas de Grange en el CSV.
 
+### Lote 9
+
+Se archivaron **35 fichas** con **14 fotos privadas**. La ronda suma 351 altas. Fichas duplicadas consolidadas hasta este lote: 0.
+
+Se revisaron 28 de las 167 pendientes anteriores. Siguen abiertas 149 del corte anterior y 63 de esta ronda. Se acreditaron 0 fechas exactas de cierre de los alquileres de Reside.
+
+Listings quedó en **2.000 fichas**, con **1.986 archivadas**, 7 en borrador y 7 publicadas. Faltan **0** para llegar a 2.000. El CSV general quedó en **2.987 filas**. Se verificaron las portadas y sus miniaturas en almacenamiento privado.
+
+27 fichas se archivaron con su plano o folleto oficial enlazado como evidencia de la unidad.
+
+Andium aporta 24 viviendas numeradas de Clos des Pierres. Los números 1 y 2 de Clos du Foyer siguen pendientes porque el informe no identifica las viviendas vendidas de esa fase. Livingroom mostró la galería y el plano del número 1 de Carrefour Mews. El alquiler de 5 Mariner Cottages quedó vinculado a su propia ficha y conserva la relación con la venta ya archivada.
+
 ## Ronda 46 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
