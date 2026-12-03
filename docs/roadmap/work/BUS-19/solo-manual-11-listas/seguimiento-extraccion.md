@@ -2078,3 +2078,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 51 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-2025-ven-i-ven-avalon
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 44 fotos privadas de Fine & Country, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-broadlands-clos-macon-3
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 14 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
