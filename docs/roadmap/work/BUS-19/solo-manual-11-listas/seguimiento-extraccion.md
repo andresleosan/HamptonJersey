@@ -2986,3 +2986,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 18 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-cottage-farm-livingroom-2021
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 8 fotos privadas de Livingroom · fotos del folleto original conservadas en Jerripedia, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-93-heritage-flat1
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 6 fotos privadas de Troys · Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
