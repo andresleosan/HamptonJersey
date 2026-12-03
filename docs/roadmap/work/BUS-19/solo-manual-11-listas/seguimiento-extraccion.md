@@ -1958,3 +1958,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 4 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-keepers-spring
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 68 fotos privadas de Gaudin & Co vía OnTheMarket, Benest Estates vía Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-31-livingroom-tres-ventas
+
+Se releyeron 3 fichas existentes en Listings y se verificaron 97 fotos privadas de Livingroom Estate Agents, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
