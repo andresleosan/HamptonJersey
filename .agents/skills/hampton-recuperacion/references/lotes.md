@@ -41,6 +41,8 @@ El sufijo `NN` del lote es de dos dígitos. Conserva la revisión de fuentes y s
 
 En el visor público de OnTheMarket, si el navegador deja de incorporar recursos después del primer tramo, abre en una pestaña temporal la URL que acabas de observar en el visor para la posición de corte. Verifica el contador, avanza desde esa foto y reúne los tramos por índice. Comprueba todas las posiciones que anuncia el visor y excluye planos, mapas, separadores y tomas repetidas. Cierra las pestañas de los tramos ya comprobados.
 
+En Livingroom, abre «View All Images» y espera a que cargue la cuadrícula. Identifica la miniatura de portada por el identificador exacto de campaña y foto, con `img[src*="/<campaña>/<foto>/"][src*="width=300&height=200"]` si la URL observada usa ese tamaño. Comprueba el contador y la flecha «Next» de PhotoSwipe antes de recorrer la galería. Registra el número de posiciones y coteja los archivos únicos con el visor. Algunos elementos son planos, mapas o material promocional. Si el detalle devuelve 404, revisa el folleto enlazado o una captura pública de ese anuncio.
+
 ## Si hubo una interrupción
 
 - Si se desconoce el resultado de `--apply`, preserva el plan y comprueba los IDs, el actor del lote y las escrituras efectivas mediante una lectura fresca. Si llegaron, ejecuta `--verify` y continúa con consolidación, bitácora y publicación según falte. Si llegaron solo algunas, concilia cada ID contra los eventos del actor, las claves de identidad y los medios guardados. Preserva el plan original y prepara el saldo solo cuando sepas qué quedó confirmado y qué falta. Reintenta únicamente cuando se haya comprobado el estado que hace seguro el reintento.
