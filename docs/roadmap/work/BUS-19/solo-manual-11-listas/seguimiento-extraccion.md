@@ -132,6 +132,12 @@ Se verificaron los detalles de 94 ventas con dirección, fecha, precio publicado
 
 Westward cargó las **59 de 59 unidades** con «Show more apartments». El cruce por código de unidad encontró 58 referencias ya presentes en Listings. Se abrió y cerró el plano individual de RT203. El enlace de RT103 sigue devolviendo al catálogo, que vincula la unidad con el plano compartido Type 1. La pestaña se cerró por indicación del usuario. [Catálogo oficial](https://www.westward.je/apartments)
 
+### Lote 21
+
+Se archivaron y releyeron **63 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **3.188 fichas**, con **3.172 archivadas**, 8 en borrador y 8 publicadas. Faltan **6.812** para la meta. El CSV quedó en **4.144 filas**.
+
+Se verificaron los detalles de 63 ventas con dirección, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
