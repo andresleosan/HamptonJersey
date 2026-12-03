@@ -1206,3 +1206,9 @@ La tanda conserva enlaces de medios y tiene **0 archivos de fotos autorizados y 
 3. Marca el canal completo cuando se haya verificado todo su alcance y se hayan resuelto todas sus fichas. Una ficha que abarca varios canales cuenta como una sola alta. Los recuentos por canal reflejan las apariciones. [Regla de extracción y verificación](../../../../fichas-archivadas.md).
 
 Los paquetes, fotos, códigos y recibos por ficha se guardan con la tanda privada.
+
+## 2026-12-03 · Revisión de canales parciales después del lote 104
+
+Se cotejaron 441 apariciones de nueve canales de agencias con una nueva lectura de las 10.000 fichas de Listings. Hubo 270 apariciones confirmadas, correspondientes a 264 fichas distintas, 15 candidatas y 156 sin coincidencia preliminar. Broadlands mostró 169 fichas de venta y 17 de alquiler y se llegó al final de ambos catálogos. El CSV de canales registra la cobertura parcial y la evidencia de cada cruce. Se mantuvieron abiertas las fichas ROCP2840 de Rockproperty y 1492 de Gaudin. RT103 se mantuvo cerrada por indicación del usuario.
+
+En producción, las 7.000 altas de la meta anterior quedaron archivadas sin archivos de imagen. La revisión de agencias identificó 74 fichas confirmadas sin fotos guardadas, con cinco galerías verificadas en la fuente que quedan pendientes del permiso de copia y uso. El registro privado `revision-canales-2026-12-03` conserva los cruces y la prioridad de recuperación. Este corte no creó fichas ni subió imágenes. Toda alta nueva requiere una foto real de su unidad, portada verificada en Listings y, cuando esté disponible y autorizada, la galería.
