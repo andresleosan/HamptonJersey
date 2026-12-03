@@ -2446,3 +2446,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 9 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-61-don-farm-12
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 27 fotos privadas de Troys Estate Agents, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-places-ville-du-bocage-94
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 4 fotos privadas de Indigo Estates y Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
