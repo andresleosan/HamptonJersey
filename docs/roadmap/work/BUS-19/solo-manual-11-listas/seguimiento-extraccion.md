@@ -16,6 +16,12 @@ Se archivaron y releyeron **3 fichas** con sus planos, una de Broadlands y dos d
 
 Se aceptaron las cookies de Broadlands y Red Properties. Los 86 recursos del lote quedaron como enlaces. Se verificó una coincidencia existente en Red y la ficha con numeración discrepante quedó pendiente.
 
+### Lote 3
+
+Se archivaron y releyeron **23 fichas** de anuncios públicos consultados en Places.je con el permiso de Hampton. Listings quedó en **2.029 fichas**, con **2.013 archivadas**, 8 en borrador y 8 publicadas. Faltan **971** para la meta. El CSV quedó en **3.009 filas**.
+
+Se comprobaron 28 enlaces de planos. Los 521 recursos se conservaron como enlaces en el manifiesto privado.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
