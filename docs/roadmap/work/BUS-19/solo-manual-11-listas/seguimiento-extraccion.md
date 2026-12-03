@@ -2650,3 +2650,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 27 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-historico-le-vier-gardin-spiffy
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas de Spiffy, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-76-elden-cottage
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 14 fotos privadas de Fine & Country, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
