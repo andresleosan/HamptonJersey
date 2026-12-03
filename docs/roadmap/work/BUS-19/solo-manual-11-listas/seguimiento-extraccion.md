@@ -2890,3 +2890,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · ronda2-complemento-9-croydon-terrace
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 11 fotos privadas de Reside LET235, archivos oficiales y folleto de alquiler, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-8-croydon-terrace
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 8 fotos privadas de Benest Estates por OnTheMarket 16459718 y su folleto oficial de Rezi 48165543, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
