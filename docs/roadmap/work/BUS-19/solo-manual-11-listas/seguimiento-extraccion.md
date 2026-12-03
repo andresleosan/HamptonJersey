@@ -1690,3 +1690,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 6 fotos privadas d
 ## 2026-12-03 · Rectificación de fotos repetidas de Mon Bel
 
 El cotejo visual identificó diez recortes del folleto de Broadlands que repetían fotografías de la galería existente. La ficha HE-R3114 conserva las veinte fotos anteriores. Se verificó el recibo en producción y se corrigió el CSV maestro. Los objetos de imagen y el respaldo de la rectificación permanecen en el archivo privado.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-2023-les-mouettes-2
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 32 fotos privadas de Livingroom Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
