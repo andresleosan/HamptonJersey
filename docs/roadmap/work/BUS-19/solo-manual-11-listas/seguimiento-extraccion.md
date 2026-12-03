@@ -308,6 +308,12 @@ Se archivaron y releyeron **99 fichas** de ventas individuales documentadas en P
 
 Se verificaron los detalles de 99 ventas con dirección, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
 
+### Lote 50
+
+Se archivaron y releyeron **100 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **5.592 fichas**, con **5.576 archivadas**, 8 en borrador y 8 publicadas. Faltan **4.408** para la meta. El CSV quedó en **6.547 filas**.
+
+Se verificaron los detalles de 100 ventas con dirección, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
