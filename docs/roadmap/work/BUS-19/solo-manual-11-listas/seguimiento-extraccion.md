@@ -2638,3 +2638,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 29 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-historico-maison-douce-lodore-hunt
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 54 fotos privadas de Hunt Estates, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-74-les-cloches-31
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 25 fotos privadas de Troys vía OnTheMarket, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
