@@ -1734,3 +1734,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 24 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-complementos-broadlands-03
 
 Se releyeron 5 fichas existentes en Listings y se verificaron 62 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-complementos-broadlands-04
+
+Se releyeron 3 fichas existentes en Listings y se verificaron 148 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
