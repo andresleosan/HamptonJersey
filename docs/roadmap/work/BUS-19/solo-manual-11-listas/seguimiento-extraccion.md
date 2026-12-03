@@ -1802,3 +1802,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 56 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-recientes-20
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 12 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-directo-elysian-court-6
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 19 fotos privadas de Broadlands via Street, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
