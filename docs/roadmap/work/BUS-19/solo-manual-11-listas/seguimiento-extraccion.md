@@ -2958,3 +2958,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 19 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-highcliff-house-broadlands
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 9 fotos privadas de Broadlands · folleto oficial 4384744, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-mayfair-galeria-historica
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 12 fotos privadas de Modern Hotels · galería del Mayfair de Marion Owen Travel; C.I. Travel Group, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
