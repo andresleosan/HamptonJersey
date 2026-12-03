@@ -182,6 +182,12 @@ Se verificaron los detalles de 94 ventas con dirección, fecha, precio publicado
 
 Rockproperty: 76 ventas en nueve páginas y cinco alquileres en una página. El cruce inicial por referencia o URL y operación confirmó 20 coincidencias. Los cinco detalles de alquiler abrieron y quedaron pendientes de acreditar la unidad. El detalle histórico ROCP2840 sigue redirigiendo tras aceptar cookies. [Catálogo de ventas](https://www.rockproperty.co.uk/properties.aspx?mode=0&showsearch=1&menuID=3) · [Catálogo de alquileres](https://rockproperty.co.uk/properties-to-rent-st-helier.htm)
 
+### Lote 29
+
+Se archivaron y releyeron **92 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **3.861 fichas**, con **3.845 archivadas**, 8 en borrador y 8 publicadas. Faltan **6.139** para la meta. El CSV quedó en **4.817 filas**.
+
+Se verificaron los detalles de 92 ventas con dirección, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
