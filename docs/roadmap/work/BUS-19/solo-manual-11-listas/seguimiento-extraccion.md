@@ -2314,3 +2314,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 17 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-places-trelawney-vue-eglise
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 88 fotos privadas de Hunt Estates y Places.je, Reside y Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-wayback-unidades-1
+
+Se releyeron 3 fichas existentes en Listings y se verificaron 10 fotos privadas de Hiizzy / Places.je, Andium Homes / Places.je, Property Store Jersey / Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
