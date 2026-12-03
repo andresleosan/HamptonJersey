@@ -1670,3 +1670,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 3 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-recientes-08
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 18 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-revista-propiedades-chenaie-ferme
+
+Se releyeron 2 fichas existentes en Listings y se verificaron 7 fotos privadas de Red Properties vía Places Property Profile, Wilsons Knight Frank vía Gallery, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
