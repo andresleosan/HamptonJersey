@@ -2914,3 +2914,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 6 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-91-apex-3-fachada
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas de Reside, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historico-wayside-tower-geograph
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas de Gerald England y Oliver Dixon, Geograph Channel Islands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
