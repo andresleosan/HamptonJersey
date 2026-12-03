@@ -2970,3 +2970,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 9 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-greenhills-ala-historica
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas de Seymour Hotels · galería oficial Greenhills Country House Hotel, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-union-house-oficinas
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas de LoopNet, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
