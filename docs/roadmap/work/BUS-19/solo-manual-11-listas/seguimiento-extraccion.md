@@ -1556,3 +1556,9 @@ Se releyeron 5 fichas existentes en Listings y se verificaron 34 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-cachettes-portadas-respaldo
 
 Se releyeron 4 fichas existentes en Listings y se verificaron 4 fotos privadas de Grange Developments, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Diagnóstico de páginas y rectificación de C104
+
+Se capturaron y cerraron las páginas de Rockproperty y Gaudin. Rockproperty devolvió «Sorry, no properties found». Gaudin siguió mostrando un 404 después de cerrar el aviso promocional con la X y recargar. Las capturas y los resultados quedaron en el paquete privado de revisión de canales.
+
+El cotejo de Gaudin y Andium permitió distinguir C104 de College Gardens y C104 de W3 Westmount Road. Se retiraron cinco asociaciones fotográficas de Westmount Road y se conservó la galería de College Gardens en el archivo privado. La skill documenta la comprobación visual, el cierre de páginas resueltas y el cotejo del edificio para identificar unidades.
