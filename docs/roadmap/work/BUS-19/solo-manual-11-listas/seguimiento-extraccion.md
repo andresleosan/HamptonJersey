@@ -2510,3 +2510,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 51 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-gordon-casa-19-andium
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 3 fotos privadas de Andium Homes, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-places-23-priory-farm
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 27 fotos privadas de ND Estates y Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
