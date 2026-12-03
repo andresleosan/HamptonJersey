@@ -2,6 +2,14 @@
 
 Consulta este registro antes de repetir un canal. La clave es el `channel_id` de la lista. El inventario, el cotejo con Listings y el archivado se verifican por separado.
 
+## Ronda 48 · Meta de 3.000 · 03-dic-2026
+
+### Lote 1
+
+La lectura inicial contó 2.002 fichas. Se archivó y releyó **1 ficha** de Rockproperty. Listings quedó en **2.003 fichas**, con **1.987 archivadas**, 8 en borrador y 8 publicadas. Faltan **997** para la meta. El CSV maestro quedó en **2.988 filas**.
+
+Se aceptaron las cookies de Rockproperty y se comprobó el avance del carrusel. La ficha archivada conserva el plano y los enlaces a sus 16 fotos. Dos fichas de la tanda siguen pendientes de confirmar la dirección exacta. Los recibos y el respaldo del maestro se guardaron en el paquete privado de la ronda.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
