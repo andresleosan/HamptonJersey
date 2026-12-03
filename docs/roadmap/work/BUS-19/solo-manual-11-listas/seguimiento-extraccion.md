@@ -2698,3 +2698,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 21 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-complemento-langtry-71-quemard
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 11 fotos privadas de Quemard Estates, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-clos-saut-falluet-16-20-56
+
+Se releyeron 3 fichas existentes en Listings y se verificaron 44 fotos privadas de Benest Estates (OnTheMarket), Benest Estates (folleto original Rezi), Fine & Country Jersey (folleto original Alto), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
