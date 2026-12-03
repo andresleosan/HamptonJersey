@@ -2922,3 +2922,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-petit-bosquet-aedifica-2022
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas de Aedifica, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-lincoln-jep-2022
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas de Jon Guegan / Jersey Evening Post, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
