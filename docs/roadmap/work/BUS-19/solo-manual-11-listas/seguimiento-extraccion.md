@@ -2186,3 +2186,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 10 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-complemento-livingroom-unica-3
 
 Se releyeron 4 fichas existentes en Listings y se verificaron 87 fotos privadas de Livingroom Property, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-47-tynedale-folleto
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 11 fotos privadas de Wilsons Knight Frank a través de BrightLogic y Wayback, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
