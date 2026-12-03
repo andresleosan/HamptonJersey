@@ -1260,3 +1260,7 @@ Se releyeron 6 fichas existentes en Listings y se verificaron 189 fotos privadas
 ## 2026-12-03 · Recuperación de fotos · fuente-complementos-atelier-02
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 59 fotos privadas de Atelier Property, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-places-001
+
+Se releyeron 18 fichas existentes en Listings y se verificaron 96 fotos privadas de Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
