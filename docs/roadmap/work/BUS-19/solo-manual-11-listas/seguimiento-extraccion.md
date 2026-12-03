@@ -3210,3 +3210,7 @@ Se releyeron 3 fichas existentes en Listings y se verificaron 5 fotos privadas d
 ## 2026-12-03 · Rectificación de fotos · Solnet
 
 El cotejo de placas confirmó dos fotografías de 1 Solnet asociadas a HE-R1440, la ficha de 2 Solnet. Se corrigieron esas dos asociaciones y se actualizaron el CSV maestro y el recibo privado. La galería restante de HE-R1440 queda en revisión de atribución.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-solnet-1-fachadas-cotejadas
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas de Reside, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
