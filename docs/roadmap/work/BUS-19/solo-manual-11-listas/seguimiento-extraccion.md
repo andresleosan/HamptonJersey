@@ -2290,3 +2290,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 25 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-autumn-lodge-broadlands
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 9 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-51-hollybrook-2
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 48 fotos privadas de Broadlands a través de OnTheMarket, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
