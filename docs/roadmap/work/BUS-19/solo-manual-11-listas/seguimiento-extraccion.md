@@ -2494,3 +2494,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 10 fotos privadas 
 ## 2026-12-03 · Rectificación de fotos de Gordon Le Breton Close
 
 La ficha HE-R4874 conserva las diez fotos de su anuncio Broadlands. La portada anterior era una toma de salón utilizada en varias unidades. La ficha HE-R4695 conserva las fotos reales de la cocina y el baño. La portada anterior llevaba la indicación «Virtually Staged». Las rectificaciones están verificadas en Listings y respaldadas en el CSV privado.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-64-le-petit-coin
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 22 fotos privadas de Fine & Country Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
