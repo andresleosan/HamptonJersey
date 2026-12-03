@@ -2014,3 +2014,7 @@ Se releyeron 11 fichas existentes en Listings y se verificaron 11 fotos privadas
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-colony-house-2022
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 29 fotos privadas de Savills Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-35-livingroom-2025
+
+Se releyeron 6 fichas existentes en Listings y se verificaron 260 fotos privadas de Livingroom Estate Agents, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
