@@ -112,6 +112,18 @@ Se archivaron y releyeron **67 fichas** de ventas individuales documentadas en P
 
 Se verificaron los detalles de 67 ventas con dirección, agencia, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
 
+## Ronda 48 · Continuación hacia 10.000 · 03-dic-2026
+
+La lectura inicial de producción confirmó **3.000 fichas**.
+
+### Lote 19
+
+Se archivaron y releyeron **31 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **3.031 fichas**, con **3.015 archivadas**, 8 en borrador y 8 publicadas. Faltan **6.969** para la meta. El CSV quedó en **3.987 filas**.
+
+Se verificaron los detalles de 31 ventas con dirección, agencia, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
+Se reintentó manualmente Westward. El catálogo siguió mostrando 12 de 59 apartamentos tras pulsar el botón para ver más, y el enlace de RT103 volvió al catálogo. Se dejó abierto para revisión. [Catálogo oficial](https://www.westward.je/apartments)
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
