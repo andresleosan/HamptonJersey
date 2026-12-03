@@ -2866,3 +2866,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-community-2-livingroom-5
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 5 fotos privadas de Livingroom, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-complemento-13-jardin-du-hogard
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 28 fotos privadas de Gaudin & Co 1755, medios Street publicados en la página de la agencia, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
