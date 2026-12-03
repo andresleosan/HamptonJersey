@@ -3214,3 +3214,7 @@ El cotejo de placas confirmó dos fotografías de 1 Solnet asociadas a HE-R1440,
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-solnet-1-fachadas-cotejadas
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas de Reside, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-woodbine-savills-2019
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 12 fotos privadas de Savills, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
