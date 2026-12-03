@@ -1890,3 +1890,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 30 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-savills-folletos-02
 
 Se releyeron 3 fichas existentes en Listings y se verificaron 36 fotos privadas de Savills Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-2022-vers-soleil
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 30 fotos privadas de Savills y Livingroom, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
