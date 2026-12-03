@@ -1528,3 +1528,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 9 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-ventas-02-mayo-historico-agente
 
 Se releyeron 3 fichas existentes en Listings y se verificaron 92 fotos privadas de Gaudin & Co via OnTheMarket, Livingroom via OnTheMarket, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicos-bloque-02-agente
+
+Se releyeron 2 fichas existentes en Listings y se verificaron 34 fotos privadas de Fine & Country Jersey, Savills Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
