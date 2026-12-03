@@ -22,6 +22,12 @@ Se archivaron y releyeron **23 fichas** de anuncios públicos consultados en Pla
 
 Se comprobaron 28 enlaces de planos. Los 521 recursos se conservaron como enlaces en el manifiesto privado.
 
+### Lote 4
+
+Se archivaron y releyeron **36 fichas** de anuncios públicos consultados en Places.je con el permiso de Hampton. Listings quedó en **2.065 fichas**, con **2.049 archivadas**, 8 en borrador y 8 publicadas. Faltan **935** para la meta. El CSV quedó en **3.042 filas**.
+
+Se comprobaron 43 enlaces de planos. Los 879 recursos se conservaron como enlaces en el manifiesto privado.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
