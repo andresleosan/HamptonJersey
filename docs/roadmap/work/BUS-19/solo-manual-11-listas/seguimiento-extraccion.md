@@ -1718,3 +1718,7 @@ Se releyeron 6 fichas existentes en Listings y se verificaron 88 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-complementos-broadlands-02
 
 Se releyeron 7 fichas existentes en Listings y se verificaron 120 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-complemento-vol-de-nuit
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 48 fotos privadas de Benest Estates vía Places.je y Homeflow, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
