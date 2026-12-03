@@ -3042,3 +3042,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 11 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-lespine-savills-2019
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 12 fotos privadas de Savills · Gallery 168, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-ponterrin-barn-2018-2020
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 15 fotos privadas de Savills JES180134 y Livingroom · Gallery 172, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
