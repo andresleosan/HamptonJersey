@@ -10,6 +10,12 @@ La lectura inicial contó 2.002 fichas. Se archivó y releyó **1 ficha** de Roc
 
 Se aceptaron las cookies de Rockproperty y se comprobó el avance del carrusel. La ficha archivada conserva el plano y los enlaces a sus 16 fotos. Dos fichas de la tanda siguen pendientes de confirmar la dirección exacta. Los recibos y el respaldo del maestro se guardaron en el paquete privado de la ronda.
 
+### Lote 2
+
+Se archivaron y releyeron **3 fichas** con sus planos, una de Broadlands y dos de Livingroom. Listings quedó en **2.006 fichas**, con **1.990 archivadas**, 8 en borrador y 8 publicadas. Faltan **994** para la meta. El CSV maestro conservó sus **2.988 filas** y se actualizaron los tres cruces.
+
+Se aceptaron las cookies de Broadlands y Red Properties. Los 86 recursos del lote quedaron como enlaces. Se verificó una coincidencia existente en Red y la ficha con numeración discrepante quedó pendiente.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
