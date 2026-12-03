@@ -82,6 +82,12 @@ Se archivaron y releyeron **45 fichas** de anuncios públicos consultados en Pla
 
 Se comprobaron 9 enlaces de planos y 72 enlaces de galería. Los 476 recursos se conservaron como enlaces en el manifiesto privado. En 31 alquileres, la ficha conserva el estado observado en Places.je. Estos anuncios quedan retirados del mercado en Hampton. La fecha efectiva y la confirmación operativa del cierre siguen pendientes.
 
+### Lote 14
+
+Se archivaron y releyeron **51 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **2.641 fichas**, con **2.625 archivadas**, 8 en borrador y 8 publicadas. Faltan **359** para la meta. El CSV quedó en **3.597 filas**.
+
+Se verificaron los detalles de 51 ventas con dirección, agencia, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
