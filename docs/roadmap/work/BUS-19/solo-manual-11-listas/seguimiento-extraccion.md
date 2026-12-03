@@ -2806,3 +2806,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 33 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-complemento-cardington-hotel
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 4 fotos privadas de Cardington House (galería propia de 2009–2012), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-complemento-duhamel-16
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 20 fotos privadas de Reside RES369 y Spiffy SP876 (Places archivado), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
