@@ -2978,3 +2978,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 1 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-complemento-vidar-sarre-2026
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 3 fotos privadas de Sarre & Co, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-fort-dauvergne-2-hunt
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 18 fotos privadas de Hunt Estates via OnTheMarket 19107579 / Loop 1419039, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
