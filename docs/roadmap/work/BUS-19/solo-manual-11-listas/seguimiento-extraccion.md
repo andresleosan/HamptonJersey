@@ -1750,3 +1750,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 49 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-recientes-15
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 25 fotos privadas de Benest Estates, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-2023-25-meadow-mont
+
+Se releyeron 2 fichas existentes en Listings y se verificaron 72 fotos privadas de Livingroom Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
