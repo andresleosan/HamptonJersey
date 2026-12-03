@@ -2170,3 +2170,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 4 fotos privadas d
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-46-alma-gardens-cotejado
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 30 fotos privadas de Broadlands Estates y Fine & Country Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-complemento-livingroom-unica-1
+
+Se releyeron 4 fichas existentes en Listings y se verificaron 78 fotos privadas de Livingroom Property, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
