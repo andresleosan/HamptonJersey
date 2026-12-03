@@ -1878,3 +1878,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 47 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-25-tesson-villas
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 31 fotos privadas de Troys Estate Agency via Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-directo-priory-8-zoopla
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 17 fotos privadas de Zoopla (archivo del anuncio), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
