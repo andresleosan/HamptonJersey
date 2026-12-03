@@ -2706,3 +2706,7 @@ Se releyeron 3 fichas existentes en Listings y se verificaron 44 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-historicas-78-vesconte-house
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 14 fotos privadas de Fine & Country Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · ronda2-historico-ingouville-cottage-lr
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 18 fotos privadas de Livingroom Jersey (OnTheMarket), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
