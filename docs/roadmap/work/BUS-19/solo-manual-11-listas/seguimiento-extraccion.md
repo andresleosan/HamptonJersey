@@ -212,6 +212,12 @@ Se archivó y releyó **1 ficha** de Dandara. Listings quedó en **4.139 fichas*
 
 El promotor identifica el apartamento 59 de Pioneer House en la ficha y en la sección de planos. Se verificó el plano compartido Type C46 y se conservó su enlace. La ficha se publicó como «Just Released» a £380.000. [Ficha oficial](https://www.dandara.com/new-homes-for-sale/jersey/st-helier/pioneer-house-new-market-yard/pioneer-house-apartment-59/)
 
+### Lote 34
+
+Se archivaron y releyeron **96 fichas** de ventas individuales documentadas en Places.je con el permiso de Hampton. Listings quedó en **4.235 fichas**, con **4.219 archivadas**, 8 en borrador y 8 publicadas. Faltan **5.765** para la meta. El CSV quedó en **5.190 filas**.
+
+Se verificaron los detalles de 96 ventas con dirección, fecha, precio publicado y referencia registral. El detalle público carece de galería individual.
+
 ## Ronda 47 · Seguimiento y ampliación · 02-dic-2026
 
 ### Lote 1
