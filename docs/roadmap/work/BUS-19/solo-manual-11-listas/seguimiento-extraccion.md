@@ -1778,3 +1778,7 @@ Se releyeron 2 fichas existentes en Listings y se verificaron 41 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-directos-horizon-e312-e507
 
 Se releyeron 2 fichas existentes en Listings y se verificaron 26 fotos privadas de Thompson Lettings, Gaudin & Co via OnTheMarket, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-recientes-17
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 37 fotos privadas de Broadlands, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
