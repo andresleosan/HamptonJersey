@@ -1288,3 +1288,7 @@ Se releyeron 9 fichas existentes en Listings y se verificaron 145 fotos privadas
 ## 2026-12-03 · Recuperación de fotos · lote-places-007
 
 Se releyeron 9 fichas existentes en Listings y se verificaron 136 fotos privadas de Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-places-008
+
+Se releyeron 8 fichas existentes en Listings y se verificaron 177 fotos privadas de Places.je, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
