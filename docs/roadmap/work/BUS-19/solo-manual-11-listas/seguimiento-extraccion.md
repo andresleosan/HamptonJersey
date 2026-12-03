@@ -3166,3 +3166,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 14 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · ronda2-historico-providence-11-livingroom
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 19 fotos privadas de Livingroom Jersey (anuncio archivado OnTheMarket 9664968), con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-historicas-105-jambart-close-2
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 10 fotos privadas de Broadlands · folleto de venta, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
