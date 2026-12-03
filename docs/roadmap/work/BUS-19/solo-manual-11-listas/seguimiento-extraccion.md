@@ -3238,3 +3238,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 15 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-31-queen-street-d2
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 2 fotos privadas de D2 Real Estate, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-03 · Recuperación de fotos · lote-archivo-rockville-2-beaulieu-fc
+
+Se releyeron 1 fichas existentes en Listings y se verificaron 38 fotos privadas de Fine & Country Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
