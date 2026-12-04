@@ -3378,3 +3378,7 @@ Se verificaron 13 fotos privadas de Places.je, Indigo Estates en 2 ficha(s) exis
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-16
 
 Se verificaron 5 fotos privadas de Places.je en 1 ficha(s) existente(s), con 10 variantes releídas de R2. Listings quedó en **2.867 fichas con foto auténtica** y **7.133 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-17
+
+Se verificaron 2 fotos privadas de CW Developments en 2 ficha(s) existente(s), con 4 variantes releídas de R2. Listings quedó en **2.869 fichas con foto auténtica** y **7.131 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
