@@ -3370,3 +3370,7 @@ Se verificaron 39 fotos privadas de Hunt Estates, Places.je en 2 ficha(s) existe
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-14
 
 Se verificaron 3 fotos privadas de Places.je en 1 ficha(s) existente(s), con 6 variantes releídas de R2. Listings quedó en **2.864 fichas con foto auténtica** y **7.136 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-15
+
+Se verificaron 13 fotos privadas de Places.je, Indigo Estates en 2 ficha(s) existente(s), con 26 variantes releídas de R2. Listings quedó en **2.866 fichas con foto auténtica** y **7.134 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
