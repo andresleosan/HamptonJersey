@@ -3306,3 +3306,7 @@ Se verificaron 27 fotos privadas de Savills Jersey · folleto histórico en 2 fi
 ## 2026-12-04 · Recuperación de fotos · lote-vps-val-poucin-cottage-livingroom
 
 Se verificaron 31 fotos privadas de Livingroom · folleto de la campaña 2728 en 1 ficha(s) existente(s), con 62 variantes releídas de R2. Listings quedó en **2.839 fichas con foto auténtica** y **7.161 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-aiguillon-tourelle
+
+Se verificaron 54 fotos privadas de Savills Jersey · folleto de L’Aiguillon, Livingroom · campaña 2421 en 2 ficha(s) existente(s), con 108 variantes releídas de R2. Listings quedó en **2.841 fichas con foto auténtica** y **7.159 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
