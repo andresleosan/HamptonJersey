@@ -100,6 +100,8 @@ En el archivo de Savills, revisa el texto completo del detalle y el folleto de l
 
 Si una capilla u otro inmueble histórico tiene fotos con licencia expresa en Wikimedia Commons, coteja el nombre, la dirección y los rasgos del inmueble con el folio oficial. Guarda por foto su página de archivo, autor, fecha, licencia, original y modificaciones. Distingue la dedicación al dominio público de CC BY-SA y conserva la versión exacta de esta última. Identifica como cobertura parcial los exteriores de archivo si faltan interiores u otros edificios del anuncio.
 
+Cuando un folleto trae varias fotos en la misma página, guarda el número de página y el objeto de cada foto. Usa un fragmento individual como `#page=3&xref=42` para una imagen incrustada o el rectángulo nativo para un recorte. Antes de aplicar el lote, compara el recuento previsto con el manifiesto. Si las URL de página coinciden, verifica los hashes de las fotos y corrige la procedencia individual antes de volver a deduplicar.
+
 ## Si hubo una interrupción
 
 - Si se desconoce el resultado de `--apply`, preserva el plan y comprueba los IDs, el actor del lote y las escrituras efectivas mediante una lectura fresca. Si llegaron, ejecuta `--verify` y continúa con consolidación, bitácora y publicación según falte. Si llegaron solo algunas, concilia cada ID contra los eventos del actor, las claves de identidad y los medios guardados. Preserva el plan original y prepara el saldo solo cuando sepas qué quedó confirmado y qué falta. Reintenta únicamente cuando se haya comprobado el estado que hace seguro el reintento.
