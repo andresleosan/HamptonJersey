@@ -3294,3 +3294,7 @@ Se verificaron 1 fotos privadas de Broadlands · Propertyskipper Jersey en 1 fic
 ## 2026-12-04 · Recuperación de fotos · lote-vps-chapelle-attique-savills-sarre
 
 Se verificaron 30 fotos privadas de Savills Jersey · campaña JES230082, Sarre & Co · folleto de Attique House en 2 ficha(s) existente(s), con 60 variantes releídas de R2. Listings quedó en **2.835 fichas con foto auténtica** y **7.165 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-cimandis-house-queree
+
+Se verificaron 4 fotos privadas de Quérée Property Consultants · folleto Cimandis House en 1 ficha(s) existente(s), con 8 variantes releídas de R2. Listings quedó en **2.836 fichas con foto auténtica** y **7.164 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
