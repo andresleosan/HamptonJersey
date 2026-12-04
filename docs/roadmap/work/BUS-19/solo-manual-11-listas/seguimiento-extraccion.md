@@ -3262,3 +3262,7 @@ Se releyeron 1 fichas existentes en Listings y se verificaron 11 fotos privadas 
 ## 2026-12-03 · Recuperación de fotos · lote-archivo-comely-bank-fine-country
 
 Se releyeron 1 fichas existentes en Listings y se verificaron 15 fotos privadas de Fine & Country Jersey, con sus originales y miniaturas. Se conservaron el estado archivado, el código Hampton y la portada previa si existía. El recibo y el CSV consolidado del lote están en el paquete privado `recuperacion-fotos-2026-12-03`. Este lote solo adjuntó fotos a fichas existentes.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-keel-house-1-reside
+
+Se verificaron 6 fotos privadas de Reside · anuncio de venta de la unidad RES281 en 1 ficha(s) existente(s), con 12 variantes releídas de R2. Listings quedó en **2.819 fichas con foto auténtica** y **7.181 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
