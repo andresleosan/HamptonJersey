@@ -3314,3 +3314,7 @@ Se verificaron 54 fotos privadas de Savills Jersey · folleto de L’Aiguillon, 
 ## 2026-12-04 · Recuperación de fotos · lote-vps-wychbury-livingroom
 
 Se verificaron 49 fotos privadas de Livingroom · campaña histórica 2976 en 1 ficha(s) existente(s), con 98 variantes releídas de R2. Listings quedó en **2.842 fichas con foto auténtica** y **7.158 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-01
+
+Se verificaron 3 fotos privadas de Broadlands Jersey, Places.je en 2 ficha(s) existente(s), con 6 variantes releídas de R2. Listings quedó en **2.844 fichas con foto auténtica** y **7.156 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
