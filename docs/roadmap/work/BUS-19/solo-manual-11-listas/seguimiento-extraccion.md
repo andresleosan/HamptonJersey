@@ -3270,3 +3270,7 @@ Se verificaron 6 fotos privadas de Reside · anuncio de venta de la unidad RES28
 ## 2026-12-04 · Recuperación de fotos · lote-vps-glenside-cottage-gaudin
 
 Se verificaron 4 fotos privadas de Places.je en 1 ficha(s) existente(s), con 8 variantes releídas de R2. Listings quedó en **2.820 fichas con foto auténtica** y **7.180 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-places-tres-direcciones
+
+Se verificaron 45 fotos privadas de Places.je en 3 ficha(s) existente(s), con 90 variantes releídas de R2. Listings quedó en **2.823 fichas con foto auténtica** y **7.177 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
