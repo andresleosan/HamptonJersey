@@ -3442,3 +3442,7 @@ Se verificaron 3 fotos privadas de Wikimedia Commons · Danrok, Livingroom en 2 
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-28
 
 Se verificaron 11 fotos privadas de Places.je en 2 ficha(s) existente(s), con 22 variantes releídas de R2. Listings quedó en **2.886 fichas con foto auténtica** y **7.114 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-29
+
+Se verificaron 7 fotos privadas de Places.je, Livingroom en 3 ficha(s) existente(s), con 14 variantes releídas de R2. Listings quedó en **2.889 fichas con foto auténtica** y **7.111 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
