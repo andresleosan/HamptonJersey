@@ -3290,3 +3290,7 @@ Se verificaron 11 fotos privadas de Lyons Estates · Propertyskipper Jersey en 1
 ## 2026-12-04 · Recuperación de fotos · lote-vps-kensington-place-5-broadlands
 
 Se verificaron 1 fotos privadas de Broadlands · Propertyskipper Jersey en 1 ficha(s) existente(s), con 2 variantes releídas de R2. Listings quedó en **2.833 fichas con foto auténtica** y **7.167 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-chapelle-attique-savills-sarre
+
+Se verificaron 30 fotos privadas de Savills Jersey · campaña JES230082, Sarre & Co · folleto de Attique House en 2 ficha(s) existente(s), con 60 variantes releídas de R2. Listings quedó en **2.835 fichas con foto auténtica** y **7.165 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
