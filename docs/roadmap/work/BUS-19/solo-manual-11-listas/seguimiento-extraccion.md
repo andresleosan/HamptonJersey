@@ -3474,3 +3474,7 @@ Se verificaron 40 fotos privadas de Livingroom en 1 ficha(s) existente(s), con 8
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-33
 
 Se verificaron 40 fotos privadas de Livingroom en 1 ficha(s) existente(s), con 80 variantes releídas de R2. Listings quedó en **2.903 fichas con foto auténtica** y **7.097 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-34
+
+Se verificaron 45 fotos privadas de Livingroom en 1 ficha(s) existente(s), con 90 variantes releídas de R2. Listings quedó en **2.904 fichas con foto auténtica** y **7.096 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
