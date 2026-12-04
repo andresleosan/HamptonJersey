@@ -3342,3 +3342,7 @@ Se verificaron 2 fotos privadas de Wikimedia Commons · Danrok en 2 ficha(s) exi
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-07
 
 Se verificaron 3 fotos privadas de Broadlands en 1 ficha(s) existente(s), con 6 variantes releídas de R2. Listings quedó en **2.857 fichas con foto auténtica** y **7.143 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-08
+
+Se verificaron 4 fotos privadas de Wikimedia Commons · Man vyi en 1 ficha(s) existente(s), con 8 variantes releídas de R2. Listings quedó en **2.858 fichas con foto auténtica** y **7.142 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
