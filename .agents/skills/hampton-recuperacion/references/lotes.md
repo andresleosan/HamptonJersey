@@ -38,6 +38,12 @@ Si se autoriza delegar, divide los pendientes por fuente o por conjuntos disjunt
 
 Designa un solo responsable para releer Listings, deduplicar e incorporar los manifiestos a producción. Serializa carga, verificación, actualización de CSV, commit y push para que cada lote parta del corte confirmado anterior. Guarda los originales en el archivo privado de la VPS.
 
+## Originales y capturas
+
+Descarga el recurso original que publica la galería. Si la foto está incrustada en un PDF, extrae el archivo nativo. Si el archivo autorizado no se puede descargar y la foto es visible, captura directamente el elemento o el rectángulo de la foto. Guarda la captura tal como se obtuvo y registra su enlace y método. Conserva las marcas de la fuente.
+
+Conserva el original o la captura con su SHA-256. Evita retoque, IA, aumento de resolución y conversiones para revisar. Usa solo las variantes técnicas que genera el flujo de carga de Listings, como la miniatura. Reutiliza las lecturas de Listings, los índices y las descargas privadas. Excluye duplicados por URL individual y hash antes de abrir las imágenes. Usa miniaturas existentes para el cotejo visual y abre el original solo si hace falta distinguir la unidad o confirmar la foto.
+
 ## Galerías de ventas históricas
 
 Cruza el [índice de casas de Jerripedia](https://jerripedia.org/wiki/Jersey_houses_index) con las fichas sin foto por nombre y parroquia. Confirma con el registro la dirección, el inmueble o parte que se vendió, la fecha y el precio. Algunos perfiles identifican el año, el precio y el bloque de fotos del folleto de agencia. Cada ficha `File:` conserva la fecha de carga y el enlace a la mayor versión disponible. Si la descarga directa devuelve 403 y la página abre normalmente en el navegador, guarda las fotos visibles con `pageAssets.list()` y `pageAssets.bundle()`. Conserva el enlace de cada archivo, comprueba su contenido y atribuye el folleto a la agencia cuando consta. Usa las fotos editoriales, patrimoniales o de otra operación para cotejar hasta comprobar su procedencia, permiso y correspondencia exacta. El perfil de Cottage Farm, La Route de St Jean, St Lawrence, conservó ocho fotos del folleto de la venta de 2021 por £1.995.000, Court 1483/221. Coteja por separado el asiento de 2014.
