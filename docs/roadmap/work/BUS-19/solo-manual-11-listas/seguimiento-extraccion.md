@@ -3458,3 +3458,7 @@ Se verificaron 3 fotos privadas de Savills Jersey en 1 ficha(s) existente(s), co
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-103
 
 Se verificaron 11 fotos privadas de Savills Jersey en 1 ficha(s) existente(s), con 22 variantes releídas de R2. Listings quedó en **2.892 fichas con foto auténtica** y **7.108 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-30
+
+Se verificaron 13 fotos privadas de Broadlands, Livingroom, Places.je en 4 ficha(s) existente(s), con 26 variantes releídas de R2. Listings quedó en **2.896 fichas con foto auténtica** y **7.104 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
