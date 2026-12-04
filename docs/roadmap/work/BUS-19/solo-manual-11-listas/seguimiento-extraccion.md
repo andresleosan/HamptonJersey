@@ -3406,3 +3406,7 @@ Se verificaron 1 fotos privadas de Quérée Property Consultants en 1 ficha(s) e
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-20
 
 Se verificaron 12 fotos privadas de Broadlands en 1 ficha(s) existente(s), con 24 variantes releídas de R2. Listings quedó en **2.874 fichas con foto auténtica** y **7.126 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-21
+
+Se verificaron 12 fotos privadas de Broadlands en 1 ficha(s) existente(s), con 24 variantes releídas de R2. Listings quedó en **2.875 fichas con foto auténtica** y **7.125 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
