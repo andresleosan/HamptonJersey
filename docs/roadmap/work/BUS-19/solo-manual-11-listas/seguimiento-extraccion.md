@@ -3386,3 +3386,7 @@ Se verificaron 2 fotos privadas de CW Developments en 2 ficha(s) existente(s), c
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-18
 
 Se verificaron 3 fotos privadas de Columbia Estates en 1 ficha(s) existente(s), con 6 variantes releídas de R2. Listings quedó en **2.869 fichas con foto auténtica** y **7.131 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-19
+
+Se verificaron 9 fotos privadas de Broadlands, CW Developments en 3 ficha(s) existente(s), con 18 variantes releídas de R2. Listings quedó en **2.870 fichas con foto auténtica** y **7.130 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
