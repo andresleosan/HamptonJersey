@@ -3322,3 +3322,7 @@ Se verificaron 3 fotos privadas de Broadlands Jersey, Places.je en 2 ficha(s) ex
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-02
 
 Se verificaron 6 fotos privadas de Broadlands, Places.je en 2 ficha(s) existente(s), con 12 variantes releídas de R2. Listings quedó en **2.846 fichas con foto auténtica** y **7.154 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-03
+
+Se verificaron 14 fotos privadas de Broadlands, Places.je en 3 ficha(s) existente(s), con 28 variantes releídas de R2. Listings quedó en **2.849 fichas con foto auténtica** y **7.151 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
