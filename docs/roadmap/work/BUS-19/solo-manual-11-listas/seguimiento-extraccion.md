@@ -3454,3 +3454,7 @@ Se verificaron 2 fotos privadas de Sarre & Co en 1 ficha(s) existente(s), con 4 
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-102
 
 Se verificaron 3 fotos privadas de Savills Jersey en 1 ficha(s) existente(s), con 6 variantes releídas de R2. Listings quedó en **2.891 fichas con foto auténtica** y **7.109 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-103
+
+Se verificaron 11 fotos privadas de Savills Jersey en 1 ficha(s) existente(s), con 22 variantes releídas de R2. Listings quedó en **2.892 fichas con foto auténtica** y **7.108 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
