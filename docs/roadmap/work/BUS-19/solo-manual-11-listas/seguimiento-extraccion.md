@@ -3310,3 +3310,7 @@ Se verificaron 31 fotos privadas de Livingroom · folleto de la campaña 2728 en
 ## 2026-12-04 · Recuperación de fotos · lote-vps-aiguillon-tourelle
 
 Se verificaron 54 fotos privadas de Savills Jersey · folleto de L’Aiguillon, Livingroom · campaña 2421 en 2 ficha(s) existente(s), con 108 variantes releídas de R2. Listings quedó en **2.841 fichas con foto auténtica** y **7.159 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-wychbury-livingroom
+
+Se verificaron 49 fotos privadas de Livingroom · campaña histórica 2976 en 1 ficha(s) existente(s), con 98 variantes releídas de R2. Listings quedó en **2.842 fichas con foto auténtica** y **7.158 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
