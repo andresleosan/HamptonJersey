@@ -3466,3 +3466,7 @@ Se verificaron 13 fotos privadas de Broadlands, Livingroom, Places.je en 4 ficha
 ## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-31
 
 Se verificaron 35 fotos privadas de Livingroom, Broadlands en 5 ficha(s) existente(s), con 70 variantes releídas de R2. Listings quedó en **2.901 fichas con foto auténtica** y **7.099 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-paralelo-32
+
+Se verificaron 40 fotos privadas de Livingroom en 1 ficha(s) existente(s), con 80 variantes releídas de R2. Listings quedó en **2.902 fichas con foto auténtica** y **7.098 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
