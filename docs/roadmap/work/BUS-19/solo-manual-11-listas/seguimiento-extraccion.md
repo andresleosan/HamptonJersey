@@ -3286,3 +3286,7 @@ Se verificaron 28 fotos privadas de Places.je en 4 ficha(s) existente(s), con 56
 ## 2026-12-04 · Recuperación de fotos · lote-vps-everton-close-6-lyons
 
 Se verificaron 11 fotos privadas de Lyons Estates · Propertyskipper Jersey en 1 ficha(s) existente(s), con 22 variantes releídas de R2. Listings quedó en **2.832 fichas con foto auténtica** y **7.168 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
+
+## 2026-12-04 · Recuperación de fotos · lote-vps-kensington-place-5-broadlands
+
+Se verificaron 1 fotos privadas de Broadlands · Propertyskipper Jersey en 1 ficha(s) existente(s), con 2 variantes releídas de R2. Listings quedó en **2.833 fichas con foto auténtica** y **7.167 pendientes** de 10.000. El recibo, la cobertura por canal y los respaldos del maestro están en el paquete privado de recuperación.
