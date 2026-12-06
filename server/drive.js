@@ -20,12 +20,17 @@ export function folderIdFrom(text) {
     return u.protocol === "https:" && u.hostname === "drive.google.com" && m ? m[1] : null;
   } catch { return null; }
 }
+// A name as plain words for the filters below: no accents, «camelCase» split, lower case, every run of anything that
+// is not a letter one space («Not_for_advert», «NotForAdvert» and «not-for-advert» all read « not for advert »).
+const words = name => ` ${String(name).normalize("NFD").replace(/\p{M}/gu, "")
+  .replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z]+/g, " ")} `;
 // D7: «Records», «Old records», «Records 2024.pdf» (security review: any name with the word, folders and files).
-export const isRecords = name => /(^|[^a-z])records?([^a-z]|$)/i.test(name);
+export const isRecords = name => / records? /.test(words(name));
 // Luis, 6-dic-2026: «Internal Data (Don't Advertise)», «Internal data (not for advert)», «Datos internos», «No publicar»
-// are never read either, folders and files, as Records. By whole word, so «International», «Interior» and a property
-// fact such as «No public parking» stay in.
-const isInternal = name => /(^|[^a-z])(intern(al|[oa]s?)([^a-z]|$)|(not|no|don.?t)\s+(for\s+|to\s+(be\s+)?)?(advert|publish|publication|publicar|anunciar))/i.test(name);
+// are never read either, folders and files, as Records. By whole word, so «International», «Interior», «Notes for
+// advert» and a property fact such as «No public parking» stay in.
+const isInternal = name => / (internals?|intern[oa]s?) | (not|no|dont|don t) (for |to (be )?)?(advert|publish|publication|publicar|anunciar)/
+  .test(words(name));
 const neverRead = name => isRecords(name) || isInternal(name);
 // D5: «Edited», «Edited Photos», «Fotos editadas»; never «Unedited», «Not edited» or «No editadas» (bugs review).
 export const isEdited = name => /(^|[^a-z])(edited|editadas)([^a-z]|$)/i.test(name) && !/(^|[^a-z])(not|no|sin)[\s_-]+edit/i.test(name);
@@ -44,8 +49,7 @@ const PRIVATE = new RegExp(` (${[
   "references?", "referencias?", "tax", "taxes", "impuestos?",
   "utility bills?", "invoices?", "facturas?", "recibos?",
 ].join("|")}) `);
-const isPrivate = name => PRIVATE.test(` ${String(name).normalize("NFD").replace(/\p{M}/gu, "")
-  .replace(/([a-z])([A-Z])/g, "$1 $2").toLowerCase().replace(/[^a-z]+/g, " ")} `);
+const isPrivate = name => PRIVATE.test(words(name));
 const isPhotoFolder = name => isEdited(name) || /photo|foto|picture|image/i.test(name); // D8: not read for documents
 
 let cached = null; // { secret, url, token, until }: one token for about an hour per key
