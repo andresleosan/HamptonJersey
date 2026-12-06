@@ -197,6 +197,23 @@ test("Records in any spelling is never read, nor sent as the folder itself; a nu
   assert.equal((await call(env2, "POST", "/admin/queue", { body: null, cookie: await adminCookie() })).status, 400);
 });
 
+test("an Internal folder is never read, nor sent as the folder itself or from inside it", async t => {
+  const { env } = await setup(t);
+  const d2 = await fakeDrive(t, { ...HOUSE, F_INTERNAL01: { name: "Internal Data (Don't Advertise)", parent: "F_HOUSE00001" },
+    D_ININTERN01: { name: "rents.pdf", mimeType: "application/pdf", parent: "F_INTERNAL01" },
+    F_ININTERN02: { name: "Plans", parent: "F_INTERNAL01" } });
+  const env2 = { ...env, ...d2.env };
+  for (const link of ["F_INTERNAL01", "F_ININTERN02"]) {
+    const sent = await admin(env2, "POST", "/admin/queue", { link });
+    assert.equal(sent.status, 400, link);
+    assert.match(sent.data.error, /Internal/);
+  }
+  await admin(env2, "POST", "/admin/queue", { link: LINK });
+  const imp = (await hermes(env2, "POST", "/hermes/imports/next")).data.import;
+  assert.deepEqual(imp.documents.map(x => x.path), ["Details.docx", "Notes", "Old/old.pdf"]);
+  assert.ok(imp.skipped.some(s => /^Folders not read: .*Internal Data/.test(s)), imp.skipped.join("|"));
+});
+
 test("a Drive failure while Hermes claims is kept as the reason when the row fails", async t => {
   const { env } = await setup(t);
   await admin(env, "POST", "/admin/queue", { link: LINK });

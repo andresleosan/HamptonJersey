@@ -22,6 +22,11 @@ export function folderIdFrom(text) {
 }
 // D7: «Records», «Old records», «Records 2024.pdf» (security review: any name with the word, folders and files).
 export const isRecords = name => /(^|[^a-z])records?([^a-z]|$)/i.test(name);
+// Luis, 6-dic-2026: «Internal Data (Don't Advertise)», «Internal data (not for advert)», «Datos internos», «No publicar»
+// are never read either, folders and files, as Records. By whole word, so «International», «Interior» and a property
+// fact such as «No public parking» stay in.
+const isInternal = name => /(^|[^a-z])(intern(al|[oa]s?)([^a-z]|$)|(not|no|don.?t)\s+(for\s+|to\s+(be\s+)?)?(advert|publish|publication|publicar|anunciar))/i.test(name);
+const neverRead = name => isRecords(name) || isInternal(name);
 // D5: «Edited», «Edited Photos», «Fotos editadas»; never «Unedited», «Not edited» or «No editadas» (bugs review).
 export const isEdited = name => /(^|[^a-z])(edited|editadas)([^a-z]|$)/i.test(name) && !/(^|[^a-z])(not|no|sin)[\s_-]+edit/i.test(name);
 // PUB-21 (Luis, 25-nov-2026): files and folders whose name looks like a personal or financial document are never sent to
@@ -99,11 +104,11 @@ export async function folderInfo(env, id) {
   return f.mimeType === FOLDER && !f.trashed ? { id: f.id, name: f.name, parents: f.parents ?? [] } : null;
 }
 
-// D7 (security review): a folder pasted from inside Records is Records too. Walks up the parents the app can see
-// (above the shared folder Drive shows none), at most 10 levels.
+// D7 (security review): a folder pasted from inside Records (or an Internal folder) is one too. Walks up the parents the
+// app can see (above the shared folder Drive shows none), at most 10 levels.
 export async function insideRecords(env, folder) {
   for (let f = folder, depth = 0; f && depth < 10; depth++) {
-    if (isRecords(f.name)) return true;
+    if (neverRead(f.name)) return true;
     f = f.parents?.[0] ? await folderInfo(env, f.parents[0]) : null;
   }
   return false;
@@ -126,13 +131,13 @@ export async function walkFolder(env, id) {
       const path = prefix + f.name;
       if (f.mimeType === FOLDER) {
         if (isPrivate(f.name)) hidden++; // first: a private-looking name never reaches Hermes, not even in "Folders not read"
-        else if (isRecords(f.name)) notRead.push(path);
+        else if (neverRead(f.name)) notRead.push(path);
         else if (depth === 0 && isEdited(f.name)) editedFolders.push({ id: f.id, name: f.name, modifiedTime: f.modifiedTime });
         else if (isPhotoFolder(f.name) || depth >= DEPTH) notRead.push(path);
         else await walk(f.id, `${path}/`, depth + 1);
       } else if (media(f.mimeType)) continue;
       else if (isPrivate(f.name)) hidden++;
-      else if (isRecords(f.name)) notRead.push(path);
+      else if (neverRead(f.name)) notRead.push(path);
       else if (f.mimeType.startsWith("application/vnd.google-apps.") && !EXPORT[f.mimeType]) skipped.push(`${path}: can't be read`);
       else if (Number(f.size ?? 0) > MAX_DOC) skipped.push(`${path}: larger than 20 MB`);
       else if (documents.length >= MAX_DOCS) extra++;

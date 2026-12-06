@@ -33,7 +33,7 @@ async function send({ request, env, admin }) {
   if (note.length > MAX_NOTE) fail(400, `The note can have at most ${MAX_NOTE} characters`);
   const folder = await folderInfo(env, id);
   if (!folder) fail(400, "The app can't open this folder. Check the link, or ask Franco to share the Properties folder with the app.");
-  if (await insideRecords(env, folder)) fail(400, "This is a Records folder, which is never read. Paste the property's own folder.");
+  if (await insideRecords(env, folder)) fail(400, "This is a Records or Internal folder, which is never read. Paste the property's own folder.");
   // D9: flagged, never refused (a house back on the market, or from sale to rent).
   const [{ results: [listing] }, { results: [open] }] = await env.DB.batch([
     env.DB.prepare("SELECT id FROM listings WHERE drive_folder_id = ? ORDER BY id DESC LIMIT 1").bind(id),

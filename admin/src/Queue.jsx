@@ -64,7 +64,7 @@ export default function Queue({ onChange }) {
     <form className="card" onSubmit={send}>
       <h2>Send a property</h2>
       <p className="muted">Paste the link of the property's Google Drive folder. Hermes reads its documents; the photos come from its
-        "Edited" folder, and "Records" is never read.</p>
+        "Edited" folder, and "Records" and "Internal" folders are never read.</p>
       <label>Drive folder link<input required value={link} onChange={e => setLink(e.target.value)} inputMode="url" autoComplete="off"
         placeholder="https://drive.google.com/drive/folders/…" aria-invalid={formErr ? true : undefined}
         aria-describedby={formErr ? "e-link" : undefined} /></label>

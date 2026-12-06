@@ -64,6 +64,25 @@ test("walkFolder: personal or financial documents never go to Hermes; only their
   for (const name of [...out, "Contratos"]) assert.ok(!w.skipped.join("|").includes(name.replace(/\.\w+$/, "")), name);
 });
 
+test("walkFolder: Internal and not-for-advert folders and files are never read, as Records", async t => {
+  const files = { F_INT0000001: { name: "House" } };
+  const out = ["Internal Data (Don't Advertise)", "Internal data (not for advert)", "INTERNAL", "Datos internos", "Interna",
+    "Do not advertise", "Not to be advertised", "No publicar", "No anunciar"];
+  const kept = ["International", "Interior", "Notary public", "No public parking", "Details"];
+  const fid = i => `F_I${String(i).padStart(8, "0")}`;
+  [...out, ...kept].forEach((name, i) => {
+    files[fid(i)] = { name, parent: "F_INT0000001" };
+    files[`D_I${String(i).padStart(8, "0")}`] = { name: `doc ${i}.pdf`, mimeType: "application/pdf", parent: fid(i) };
+  });
+  files.D_INTFILE001 = { name: "Internal notes.pdf", mimeType: "application/pdf", parent: "F_INT0000001" };
+  const d = await fakeDrive(t, files);
+  const w = await walkFolder(d.env, "F_INT0000001");
+  assert.deepEqual(w.documents.map(x => x.path).sort(), kept.map((name, i) => `${name}/doc ${out.length + i}.pdf`).sort());
+  out.forEach((name, i) => assert.ok(!d.calls.some(c => c.includes(fid(i))), `${name} is never opened`));
+  const note = w.skipped.find(s => s.startsWith("Folders not read: "));
+  for (const name of [...out, "Internal notes.pdf"]) assert.ok(note?.includes(name), `${name}: ${w.skipped.join("|")}`);
+});
+
 test("photosIn: the folder's own photos by name, HEIC marked", async t => {
   const d = await fakeDrive(t, HOUSE);
   const p = await photosIn(d.env, "F_EDITED0001");
