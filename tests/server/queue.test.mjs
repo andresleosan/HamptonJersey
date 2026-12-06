@@ -165,6 +165,16 @@ test("the minimum lists everything missing", async t => {
   assert.deepEqual((await admin(env, "POST", `/admin/queue/${id}/approve`)).data.missing, ["Price", "Parish", "A photo", "Description"]);
 });
 
+test("an international listing publishes without a parish: only Jersey has parishes", async t => {
+  const { env } = await setup(t);
+  const id = await ready(env);
+  const lid = (await draft(env, id, { ...BODY, country: "France", description: "A stone presbytery.", sale_price: 450000, currency: "EUR" })).data.id;
+  seedMedia(env, { id: "A00051", listing_id: lid, origin: "upload" });
+  const ok = await admin(env, "POST", `/admin/queue/${id}/approve`);
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  assert.equal(env.DB.raw.prepare("SELECT published FROM listings WHERE id = ?").get(lid).published, 1);
+});
+
 test("Discard removes the unpublished draft and its photos", async t => {
   const { env } = await setup(t);
   const id = await ready(env);

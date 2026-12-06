@@ -121,7 +121,8 @@ async function discard({ env, admin, params: [id] }) {
   return json({ item: shape(r) });
 }
 
-// D11: the minimum for a listing that the website shows whole.
+// D11: the minimum for a listing that the website shows whole. Only Jersey has parishes: an international or UK
+// listing is placed by its country.
 async function approve({ request, env, admin, params: [id] }) {
   const version=(await readJson(request))?.updated_at;
   if(typeof version!=='string')fail(400,'Missing updated_at: reload the listing');
@@ -133,7 +134,7 @@ async function approve({ request, env, admin, params: [id] }) {
   if(!l||l.updated_at!==version)fail(409,'The listing changed. Reload and review it before publishing.');
   const has = v => v != null && String(v).trim() !== "";
   const missing = [["Title", has(l.title)], ["Sale or rent", has(l.operation)],
-    ["Price", has(listingAmount(l)) || has(l.price_text)], ["Parish", has(l.parish)], ["A photo", l.photos > 0],
+    ["Price", has(listingAmount(l)) || has(l.price_text)], ["Parish", has(l.parish) || l.country !== "Jersey"], ["A photo", l.photos > 0],
     ["Description", has(l.description)]].filter(([, ok]) => !ok).map(([k]) => k);
   if (missing.length) return json({ error: "Complete before publishing", missing }, 400);
   // The listing write and queue transition share the same D1 transaction.

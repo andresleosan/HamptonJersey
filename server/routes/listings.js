@@ -482,7 +482,7 @@ export async function setState({ request, env, admin, params: [id, action], from
   const queueId = fromQueue ? related.import_id : null;
   if (fromQueue && (!Number.isSafeInteger(queueId) || queueId <= 0)) fail(400, 'Invalid queue item');
   const queueGuard = action === 'publish' && fromQueue ? ` AND EXISTS (SELECT 1 FROM drive_imports q
-      WHERE q.id = ? AND q.listing_id = listings.id AND q.status = 'review') AND trim(COALESCE(parish,'')) <> ''
+      WHERE q.id = ? AND q.listing_id = listings.id AND q.status = 'review') AND (country IS NOT 'Jersey' OR trim(COALESCE(parish,'')) <> '')
     AND trim(COALESCE(description,'')) <> '' AND (trim(COALESCE(price_text,'')) <> ''
       OR ${PRICE_SQL} IS NOT NULL)`
     : action === 'publish' ? " AND NOT EXISTS (SELECT 1 FROM drive_imports q WHERE q.listing_id = listings.id AND q.status = 'review')" : '';
