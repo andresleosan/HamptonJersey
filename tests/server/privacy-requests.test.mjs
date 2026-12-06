@@ -434,7 +434,8 @@ test('deleting one of several searches waits while an access or portability requ
 
 test('Expiring and the kept-until date leave out a contact held by an open request; switched off, as before', async () => {
   const env = on(), cookie = await adminCookie();
-  const db = env.DB.raw, near = '2025-12-01T09:00:00.000Z';
+  // 350 days ago: inside the last month before the 12 months end, whatever today is (a fixed date ran out on 1-dic-2026).
+  const db = env.DB.raw, near = new Date(Date.now() - 350 * 86400e3).toISOString();
   const p = inactive(env), q = inactive(env, '+447700900399');
   db.prepare('UPDATE contacts SET last_activity_at=? WHERE id IN (?,?)').run(near, p.id, q.id);
   const r = (await create(env, cookie, { kind: 'access' })).data.request;

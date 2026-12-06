@@ -306,7 +306,8 @@ test('a tenancy decision from a request closed or relinked meanwhile is refused 
 });
 
 test('Expiring and the kept-until date leave out a contact held by a running tenancy; switched off, as before', async () => {
-  const cookie = await adminCookie(), near = '2025-12-01T09:00:00.000Z'; // inside the month before the pass deletes
+  // 350 days ago: inside the month before the pass deletes, whatever today is (a fixed date ran out on 1-dic-2026).
+  const cookie = await adminCookie(), near = new Date(Date.now() - 350 * 86400e3).toISOString();
   const env = on();
   const held = contact(env, { email: 'a@example.test', phone: null, at: near, search: 'resolved' });
   const ended = contact(env, { email: 'b@example.test', phone: null, at: near, search: 'resolved' });
