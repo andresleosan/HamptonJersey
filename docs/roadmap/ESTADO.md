@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+7-dic-2026 · **Sección Agent, plan de la interfaz:** plan para pedir desde el panel los encargos de las 32 guías de trabajo de la agencia (documentos de oficina, marketing de una propiedad, escaneos y consultas), con las diez decisiones de Luis y las preguntas para el segundo plan, el de conectar un Hermes dedicado. Solo plan: no hay fichas ni código todavía. [Plan de la interfaz](work/agent/plan-interfaz-agent.md).
+
 29-nov-2026 · **AUT-14 hecha:** el equipo de Hampton está invitado al canal de Telegram con los avisos y el resumen del día; Luis aprueba cada entrada y sigue de dueño. 174 → 175 de 216.
 
 29-nov-2026 · **PUB-14 hecha:** la web está verificada en Google Search Console y Google ya lee su sitemap (9 páginas). 173 → 174 de 216.
