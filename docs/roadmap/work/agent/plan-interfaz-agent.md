@@ -13,7 +13,7 @@ Una sección **Agent** en el menú del panel. Desde ahí el equipo pide un docum
 | N.º | Tema | Decisión |
 | --- | --- | --- |
 | 1 | Datos personales | En las funciones nuevas, el agente puede ver todo lo que la tarea necesite. En lo que ya existe, Hermes conserva los permisos de siempre. |
-| 2 | Quién ejecuta | Un contenedor nuevo con un Hermes dedicado solo a Hampton Estates. `hampton-lector` no se toca. |
+| 2 | Quién ejecuta | Un contenedor nuevo con un Hermes dedicado solo a Hampton Estates. El lector de la cola de propiedades no se toca. |
 | 3 | Resultados | Todo llega como borrador. Hay un interruptor por tipo: encendido, el resultado se aplica solo a la ficha. Publicar en la web sigue siendo un clic de una persona, y nada se envía solo. |
 | 4 | Pantallas | Una sección **Agent** con Prepare marketing, Documents, Ask Hermes y Requests. |
 | 5 | Orden | Primero los documentos de oficina, después el marketing, y al final los escaneos y las consultas. |
@@ -25,8 +25,9 @@ Una sección **Agent** en el menú del panel. Desde ahí el equipo pide un docum
 
 Consecuencias que conviene tener presentes:
 
-- **Decisión 1.** El proveedor del modelo recibirá nombres, rentas y domicilios. El acuerdo de tratamiento de datos (PRE-13) debe cubrirlo. La cuenta bancaria no viaja al modelo: vive dentro de la plantilla Word.
+- **Decisión 1.** El proveedor del modelo recibirá nombres, rentas y domicilios. El acuerdo de tratamiento de datos (PRE-13) debe cubrirlo. La intención es que la cuenta bancaria no viaje al modelo, porque vive dentro de la plantilla Word. Eso solo se cumple si quien abre la plantilla es un programa y no el modelo, y se decide en la pregunta 3 del apartado 9.
 - **Decisión 8.** Agent enseña a todo el equipo datos de alquileres y ventas. Al construir hay que comprobar que eso coincide con lo que cada persona ya puede ver hoy en Rentals y Sales.
+- **Decisión 2.** La ficha AUT-13 dice hoy que el Hermes de Hampton va sin terminal y sin guías propias. Cuando se conecte el Hermes dedicado, esa ficha necesita una actualización con fecha.
 
 ## 3. Las pantallas
 
@@ -54,7 +55,7 @@ Además hay atajos en las pantallas que ya existen. Cada uno abre el formulario 
 3. Los campos que faltan o que el agente no pudo asegurar salen marcados.
 4. La persona comprueba, completa y pulsa **Send**. Hasta ese clic no se crea ningún encargo.
 
-Mientras Hermes no esté conectado, la caja solo filtra la lista de tareas por palabras y abre el formulario vacío.
+La caja llega en dos pasos. Con la base (fase 0) filtra la lista de tareas por palabras y abre el formulario vacío. La interpretación de la frase llega en la fase 3, con Hermes conectado.
 
 ### 3.2 Documents
 
@@ -163,7 +164,7 @@ La app arma el encargo y el agente no decide nada de esto por su cuenta:
 | Qué | Dónde |
 | --- | --- |
 | Encargos (tipo, estado, campos, quién lo pidió, modelo, esfuerzo, contexto, intentos) | Tabla nueva en D1, con migración aditiva |
-| Archivos de entrada y de salida, con sus versiones | Almacén privado, nunca servido al público |
+| Archivos de entrada y de salida, con sus versiones | Almacén privado, nunca servido al público. Hoy solo las fichas tienen documentos privados, y solo en PDF. Alquileres y ventas no tienen dónde guardar archivos, así que la base lo añade. |
 | Plantillas Word | Almacén privado |
 | Configuración por sección e interruptores | `app_settings`, como el resto de Automations |
 
@@ -191,13 +192,13 @@ Fuera del plan: tours 360 y 3DGS, descartados en el roadmap (T3D).
 
 | Fase | Código provisional | Entrega | Cómo se acepta |
 | --- | --- | --- | --- |
-| 0 | AUT-26 | Base: sección Agent, Requests, tabla de encargos, almacén privado y avisos | Un encargo de prueba pasa por todos los estados y avisa en el Inbox y en Telegram |
+| 0 | AUT-26 | Base: sección Agent con su Home (caja que filtra por palabras), Requests, tabla de encargos, avisos y almacén privado, también para alquileres y ventas | Un encargo de prueba pasa por todos los estados, avisa en el Inbox y en Telegram, y su archivo queda en el expediente del alquiler |
 | 0 | AUT-27 | Settings: modelo, esfuerzo y `.md` por sección, interruptores y Templates | El encargo guarda el modelo, el esfuerzo y el contexto vigentes al enviarlo |
 | 1 | AUT-28 | Documents › Create: factura, carta y aviso A4 | Abierto desde un alquiler, llega relleno; sin plantilla, el tipo sale desactivado |
 | 1 | AUT-29 | Documents › Create: contrato, valoración, inventario y anexo de fotos | El contrato toma los datos del alquiler y deja en blanco los campos marcados |
 | 2 | AUT-30 | Prepare marketing, con ficha maestra y corrección de folleto | Piloto con un piso en alquiler, una casa en venta y un local |
 | 3 | AUT-31 | Documents › Scans & Word | Un archivo subido se borra a los 30 días |
-| 3 | AUT-32 | Ask Hermes y la caja «What do you need?» | Una frase abre el formulario correcto con los campos dudosos marcados |
+| 3 | AUT-32 | Ask Hermes, y la interpretación de frases en la caja «What do you need?» | Una frase abre el formulario correcto con los campos dudosos marcados |
 | 3 | AUT-33 | Botones de exportar a Word en Applicants, Market inventory y cobertura | La exportación coincide con lo que muestra la pantalla |
 
 Todas las fases se pueden construir y probar con encargos simulados antes de conectar Hermes.
@@ -210,15 +211,17 @@ Todas las fases se pueden construir y probar con encargos simulados antes de con
 
 ## 9. Preguntas para el segundo grill-me: conectar Hermes
 
-1. **Proveedor.** ¿Los modelos del selector salen del plan de ChatGPT, como en `hampton-lector`, o de una API de pago? ¿Con qué tope de gasto?
+1. **Proveedor.** ¿Los modelos del selector salen del plan de ChatGPT, como en el lector de la cola, o de una API de pago? ¿Con qué tope de gasto? ¿Puede el Hermes dedicado cambiar de modelo y de esfuerzo en cada encargo? ¿De dónde sale la lista del selector antes de conectarlo?
 2. **Herramientas.** ¿Qué programas lleva el contenedor para Word, PDF y fotos, y quién los instala y actualiza?
-3. **Modelo con herramientas o sin ellas.** ¿El modelo ejecuta programas por sí mismo, o un programa hace el trabajo mecánico y el modelo solo lee y redacta, como hoy en el lector?
+3. **Modelo con herramientas o sin ellas.** ¿El modelo ejecuta programas por sí mismo, o un programa hace el trabajo mecánico y el modelo solo lee y redacta, como hoy en el lector? De esto depende que la cuenta bancaria de la plantilla no llegue al modelo.
 4. **Retoque de fotos.** ¿Solo corrección de luz, color y verticales con un programa, o también quitar objetos y reflejos con IA? ¿Con qué coste por foto?
 5. **Búsqueda web.** ¿En qué secciones se enciende y a qué sitios puede salir el contenedor?
 6. **Datos sensibles.** ¿Qué clases de datos quedan fuera incluso con la decisión 1, por ejemplo pasaportes y documentos de identidad (C3 de PRE-32)?
 7. **Archivos.** ¿Cómo llegan los archivos al contenedor y cómo vuelven, y con qué límites de tamaño y de tiempo por encargo?
 8. **Gmail.** Hoy el cartero solo lee los hilos que la app nombra. ¿«Find in Gmail» puede buscar en todo el buzón?
 9. **Telegram.** ¿Quién puede pedir un encargo por Telegram, y qué tipos?
-10. **Las guías.** Están escritas para otro entorno: enlazan a una biblioteca que Hermes no puede abrir y citan una guía que no viene en el paquete. ¿Quién las adapta y dónde se guardan?
+10. **Las guías.** Están escritas para otro entorno y enlazan a una biblioteca que Hermes no puede abrir. Una de ellas cita la guía `hampton-recuperacion`, que está en este repositorio y no en el paquete. ¿Quién las adapta y dónde se guardan?
 11. **Fallos.** ¿Cuántos reintentos tiene un encargo y qué pasa con uno que se quedó a medias?
 12. **Identidad y llaves.** ¿El Hermes dedicado tiene su propia llave de la puerta, separada de las de Hermes 1, Hermes 2, el lector y el cartero?
+13. **Respuesta en segundos.** Hoy Hermes recoge el trabajo preguntando cada cierto tiempo. ¿Cómo contesta la caja «What do you need?» en pocos segundos?
+14. **Regla escrita.** AUT-13 dice que el Hermes de Hampton va sin terminal y sin guías propias. ¿Se actualiza esa regla para el Hermes dedicado, y con qué límites?
