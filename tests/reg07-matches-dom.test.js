@@ -40,6 +40,9 @@ test('a stale match offers a recalculate action and clears it after refresh', as
     });
     const button = [...dom.window.document.querySelectorAll('button')].find(b => b.textContent === 'Recalculate matches');
     assert.ok(button, 'a stale match must offer the existing recalculate action');
+    // BUS-25: the row says what is to confirm; each check's own reason is in the card Details opens.
+    assert.match(dom.window.document.querySelector('.match-line').textContent, /^To confirm: Pets\.$/);
+    await React.act(async () => { dom.window.document.querySelector('.match-toggle').click(); });
     assert.match(dom.window.document.body.textContent, /Confirm whether the household has pets/);
     button.focus();assert.equal(dom.window.document.activeElement,button);
     await React.act(async () => { button.click(); await new Promise(resolve => setTimeout(resolve, 30)); });

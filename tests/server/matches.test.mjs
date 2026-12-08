@@ -488,15 +488,18 @@ test("BUS-15: rejecting a match leaves the property offered to everyone else; ap
   assert.deepEqual(offered(), before, "the listing is untouched");
   const mb = matchId(env, b, "HE-R001");
   assert.equal(match(env, mb).status, "found", "still proposed to the other search");
-  const next = await req(env, "GET", "/admin/review");
-  assert.deepEqual([next.data.match.id, next.data.remaining], [mb, 1]);
+  const proposed = (await req(env, "GET", `/admin/applicants/${b}/matches?status=found`)).data.matches;
+  assert.deepEqual(proposed.map(m => m.id), [mb]);
   // A new search still gets it.
   const c = seedApplicant(env, "Cara Renouf", { minute: 2 });
   await recomputeForApplicant(env, c, "system");
   assert.equal(match(env, matchId(env, c, "HE-R001")).status, "found");
 
-  // Three bedrooms against a must-have maximum of two: an alternative before and after its approval.
-  assert.equal(next.data.match.requirements_status, "alternative");
+  // Three bedrooms against a must-have maximum of two: an alternative before and after its approval. BUS-25: Review
+  // does not serve it (the new search's match is the only one queued); it is approved from the search's Matches.
+  assert.equal(proposed[0].requirements_status, "alternative");
+  const next = await req(env, "GET", "/admin/review");
+  assert.deepEqual([next.data.match.id, next.data.remaining], [matchId(env, c, "HE-R001"), 1]);
   const r = await put(env, mb, { status: "shortlisted", from: "found" });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.equal(r.data.match.requirements_status, "alternative");

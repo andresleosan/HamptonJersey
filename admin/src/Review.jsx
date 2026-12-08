@@ -9,9 +9,10 @@ const GONE = "This match is no longer proposed, so it has left the queue.";
 const typing = el => el.closest("input, textarea, select, [contenteditable]:not([contenteditable=false])");
 const money = v => show("budget_max", v);
 
-// Spec §5 Review: the found matches of every active search, one at a time, the oldest search first. A shortlists, R
-// rejects (then 1-5 for why, Escape cancels), S skips; each is also a button, and the keys work only while the focus
-// is inside the queue. The last action can be undone until the next one.
+// Spec §5 Review: the found matches of every active search, one at a time, the oldest search first. A accepts (the
+// review is saved as shortlisted, as before), R rejects (then 1-5 for why, Escape cancels), S skips; each is also a
+// button, and the keys work only while the focus is inside the queue. The last action can be undone until the next one.
+// BUS-25: the server leaves out the matches that fail a must-have; each card says why it is proposed (MatchCard).
 export default function Review() {
   const [q, setQ] = useState(null); // { match (its listing inside), applicant, remaining }; null while loading
   const [failed, setFailed] = useState(null); // { after, left, text }: the next match didn't load
@@ -134,13 +135,14 @@ export default function Review() {
   return <section aria-labelledby="t-review">
     <div className="head">
       <div><h1 id="t-review" ref={headRef} tabIndex={-1}>Review</h1>
-        <p className="muted">{q && <span className="num">{q.remaining} left · </span>}One match at a time, the oldest search first.</p></div>
+        <p className="muted">{q && <span className="num">{q.remaining} left · </span>}One match at a time, the oldest search first. A home that
+          fails a must-have is not shown here: it stays in its search's Matches tab.</p></div>
       <Recalculate onDone={restart} />
     </div>
     <div ref={regionRef} className="review-queue" role="region" aria-label="Review queue" onKeyDown={onKey}>
       <p className="muted">While the focus is in the queue:</p>
       <dl className="shortcuts">
-        <dt><kbd>A</kbd></dt><dd>Shortlist</dd>
+        <dt><kbd>A</kbd></dt><dd>Accept: the home is shortlisted</dd>
         <dt><kbd>R</kbd></dt><dd>Reject</dd>
         <dt><kbd>1</kbd>-<kbd>5</kbd></dt><dd>Choose a rejection reason</dd>
         <dt><kbd>S</kbd></dt><dd>Skip</dd>

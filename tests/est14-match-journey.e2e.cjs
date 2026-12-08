@@ -56,11 +56,13 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.setViewportSize({width,height:900});
    const state=(card,label)=>card.locator('dl.match-states > div').filter({has:page.locator('dt',{hasText:new RegExp(`^${label}$`)})}).locator('dd');
    const text=async l=>(await l.innerText()).replace(/\s+/g,' ').trim();
+   // BUS-25: a match is a row until its Details opens the card, where its states and journey are.
+   const details=card=>card.getByRole('button',{name:/^Details of /}).click();
 
    // The other search: nothing said, nothing linked; the unlinked viewing is not borrowed (no link by similarity).
    await page.goto(base+`admin/#/applicants/${other}/matches`);
    let card=page.locator('article.match').filter({hasText:`EST14 ${width} home`});
-   await card.waitFor();
+   await card.waitFor();await details(card);
    assert.equal(await text(state(card,'Client')),'No answer recorded');
    assert.equal(await text(state(card,'Journey')),'Not started');
    await card.getByRole('button',{name:/Journey history \(0\)/}).click();
@@ -69,7 +71,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // The buyer: the open offer is the step in force; the history keeps the rejected price and links every record.
    await page.goto(base+`admin/#/applicants/${buyer}/matches`);
    card=page.locator('article.match').filter({hasText:`EST14 ${width} home`});
-   await card.waitFor();
+   await card.waitFor();await details(card);
    assert.equal(await text(state(card,'Client')),'No answer recorded');
    assert.equal(await text(state(card,'Journey')),'Offer');
    const history=card.getByRole('button',{name:/Journey history \(3\)/});

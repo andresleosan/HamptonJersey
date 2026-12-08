@@ -53,7 +53,7 @@ test('Review keeps decisions and Undo coherent, then restarts when a preference 
     await React.act(async()=>{await tick();});
     await waitFor(()=>dom.window.document.querySelector('.review-who')?.textContent.includes('Preferred parishTrinity'),'initial applicant');
     await click('Skip','.match-actions button');await click('Undo');
-    await click('Shortlist','.match-actions button');await click('Undo');await click('Shortlist','.match-actions button');
+    await click('Accept','.match-actions button');await click('Undo');await click('Accept','.match-actions button');
     await waitFor(()=>calls.filter(c=>c.method==='PUT').length>=3,'three saved decisions');
     assert.deepEqual(calls.filter(c=>c.method==='PUT').map(c=>c.status),[200,200,200]);
     env.DB.raw.prepare('UPDATE applicants SET preferred_parish=? WHERE id=1').run('St Helier');

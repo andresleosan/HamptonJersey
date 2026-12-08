@@ -3,14 +3,17 @@ import { adminMediaUrl } from "./admin-media-url.js";
 import { AVAILABILITY, fmtDate, priceText } from "./format.js";
 import { REJECT_REASONS } from "../../server/applicants.js";
 import { CHECK_LABEL, unknownMusts } from "../../server/candidate-state.js";
+import { matchReasons } from "../../server/match-reasons.js";
 import { DISAGREE, provenance } from "./ConfirmedAvailability.jsx";
 import { ENQUIRY, KIND, OUTCOME, VIA, MatchEnquiry } from "./Enquiries.jsx";
 import MatchJourney, { JourneyStates } from "./MatchJourney.jsx";
+import "./matches-list.css";
 
 const RESULT = { meets: "Meets", fails: "Fails", unknown: "Unknown" };
 export const REASON_LABEL = Object.fromEntries(REJECT_REASONS);
 export const hasPetRefusal = match => match.pets_refused === true;
-// BUS-15 (M04): what a Shortlist approves, said wherever one can be given.
+// BUS-15 (M04): what a Shortlist approves, said wherever one can be given. BUS-25: its button now reads Accept; the
+// review it saves is still "shortlisted" and approves exactly this, until AGE-16 exists.
 export const APPROVAL_SCOPE = "Shortlisting approves a first availability enquiry about the property, nothing else: "
   + "no must-have is waived, no client details are shared and the search stays as it is.";
 export const OFFERED = ["for_sale", "to_let", "lease"];
@@ -34,8 +37,11 @@ export const CONFIRMED = { not_confirmed: ["neutral", "Not confirmed"], confirme
 // onEnquiry(match): AGE-03, after the shared enquiry of this match was prepared, joined, changed or recorded as sent.
 // bookViewing: SAP-09's Book viewing of this house for the search (a Viewings link), when the record offers it.
 // onJourney(body): EST-14, records what the client said about this home (match.journey, absent while EST-14 is off).
+// BUS-25: the counts and the line of why come from the match's own checks (server/match-reasons.js). onToggle makes the
+// card a row of the Matches list: while open is false it shows only the home, its price and bedrooms, the counts and
+// the line, and Details opens the rest in place. select: that row's tick for the batch, shown open or closed.
 export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJourney, busy, disabled = null, shortcuts = false, rejecting: shown, onRejecting,
-  children, legacy = false, bookViewing }) {
+  children, legacy = false, bookViewing, open, onToggle, select }) {
   const l = match.listing, title = l.title;
   const states = match.states, asked = match.clarification, outdated = states.decision === "approved_outdated";
   // AGE-03: undefined while it is off; null: no enquiry covers this match now.
@@ -50,23 +56,35 @@ export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJou
   useEffect(() => { if (rejecting) firstReason.current?.focus(); }, [rejecting]);
   const review = (status, reject_reason) => { if (!busy) onReview({ status, ...(reject_reason && { reject_reason }) }); };
   const cancel = () => { setRejecting(false); rejectRef.current?.focus(); };
-  const meta = [l.id, l.parish ?? "Parish unknown", many(l.bedrooms, "bedroom"), many(l.bathrooms, "bathroom")].filter(Boolean);
+  const beds = many(l.bedrooms, "bedroom"), sum = matchReasons(match), compact = !!onToggle && !open;
+  const meta = [l.id, l.parish ?? "Parish unknown", beds, many(l.bathrooms, "bathroom")].filter(Boolean);
   const why = disabled || undefined, off = !!disabled, petsRefused = hasPetRefusal(match);
   // On the website only when published, not archived and with a photo it shows (as the Listings page says).
   const offSite = !l.published || l.archived_at || !l.has_public_photo;
 
-  return <article className="card match" aria-labelledby={`match-${match.id}`}>
-    <div className="match-photo">{l.cover_id ? <img src={adminMediaUrl(l.cover_id, { thumb: true })} alt="" loading="lazy" />
-      : <span className="muted">No photo</span>}</div>
+  // One tree for the row and the card, so Details keeps the focus when it opens or closes.
+  return <article className={`card match${compact ? " compact" : ""}`} aria-labelledby={`match-${match.id}`}>
+    {!compact && <div className="match-photo">{l.cover_id ? <img src={adminMediaUrl(l.cover_id, { thumb: true })} alt="" loading="lazy" />
+      : <span className="muted">No photo</span>}</div>}
     <div className="match-body">
       <div className="match-head">
+        {select}
         <h3 id={`match-${match.id}`} tabIndex={-1}><a href={`#/p/${l.id}`}>{title}</a></h3>
-        <span className="score num">{match.status==='rejected'?'Historical score':legacy||match.ranking_version===0?'Previous score':'Score'} {match.score}</span>
+        {!compact && <span className="score num">{match.status==='rejected'?'Historical score':legacy||match.ranking_version===0?'Previous score':'Score'} {match.score}</span>}
+        {onToggle && <button type="button" className="btn ghost sm match-toggle" aria-expanded={!compact} onClick={onToggle}>
+          Details<span className="sr"> of {title}</span><span aria-hidden="true">{compact ? "▸" : "▾"}</span></button>}
       </div>
-      <p className="meta">{meta.map((fact, i) => <span key={i}>{fact}</span>)}</p>
+      {!compact && <p className="meta">{meta.map((fact, i) => <span key={i}>{fact}</span>)}</p>}
       <p className="match-price"><span className="num">{priceText(l)}</span>
-        {offSite && <span className="badge neutral">Not on website</span>}
-        {!OFFERED.includes(l.availability) && <span className={`badge ${AVAILABILITY_TONE[l.availability] ?? "neutral"}`}>{AVAILABILITY[l.availability] ?? l.availability}</span>}</p>
+        {compact ? beds && <span className="match-beds">{beds}</span> : <>
+          {offSite && <span className="badge neutral">Not on website</span>}
+          {!OFFERED.includes(l.availability) && <span className={`badge ${AVAILABILITY_TONE[l.availability] ?? "neutral"}`}>{AVAILABILITY[l.availability] ?? l.availability}</span>}</>}</p>
+      <div className="match-why">
+        <p className="meta match-tally num">{[["meets", "Meets", sum.meets], ["confirm", "To confirm", sum.confirm], ["fails", "Fails", sum.fails]]
+          .map(([tone, label, n]) => <span key={tone} className={n ? `result ${tone}` : undefined}>{label} {n}</span>)}</p>
+        <p className="match-line">{sum.line}</p>
+      </div>
+      {!compact && <>
       <dl className="match-states">
         <div><dt>Evaluation</dt>
           <dd className="criteria-summary"><span className={`badge ${match.requirements_status==='meets'?'positive':'attention'}`}>{EVALUATION[match.requirements_status] ?? EVALUATION.pending}</span></dd></div>
@@ -107,7 +125,7 @@ export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJou
         {match.status === "found" ? <>
           <button type="button" className="btn sm" disabled={off || petsRefused} title={petsRefused ? "Pets are not allowed at this property." : why}
             aria-describedby={petsRefused ? `pets-refused-${match.id}` : undefined} aria-keyshortcuts={shortcuts && !petsRefused ? "A" : undefined}
-            onClick={() => review("shortlisted")}>Shortlist<span className="sr"> {title}</span>{!petsRefused && hint("A")}</button>
+            onClick={() => review("shortlisted")}>Accept<span className="sr"> {title}</span>{!petsRefused && hint("A")}</button>
           <button type="button" ref={rejectRef} className="btn ghost sm" disabled={off} title={why} aria-expanded={rejecting}
             aria-keyshortcuts={shortcuts ? "R" : undefined}
             onClick={() => (rejecting ? cancel() : setRejecting(true))}>Reject<span className="sr"> {title}</span>{hint("R")}</button>
@@ -133,6 +151,7 @@ export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJou
         <button type="button" className="linkish" aria-keyshortcuts={shortcuts ? "Escape" : undefined} onClick={cancel}>
           Cancel{hint("Esc")}</button>
       </div>}
+      </>}
     </div>
   </article>;
 }

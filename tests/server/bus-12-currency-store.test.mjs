@@ -79,10 +79,12 @@ for (const route of ['applicant','listing']) test(`${route} recompute and both c
   env.DB.raw.prepare("UPDATE listings SET currency='GBP' WHERE id=?").run('BUS12-001');
   await recompute();
   assert.equal(saved(env).requirements_rank,2);
-  for (const card of await cards(env)) {
-    assert.equal(card.requirements_status,'alternative');
-    assert.equal(budget(card).result,'fails');
-  }
+  // BUS-25: over the must-have ceiling it stays on the search's Matches as an alternative, and Review no longer serves it.
+  const cookie = await adminCookie();
+  const [card] = (await call(env,'GET','/admin/applicants/1/matches?status=found',{cookie})).data.matches;
+  assert.equal(card.requirements_status,'alternative');
+  assert.equal(budget(card).result,'fails');
+  assert.deepEqual((await call(env,'GET','/admin/review',{cookie})).data,{match:null,remaining:0});
 });
 
 test('recomputing uncertain prices preserves found, shortlisted and rejected human decisions', async () => {

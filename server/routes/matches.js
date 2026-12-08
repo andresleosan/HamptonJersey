@@ -91,8 +91,11 @@ export async function matchCards(env, rows) {
   return rows.map(row => matchCard(row, confirmationOf, enquiriesOf, journeyOf));
 }
 
-// The review queue: the found matches of active searches (spec §5), from matches m JOIN applicants a.
-const QUEUED = `m.status = 'found' AND ${activeSql("a")}`;
+// BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
+// that fails a must-have (2) or is outside the search (3) is not served; it stays in the search's Matches tab.
+const REVIEWABLE = m => `${m}.status = 'found' AND ${m}.requirements_rank < 2`;
+// The review queue: those matches of active searches (spec §5), from matches m JOIN applicants a.
+const QUEUED = `${REVIEWABLE("m")} AND ${activeSql("a")}`;
 // BUS-15 (M04): the only matches an enquiry (AGE-03) may start from. Shortlisted is not enough: the reviewer's own
 // match.reviewed event must cover the search and the property as they are now, so a material change after the
 // review, or a status nobody decided, approves nothing. From matches m JOIN applicants a.
@@ -128,10 +131,10 @@ const BEST = `${MATCH_ORDER} LIMIT 1`;
 // The rest of that match's search. Bind: the match, twice.
 const SAME_SEARCH = `${QUEUE_ROW} WHERE ${QUEUED} AND m.applicant_id = (SELECT applicant_id FROM matches WHERE id = ?)
   AND (m.requirements_rank, -m.score, m.area_preference_rank, m.listing_id COLLATE BINARY, m.id) > (SELECT requirements_rank, -score, area_preference_rank, listing_id COLLATE BINARY, id FROM matches WHERE id = ?) ${BEST}`;
-// The best match of the next search with any found, walking the active searches oldest first (applicants_queue) from
+// The best match of the next search with any to review, walking the active searches oldest first (applicants_queue) from
 // that match's search; from the first one when the match is 0 or no longer exists. Bind: the match.
-const NEXT_SEARCH = `${QUEUE_ROW} WHERE m.status = 'found' AND m.applicant_id = (SELECT q.id FROM applicants q
-  WHERE ${activeSql("q")} AND EXISTS (SELECT 1 FROM matches f WHERE f.status = 'found' AND f.applicant_id = q.id)
+const NEXT_SEARCH = `${QUEUE_ROW} WHERE ${REVIEWABLE("m")} AND m.applicant_id = (SELECT q.id FROM applicants q
+  WHERE ${activeSql("q")} AND EXISTS (SELECT 1 FROM matches f WHERE ${REVIEWABLE("f")} AND f.applicant_id = q.id)
   AND (q.created_at, q.id) > (SELECT COALESCE(MAX(pa.created_at), ''), COALESCE(MAX(pa.id), 0)
     FROM matches pm JOIN applicants pa ON pa.id = pm.applicant_id WHERE pm.id = ?)
   ORDER BY q.created_at, q.id LIMIT 1) ${BEST}`;

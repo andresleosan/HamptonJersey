@@ -49,8 +49,12 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    const card=(status,i)=>group(status).locator('article.match').filter({has:page.getByRole('link',{name:home(i),exact:true})});
    // One state of a card: the text of its row. Polled, because the lists reload after every action.
    const state=(where,label)=>where.locator('dl.match-states > div').filter({has:page.locator('dt',{hasText:label})}).locator('dd');
+   // BUS-25: in Matches a match is a row until its Details opens the card; Review's card is always open.
+   const details=async where=>{const b=where.getByRole('button',{name:/^Details of /});
+    if(await b.count()===1&&await b.getAttribute('aria-expanded')!=='true')await b.click();};
    const says=async(where,label,text)=>{
-    for(let i=0;i<80&&!(await state(where,label).count()===1&&(await state(where,label).innerText()).replace(/\s+/g,' ').trim().startsWith(text));i++)await page.waitForTimeout(100);
+    for(let i=0;i<80&&!(await state(where,label).count()===1&&(await state(where,label).innerText()).replace(/\s+/g,' ').trim().startsWith(text));i++){
+     await details(where);await page.waitForTimeout(100);}
     assert.ok((await state(where,label).innerText()).replace(/\s+/g,' ').trim().startsWith(text),`${label}: ${await state(where,label).innerText()} should start with ${text}`);
    };
    const settled=async(status,n)=>{
@@ -85,8 +89,8 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.deepEqual(d1(`SELECT status,reviewed_by FROM matches WHERE applicant_id=${ana} AND listing_id='${lid(2)}'`),[{status:'found',reviewed_by:null}]);
    assert.deepEqual(d1(`SELECT COUNT(*) AS n FROM events WHERE type='match.reviewed' AND entity_id='${ana}'`),[{n:0}]);
 
-   // Shortlist the first home: only the decision moves.
-   await card('found',1).getByRole('button',{name:`Shortlist ${home(1)}`,exact:true}).focus();
+   // Accept the first home (saved as shortlisted): only the decision moves.
+   await card('found',1).getByRole('button',{name:`Accept ${home(1)}`,exact:true}).focus();
    await page.keyboard.press('Enter');
    await page.getByText(`Shortlisted ${home(1)}.`,{exact:true}).waitFor();
    await settled('shortlisted',1);await settled('found',1);
@@ -119,7 +123,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.getByText(`${home(1)} is back in Found.`,{exact:true}).waitFor();
    await settled('found',2);await settled('shortlisted',0);
    await says(card('found',1),'Decision','Not decided');
-   await card('found',1).getByRole('button',{name:`Shortlist ${home(1)}`,exact:true}).focus();
+   await card('found',1).getByRole('button',{name:`Accept ${home(1)}`,exact:true}).focus();
    await page.keyboard.press('Enter');
    await page.getByText(`Shortlisted ${home(1)}.`,{exact:true}).waitFor();
    await settled('shortlisted',1);

@@ -9,10 +9,16 @@ const GROUPS=[['found','Found'],['shortlisted','Shortlisted'],['rejected','Rejec
 // shortlisted on today's details and still offered. EST-04: waiting for the agency while an enquiry is open, and for the
 // client while a private link sent to them (AGE-12) has no answer on that home.
 const ONLY=[['','All'],['confirmed','Confirmed'],['available','Available'],['unavailable','Confirmed not available'],['waiting_agent','Waiting for agency'],['waiting_applicant','Waiting for client']];
+// BUS-25: each match is a row (MatchCard closed) and Details opens its card in place. A found match that fails a
+// must-have, or is outside the search, is not in Review: here it goes last, in a folded group that says so, and is
+// decided one by one from its Details, never in a batch.
+const failed=m=>m.status==='found'&&['alternative','excluded'].includes(m.requirements_status);
 export default function ApplicantMatches({applicantId,applicant:a,counts,onChange,onBusy}){
  const [pages,setPages]=useState({}),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);
  const [only,setOnly]=useState(''),[summary,setSummary]=useState(null);
- const [picked,setPicked]=useState(()=>new Set()); // BUS-15: the found matches ticked for one Shortlist; only a person ticks
+ const [picked,setPicked]=useState(()=>new Set()); // BUS-15: the found matches ticked for one Accept; only a person ticks
+ // BUS-25: the cards a person opened, by match, and whether the folded group is open: both outlive every reload.
+ const [opened,setOpened]=useState(()=>new Set()),[unfolded,setUnfolded]=useState(false);
  const generations=useRef({}),working=useRef(false),focus=useRef(null),mounted=useRef(true);
  const readOnly=a.archived_at?'Restore this search to review its matches':!isActive(a)?'Reopen this search to review its matches':null;
  const load=async(status,stack=[null],recover=true)=>{
@@ -66,7 +72,7 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
   if(error&&![400,404,409].includes(error.status))throw error;
  });
  // Each ticked match is its own review: same checks, its own event, each from the revision the one before left.
- const chosen=(pages.found?.matches??[]).filter(m=>picked.has(m.id));
+ const chosen=(pages.found?.matches??[]).filter(m=>picked.has(m.id)&&!failed(m));
  const shortlistChosen=()=>run(async()=>{
   let revision=pages.found.revision,done=0,error=null;
   try{for(const m of chosen){
@@ -128,20 +134,27 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
     of them sends anything to the client.</p></>}
   {GROUPS.map(([status,title])=>{const p=pages[status],stack=p?.stack??[null],rows=p?.matches??[],total=p?.counts?.[status]??(only?0:counts?.[status])??0;
    const move=(to)=>{focus.current=`group-${status}`;load(status,to);};
+   const list=matches=><ul className="match-list">{matches.map(m=><li key={m.id}><MatchCard match={m} legacy={p.rankingVersion===0}
+      busy={busy||p.loading} disabled={readOnly} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}
+      open={opened.has(m.id)} onToggle={()=>setOpened(s=>{const n=new Set(s);if(!n.delete(m.id))n.add(m.id);return n;})}
+      select={!readOnly&&status==='found'&&!failed(m)&&<label className="check"><input type="checkbox" checked={picked.has(m.id)} disabled={hasPetRefusal(m)}
+       onChange={e=>setPicked(s=>{const n=new Set(s);if(e.target.checked)n.add(m.id);else n.delete(m.id);return n;})}/>Select<span className="sr"> {m.listing.title}</span></label>}/></li>)}</ul>;
+   const reviewable=rows.filter(m=>!failed(m)),left=rows.filter(failed);
    return <section key={status} className="match-group" aria-labelledby={`group-${status}`} aria-busy={p?.loading??true}>
     <h2 id={`group-${status}`} tabIndex={-1}>{title} <span className="count">{total}</span></h2>
     {status==='rejected'&&total>0&&<p className="muted">Previous decisions and scores are kept as history.</p>}
     {(!p||p.loading)&&<p role="status">Loading {title.toLowerCase()} matches…</p>}
     {p?.error?<div role="alert"><p className="err">{p.error}</p><button type="button" className="btn ghost" onClick={()=>load(status,stack)}>Retry {title}</button></div>
-     :rows.length?<ul className="match-list">{rows.map(m=><li key={m.id}><MatchCard match={m} legacy={p.rankingVersion===0}
-      busy={busy||p.loading} disabled={readOnly} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}>
-      {!readOnly&&<label className="check"><input type="checkbox" checked={picked.has(m.id)} disabled={hasPetRefusal(m)}
-       onChange={e=>setPicked(s=>{const n=new Set(s);if(e.target.checked)n.add(m.id);else n.delete(m.id);return n;})}/>Select<span className="sr"> {m.listing.title}</span></label>}
-     </MatchCard></li>)}</ul>
+     :rows.length?<>{reviewable.length>0&&list(reviewable)}
+      {left.length>0&&<details className="closed match-out" open={unfolded} onToggle={e=>setUnfolded(e.currentTarget.open)}>
+       <summary>Not in Review: a must-have fails <span className="count">{left.length} on this page</span></summary>
+       <p className="muted">Each of these fails at least one must-have, so the Review queue leaves it out. Nothing is removed: Details says
+        what fails, and the home can still be accepted or rejected from there, one by one.</p>
+       {list(left)}</details>}</>
      :p&&!p.loading&&<p className="empty card">{only?`Nothing ${ONLY.find(([k])=>k===only)[1].toLowerCase()} in ${title}.`
       :status==='found'?(readOnly?`${readOnly}.`:'No listings to review right now. Check the requirements if you expected some.'):`Nothing ${status} yet.`}</p>}
     {status==='found'&&!readOnly&&rows.length>0&&<div className="inline match-batch">
-     <button type="button" className="btn" disabled={!chosen.length} aria-disabled={busy} onClick={shortlistChosen}>Shortlist selected ({chosen.length})</button>
+     <button type="button" className="btn" disabled={!chosen.length} aria-disabled={busy} onClick={shortlistChosen}>Accept selected ({chosen.length})</button>
      <p className="muted">{APPROVAL_SCOPE}</p></div>}
     {p&&<nav className="match-pagination" aria-label={`${title} pages`}>
      <button type="button" className="btn ghost" disabled={busy||p.loading||!!p.error||stack.length===1} aria-label={`Previous ${title} page`} onClick={()=>move(stack.slice(0,-1))}>Previous</button>

@@ -43,6 +43,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    const card=page.locator('.review .match'),said=text=>page.locator('.review-msg').filter({hasText:text}).waitFor();
    await card.getByRole('link',{name:home(1),exact:true}).waitFor();
    await page.getByText(/^Shortlisting approves a first availability enquiry about the property, nothing else/).waitFor();
+   // BUS-25: the buttons are Accept, Reject and Skip; A still saves the review as shortlisted.
+   for(const name of ['Accept','Reject','Skip'])await card.getByRole('button',{name:`${name} ${home(1)}`,exact:true}).waitFor();
+   assert.equal(await card.getByRole('button',{name:/^Shortlist/}).count(),0);
    await card.getByText(/^Found 10 Nov 2026.* · Property updated 9 Nov 2026/).waitFor();
    await fits('Review');
    if(shots)await page.screenshot({path:join(shots,`bus15-review-${width}.png`),fullPage:true});
@@ -65,9 +68,11 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Ana's Matches tab: who decided and when, then two ticked matches shortlisted with one action.
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    const group=status=>page.locator('.match-group').filter({has:page.locator(`#group-${status}`)});
+   // BUS-25: each match is a row; its Details opens the card, with who decided and when.
+   for(const [status,i] of [['shortlisted',1],['rejected',2]])await group(status).getByRole('button',{name:`Details of ${home(i)}`,exact:true}).click();
    await group('shortlisted').getByText(`Shortlisted by ${ADMIN} · `).waitFor();
    await group('rejected').getByText(`Rejected · Area by ${ADMIN} · `).waitFor();
-   const batch=n=>group('found').getByRole('button',{name:`Shortlist selected (${n})`,exact:true});
+   const batch=n=>group('found').getByRole('button',{name:`Accept selected (${n})`,exact:true});
    await batch(0).waitFor();assert.equal(await batch(0).isDisabled(),true,'nothing is approved without a selection');
    for(const i of [3,4]){await group('found').getByRole('checkbox',{name:`Select ${home(i)}`,exact:true}).focus();await page.keyboard.press('Space');}
    await fits('Matches');
@@ -97,6 +102,6 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.close();
   }
   assert.deepEqual(errors,[]);
-  console.log('BUS-15 E2E passed: 1280/390, keyboard queue, approval scope, dates and reviewer, explicit batch shortlist and its partial failure, rejection leaves the property to others.');
+  console.log('BUS-15 E2E passed: 1280/390, keyboard queue with Accept, Reject and Skip, approval scope, dates and reviewer, explicit batch Accept and its partial failure, rejection leaves the property to others.');
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
