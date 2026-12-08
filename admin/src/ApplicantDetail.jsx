@@ -62,6 +62,7 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "applicant.ninety_days_notice": "90-day email queued", "applicant.search_confirmed": "Client confirmed still searching",
   "applicant.ninety_days_no_answer": "90-day check: no confirmation recorded, call task opened",
   "applicant.ninety_days_no_email": "90-day check: no usable email address, call task opened",
+  "applicant.ninety_days_not_sent": "90-day check: the email was not sent, call task opened",
   "applicant.criteria_proposed": "Criteria changes proposed", "applicant.criteria_proposal_discarded": "Proposed criteria changes discarded",
   "applicant.presentation_answered": "Client answered on their private presentation",
   "applicant.presentation_approved": "Private presentation approved for sending",

@@ -180,6 +180,7 @@ test("no usable email address (none, not an address, or suppressed): no email, a
 test("day 104 with no answer: one Inbox task to call the client, and the search is still active", async () => {
   const env = world(), id = search(env, { email: "quiet@example.test" });
   await tick(env);
+  run(env, "UPDATE outbound SET status = 'accepted'"); // Gmail took it: a queued one is taken back after a day (see the review fixes below)
   await tick(env, 13); // 13 days after the email
   assert.deepEqual(tasks(env, id), []);
   await tick(env, 14);
@@ -512,8 +513,12 @@ test("switched on with no search due, the pass is one query through its own inde
   run(env, "UPDATE applicants SET ninety_confirmed_at = ? WHERE id = ?", at(-40), sure);
   const seen = captured(env, /^/);
   await tick(env);
-  assert.equal(seen.length, 1);
+  // The read of what is due, then the take-back of a queued email that may no longer go: it reads the queued emails only, and
+  // there are none.
+  assert.equal(seen.length, 2);
   assert.doesNotMatch(seen[0].sql, /\b(outbound|events|notifications)\b/);
+  assert.match(seen[1].sql, /^UPDATE outbound SET status = 'cancelled'/);
+  assert.match(plan(env, seen[1]), /^SCAN outbound USING INDEX outbound_queue/);
   const steps = plan(env, seen[0]);
   for (const index of ["applicants_ninety_due", "applicants_ninety_asked", "applicants_ninety_left_task", "applicants_ninety_left_asked"])
     assert.match(steps, new RegExp(`SEARCH a USING INDEX ${index} \\(`), `${index}\n${steps}`);
@@ -561,4 +566,65 @@ test("the count to read before switching on is what the pass would notify today,
   assert.deepEqual(row(old, before), { due: 2, with_email: 1 });
   const { evidencia } = JSON.parse(read("docs/roadmap/tasks/SAP-12.json"));
   for (const sql of [COUNT_SQL, before]) assert.ok(evidencia.some(line => line.includes(sql)), sql);
+});
+
+// ---- Review fixes (8-dic-2026).
+test("a tick with nothing due still takes back a queued email whose address changed or that is over a day old", async () => {
+  const env = world(), moved = search(env, { email: "before@example.test" }), old = search(env, { days: 92 });
+  await tick(env, -25 / 24); // the old one is written 25 hours ago
+  await tick(env); // the other one is written now; the first is already past its day, so one tick has it taken back
+  assert.deepEqual(outbound(env).map(o => [Number(o.entity_id), o.status]), [[old, "cancelled"], [moved, "queued"]]);
+  run(env, "UPDATE contacts SET email = 'after@example.test' WHERE id = (SELECT contact_id FROM applicants WHERE id = ?)", moved);
+  const seen = captured(env, /^/);
+  await tick(env, 0.01); // nothing is due: no search at 90 days, none at 14 days after
+  assert.deepEqual(outbound(env).map(o => o.status), ["cancelled", "cancelled"]);
+  assert.equal(seen.length, 2, "the read of what is due, and the one statement that takes back");
+  assert.match(seen[1].sql, /^UPDATE outbound SET status = 'cancelled'/);
+  assert.match(plan(env, seen[1]), /^SCAN outbound USING INDEX outbound_queue/, "reads the queued emails only");
+});
+
+test("the search_ninety_days emails take at most NINETY_DAILY_LIMIT of a Jersey day's sends, so the others still go", async () => {
+  const { NINETY_DAILY_LIMIT, DAILY_LIMIT } = await import("../../server/email.js");
+  assert.ok(NINETY_DAILY_LIMIT > 0 && NINETY_DAILY_LIMIT < DAILY_LIMIT / 2, `${NINETY_DAILY_LIMIT} of ${DAILY_LIMIT}`);
+  const env = world();
+  for (let i = 0; i < NINETY_DAILY_LIMIT + 3; i++) search(env, { days: 100 + i });
+  for (let i = 0; i < 6; i++) await tick(env); // five a tick
+  assert.equal(outbound(env).length, NINETY_DAILY_LIMIT + 3);
+  // Another template, queued after all of them: it must still be claimable once the 90-day ones have used their share.
+  run(env, `INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status, approved_by,
+    approved_at, created_at, updated_at) VALUES ('other', 'other', 'saved_search_confirm', '1', 1, 'other@example.test', 'h', 's', 't', 'queued',
+    'automation', ?1, ?1, ?1)`, at(0));
+  let claimed = 0;
+  while (await claimForHermes(env, "0")) claimed++;
+  assert.equal(rows(env, "SELECT 1 FROM outbound WHERE status = 'sending' AND template = 'search_ninety_days'").length, NINETY_DAILY_LIMIT);
+  assert.equal(rows(env, "SELECT 1 FROM outbound WHERE status = 'sending' AND template = 'saved_search_confirm'").length, 1);
+  assert.equal(claimed, NINETY_DAILY_LIMIT + 1);
+  assert.equal(rows(env, "SELECT 1 FROM outbound WHERE status = 'queued' AND template = 'search_ninety_days'").length, 3, "the rest wait for tomorrow");
+});
+
+test("a 90-day email that was never sent (taken back or refused) opens a call task that says so, never the 'no confirmation recorded' one", async () => {
+  for (const [how, end] of [["taken back", env => run(env, "UPDATE outbound SET status = 'cancelled'")],
+    ["refused by Gmail", env => run(env, "UPDATE outbound SET status = 'failed', error_code = 'E_DELIVERY_FAILED'")],
+    ["removed", env => run(env, "DELETE FROM outbound")]]) {
+    const env = world(), id = search(env);
+    await tick(env);
+    end(env);
+    await tick(env, 14);
+    const [t, ...more] = tasks(env, id);
+    assert.equal(more.length, 0, how);
+    assert.ok(t.task_reason.startsWith("This search has been open for 90 days, and its 90-day email was not sent. "), `${how}: ${t.task_reason}`);
+    assert.ok(!/No confirmation has been recorded/.test(t.task_reason), how);
+    assert.deepEqual(history(env, id).map(e => e.type), ["applicant.ninety_days_notice", "applicant.ninety_days_not_sent"], how);
+    assert.equal(state(env, id).task, at(14));
+  }
+  // One that Gmail took, or whose fate nobody knows, is a client who may have been emailed: the usual task.
+  for (const status of ["accepted", "unknown"]) {
+    const env = world(), id = search(env);
+    await tick(env);
+    run(env, "UPDATE outbound SET status = ?", status);
+    await tick(env, 14);
+    assert.ok(tasks(env, id)[0].task_reason.startsWith("No confirmation has been recorded"), status);
+  }
+  const panel = read("admin/src/ApplicantDetail.jsx");
+  assert.ok(panel.includes('"applicant.ninety_days_not_sent": "'), "the search's history has a plain label for it");
 });

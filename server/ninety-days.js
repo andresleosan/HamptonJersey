@@ -61,6 +61,7 @@ const taskKey = (id, since) => `ninety-days:${id}:${Date.parse(since) || 0}`;
 // no_answer says what is known here: when the email was queued and that nobody recorded a confirmation, not that it arrived.
 const WHY = { no_answer: "No confirmation has been recorded in the 14 days since this search's 90-day email was queued. "
     + "Email › Outgoing shows whether it was sent.",
+  not_sent: "This search has been open for 90 days, and its 90-day email was not sent. Email › Outgoing shows what happened to it.",
   no_email: "This search has been open for 90 days, and the 90-day email was not written: the contact has no email address, "
     + "or sending to it has been stopped." };
 const callTask = (env, id, since, why) => taskStatements(env, { taskKey: taskKey(id, since), eventId: null, category: "task",
@@ -88,15 +89,19 @@ export async function ninetyDaysPass(env, t = Date.now()) {
   const ts = iso(t);
   if (ninetyReady(env)) {
     const { results } = await env.DB.prepare(DUE).bind(iso(t - NINETY_DAYS * DAY), iso(t - ANSWER_DAYS * DAY), iso(t - NOTICE_HOURS * 3600e3)).all();
-    if (!results.length) return;
     const { subject, text } = ninetyEmail();
     // Each write is made only on the search as it was read, so a tick repeated, or a change meanwhile, writes nothing.
     const waiting = `id = ? AND ${lookingSql("applicants")} AND ninety_task_at IS NULL`;
     const unasked = `${waiting} AND ninety_notice_at IS NULL AND COALESCE(ninety_confirmed_at, created_at) = ?`;
-    for (const r of results) {
+    for (const r of results) { // with nothing due, the take-back below still runs
       const id = String(r.id), opened = why => [event(env, ts, id, `applicant.ninety_days_${why}`), ...callTask(env, id, r.since, why)];
-      if (r.step === "task") await env.DB.batch([env.DB.prepare(`UPDATE applicants SET ninety_task_at = ? WHERE ${waiting}
-        AND ninety_notice_at = ?`).bind(ts, r.id, r.notice_at), ...opened("no_answer")]);
+      if (r.step === "task") {
+        // The task asks about an email the client may have had. One that was never sent (taken back, refused, or not even
+        // written) says so instead, so the call is not made as if the client had been emailed and had not answered.
+        const sent = await env.DB.prepare("SELECT status FROM outbound WHERE dedupe_key = ?").bind(await sha256(`${NINETY}\0${id}\0${r.since}`)).first();
+        await env.DB.batch([env.DB.prepare(`UPDATE applicants SET ninety_task_at = ? WHERE ${waiting} AND ninety_notice_at = ?`).bind(ts, r.id, r.notice_at),
+          ...opened(!sent || ["cancelled", "failed"].includes(sent.status) ? "not_sent" : "no_answer")]);
+      }
       // Its mark goes with the task, so the task opens again if the search comes back with no confirmation.
       if (r.step === "close") await env.DB.batch([env.DB.prepare(`UPDATE applicants SET ninety_task_at = NULL WHERE id = ?
         AND ninety_task_at IS NOT NULL AND NOT (${lookingSql("applicants")})`).bind(r.id),
