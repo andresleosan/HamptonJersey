@@ -72,7 +72,15 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
         await page.goto(new URL(`admin/#/applicants/${id}/matches`, base).href);
         const found = page.locator('.match-group').filter({ has: page.locator('#group-found') }).locator('article.match');
         const offered = HOMES.filter(home => home[3]);
-        await found.nth(offered.length - 1).waitFor();
+        // BUS-25: the alternatives are folded at the end of Found, and a match is a row until its Details opens the card.
+        const openAll = async n => {
+          await found.first().waitFor();
+          await page.locator('details.match-out > summary').click();
+          await found.nth(n - 1).waitFor();
+          for (const toggle of await found.getByRole('button', { name: /^Details of / }).all()) await toggle.click();
+        };
+        await openAll(offered.length);
+        assert.deepEqual(await page.locator('details.match-out article.match h3').allInnerTexts(), [title('One space'), title('Over budget')]);
         // Met first, then what needs confirming, then the alternatives; excluded homes are not proposed.
         assert.deepEqual(await found.locator('h3').allInnerTexts(), offered.map(([name]) => title(name)));
         assert.deepEqual(await found.locator('.criteria-summary').allInnerTexts(), offered.map(home => home[3]));
@@ -93,7 +101,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
         assert.equal(trader.status(), 201, await trader.text());
         await page.goto(new URL(`admin/#/applicants/${(await trader.json()).id}/matches`, base).href);
         const units = UNITS.filter(unit => unit[2]);
-        await found.nth(units.length - 1).waitFor();
+        await openAll(units.length);
         await page.getByRole('link', { name: title('Unit met'), exact: true }).waitFor();
         assert.deepEqual(await found.locator('h3').allInnerTexts(), units.map(([name]) => title(name)));
         assert.deepEqual(await found.locator('.criteria-summary').allInnerTexts(), units.map(unit => unit[2]));

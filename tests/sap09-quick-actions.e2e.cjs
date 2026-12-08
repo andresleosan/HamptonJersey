@@ -109,7 +109,10 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     const time=picker.locator('input[name$="-time"]:not(:disabled)').first();await time.waitFor();await time.click();
    };
    const matchCard=title=>page.locator('article.match').filter({has:page.getByRole('heading',{name:title})});
+   // BUS-25: a match is a row until its Details opens the card, where Book viewing is.
+   const details=title=>matchCard(title).getByRole('button',{name:/^Details of /}).click();
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
+   await details(`SAP09 own ${width}`);
    const ownBook=matchCard(`SAP09 own ${width}`).getByRole('link',{name:/^Book viewing/});
    await tall(ownBook,'match Book viewing');
    await ownBook.click();
@@ -123,6 +126,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
 
    // From the agency's house: the time is proposed, held as a request, never booked as their acceptance.
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
+   await details(`SAP09 agency ${width}`);
    await matchCard(`SAP09 agency ${width}`).getByRole('link',{name:/^Book viewing/}).click();
    await form.getByRole('note').filter({hasText:`Advertised by Fixture Agency ${width}.`}).waitFor();
    assert.equal(await form.getByText('It is confirmed straight away.').count(),0);
@@ -156,6 +160,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
 
    // Again for the same home: refused, pointing to the viewing already held (M1).
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
+   await details(`SAP09 agency ${width}`);
    await matchCard(`SAP09 agency ${width}`).getByRole('link',{name:/^Book viewing/}).click();
    await form.getByRole('note').filter({hasText:'Advertised by'}).waitFor();
    await pick(form.locator('.slot-picker'));
@@ -178,7 +183,8 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // A home no longer offered offers no Book viewing (M2).
    d1(`UPDATE listings SET availability='sold' WHERE id='${own}'`);
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
-   await matchCard(`SAP09 own ${width}`).waitFor();
+   await details(`SAP09 own ${width}`);
+   await matchCard(`SAP09 own ${width}`).locator('dl.match-states').waitFor();
    assert.equal(await matchCard(`SAP09 own ${width}`).getByRole('link',{name:/^Book viewing/}).count(),0);
    await page.close();
   }

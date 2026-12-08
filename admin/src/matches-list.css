@@ -24,14 +24,15 @@
 .match-out summary .count{font:600 12px var(--body);color:var(--stone)}
 .match-out>p{margin:0 0 12px;max-width:80ch}
 
-/* A phone: the home, then its price beside Details, then the counts and the line. */
+/* A phone: the tick and the home, then the price beside Details, then the counts and the line. Each wraps onto its
+   own line when there is no room (200% zoom), so nothing scrolls sideways. */
 @media (max-width:760px){
   .match.compact{padding:12px}
-  .match.compact .match-body{grid-template-columns:auto minmax(0,1fr) auto;row-gap:4px}
-  .match.compact .check{grid-row:1;margin-right:12px}
-  .match.compact h3{grid-column:2/4}
-  .match.compact .match-price{grid-column:1/3}
-  .match.compact .match-toggle{grid-column:3;grid-row:2;margin-left:12px}
-  .match.compact .match-why{grid-column:1/-1;grid-row:3;padding:0}
+  .match.compact .match-body{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px}
+  .match.compact .check{margin:0}
+  .match.compact h3,.match.compact .match-price{flex:1 0 50%}
+  .match.compact .match-price{order:1}
+  .match.compact .match-toggle{order:2}
+  .match.compact .match-why{order:3;flex:1 0 100%;padding:0}
   .match-toggle,.match-out summary{min-height:44px}
 }

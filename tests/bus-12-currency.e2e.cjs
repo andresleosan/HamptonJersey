@@ -49,8 +49,11 @@ const { chromium } = require(process.env.PW || 'playwright-core');
         const card = (status, title) => group(status).locator('article.match').filter({ has: page.getByRole('link', {name:title, exact:true}) });
         const budget = item => item.locator('dl.checks > div').filter({ has: page.locator('dt').filter({hasText:'Budget'}) });
         const unknown = card('found', unknownTitle), known = card('found', gbpTitle);
-        await unknown.waitFor();
-        await known.waitFor();
+        // BUS-25: a match is a row until its Details opens the card, where its evaluation, checks and actions are.
+        const details = async item => { const toggle = item.getByRole('button', { name: /^Details of / }); await toggle.waitFor();
+          if (await toggle.getAttribute('aria-expanded') !== 'true') await toggle.click(); };
+        await details(unknown);
+        await details(known);
         await unknown.getByText('Requirements to confirm', {exact:true}).waitFor();
         assert.match(await budget(unknown).innerText(), /Budget.*Must-have[\s\S]*Unknown[\s\S]*Confirm the price currency/);
         assert.doesNotMatch(await budget(unknown).innerText(), /£/, 'an unknown currency must not acquire GBP budget evidence');
@@ -59,6 +62,7 @@ const { chromium } = require(process.env.PW || 'playwright-core');
         assert.match(await budget(known).innerText(), /Budget.*Must-have[\s\S]*Meets[\s\S]*£900,000/);
 
         const eur = card('found', eurTitle);
+        await details(eur);
         await eur.getByText('Requirements to confirm', {exact:true}).waitFor();
         assert.match(await budget(eur).innerText(), /Unknown[\s\S]*Confirm whether the EUR price fits the GBP budget/);
         assert.doesNotMatch(await budget(eur).innerText(), /£/);
@@ -72,15 +76,17 @@ const { chromium } = require(process.env.PW || 'playwright-core');
         const preferredPage=await context.newPage();
         await preferredPage.goto(new URL(`admin/#/applicants/${preferredId}/matches`,base).href);
         const preferredEur=preferredPage.locator('article.match').filter({has:preferredPage.getByRole('link',{name:eurTitle,exact:true})});
+        await details(preferredEur);
         await preferredEur.getByText('Stated must-haves met',{exact:true}).waitFor();
         await preferredEur.getByText('Budget needs confirmation.',{exact:true}).waitFor();
         assert.match(await preferredEur.locator('dl.checks').innerText(),/Budget.*Preferred[\s\S]*Unknown[\s\S]*Confirm whether the EUR price fits the GBP budget/);
         await preferredPage.close();
 
-        // Navigate from the listing link to Shortlist with the keyboard, then keep that human decision through recalculation.
+        // Navigate from the listing link to Accept with the keyboard, past Details, then keep that human decision through recalculation.
         const link = unknown.getByRole('link', {name:unknownTitle, exact:true});
-        const shortlistButton = unknown.getByRole('button', {name:`Shortlist ${unknownTitle}`, exact:true});
+        const shortlistButton = unknown.getByRole('button', {name:`Accept ${unknownTitle}`, exact:true});
         await link.focus();
+        await page.keyboard.press('Tab');
         await page.keyboard.press('Tab');
         assert.equal(await shortlistButton.evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Enter');
@@ -97,6 +103,8 @@ const { chromium } = require(process.env.PW || 'playwright-core');
         assert.equal(await recalculate.evaluate(el => el === document.activeElement), true);
         await page.keyboard.press('Enter');
         await page.getByText('Matches recalculated.', {exact:true}).waitFor();
+        await details(shortlisted);
+        await details(known);
         await shortlisted.getByText('Requirements to confirm', {exact:true}).waitFor();
         assert.doesNotMatch(await budget(shortlisted).innerText(), /£/);
         await known.getByText('Stated must-haves met', {exact:true}).waitFor();
