@@ -104,6 +104,7 @@ export async function approveNotice(env, id, admin, body, waiting) {
 // The clock (welcomeSettlePass): each approval that waited, once nothing needs its search New, in the approver's name
 // and with the default person as set by then. Pending while the search is still New and active and no stage change,
 // archive or resolution came after the click (event ids, not times: they are written by two clocks).
+// ponytail: 50 a tick, oldest click first; past that, a welcomed search could be moved first, by 'automation' and with nobody.
 export async function approvalsPass(env, waiting) {
   const { results } = await env.DB.prepare(`SELECT a.id, a.contact_id, a.assigned_to, t.actor FROM applicants a
     JOIN events t ON t.entity_type = 'applicant' AND t.entity_id = CAST(a.id AS TEXT) AND t.type = 'task.approve'

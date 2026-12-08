@@ -298,6 +298,29 @@ test("approving while the welcome waits in the queue does not cancel it either",
   assert.deepEqual(moves(env, a.id), [{ actor: ADMIN, data: { before: { stage: "new" }, after: { stage: "searching" } } }]);
 });
 
+test("a welcome Gmail takes while the clock is settling does not cost the approval its person", async () => {
+  const env = await welcoming(), a = registered(env, { at: later() });
+  await welcomePass(env);
+  assert.equal((await approve(env, a.notice)).data.approval.waiting, true);
+  const claim = await claimForHermes(env, "0"), prepare = env.DB.prepare.bind(env.DB);
+  let late = true;
+  // Gmail's answer arrives just after the clock looked for approvals to apply, before it moves the welcomed searches.
+  env.DB.prepare = sql => {
+    const st = prepare(sql), all = st.all;
+    if (sql.includes("'task.approve'")) st.all = async () => {
+      const r = await all();
+      if (late) { late = false; assert.equal(await settleForHermes(env, claim.ref, claim.token, "sent", "msg-late", "thread-late"), "ok"); }
+      return r;
+    };
+    return st;
+  };
+  await welcomeSettlePass(env);
+  await welcomeSettlePass(env);
+  assert.equal(late, false);
+  assert.deepEqual([welcome(env, a.id), search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).map(m => m.actor)],
+    ["accepted", "searching", OTHER, [ADMIN]]);
+});
+
 test("an approval that waited lands when the welcome will not go: no address, taken back, or a result nobody knows", async () => {
   const landed = (env, id) => assert.deepEqual([search(env, id).stage, search(env, id).assigned_to, moves(env, id).map(m => m.actor)],
     ["searching", OTHER, [ADMIN]]);

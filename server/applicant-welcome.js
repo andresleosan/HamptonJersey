@@ -100,13 +100,15 @@ export async function welcomeSettlePass(env, t = Date.now()) {
   const ts = new Date(t).toISOString(), check = welcomeClaimSql(env, t);
   await env.DB.prepare(`UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE status = 'queued' AND template = '${WELCOME}'
     AND NOT ${check}`).bind(ts).run();
-  // NOT-12: an approval made while a welcome was on its way lands now that it has gone or will not go, in the approver's
-  // name; the search has then left New, so the move below is not written a second time. If it fails, that move still runs.
-  try { await approvalsPass(env, welcomeWaitingSql(env)); }
-  catch { console.error("Applicant approval pass failed"); }
   const { results } = await env.DB.prepare(`SELECT entity_id FROM outbound WHERE template = '${WELCOME}' AND status = 'accepted'
     AND claimed_at >= ? AND EXISTS (SELECT 1 FROM applicants a WHERE a.id = CAST(outbound.entity_id AS INTEGER) AND a.stage = 'new')
     ORDER BY id LIMIT 50`).bind(new Date(t - WATCH).toISOString()).all();
+  // NOT-12: an approval made while a welcome was on its way lands now that it has gone or will not go, in the approver's
+  // name; the search has then left New, so the move below is not written a second time. After the list above was read:
+  // a welcome Gmail takes meanwhile waits for the next tick, and its approval is applied before that move. If it
+  // fails, that move still runs.
+  try { await approvalsPass(env, welcomeWaitingSql(env)); }
+  catch { console.error("Applicant approval pass failed"); }
   for (const { entity_id: id } of results) await env.DB.batch([
     env.DB.prepare("UPDATE applicants SET stage = 'searching', updated_at = ?, updated_by = 'automation' WHERE id = ? AND stage = 'new'")
       .bind(now(), Number(id)),
