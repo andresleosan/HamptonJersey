@@ -327,6 +327,19 @@ test("an approval that waited lands when the welcome will not go: no address, ta
   await welcomeSettlePass(env);
   assert.equal(welcome(env, c.id), "unknown");
   landed(env, c.id);
+  // Claimed and never settled (the carrier stopped mid-send): the claim expires five minutes later, at the next
+  // dispatch (server/email.js), so the wait always ends.
+  const e = registered(env, { at: later() });
+  await welcomePass(env);
+  assert.equal((await approve(env, e.notice)).data.approval.waiting, true);
+  assert.ok(await claimForHermes(env, "0"));
+  await welcomeSettlePass(env);
+  assert.deepEqual([welcome(env, e.id), search(env, e.id).stage], ["sending", "new"]);
+  run(env, "UPDATE outbound SET claimed_at = ? WHERE entity_id = ?", new Date(Date.now() - 6 * 60e3).toISOString(), String(e.id));
+  assert.equal(await claimForHermes(env, "0"), null);
+  await welcomeSettlePass(env);
+  assert.equal(welcome(env, e.id), "unknown");
+  landed(env, e.id);
   // The welcome switched off meanwhile: nothing left to wait for.
   const d = registered(env, { at: later() });
   assert.equal((await approve(env, d.notice)).data.approval.waiting, true);
