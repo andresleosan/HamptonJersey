@@ -7,7 +7,7 @@
     "sha": "36c4c2b746b3421b37fb5d59826772c6814c096f",
     "checkedAt": "2026-11-08",
     "path": "docs/roadmap/checklist-hampton-app.html",
-    "itemCount": 257
+    "itemCount": 265
   },
   "liveCoordination": false,
   "policy": "Reparto histórico del antiguo coordinador, no reserva ni exclusión vigente. El candado protege solo la copia de cada taller: acordar un turno único antes de editar recursos compartidos, integrar o publicar. Verificar dependencias técnicas y exigir revisión y sí para el SHA final.",
@@ -17,13 +17,13 @@
       "name": "Lista 1",
       "area": "Aplicantes, requisitos, matching y estados",
       "capacity": 2,
-      "count": 59,
-      "openCount": 6,
+      "count": 62,
+      "openCount": 9,
       "states": {
         "hecho": 47,
         "parcial": 4,
         "replanteado": 6,
-        "pendiente": 1,
+        "pendiente": 4,
         "bloqueado": 1
       }
     },
@@ -32,13 +32,13 @@
       "name": "Lista 2",
       "area": "Fuentes, agencias, integraciones y automatizaciones",
       "capacity": 2,
-      "count": 68,
-      "openCount": 17,
+      "count": 72,
+      "openCount": 21,
       "states": {
         "replanteado": 8,
         "hecho": 40,
         "parcial": 9,
-        "pendiente": 4,
+        "pendiente": 8,
         "descartado": 3,
         "bloqueado": 4
       }
@@ -48,13 +48,14 @@
       "name": "Lista 3",
       "area": "Inbox, visitas, alquileres y ofertas",
       "capacity": 2,
-      "count": 65,
-      "openCount": 8,
+      "count": 66,
+      "openCount": 9,
       "states": {
         "hecho": 53,
         "parcial": 7,
         "descartado": 4,
-        "bloqueado": 1
+        "bloqueado": 1,
+        "pendiente": 1
       }
     },
     {
@@ -12267,6 +12268,284 @@
       ],
       "nextStep": "Nada pendiente. Las respuestas del solicitante vuelven por el hilo de Gmail; el equipo las atiende.",
       "actualizado": "2026-11-27",
+      "externalBlocker": ""
+    },
+    {
+      "id": "NOT-12",
+      "seccion": "Notificaciones",
+      "titulo": "Aprobar un solicitante nuevo desde el Inbox, con persona por defecto",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: botón «Approve» en el aviso de solicitante nuevo (pasa la búsqueda a Searching, la asigna a la persona por defecto y resuelve el aviso), ajuste del panel para elegir esa persona y reparto, al leerlos, de los avisos sin asignar.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/NOT-12/plan.md."
+      ],
+      "modulo": "M13",
+      "deps": [],
+      "criterio_aceptacion": "Un clic en «Approve» en el aviso de solicitante nuevo deja la búsqueda en Searching, asignada a la persona por defecto si hay una elegida, y el aviso resuelto. Sin persona por defecto funciona igual y no asigna. No cancela la bienvenida automática (AUT-25): la búsqueda de la web que la espera la recibe igual. La persona por defecto se elige en un ajuste del panel entre las personas activas; en el repositorio no hay nombres ni correos. Los avisos abiertos que ya existen no se reescriben en la base.",
+      "assignedSlot": "vscode",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "notifications-schema",
+        "inbox-ui",
+        "applicants-schema"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "SAP-11",
+      "seccion": "Seguimiento · Aplicantes",
+      "titulo": "Etapas de la búsqueda sin «Viewing»",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: quitar «Viewing» del selector de etapa y del filtro de la lista, sin romper las búsquedas que ya la tengan ni el embudo de Insights.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/SAP-11/plan.md."
+      ],
+      "modulo": "M10",
+      "deps": [],
+      "criterio_aceptacion": "«Viewing» no se ofrece en el selector de etapa ni en el filtro de la lista. Una búsqueda que ya esté en esa etapa la conserva y se sigue viendo con su nombre. Ningún proceso mueve sola una búsqueda a esa etapa. El embudo de Insights sigue dando cifras coherentes. Las opciones que lee la web pública no cambian de forma.",
+      "assignedSlot": "vps",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "applicants-schema",
+        "applicants-ui"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "BUS-25",
+      "seccion": "Búsqueda de propiedades",
+      "titulo": "Matches como lista y Review con Accept, Reject y Skip, con el porqué de cada casa",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: lista en la pestaña Matches (precio, dormitorios, cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple) con botón Details; botones Accept, Reject y Skip en Review; línea de por qué calculada con reglas; fuera de Review las casas que incumplen un requisito obligatorio.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/BUS-25/plan.md."
+      ],
+      "modulo": "M04",
+      "deps": [],
+      "criterio_aceptacion": "La pestaña Matches muestra una lista con precio, dormitorios y cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple, y un botón Details que abre la tarjeta completa. Review ofrece Accept, Reject y Skip; el valor guardado no cambia. Cada casa lleva una línea de por qué sí o por qué no, calculada con reglas y sin enviar datos a ningún modelo. Review no muestra las casas que incumplen un requisito obligatorio; las que no dan el dato salen marcadas «to confirm». La frase que dice qué aprueba el botón es verdad en cada despliegue: mientras no exista el correo al cliente (AGE-16), dice que solo aprueba la consulta de disponibilidad.",
+      "assignedSlot": "vps",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "matching-contract",
+        "requirements-contract",
+        "applicants-ui"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "BUS-26",
+      "seccion": "Búsqueda de propiedades",
+      "titulo": "Página Channels en lugar de Advertisers, con la última lectura de cada agencia",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: página Channels en el menú en lugar de Advertisers, con cada agencia, sus canales, la fecha de la última lectura completa, los anuncios que dio y el motivo cuando no se leyó.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/BUS-26/plan.md."
+      ],
+      "modulo": "M01",
+      "deps": [],
+      "criterio_aceptacion": "El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia con sus canales, la fecha de su última lectura completa, cuántos anuncios dio y, si no se leyó, el motivo: sin lector, solo a mano, sin revisar o el fallo. Un canal que nunca se leyó lo dice; no aparece como vacío. Los datos de anunciantes se conservan, y sus contactos y permisos siguen accesibles desde cada agencia, porque los usan las consultas.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "sources-directory",
+        "advertisers-directory",
+        "market-inventory"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "BUS-27",
+      "seccion": "Búsqueda de propiedades",
+      "titulo": "Lectores de agencias por tandas, primero las que tienen más propiedades",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Paso 1: averiguar por qué, de los tres lectores que existen, dos dejaron de leer en producción y el tercero nunca leyó. Si las webs rechazan la lectura desde la nube, se informa a Luis antes de escribir más lectores por código. Paso 2: primera tanda de lectores para los canales permitidos, por orden de propiedades.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/BUS-27/plan.md."
+      ],
+      "modulo": "M02",
+      "deps": [],
+      "criterio_aceptacion": "Cada canal de la tanda queda leído entero en producción, con sus anuncios guardados y su fecha de lectura. No cuenta un lector publicado que no lee. Solo se leen canales revisados como permitidos (BUS-19), y nunca fotos ni datos de personas.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "market-inventory",
+        "sources-directory",
+        "jobs-clock"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "AGE-16",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "«Accept» envía al cliente por correo la casa publicada en la web",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: correo de texto al cliente cuando se acepta una coincidencia de una casa publicada en la web de Hampton, con unos minutos para deshacer, detrás de un interruptor que solo enciende Luis.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/AGE-16/plan.md."
+      ],
+      "modulo": "M08",
+      "deps": [
+        "BUS-25"
+      ],
+      "criterio_aceptacion": "Con el interruptor encendido, aceptar una coincidencia de una casa publicada en la web de Hampton envía al cliente, pasados unos minutos en los que se puede deshacer, un correo de texto con los datos de la casa, por qué encaja y el enlace a su página pública. Los requisitos obligatorios sin confirmar se dicen como sin confirmar. Solo se envían las coincidencias aceptadas después de encender; las aceptadas antes, nunca. Va un correo por cliente y tanda, y una casa ya enviada no se repite, tampoco por la alerta diaria (REG-15) cuando esté encendida. Sin correo del cliente, o si retiró ese permiso, no se envía y queda una tarea. De noche el correo queda en cola y sale en la primera ronda de la mañana. Apagado, nada cambia.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "BUS-25",
+          "scope": "component:match-why",
+          "requires": "integrated",
+          "basis": "explicit",
+          "reason": "Usa el botón Accept y la línea de por qué de BUS-25."
+        }
+      ],
+      "resources": [
+        "email-pipeline",
+        "outbound-policy",
+        "matching-contract"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "AGE-17",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "«Accept» pregunta sola a la agencia y presenta la casa al cliente cuando se confirma",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: al aceptar una coincidencia de una casa que no está en la web, consulta de disponibilidad automática a la agencia y, cuando se registra que sigue disponible, correo al cliente con el enlace privado. Cada envío detrás de su interruptor, que solo enciende Luis.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/AGE-17/plan.md."
+      ],
+      "modulo": "M06",
+      "deps": [
+        "AGE-16"
+      ],
+      "criterio_aceptacion": "Con su interruptor encendido, aceptar una coincidencia de una casa que no está en la web prepara y envía sola la consulta de disponibilidad a la agencia, con el contacto que la ficha ya tiene; sin un contacto utilizable queda la preparación a mano de hoy y una tarea. La consulta automática solo pregunta por la disponibilidad: las aclaraciones de requisitos siguen aprobándose a mano. Cuando una persona registra que la casa sigue disponible, el cliente recibe el correo con el enlace privado, con las fotos aptas (AGE-10) y los requisitos sin confirmar dichos como tales; sin foto apta o sin correo del cliente no se envía y queda una tarea. Solo cuentan las coincidencias aceptadas después de encender. Apagado, todo sigue como hoy.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "AGE-16",
+          "scope": "component:accept-client-email",
+          "requires": "integrated",
+          "basis": "explicit",
+          "reason": "Reutiliza el correo al cliente de una casa aceptada y su ventana para deshacer (AGE-16)."
+        }
+      ],
+      "resources": [
+        "consultations-contract",
+        "agency-consultations-contract",
+        "private-presentation",
+        "email-pipeline",
+        "outbound-policy"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
+      "externalBlocker": ""
+    },
+    {
+      "id": "SAP-12",
+      "seccion": "Seguimiento · Aplicantes",
+      "titulo": "Aviso al cliente a los 90 días de búsqueda",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo: correo de texto fijo al cliente a los 90 días de búsqueda activa, tarea en el Inbox si no contesta en 14 días y reinicio de los 90 días cuando confirma. Detrás de un interruptor que solo enciende Luis.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+        "Plan: docs/roadmap/work/SAP-12/plan.md."
+      ],
+      "modulo": "M10",
+      "deps": [],
+      "criterio_aceptacion": "Con el interruptor encendido, a los 90 días de una búsqueda activa el cliente recibe un correo de texto fijo que le pide confirmar que sigue buscando, actualizar sus datos o decir si ya encontró. La búsqueda sigue activa y sigue proponiendo casas. Si en 14 días no contesta, aparece una tarea en el Inbox para llamarlo. Si confirma o actualiza, los 90 días vuelven a empezar. Nunca se pausa ni se cierra sola. Antes de encender se anota cuántas búsquedas superan ya los 90 días, para que no salga un envío en bloque sin revisar. Apagado, nada cambia.",
+      "assignedSlot": "vps",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "search-lifecycle",
+        "email-pipeline",
+        "jobs-clock",
+        "applicants-schema"
+      ],
+      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "actualizado": "2026-12-08",
       "externalBlocker": ""
     }
   ]

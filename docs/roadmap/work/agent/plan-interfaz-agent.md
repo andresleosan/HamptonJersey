@@ -225,3 +225,4 @@ Todas las fases se pueden construir y probar con encargos simulados antes de con
 12. **Identidad y llaves.** ¿El Hermes dedicado tiene su propia llave de la puerta, separada de las de Hermes 1, Hermes 2, el lector y el cartero?
 13. **Respuesta en segundos.** Hoy Hermes recoge el trabajo preguntando cada cierto tiempo. ¿Cómo contesta la caja «What do you need?» en pocos segundos?
 14. **Regla escrita.** AUT-13 dice que el Hermes de Hampton va sin terminal y sin guías propias. ¿Se actualiza esa regla para el Hermes dedicado, y con qué límites?
+15. **Trabajos que ya existen.** La lectura de mercado y la redacción de correos de Hampton corren hoy en los Hermes de la oficina. ¿Se mudan al Hermes dedicado? Lo pidió Luis en la [reunión del 4-dic](../reunion-2026-12-04/plan.md).

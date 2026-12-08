@@ -1,0 +1,32 @@
+{
+  "id": "BUS-27",
+  "seccion": "Búsqueda de propiedades",
+  "titulo": "Lectores de agencias por tandas, primero las que tienen más propiedades",
+  "origen": "decisión de Luis",
+  "fase": "F2",
+  "estado": "pendiente",
+  "responsable": "desarrollo",
+  "hecho": "",
+  "falta": "Paso 1: averiguar por qué, de los tres lectores que existen, dos dejaron de leer en producción y el tercero nunca leyó. Si las webs rechazan la lectura desde la nube, se informa a Luis antes de escribir más lectores por código. Paso 2: primera tanda de lectores para los canales permitidos, por orden de propiedades.",
+  "bloqueo": "",
+  "evidencia": [
+    "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+    "Plan: docs/roadmap/work/BUS-27/plan.md."
+  ],
+  "modulo": "M02",
+  "deps": [],
+  "criterio_aceptacion": "Cada canal de la tanda queda leído entero en producción, con sus anuncios guardados y su fecha de lectura. No cuenta un lector publicado que no lee. Solo se leen canales revisados como permitidos (BUS-19), y nunca fotos ni datos de personas.",
+  "assignedSlot": "hermes",
+  "allocationStatus": "proposed",
+  "assignmentRole": "seguimiento; no sustituye al responsable externo",
+  "executionEligibility": "ready",
+  "dependencies": [],
+  "resources": [
+    "market-inventory",
+    "sources-directory",
+    "jobs-clock"
+  ],
+  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "actualizado": "2026-12-08",
+  "externalBlocker": ""
+}

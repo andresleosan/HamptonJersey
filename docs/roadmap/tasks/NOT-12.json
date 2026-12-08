@@ -1,0 +1,32 @@
+{
+  "id": "NOT-12",
+  "seccion": "Notificaciones",
+  "titulo": "Aprobar un solicitante nuevo desde el Inbox, con persona por defecto",
+  "origen": "decisión de Luis",
+  "fase": "F2",
+  "estado": "pendiente",
+  "responsable": "desarrollo",
+  "hecho": "",
+  "falta": "Todo: botón «Approve» en el aviso de solicitante nuevo (pasa la búsqueda a Searching, la asigna a la persona por defecto y resuelve el aviso), ajuste del panel para elegir esa persona y reparto, al leerlos, de los avisos sin asignar.",
+  "bloqueo": "",
+  "evidencia": [
+    "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+    "Plan: docs/roadmap/work/NOT-12/plan.md."
+  ],
+  "modulo": "M13",
+  "deps": [],
+  "criterio_aceptacion": "Un clic en «Approve» en el aviso de solicitante nuevo deja la búsqueda en Searching, asignada a la persona por defecto si hay una elegida, y el aviso resuelto. Sin persona por defecto funciona igual y no asigna. No cancela la bienvenida automática (AUT-25): la búsqueda de la web que la espera la recibe igual. La persona por defecto se elige en un ajuste del panel entre las personas activas; en el repositorio no hay nombres ni correos. Los avisos abiertos que ya existen no se reescriben en la base.",
+  "assignedSlot": "vscode",
+  "allocationStatus": "proposed",
+  "assignmentRole": "seguimiento; no sustituye al responsable externo",
+  "executionEligibility": "ready",
+  "dependencies": [],
+  "resources": [
+    "notifications-schema",
+    "inbox-ui",
+    "applicants-schema"
+  ],
+  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "actualizado": "2026-12-08",
+  "externalBlocker": ""
+}

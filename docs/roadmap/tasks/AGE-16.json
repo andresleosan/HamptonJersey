@@ -1,0 +1,42 @@
+{
+  "id": "AGE-16",
+  "seccion": "Agencias y portal del aplicante",
+  "titulo": "«Accept» envía al cliente por correo la casa publicada en la web",
+  "origen": "decisión de Luis",
+  "fase": "F2",
+  "estado": "pendiente",
+  "responsable": "desarrollo",
+  "hecho": "",
+  "falta": "Todo: correo de texto al cliente cuando se acepta una coincidencia de una casa publicada en la web de Hampton, con unos minutos para deshacer, detrás de un interruptor que solo enciende Luis.",
+  "bloqueo": "",
+  "evidencia": [
+    "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+    "Plan: docs/roadmap/work/AGE-16/plan.md."
+  ],
+  "modulo": "M08",
+  "deps": [
+    "BUS-25"
+  ],
+  "criterio_aceptacion": "Con el interruptor encendido, aceptar una coincidencia de una casa publicada en la web de Hampton envía al cliente, pasados unos minutos en los que se puede deshacer, un correo de texto con los datos de la casa, por qué encaja y el enlace a su página pública. Los requisitos obligatorios sin confirmar se dicen como sin confirmar. Solo se envían las coincidencias aceptadas después de encender; las aceptadas antes, nunca. Va un correo por cliente y tanda, y una casa ya enviada no se repite, tampoco por la alerta diaria (REG-15) cuando esté encendida. Sin correo del cliente, o si retiró ese permiso, no se envía y queda una tarea. De noche el correo queda en cola y sale en la primera ronda de la mañana. Apagado, nada cambia.",
+  "assignedSlot": "hermes",
+  "allocationStatus": "proposed",
+  "assignmentRole": "seguimiento; no sustituye al responsable externo",
+  "executionEligibility": "ready",
+  "dependencies": [
+    {
+      "id": "BUS-25",
+      "scope": "component:match-why",
+      "requires": "integrated",
+      "basis": "explicit",
+      "reason": "Usa el botón Accept y la línea de por qué de BUS-25."
+    }
+  ],
+  "resources": [
+    "email-pipeline",
+    "outbound-policy",
+    "matching-contract"
+  ],
+  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "actualizado": "2026-12-08",
+  "externalBlocker": ""
+}

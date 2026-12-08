@@ -1,0 +1,32 @@
+{
+  "id": "BUS-26",
+  "seccion": "Búsqueda de propiedades",
+  "titulo": "Página Channels en lugar de Advertisers, con la última lectura de cada agencia",
+  "origen": "decisión de Luis",
+  "fase": "F2",
+  "estado": "pendiente",
+  "responsable": "desarrollo",
+  "hecho": "",
+  "falta": "Todo: página Channels en el menú en lugar de Advertisers, con cada agencia, sus canales, la fecha de la última lectura completa, los anuncios que dio y el motivo cuando no se leyó.",
+  "bloqueo": "",
+  "evidencia": [
+    "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
+    "Plan: docs/roadmap/work/BUS-26/plan.md."
+  ],
+  "modulo": "M01",
+  "deps": [],
+  "criterio_aceptacion": "El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia con sus canales, la fecha de su última lectura completa, cuántos anuncios dio y, si no se leyó, el motivo: sin lector, solo a mano, sin revisar o el fallo. Un canal que nunca se leyó lo dice; no aparece como vacío. Los datos de anunciantes se conservan, y sus contactos y permisos siguen accesibles desde cada agencia, porque los usan las consultas.",
+  "assignedSlot": "hermes",
+  "allocationStatus": "proposed",
+  "assignmentRole": "seguimiento; no sustituye al responsable externo",
+  "executionEligibility": "ready",
+  "dependencies": [],
+  "resources": [
+    "sources-directory",
+    "advertisers-directory",
+    "market-inventory"
+  ],
+  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "actualizado": "2026-12-08",
+  "externalBlocker": ""
+}
