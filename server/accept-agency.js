@@ -21,12 +21,14 @@ import { CARD, ENQUIRY_GATES, matchCard } from "./routes/matches.js";
 import { ON_WEBSITE, BLOCKED, objected, price, why } from "./accept-email.js";
 import { matchReasons } from "./match-reasons.js";
 import { reviewReady, snapshotOf, suitablePhotos, APPROVED_SNAPSHOT, recordSend } from "./private-presentations.js";
-import { ready as presentationsReady } from "./presentation-access.js";
+import { capturesReady } from "./property-captures.js";
 import { presentationReviewRule } from "./operation-policy.js";
 import { UNDO_MINUTES } from "./accept-email-check.js";
 import { agencyEnquiryReady, clientLinkReady, LINK_EMAIL } from "./accept-agency-check.js";
 
 const { auto } = enquiries(ENQUIRY_GATES);
+// AGE-12's own condition for its presentations (server/presentation-access.js, which the clock's bundle does not carry).
+const presentationsReady = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
 const SINCE = { enquiry: "age17_enquiry_since", link: "age17_link_since" };
 // The Accept was made after the switch was first seen on. Over matches m.
 const since = key => `m.reviewed_at >= (SELECT json_extract(value, '$.at') FROM app_settings WHERE key = '${key}')`;

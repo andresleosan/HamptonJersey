@@ -17,7 +17,7 @@ import { AVAILABLE } from "./match-pages.js";
 import { reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt }
   from "./private-presentations.js";
 
-export const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
+const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
 const missingTable = e => /no such table/.test(e?.message ?? "");
 const GONE = "This link is not available. Please contact Hampton Estates.";
 const gone = () => fail(404, GONE);
