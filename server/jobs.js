@@ -12,6 +12,7 @@ import { remindersReady, reminderPass, reminderSettlePass } from "./viewing-remi
 import { viewingEmailsReady } from "./viewing-email-check.js";
 import { viewingEmailPass, viewingEmailSettlePass } from "./viewing-emails.js";
 import { welcomePass, welcomeSettlePass } from "./applicant-welcome.js";
+import { acceptEmailPass } from "./accept-email.js";
 import { receiveEmail } from "./email-inbound.js";
 import { weeklyInsightsPass } from './weekly-insights.js';
 import { weeklyEmailReady } from './weekly-insights-email-check.js';
@@ -129,6 +130,8 @@ const clock = {
     catch { console.error('Viewing email settle failed'); }
     try { await welcomeSettlePass(env); } // AUT-25, also switched off: what is queued is taken back; accepted moves New to Searching
     catch { console.error('Applicant welcome settle failed'); }
+    try { await acceptEmailPass(env); } // AGE-16, also switched off: what is queued is taken back; an email Gmail took marks its homes emailed
+    catch { console.error('Accept email pass failed'); }
   },
 };
 

@@ -10,6 +10,7 @@ ALTER TABLE matches ADD COLUMN client_emailed_at TEXT;
 -- The address that email went to, or may have gone to, as the email queue keeps addresses (their SHA-256): this home is
 -- never emailed to it again, neither by a later Accept nor by the daily alert (REG-15).
 ALTER TABLE matches ADD COLUMN client_emailed_hash TEXT;
--- The clock's one lookup: the homes with an email still to settle. Empty while nothing waits.
-CREATE INDEX matches_client_email ON matches (client_email_ref) WHERE client_email_ref IS NOT NULL;
+-- The clock's one lookup, answered by the index alone: the searches with a home whose email is still to settle. Empty
+-- while nothing waits.
+CREATE INDEX matches_client_email ON matches (client_email_ref, applicant_id) WHERE client_email_ref IS NOT NULL;
 CREATE INDEX matches_client_emailed ON matches (client_emailed_hash, listing_id) WHERE client_emailed_hash IS NOT NULL;

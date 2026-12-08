@@ -10,10 +10,19 @@ import { listingAmount } from "./listing-pricing.js";
 import { matchReasons } from "./match-reasons.js";
 import { HAS_PUBLIC_PHOTO } from "./routes/listings.js";
 import { CARD, ENQUIRY_GATES, availableToAsk, matchCard } from "./routes/matches.js";
-import { ACCEPT_EMAIL, UNDO_MINUTES } from "./accept-email-check.js";
+import { ACCEPT_EMAIL, UNDO_MINUTES, acceptEmailReady } from "./accept-email-check.js";
 
 const SINCE = "accept_email_since";
 const TASK = "Accepted home not emailed to the client";
+// An email that did not leave, or whose fate nobody knows (Gmail's answer never came): what its task says, before the
+// homes it carried. one: it carried one home.
+const RESULT = {
+  failed: { title: TASK, reason: one => `Gmail did not send the email with ${one ? "this accepted home" : "these accepted homes"}. `
+    + `Tell the client about ${one ? "it" : "them"} yourself` },
+  unknown: { title: "Accepted home may not have reached the client", reason: one => "It is not known whether Gmail sent the email with "
+    + `${one ? "this accepted home" : "these accepted homes"}. Look for it in Gmail's Sent folder and, if it is not there, tell the client about `
+    + `${one ? "it" : "them"} yourself` },
+};
 // Why no email may go to a client at all, as the task says it to the team. Never the address.
 const BLOCKED = { no_email: "The client has no email address the app can write to.", suppressed: "The client's email address is on the suppression list.",
   objected: "The client objected to property alerts by email." };
@@ -91,14 +100,16 @@ export const acceptStatements = (env, matchId, ts) => [
 
 // One search's accepted homes and their email, brought to what the facts say now. After an Accept or its Undo (the
 // route, with who did it), and by the clock for every search with a home still waiting. Idempotent: it writes only
-// what changed, and never touches an email that is no longer in the queue.
+// what changed, and never touches an email that is no longer in the queue. Switched off (the clock only), no home may
+// go: what is queued is taken back, and what already left is still written down.
 export async function reconcile(env, applicantId, { t = Date.now(), actor = "automation" } = {}) {
   const ts = new Date(t).toISOString(), id = String(applicantId);
   const who = await env.DB.prepare(`SELECT lower(trim(c.email)) AS email, ${objected(env, "c.id")} AS objected
     FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.id = ?`).bind(applicantId).first();
   if (!who) return;
   const to = emailAddress(who.email), hash = to ? await sha256(to) : "";
-  const { results } = await env.DB.prepare(`SELECT ${CARD}, m.listing_id, m.client_email_ref AS ref, (${sendable(env, "?1")}) AS sendable,
+  const { results } = await env.DB.prepare(`SELECT ${CARD}, m.listing_id, m.client_email_ref AS ref,
+      (${acceptEmailReady(env) ? sendable(env, "?1") : "0"}) AS sendable,
       EXISTS (SELECT 1 FROM email_suppressions WHERE address_hash = ?1) AS suppressed,
       o.status AS email, o.claimed_at, o.recipient, o.recipient_hash, o.version AS homes, o.text
     FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id
@@ -114,16 +125,23 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
   const drop = m => env.DB.prepare(`UPDATE matches SET client_email_ref = NULL WHERE id = ? AND client_email_ref = ?
     AND NOT EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status NOT IN ('queued', 'cancelled'))`).bind(m.id, m.ref, m.ref);
   // A home that is not emailed and its task, on the client's record: one task for a client the app may not write to
-  // (key "address"), one for each home a person must decide on (its listing).
+  // (key "address"), one for each home a person must decide on (its listing). A reason is cut to what a task takes.
   const held = (m, key, reason) => [drop(m), ...event("held", { listing_id: m.listing_id }, m.reviewed_by ?? actor),
-    ...taskStatements(env, { taskKey: `accept-email:${id}:${key}`, eventId: null, category: "task", title: TASK, target: { kind: "applicant", id }, reason },
-      { ifInserted: true })];
+    ...taskStatements(env, { taskKey: `accept-email:${id}:${key}`, eventId: null, category: "task", title: TASK, target: { kind: "applicant", id },
+      reason: reason.slice(0, 500) }, { ifInserted: true })];
 
-  // An email Gmail accepted: its homes are marked emailed, with the address it went to.
-  for (const m of waiting.filter((m, i) => m.email === "accepted" && waiting.findIndex(x => x.ref === m.ref) === i))
+  // An email with a result. Gmail took it: its homes are marked emailed, with when and the address it went to. Gmail
+  // refused it: they are released, and a person is told. Nobody knows: they keep the address it may have gone to, so
+  // the app never sends them there again, and a person is asked to look.
+  for (const m of waiting.filter((m, i) => ["accepted", "failed", "unknown"].includes(m.email) && waiting.findIndex(x => x.ref === m.ref) === i)) {
+    const homes = waiting.filter(x => x.ref === m.ref), sent = m.email === "accepted", task = RESULT[m.email];
     stmts.push(env.DB.prepare(`UPDATE matches SET client_emailed_at = ?, client_emailed_hash = ?, client_email_ref = NULL
-      WHERE client_email_ref = ?`).bind(m.claimed_at, m.recipient_hash, m.ref),
-    ...event("sent", { homes: waiting.filter(x => x.ref === m.ref).length }));
+      WHERE client_email_ref = ?`).bind(sent ? m.claimed_at : null, m.email === "failed" ? null : m.recipient_hash, m.ref),
+    ...event(sent ? "sent" : m.email, { homes: homes.length }),
+    ...(sent ? [] : taskStatements(env, { taskKey: `accept-email:${id}:${m.ref}`, eventId: null, category: "task", title: task.title,
+      target: { kind: "applicant", id }, reason: `${task.reason(homes.length === 1)}: ${homes.map(x => x.listing.title).join("; ")}.`.slice(0, 500) },
+      { ifInserted: true })));
+  }
 
   // Each home just accepted (marked 'new') or waiting in an email that has not left is decided now. One that may not go
   // (off the website, no longer offered, its Accept out of date, sent to this address before) loses its mark, or leaves
@@ -137,8 +155,8 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
     if (!m.sendable) stmts.push(drop(m), ...(mark ? [] : m.status === "shortlisted" ? event("withdrawn", home) : event("cancelled", home, actor)));
     // Evaluated now, never read from what the match stored: a home that fails a must-have, or is outside the search,
     // is not emailed by itself (plan, point 8).
-    else if (!["meets", "pending"].includes(m.requirements_status)) stmts.push(...held(m, m.listing_id, `${m.listing.title}: ${matchReasons(m).line} `
-      + "The app does not email it by itself: decide whether to send it to the client yourself."));
+    else if (!["meets", "pending"].includes(m.requirements_status)) stmts.push(...held(m, m.listing_id, "The app does not email this home by itself, "
+      + `as it does not meet the search: decide whether to send it to the client yourself. ${m.listing.title}: ${matchReasons(m).line}`));
     else if (blocked) stmts.push(...held(m, "address", `${BLOCKED[blocked]} Tell them about the home yourself.`));
     else if (mark) joining.push(m);
     else if (queued) emails.get(m.ref).riders.push(m);
@@ -168,8 +186,13 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
   if (stmts.length) await env.DB.batch(stmts);
 }
 
-// The clock (server/jobs.js), after the email pass: every search with a home whose email is still to settle.
+// The clock (server/jobs.js), after the email pass, also switched off: every search with a home whose email is still to
+// settle. With none, one lookup that its index answers alone (matches_client_email) and nothing else.
 export async function acceptEmailPass(env, t = Date.now()) {
-  const { results } = await env.DB.prepare("SELECT DISTINCT applicant_id FROM matches WHERE client_email_ref IS NOT NULL").all();
-  for (const { applicant_id } of results) await reconcile(env, applicant_id, { t });
+  let results;
+  try { ({ results } = await env.DB.prepare("SELECT applicant_id FROM matches WHERE client_email_ref IS NOT NULL").all()); }
+  catch (e) { if (/no such column/.test(e?.message ?? "")) return; throw e; } // before migration 0132 nothing waits
+  // One search that cannot be settled does not hold the others; nothing of it or its client goes to the logs.
+  for (const applicantId of new Set(results.map(r => r.applicant_id)))
+    try { await reconcile(env, applicantId, { t }); } catch { console.error("Accept email not settled"); }
 }

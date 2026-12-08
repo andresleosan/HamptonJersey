@@ -8,6 +8,7 @@ import { makeEnv, seedListing, seedMedia, call, adminCookie, captured, plan, T0 
 import { recomputeForApplicant } from "../../server/match-store.js";
 import { claimForHermes, settleForHermes } from "../../server/email.js";
 import { sha256 } from "../../server/http.js";
+import worker from "../../server/jobs.js";
 
 const ADMIN = "admin@example.test", OTHER = "colleague@example.test", MIN = 60e3;
 const run = (env, sql, ...a) => env.DB.raw.prepare(sql).run(...a);
@@ -19,8 +20,8 @@ const priorities = values => JSON.stringify({ version: 1, values, unknown: [] })
 // The test's own clock: it starts now and moves only when the test says so. No calendar date is written anywhere.
 const clock = t => { t.mock.timers.enable({ apis: ["Date"], now: Date.now() }); return ms => t.mock.timers.tick(ms); };
 // The panel and the clock with the email pipeline as in production (Hermes's carrier, sending allowed, PRE-10, EST-15 and EST-16 on).
-function world({ on = true } = {}) {
-  const env = makeEnv();
+function world({ on = true, schema } = {}) {
+  const env = makeEnv(schema);
   Object.assign(env, { HERMES_MAIL_READY: "1", PRE10_PURPOSE_READY: "1", EST15_UNAVAILABILITY_READY: "1", EST16_AVAILABILITY_READY: "1" },
     on && { AGE16_ACCEPT_EMAIL_READY: "1" });
   run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('email', ?, ?, ?)",
@@ -379,8 +380,8 @@ test("a home that fails a must-have can be accepted but is never emailed by itse
   assert.equal(matchOf(env, a, "HE-S003").requirements_rank, 0, "stale, as after a failed recompute");
   for (const id of ["HE-S002", "HE-S003", "HE-S001"]) { await accept(env, a, id); tick(1000); }
   assert.deepEqual(tasks(env).map(x => [x.task_key, x.title, x.task_reason, x.target_kind, x.target_id, x.resolved_at]), ["HE-S002", "HE-S003"].map(id =>
-    [`accept-email:${a}:${id}`, "Accepted home not emailed to the client", `Fixture home ${id}: Must-have not met: Bedrooms. The app does not `
-      + "email it by itself: decide whether to send it to the client yourself.", "applicant", String(a), null]));
+    [`accept-email:${a}:${id}`, "Accepted home not emailed to the client", "The app does not email this home by itself, as it does not meet the search: "
+      + `decide whether to send it to the client yourself. Fixture home ${id}: Must-have not met: Bedrooms.`, "applicant", String(a), null]));
   // The email carries the one that fails none, alone.
   const [o, ...more] = emails(env);
   assert.deepEqual([more.length, o.version, o.text.includes("HE-S001"), o.text.includes("HE-S002"), o.text.includes("HE-S003")], [0, 1, true, false, false]);
@@ -390,6 +391,15 @@ test("a home that fails a must-have can be accepted but is never emailed by itse
   await pass(env);
   assert.deepEqual(["HE-S001", "HE-S002", "HE-S003"].map(id => [matchOf(env, a, id).status, !!matchOf(env, a, id).client_emailed_at]),
     [["shortlisted", true], ["shortlisted", false], ["shortlisted", false]]);
+});
+
+test("a task about a home with a very long title is still written, cut to what the Inbox takes", async t => {
+  clock(t);
+  const env = world();
+  home(env, "HE-S001", { bedrooms: 5, title: `Fixture ${"long ".repeat(120)}home` });
+  const a = await client(env, { bedrooms_min: 1, bedrooms_max: 3, requirement_priorities: priorities({ budget: "must", bedrooms: "must" }) });
+  await accept(env, a, "HE-S001");
+  assert.deepEqual([tasks(env)[0]?.task_reason.length, matchOf(env, a, "HE-S001").client_email_ref], [500, null]);
 });
 
 // ---- What is sent is true when it is sent: each home is decided again in the claim itself.
@@ -574,4 +584,158 @@ test("REG-15's daily alert leaves out a home the Accept email already took to th
   // One statement for all the searches of the tick, answered by the index alone.
   assert.equal(seen.length, 1);
   assert.match(plan(env, seen[0]), /USING COVERING INDEX matches_client_emailed/);
+});
+
+// ---- What became of the email, written down by the clock.
+const marks = env => rows(env, "SELECT listing_id, client_email_ref, client_emailed_at, client_emailed_hash FROM matches ORDER BY listing_id")
+  .map(m => [m.listing_id, m.client_email_ref, m.client_emailed_at, m.client_emailed_hash]);
+
+test("Gmail refuses the email: its homes are released, none is marked emailed and a person is told once", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  await accept(env, a, "HE-S002");
+  const [{ ref }] = emails(env);
+  // A first try Gmail asks to repeat later: it waits in the queue with its homes, and nothing is written.
+  tick(10 * MIN);
+  await carried(env, "retry");
+  await pass(env);
+  assert.deepEqual([emails(env)[0].status, history(env, a).length, tasks(env).length], ["queued", 2, 0]);
+  tick(10 * MIN);
+  await carried(env, "failed");
+  await pass(env);
+  await pass(env); // once
+  assert.deepEqual(marks(env), [["HE-S001", null, null, null], ["HE-S002", null, null, null]]);
+  assert.deepEqual(history(env, a).slice(2), [["failed", "automation", 2]]);
+  assert.deepEqual(tasks(env), [{ task_key: `accept-email:${a}:${ref}`, title: "Accepted home not emailed to the client",
+    task_reason: "Gmail did not send the email with these accepted homes. Tell the client about them yourself: Fixture home HE-S001; Fixture home HE-S002.",
+    resolved_at: null, target_kind: "applicant", target_id: String(a) }]);
+  tick(30 * MIN);
+  assert.equal(await claimForHermes(env, "0"), null, "never tried again by itself");
+});
+
+for (const [how, lose] of [["the carrier cannot say what Gmail did", env => carried(env, "unknown")],
+  ["the carrier never comes back with a result", async (env, tick) => { assert.ok(await claimForHermes(env, "0")); tick(6 * MIN); await claimForHermes(env, "0"); }]])
+  test(`${how}: the home is never sent again by the app, and a person is asked to check`, async t => {
+    const tick = clock(t), env = world();
+    home(env, "HE-S001");
+    const a = await client(env);
+    await accept(env, a, "HE-S001");
+    const [{ ref }] = emails(env);
+    tick(10 * MIN);
+    await lose(env, tick);
+    assert.equal(emails(env)[0].status, "unknown");
+    await pass(env);
+    await pass(env); // once
+    // The address it may have gone to is kept on the home; when is not, as nobody knows that it went.
+    assert.deepEqual(marks(env), [["HE-S001", null, null, await sha256(contactOf(env, a).email)]]);
+    assert.deepEqual(history(env, a).slice(1), [["unknown", "automation", 1]]);
+    assert.deepEqual(tasks(env), [{ task_key: `accept-email:${a}:${ref}`, title: "Accepted home may not have reached the client",
+      task_reason: "It is not known whether Gmail sent the email with this accepted home. Look for it in Gmail's Sent folder and, if it is not there, "
+        + "tell the client about it yourself: Fixture home HE-S001.", resolved_at: null, target_kind: "applicant", target_id: String(a) }]);
+    await undo(env, a, "HE-S001");
+    await accept(env, a, "HE-S001");
+    assert.deepEqual([emails(env).length, matchOf(env, a, "HE-S001").client_email_ref], [1, null]);
+  });
+
+// ---- The clock.
+for (const on of [false, true]) test(`the clock's pass with nothing waiting, switched ${on ? "on" : "off"}: one indexed lookup and nothing else`, async t => {
+  const tick = clock(t), env = world({ on });
+  home(env, "HE-S001");
+  const a = await client(env);
+  // Accepted homes there are: one emailed and written down (on), one accepted while switched off (off).
+  await accept(env, a, "HE-S001");
+  if (on) { tick(10 * MIN); await carried(env); await pass(env); }
+  const before = JSON.stringify([rows(env, "SELECT * FROM matches"), rows(env, "SELECT * FROM outbound"), rows(env, "SELECT * FROM events")]);
+  const seen = captured(env, /^/);
+  await pass(env);
+  assert.equal(seen.length, 1, seen.map(q => q.sql).join("\n"));
+  assert.match(plan(env, seen[0]), /^(SCAN|SEARCH) matches USING (COVERING )?INDEX matches_client_email\b/);
+  assert.equal(JSON.stringify([rows(env, "SELECT * FROM matches"), rows(env, "SELECT * FROM outbound"), rows(env, "SELECT * FROM events")]), before);
+});
+
+test("switched off with mail in the queue: the clock takes it back, and nothing of it is claimed meanwhile", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  // A second Accept whose follow-up never ran: marked, not yet in the email.
+  run(env, "UPDATE matches SET status = 'shortlisted', reviewed_by = ?, reviewed_at = ?, client_email_ref = 'new' WHERE listing_id = 'HE-S002'", ADMIN, iso(Date.now()));
+  delete env.AGE16_ACCEPT_EMAIL_READY;
+  tick(10 * MIN);
+  assert.equal(await claimForHermes(env, "0"), null);
+  await pass(env);
+  assert.deepEqual([emails(env).map(o => o.status), marks(env)], [["cancelled"], [["HE-S001", null, null, null], ["HE-S002", null, null, null]]]);
+  assert.deepEqual(history(env, a), [["queued", ADMIN, "HE-S001"], ["withdrawn", "automation", "HE-S001"]]);
+  assert.equal(tasks(env).length, 0);
+  // Switched on again, those Accepts are not picked up: only a new one is.
+  env.AGE16_ACCEPT_EMAIL_READY = "1";
+  await pass(env);
+  assert.equal(emails(env).length, 1);
+});
+
+test("switched off after the email left: what became of it is still written down", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  tick(10 * MIN);
+  await carried(env);
+  delete env.AGE16_ACCEPT_EMAIL_READY;
+  await pass(env);
+  assert.ok(matchOf(env, a, "HE-S001").client_emailed_at);
+  assert.deepEqual(history(env, a), [["queued", ADMIN, "HE-S001"], ["sent", "automation", 1]]);
+});
+
+test("before migration 0132 the clock runs as before, switched on or off", async t => {
+  const logged = t.mock.method(console, "error", () => {});
+  for (const on of [false, true]) {
+    const env = world({ on, schema: { through: 131 } });
+    await pass(env);
+    await worker.scheduled({ cron: "*/10 * * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
+  }
+  assert.deepEqual(logged.mock.calls.map(c => c.arguments[0]).filter(m => /accept/i.test(String(m))), []);
+});
+
+// The follow-up of a review fails (the database refuses its read): the review itself is saved.
+async function unprepared(env, review) {
+  const prepare = env.DB.prepare;
+  env.DB.prepare = sql => { if (/LEFT JOIN outbound o\b/.test(sql)) throw new Error("fixture: no database"); return prepare.call(env.DB, sql); };
+  try { return await review(); } finally { env.DB.prepare = prepare; }
+}
+
+test("the clock runs the pass: it queues an Accept whose follow-up failed, and a search it cannot settle does not hold the others", async t => {
+  const tick = clock(t), env = world(), logged = t.mock.method(console, "error", () => {});
+  // A home whose email cannot be written (longer than the queue takes) stays unsent, tick after tick.
+  home(env, "HE-S001", { title: `Fixture ${"long ".repeat(10000)}home` });
+  home(env, "HE-R002", { operation: "rent", availability: "to_let", sale_price: null, rent: 2000, rent_period: "month" });
+  const stuck = await client(env), a = await client(env, { operation: "rent", budget_max: 3000 });
+  await accept(env, stuck, "HE-S001");
+  await unprepared(env, () => accept(env, a, "HE-R002"));
+  assert.deepEqual([emails(env).length, matchOf(env, stuck, "HE-S001").client_email_ref, matchOf(env, a, "HE-R002").client_email_ref], [0, "new", "new"]);
+  tick(4 * MIN);
+  await worker.scheduled({ cron: "*/10 * * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
+  // Queued by the clock, its minutes still counted from the Accept.
+  const [o, ...more] = emails(env);
+  assert.deepEqual([more.length, o?.entity_id, o?.next_attempt_at], [0, String(a), iso(Date.parse(matchOf(env, a, "HE-R002").reviewed_at) + 10 * MIN)]);
+  assert.deepEqual(history(env, a), [["queued", ADMIN, "HE-R002"]]);
+  assert.equal(matchOf(env, stuck, "HE-S001").client_email_ref, "new");
+  assert.deepEqual(logged.mock.calls.map(c => c.arguments[0]).filter(m => /^Accept email/.test(String(m))),
+    ["Accept email not prepared", "Accept email not prepared", "Accept email not settled"]);
+});
+
+test("the claim reads the matches only through the feature's own indexes, however many matches there are", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  tick(10 * MIN);
+  const seen = captured(env, /'match_accepted'/);
+  assert.ok(await claimForHermes(env, "0"));
+  assert.ok(seen.length >= 2, "the candidates and the claim itself");
+  for (const q of seen) {
+    const reads = plan(env, q).split("\n").filter(line => /^(SCAN|SEARCH) (m|x|matches)\b/.test(line) && !/media_/.test(line)); // m is also the photos' alias
+    assert.ok(reads.length > 0 && reads.every(line => /USING (COVERING )?INDEX matches_client_email(ed)?\b/.test(line)), plan(env, q));
+  }
 });
