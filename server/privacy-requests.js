@@ -312,8 +312,8 @@ const NOT_INCLUDED = [
   { section: "searches", fields: ["lost_reason", "resolution_reason"], reason: NOTES },
   // SAP-12 (migration 0131): named here and never selected, so the copy reads the same before that migration.
   { section: "searches", fields: ["ninety_notice_at", "ninety_confirmed_at", "ninety_task_at"],
-    reason: "The dates of our 90-day check of your search (when we emailed you, when your answer was recorded and when our team "
-      + "was reminded to call you) are in the emails and the history, which are reviewed separately." },
+    reason: "Dates of our 90-day check of a search, if it has had one: when we emailed you, when your answer was recorded and when "
+      + "our team was reminded to call you. The emails and the history, which hold them too, are reviewed separately." },
   { section: "offers", fields: ["note"], reason: NOTES },
   { section: "offers", fields: ["conditions"], reason: "Conditions written as free text; reviewed by hand, as they can hold other people's details." },
   { section: "offers", fields: ["created_by", "updated_by"], reason: STAFF },

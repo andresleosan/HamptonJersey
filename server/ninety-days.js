@@ -61,7 +61,8 @@ const taskKey = (id, since) => `ninety-days:${id}:${Date.parse(since) || 0}`;
 // no_answer says what is known here: when the email was queued and that nobody recorded a confirmation, not that it arrived.
 const WHY = { no_answer: "No confirmation has been recorded in the 14 days since this search's 90-day email was queued. "
     + "Email › Outgoing shows whether it was sent.",
-  no_email: "This search has been open for 90 days and there is no email address to send the 90-day email to." };
+  no_email: "This search has been open for 90 days, and the 90-day email was not written: the contact has no email address, "
+    + "or sending to it has been stopped." };
 const callTask = (env, id, since, why) => taskStatements(env, { taskKey: taskKey(id, since), eventId: null, category: "task",
   title: "Call the client about their search", target: { kind: "applicant", id }, reopen: true,
   reason: `${WHY[why]} Call the client, then record their answer on the search with "Client confirmed still searching", `

@@ -163,7 +163,9 @@ test("no usable email address (none, not an address, or suppressed): no email, a
     const [t, ...more] = tasks(env, id);
     assert.equal(more.length, 0);
     assert.deepEqual([t.category, t.title, t.action_required, t.resolved_at], ["task", CALL, 1, null]);
-    assert.match(t.task_reason, /no email address/);
+    // True for all three: no address on the contact, or one the app must not write to.
+    assert.ok(t.task_reason.startsWith("This search has been open for 90 days, and the 90-day email was not written: the contact has "
+      + "no email address, or sending to it has been stopped. Call the client, "), t.task_reason);
   }
   // In the Inbox it names the client by name only, and leads to the search.
   const shown = (await inbox(env)).filter(n => n.title === CALL);
@@ -220,6 +222,25 @@ test("a confirmation recorded on the search's page restarts the 90 days, closes 
   assert.equal(outbound(env).length, 2);
   await tick(env, 104.02);
   assert.deepEqual(tasks(env, id).map(x => x.resolved_at === null), [false, true], "the new cycle's own task");
+});
+
+test("a call task marked Done by hand, with no confirmation recorded, is not opened again: the cycle waits for a confirmation", async () => {
+  const env = world(), id = search(env);
+  await tick(env);
+  await tick(env, 14);
+  const [n] = (await inbox(env)).filter(x => x.title === CALL);
+  ok(await call(env, "PUT", `/admin/notification-tasks/${n.id}`, { cookie: await adminCookie(),
+    body: { operation_id: crypto.randomUUID(), revision: n.revision, action: "done" } }));
+  const [done] = tasks(env, id), parked = state(env, id);
+  assert.deepEqual([done.resolved_by, done.closed_by_source], [ADMIN, 0]);
+  await tick(env, 15);
+  await tick(env, 200);
+  assert.deepEqual([state(env, id), outbound(env).length, tasks(env, id).map(t => t.resolved_at === null)], [parked, 1, [false]]);
+  assert.deepEqual(row(env, "SELECT stage, search_state FROM applicants WHERE id = ?", id), { stage: "searching", search_state: "active" });
+  // The page's action is still there for it, and starts the next 90 days.
+  assert.equal((await confirm(env, id)).status, 200);
+  await tick(env, 90.01);
+  assert.equal(outbound(env).length, 2);
 });
 
 test("the action needs the switch, a session, the version on screen and a search that is being checked", async () => {
@@ -440,7 +461,7 @@ test("the email leaves by the approved queue as AUT-25's welcome does, and the c
     from: "Test Client <reply@example.test>", subject: `Re: ${email.subject}`, text: "Yes, we are still looking." }] })), { stored: 1 });
   assert.deepEqual(row(env, "SELECT sender, outbound_id, reply_kind, text FROM email_inbound"),
     { sender: "reply@example.test", outbound_id: o.id, reply_kind: "human", text: "Yes, we are still looking." });
-  // The team finds it in Settings › Email, with its link to the email it answers.
+  // The team finds it on the panel's Email page, with its link to the email it answers.
   const [shown] = ok(await call(env, "GET", "/admin/email?box=inbound", { cookie: await adminCookie() })).items;
   assert.deepEqual([shown.sender, shown.outbound_id], ["reply@example.test", o.id]);
   // The reply itself restarts nothing: a person reads it and records the confirmation, or the task to call opens.
