@@ -261,13 +261,14 @@ const sent = async env => {
 };
 
 test("approving before the clock has queued the welcome does not cancel it: the email goes, then the approval lands", async () => {
-  const env = await welcoming(), a = registered(env, { at: later() });
+  const env = await welcoming(), at = later(), a = registered(env, { at });
+  const active = () => row(env, "SELECT last_activity_at FROM contacts WHERE id = ?", a.contact).last_activity_at;
   const r = await approve(env, a.notice);
   assert.equal(r.status, 200, JSON.stringify(r.data));
   assert.deepEqual(r.data.approval, { waiting: true, person: "Fixture Colleague" });
-  // The notice is done; the search waits as the welcome needs it, New and with nobody.
+  // The notice is done; the search waits as the welcome needs it, New and with nobody, and so does its contact's activity.
   assert.ok(stored(env, a.notice).resolved_at);
-  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).length], ["new", null, 0]);
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).length, active()], ["new", null, 0, at]);
   await welcomePass(env);
   assert.equal(welcome(env, a.id), "queued");
   await welcomeSettlePass(env);
@@ -281,6 +282,7 @@ test("approving before the clock has queued the welcome does not cancel it: the 
   // One move, the approver's, with the stage and the person together: the clock adds none of its own.
   assert.deepEqual(moves(env, a.id), [{ actor: ADMIN,
     data: { before: { stage: "new", assigned_to: null }, after: { stage: "searching", assigned_to: OTHER } } }]);
+  assert.notEqual(active(), at, "the move is the contact's activity, as a save is");
 });
 
 test("approving while the welcome waits in the queue does not cancel it either", async () => {

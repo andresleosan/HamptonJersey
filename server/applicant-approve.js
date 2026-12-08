@@ -14,7 +14,6 @@ import { logEvent } from "./events.js";
 import { storedMark, clearMark } from "./applicant-ready.js";
 import { getTask, operationInput } from "./notification-tasks.js";
 import { DEFAULT_PERSON } from "./notification-query.js";
-import { touch } from "./routes/applicants.js";
 
 const REVISION = `COALESCE((SELECT json_extract(value, '$.revision') FROM app_settings WHERE key = '${DEFAULT_PERSON}'), 0)`;
 export async function readDefaultPerson(env) {
@@ -54,7 +53,8 @@ async function searching(env, a, actor, person, waiting, gate = "") {
     ...logEvent(env, { actor, entity_type: "applicant", entity_id: String(a.id), type: "applicant.stage_changed",
       data: { before: { stage: "new", ...(given && { assigned_to: null }) }, after: { stage: "searching", ...(given && { assigned_to: owner }) } } },
       null, { ifInserted: true }),
-    touch(env, a.contact_id, ts),
+    // The contact's activity, as a save moves it (touch, server/routes/applicants.js); here only with the move just logged.
+    env.DB.prepare("UPDATE contacts SET last_activity_at = ? WHERE id = ? AND changes() = 1").bind(ts, a.contact_id),
     // AUT-18: a stage change takes a Ready for the team mark off; here only once the search did move.
     ...(await storedMark(env, a.id) ? clearMark(env, a.id, actor, "stage_changed", "searching") : []),
   ];
@@ -77,7 +77,8 @@ export async function approveNotice(env, id, admin, body, waiting) {
   if (n.revision !== body.revision) fail(409, "This task changed. Reload before approving it.");
   // Who may not edit the search may not approve it: an archived one is read only, as in its record.
   if (n.archived_at) fail(409, "Restore this search to edit it");
-  if (n.stage !== "new" || n.search_state !== "active") fail(409, "This search is no longer New. Open the applicant to change it.");
+  if (n.stage !== "new" || n.search_state !== "active")
+    fail(409, "Only a search that is still New and active can be approved. Open the applicant to change it.");
   const a = { id: n.search, contact_id: n.contact_id, assigned_to: n.assigned_to };
   const person = a.assigned_to ? null : await defaultPerson(env), ts = now();
   const [closed] = await env.DB.batch([
