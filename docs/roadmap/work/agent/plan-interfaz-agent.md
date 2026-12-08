@@ -205,14 +205,14 @@ Todas las fases se pueden construir y probar con encargos simulados antes de con
 
 ## 8. Pendiente de Luis
 
-1. **Pasar la guía de diseño de los documentos y de los brochures**, y subir a Templates los Word actuales de factura, carta, valoración, inventario y contrato.
+1. **Guía de diseño y plantillas.** La guía visual de documentos llegó el 8-dic y está adaptada en el apartado 10. Sigue pendiente: los Word que la agencia usa hoy para valoración, inventario y contrato, y rellenar una vez los datos fijos de la base de factura antes de subirla a Templates.
 2. **Hacer el segundo grill-me**, el de la conexión con Hermes.
 3. **PRE-13:** incluir al proveedor del modelo en los acuerdos de tratamiento de datos.
 
 ## 9. Preguntas para el segundo grill-me: conectar Hermes
 
 1. **Proveedor.** ¿Los modelos del selector salen del plan de ChatGPT, como en el lector de la cola, o de una API de pago? ¿Con qué tope de gasto? ¿Puede el Hermes dedicado cambiar de modelo y de esfuerzo en cada encargo? ¿De dónde sale la lista del selector antes de conectarlo?
-2. **Herramientas.** ¿Qué programas lleva el contenedor para Word, PDF y fotos, y quién los instala y actualiza?
+2. **Herramientas.** ¿Qué programas lleva el contenedor para Word, PDF y fotos, y quién los instala y actualiza? También necesita las fuentes de la guía visual: Open Sans Regular, Bold y Condensed Bold, y DejaVu Serif y Sans para las valoraciones.
 3. **Modelo con herramientas o sin ellas.** ¿El modelo ejecuta programas por sí mismo, o un programa hace el trabajo mecánico y el modelo solo lee y redacta, como hoy en el lector? De esto depende que la cuenta bancaria de la plantilla no llegue al modelo.
 4. **Retoque de fotos.** ¿Solo corrección de luz, color y verticales con un programa, o también quitar objetos y reflejos con IA? ¿Con qué coste por foto?
 5. **Búsqueda web.** ¿En qué secciones se enciende y a qué sitios puede salir el contenedor?
@@ -226,3 +226,38 @@ Todas las fases se pueden construir y probar con encargos simulados antes de con
 13. **Respuesta en segundos.** Hoy Hermes recoge el trabajo preguntando cada cierto tiempo. ¿Cómo contesta la caja «What do you need?» en pocos segundos?
 14. **Regla escrita.** AUT-13 dice que el Hermes de Hampton va sin terminal y sin guías propias. ¿Se actualiza esa regla para el Hermes dedicado, y con qué límites?
 15. **Trabajos que ya existen.** La lectura de mercado y la redacción de correos de Hampton corren hoy en los Hermes de la oficina. ¿Se mudan al Hermes dedicado? Lo pidió Luis en la [reunión del 4-dic](../reunion-2026-12-04/plan.md).
+
+## 10. Guía visual de documentos (recibida el 8-dic-2026)
+
+Luis entregó la guía de diseño de los documentos y de los folletos, en su edición del 7-dic-2026. Era el punto 1 de lo que tenía pendiente.
+
+**Qué trae**
+
+| Parte | Contenido |
+| --- | --- |
+| Guía consolidada | Identidad, color y tipografía, cartas y facturas, folletos y fotografía, fichas y valoraciones, contratos e inventarios, avisos, escaneos y planos, y la revisión antes de entregar. |
+| Guía original de noviembre | La misma identidad, con más medidas y un apartado para pantallas. Es también la referencia que lleva la guía `hampton-identidad-visual`. |
+| Marca | El logotipo claro para poner sobre azul, la placa de la factura y tres fuentes Open Sans con su licencia abierta. |
+| Bases Word | Carta con membrete y factura o statement. |
+| Ejemplos | Dos folletos de escaparate terminados, de una y de cuatro páginas. |
+
+**Dónde queda en Agent**
+
+| Sección | Texto de partida de su `.md` de contexto | Tipos que cubre |
+| --- | --- | --- |
+| Documents | [contexto/documents.md](contexto/documents.md) | Carta, factura o statement, aviso A4, valoración, contrato, inventario o informe de estado, y anexo fotográfico |
+| Prepare marketing | [contexto/prepare-marketing.md](contexto/prepare-marketing.md) | Folleto de escaparate, fotos, ficha maestra y corrección de un folleto aprobado |
+| Scans & Word | [contexto/scans-and-word.md](contexto/scans-and-word.md) | Compaginar escaneos, ajustar un Word, transcribir, comentarios manuscritos y extraer fotos |
+| Ask Hermes | Ninguno | La guía no trata sus consultas ni sus mensajes |
+
+Cada archivo lleva dentro su bloque de identidad, porque un encargo viaja solo con el contexto de su sección. Son reglas de diseño generales: no llevan nombres de inmuebles, contactos ni importes de ningún expediente. AUT-27 los carga como valor inicial, y después se editan en Settings.
+
+**Reglas que salen de aquí**
+
+- **Dos fuentes de diseño en un mismo encargo.** El folleto viaja con la guía `hampton-identidad-visual`, que lleva la referencia de noviembre, y con el contexto de su sección, que es la edición de diciembre. Coinciden en color y tipografía. Si alguna vez difieren, manda el contexto de la sección.
+- **Las pantallas de Agent no cambian de estilo.** Siguen el `DESIGN.md` de la app. La guía visual rige los documentos que Agent produce, no el panel.
+- **Las dos bases Word son reconstrucciones.** Se prepararon para la guía a partir de documentos del proyecto; no son los Word que la agencia usa hoy. Su texto son marcadores entre corchetes. Sirven para empezar con la carta y la factura.
+- **Datos fijos de la factura.** La base trae entre corchetes los contactos de la agencia, el beneficiario, el banco, el sort code y el número de cuenta. Alguien los rellena una vez antes de subirla a Templates. Si no, el formulario tendría que pedirlos, y la decisión de que la cuenta viva solo en la plantilla no se cumple.
+- **Tipos que siguen sin base Word.** Contrato, valoración, inventario, anexo fotográfico y aviso A4. La guía dice cómo se compone cada uno, pero no trae su Word. Con la regla «sin plantilla no hay documento», un tipo sin plantilla sale desactivado.
+- **Fuentes.** El contenedor necesita Open Sans Regular, Bold y Condensed Bold, y DejaVu Serif y Sans para las valoraciones. Está añadido a la pregunta 2 del apartado 9.
+- **Lo que no está en este repositorio.** Los logotipos, las fuentes, las bases Word y los folletos de ejemplo no se han subido: los ejemplos llevan datos reales de su fecha. Siguen en la carpeta que entregó Luis hasta que existan Templates y el almacén privado.
