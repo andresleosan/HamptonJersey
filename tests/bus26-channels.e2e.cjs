@@ -8,7 +8,7 @@ const { join, dirname } = require('node:path');
 const { parseEnv } = require('node:util');
 const { createHash, randomUUID } = require('node:crypto');
 const { execFileSync } = require('node:child_process');
-const { chromium, webkit } = require(process.env.PW || 'playwright-core');
+const { chromium } = require(process.env.PW || 'playwright-core');
 (async () => {
   assert.equal(process.env.HAMPTON_E2E_ISOLATED, '1'); assert.equal(process.env.E2E_PRODUCTION_READONLY, '0');
   const vars = parseEnv(readFileSync(process.env.E2E_VARS, 'utf8')), { signSession, COOKIE } = await import('../server/auth.js');
@@ -17,7 +17,8 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
   const wrangler = join(dirname(require.resolve('wrangler')), '..', 'bin', 'wrangler.js');
   const d1 = sql => JSON.parse(execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'hampton', '--local', '--persist-to', process.env.E2E_PERSIST,
     '--json', '--command', sql], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })).at(-1).results;
-  const browser = await (process.env.HAMPTON_E2E_BROWSER === 'webkit' ? webkit : chromium).launch({ executablePath: process.env.CHROME });
+  // The isolated launcher starts the browser named in HAMPTON_E2E_BROWSER (WebKit too) behind this one name.
+  const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
     const ctx = await browser.newContext();
     await ctx.addCookies([{ name: COOKIE, value: await signSession('admin@example.test', vars.SESSION_SECRET), domain: new URL(base).hostname,
@@ -123,7 +124,8 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
         'The Long Named Agency Of The North Coast And Its Many Offices', 'Tivvenmoor Rooms']);
       assert.doesNotMatch(await table.innerText(), /\b0 listings?\b/);
       // On a phone the table is cards, each date with its label: nothing runs off the side, the long name and id included.
-      assert.equal(await agency('Tivvenmoor Rooms').locator('td[data-label]').evaluate(td => getComputedStyle(td, '::before').content),
+      // (WebKit gives the label and its colon as two strings.)
+      assert.equal(await agency('Tivvenmoor Rooms').locator('td[data-label]').evaluate(td => getComputedStyle(td, '::before').content.replace('" "', '')),
         width === 390 ? '"Last full read: "' : 'none');
       await fits('channels');
       assert.ok(await table.evaluate(t => [t, ...t.querySelectorAll('th,td')].every(cell => cell.getBoundingClientRect().right <= innerWidth + 1
