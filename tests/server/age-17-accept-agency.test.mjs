@@ -185,12 +185,12 @@ test("an Accept of a home not on the website sends the agency the availability e
 
 test("another person's accept of the same home joins the open enquiry and sends nothing more", async t => {
   const env = world(), { a } = await asked(env, t), b = await client(env);
+  assert.deepEqual(history(env, a), [["enquiry_sent", ADMIN]]);
   await accept(env, b, HOME, OTHER);
   assert.equal(enquiries(env).length, 1);
   assert.equal(outbound(env, "enquiry").length, 1);
   assert.equal(rows(env, "SELECT 1 FROM consultation_matches").length, 2);
   assert.deepEqual(history(env, b), [["enquiry_joined", OTHER]]);
-  assert.equal(a > 0, true);
 });
 
 test("no advertiser with an email, or several: nothing is sent and an Inbox task says why; the manual path is today's", async t => {
@@ -247,6 +247,26 @@ test("a confirmation already in force says not available: nothing is asked and a
   await accept(env, a);
   assert.deepEqual([enquiries(env).length, outbound(env, "enquiry").length, links(env).length], [0, 0, 0]);
   assert.match(tasks(env)[0].task_reason, /confirmed as not available/);
+});
+
+test("with AGE-16's switch on too, a home on the website is only its email and one that is not is only this feature's", async t => {
+  const env = world(), move = clock(t);
+  env.AGE16_ACCEPT_EMAIL_READY = "1";
+  const site = "HE-R002";
+  home(env, site, { published: 1 });
+  seedMedia(env, { id: "W00001", listing_id: site });
+  home(env); await photos(env); await agency(env);
+  const a = await client(env);
+  await accept(env, a, site);
+  await accept(env, a);
+  await tick(env);
+  const accepted = outbound(env, "match_accepted");
+  assert.deepEqual([accepted.length, accepted[0].text.includes(`Fixture home ${site}`), accepted[0].text.includes(`Fixture home ${HOME}`)], [1, true, false]);
+  assert.deepEqual(enquiries(env).map(c => c.listing_id), [HOME]);
+  await answered(env);
+  assert.deepEqual(links(env).map(m => [m.text.includes(`Fixture home ${HOME}`), m.text.includes(site)]), [[true, false]]);
+  move(11 * MIN); await tick(env); await tick(env);
+  assert.deepEqual([matchOf(env, a).client_emailed_at !== null, matchOf(env, a, site).client_emailed_at !== null], [true, true]);
 });
 
 test("a home on the website is AGE-16's: this feature does nothing for it", async t => {
@@ -327,12 +347,10 @@ test("no photo suitable for clients: nothing is made or sent, one task asks a pe
   assert.deepEqual([rest.length, task.task_key, task.title], [0, `age17:link:${matchOf(env, a).id}`, "Private link not emailed to the client"]);
   assert.match(task.task_reason, /no photo that may be shown to clients/);
   // The same answer again (a retry) and another confirmation write nothing more.
-  const events = row(env, "SELECT COUNT(*) AS n FROM events").n;
   const c = enquiries(env)[0];
   ok(await req(env, "POST", `/admin/consultations/${c.id}/response`, { operation_id: c.response_operation_id, revision: c.revision, outcome: "available",
     answered_at: iso(Date.now()), via: "phone", answered_by: "x", scope: "property", evidence_ref: "x" }));
-  assert.deepEqual([links(env).length, tasks(env).filter(x => x.task_key.startsWith("age17:link:")).length], [0, 1]);
-  assert.ok(row(env, "SELECT COUNT(*) AS n FROM events").n >= events);
+  assert.deepEqual([links(env).length, tasks(env).filter(x => x.task_key.startsWith("age17:link:")).length, history(env, a).filter(h => h[0] === "link_held").length], [0, 1, 1]);
 });
 
 test("a client with no address to write to, on the suppression list or who objected gets no link; a task says which", async t => {

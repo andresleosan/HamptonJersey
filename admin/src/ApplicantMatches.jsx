@@ -155,7 +155,7 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
       :status==='found'?(readOnly?`${readOnly}.`:'No listings to review right now. Check the requirements if you expected some.'):`Nothing ${status} yet.`}</p>}
     {status==='found'&&!readOnly&&rows.length>0&&<div className="inline match-batch">
      <button type="button" className="btn" disabled={!chosen.length} aria-disabled={busy} onClick={shortlistChosen}>Accept selected ({chosen.length})</button>
-     <p className="muted">{approvalScope(rows[0].accept_email_minutes)}</p></div>}
+     <p className="muted">{approvalScope(rows[0].accept_email_minutes, rows[0].accept_agency)}</p></div>}
     {p&&<nav className="match-pagination" aria-label={`${title} pages`}>
      <button type="button" className="btn ghost" disabled={busy||p.loading||!!p.error||stack.length===1} aria-label={`Previous ${title} page`} onClick={()=>move(stack.slice(0,-1))}>Previous</button>
      <span>Page {stack.length} · {total} {total===1?'match':'matches'}</span>

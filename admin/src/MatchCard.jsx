@@ -18,9 +18,13 @@ export const APPROVAL_SCOPE = "Shortlisting approves a first availability enquir
   + "no must-have is waived, no client details are shared and the search stays as it is.";
 // AGE-16: what an Accept does, said beside it. minutes: how long it can be undone before a home on the website is
 // emailed to the client, which the server gives only while that is switched on (accept_email_minutes).
-export const approvalScope = minutes => (minutes == null ? APPROVAL_SCOPE
+// AGE-17: agency, given by the server only while one of its switches is on ({ enquiry, link, minutes }): a home that is not on the
+// website is also asked about by email to its agency, and the client is emailed its private link once the agency confirms it.
+export const approvalScope = (minutes, agency) => (minutes == null && !agency ? APPROVAL_SCOPE
   : "Accepting approves a first availability enquiry about the property: no must-have is waived, no client details are shared and "
-    + `the search stays as it is. A home on the website is also emailed to the client ${minutes} minutes later, unless the Accept is undone before then.`);
+    + `the search stays as it is.${minutes == null ? "" : ` A home on the website is also emailed to the client ${minutes} minutes later, unless the Accept is undone before then.`}`
+    + `${agency?.enquiry ? " A home that is not on the website is also asked about by email to its agency straight away, in your name." : ""}`
+    + `${agency?.link ? ` When such a home is recorded as still available, the client is emailed its private link ${agency.minutes} minutes later, unless the Accept is undone before then.` : ""}`);
 export const OFFERED = ["for_sale", "to_let", "lease"];
 // DESIGN.md "Badges de estado": a listing that is no longer offered.
 const AVAILABILITY_TONE = { under_offer: "attention", sold: "closed" };

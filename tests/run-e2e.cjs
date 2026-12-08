@@ -121,6 +121,9 @@ const run = (args, env = process.env) => runProcess(process.execPath, args, { en
         EST15_UNAVAILABILITY_READY: "1", AGE06_RESPONSES_READY: "1", AGE08_CALL_TASKS_READY: "1", AGE09_EVIDENCE_READY: "1" } : {}),
       // AGE-16: an Accept emails the home to the client, switched on for its own test only (off in production).
       ...(process.env.E2E_SCRIPT === "tests/age16-accept-email.e2e.cjs" ? { AGE16_ACCEPT_EMAIL_READY: "1" } : {}),
+      // AGE-17: an Accept asks the agency and, once it confirms, emails the client its private link; switched on for its own test only (off in production).
+      ...(process.env.E2E_SCRIPT === "tests/age17-accept-agency.e2e.cjs" ? { AGE03_ENQUIRIES_READY: "1", EST16_AVAILABILITY_READY: "1",
+        EST15_UNAVAILABILITY_READY: "1", AGE05_SEND_READY: "1", AGE17_AGENCY_ENQUIRY_READY: "1", AGE17_CLIENT_LINK_EMAIL_READY: "1" } : {}),
       // BUS-18 shows EST-16's confirmation and AGE-03's enquiry state on each matched search, as production has them on.
       ...(process.env.E2E_SCRIPT === "tests/bus18-property-followup.e2e.cjs" ? { EST16_AVAILABILITY_READY: "1", AGE03_ENQUIRIES_READY: "1" } : {}),
       // SAP-02/SAP-03/EST-04 count what EST-16's confirmations and AGE-03's enquiries say, so its test has the three on.
