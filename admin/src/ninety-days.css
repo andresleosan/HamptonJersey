@@ -1,0 +1,2 @@
+/* SAP-12: the 90-day check, one band with the search's state above it (and Ready for the team, when it is there) */
+:root .search-lifecycle+.ninety-days{margin-top:-16px;border-top:0}

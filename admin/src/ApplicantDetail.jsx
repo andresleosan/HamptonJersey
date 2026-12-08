@@ -19,6 +19,9 @@ import RegistrationEssentials from "./RegistrationEssentials.jsx";
 import { ApplicantMessages, ApplicantViewings } from "./ApplicantTabs.jsx";
 import MarketingPreferences from "./MarketingPreferences.jsx";
 import RetentionNoticeReview from "./RetentionNoticeReview.jsx";
+import { isLooking, NINETY_DAYS } from "../../server/ninety-days-check.js";
+import { jerseyToday } from "../../server/viewings.js";
+import "./ninety-days.css";
 
 const CONTACT = ["name", "email", "phone", "preferred_channel", "best_time"];
 // Every form field that belongs to the search (the rest of the form is the contact).
@@ -55,6 +58,10 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "offer.accepted": "Offer accepted", "offer.rejected": "Offer rejected", "offer.withdrawn": "Offer withdrawn",
   "sale.updated": "Sale file changed", "sale.completed": "Sale completed", "sale.fallen_through": "Sale fell through",
   "applicant.search_resolved": "Search resolved", "applicant.search_reopened": "Search made active",
+  // SAP-12: the 90-day check. Its steps say what was recorded, not what the client did.
+  "applicant.ninety_days_notice": "90-day email queued", "applicant.search_confirmed": "Client confirmed still searching",
+  "applicant.ninety_days_no_answer": "90-day check: no confirmation recorded, call task opened",
+  "applicant.ninety_days_no_email": "90-day check: no usable email address, call task opened",
   "applicant.criteria_proposed": "Criteria changes proposed", "applicant.criteria_proposal_discarded": "Proposed criteria changes discarded",
   "applicant.presentation_answered": "Client answered on their private presentation",
   "applicant.presentation_approved": "Private presentation approved for sending",
@@ -513,6 +520,8 @@ export default function ApplicantDetail({ id, tab, onChange }) {
       onChanged={async applicant => { setData(d => ({ ...d, applicant })); onChange?.(); await fetchDetail(); }} />
     {data.team_ready !== undefined && <TeamReady applicant={a} ready={data.team_ready} shortlisted={data.matchCounts.shortlisted} dirty={dirty} busy={busy || reviewing} nameOf={nameOf}
       onReload={reloadSearch} onChanged={async d => { setData(x => ({ ...x, ...d })); onChange?.(); await fetchDetail(); }} />}
+    {data.ninety_days && isLooking(a) && <NinetyDays applicant={a} dirty={dirty} busy={busy || reviewing} onReload={reloadSearch}
+      onChanged={async d => { setData(x => ({ ...x, ...d })); onChange?.(); await fetchDetail(); }} />}
 
     <div className="filters">
       {/* SAP-11: Viewing is offered only to a search stored in it, until the move to another stage is applied. */}
@@ -761,6 +770,37 @@ function TeamReady({ applicant: a, ready, shortlisted, dirty, busy, nameOf, onCh
     </div>
     {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "ok" : "err"}>{message.text}
       {message.reload && <> <button type="button" className="btn ghost sm" disabled={working} onClick={reload}>Reload search</button></>}</p>}
+  </section>;
+}
+
+// SAP-12: where the search's 90-day check is, in one line, and the action that records the client's confirmation.
+// Rendered only while the switch is on (the detail's ninety_days) and the clock checks this search (isLooking).
+// The dates are what the app recorded: when the email was written to the queue, not whether it arrived.
+function NinetyDays({ applicant: a, dirty, busy, onChanged, onReload }) {
+  const [working, setWorking] = useState(false), [message, setMessage] = useState(null);
+  const day = (iso, plus = 0) => fmtDayMonth(jerseyToday(new Date(Date.parse(iso) + plus * 864e5)));
+  const queued = a.ninety_notice_at && `90-day email queued on ${day(a.ninety_notice_at)}.`;
+  const line = a.ninety_task_at ? `${queued ? `${queued} No confirmation recorded` : "No usable email address for the 90-day email"}: `
+      + `the task to call the client opened on ${day(a.ninety_task_at)}.`
+    : queued ? `${queued} No confirmation recorded yet.`
+    : a.ninety_confirmed_at ? `Client confirmed still searching on ${day(a.ninety_confirmed_at)}. Next check due on ${day(a.ninety_confirmed_at, NINETY_DAYS)}.`
+    : `Next check due on ${day(a.created_at, NINETY_DAYS)}. The client is then asked by email to confirm they are still searching.`;
+  // A click while it works is ignored, never disabled, so the focus stays on the button.
+  const run = async (task, done) => {
+    if (working) return;
+    setWorking(true); setMessage(null);
+    try { await task(); setMessage(done); } catch (err) { setMessage({ text: err.message }); }
+    finally { setWorking(false); }
+  };
+  const confirm = () => run(async () => onChanged(await api(`/admin/applicants/${a.id}/still-searching`, { method: "POST", body: { updated_at: a.updated_at } })),
+    { ok: true, text: "Recorded. The 90 days start again from today." });
+  return <section className="search-lifecycle ninety-days" aria-labelledby="ninety-days-h">
+    <h2 id="ninety-days-h">90-day check</h2>
+    <p>{line}</p>
+    {dirty && <p className="muted">Save or discard your changes first.</p>}
+    <div className="inline"><button type="button" className="btn ghost sm" disabled={dirty || busy} onClick={confirm}>Client confirmed still searching</button></div>
+    {message && <p role={message.ok ? "status" : "alert"} className={message.ok ? "ok" : "err"}>{message.text}
+      {!message.ok && <> <button type="button" className="btn ghost sm" onClick={() => run(onReload, null)}>Reload search</button></>}</p>}
   </section>;
 }
 
