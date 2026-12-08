@@ -18,6 +18,8 @@ export const EMAIL_REPLY_TO = "replies@app.hamptonestatesjersey.com";
 export const DAILY_LIMIT = 100;
 // PRE-12: retention notices take at most this many of a Jersey day's sends, so the others still go.
 export const NOTICE_DAILY_LIMIT = 20;
+// SAP-12: the 90-day check's emails (five a clock tick) take at most this many of a Jersey day's sends, as the notices do.
+export const NINETY_DAILY_LIMIT = 20;
 export const SITE = "https://www.hamptonestatesjersey.com";
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Jersey", year: "numeric", month: "2-digit",
   day: "2-digit", hour: "2-digit", hourCycle: "h23" });
@@ -143,12 +145,14 @@ async function expireOutbound(env, ts) {
 // The emails that may be claimed now, oldest first, and the claim of one: it reserves the day's quota and checks the
 // settings again, all in the claim. null: not claimed (taken, a setting changed, or the day's limit).
 async function outboundGate(env, enquiry, day) {
-  // PRE-12: a retention notice goes only while its check holds, and at most NOTICE_DAILY_LIMIT of them a Jersey day,
-  // counted like the day's quota inside the claim. day is emailDay's output: digits and dashes only.
+  // PRE-12: a retention notice goes only while its check holds, and at most NOTICE_DAILY_LIMIT of them a Jersey day (SAP-12's
+  // 90-day emails: NINETY_DAILY_LIMIT), counted like the day's quota inside the claim. day is emailDay's output: digits and dashes only.
   const notice = await noticeClaimSql(env);
-  const capped = notice === NO_NOTICE ? notice : `${notice} AND (outbound.template <> 'retention_notice'
-    OR (SELECT COUNT(*) FROM email_attempts na JOIN outbound nr ON nr.id = na.outbound_id
-      WHERE na.day = '${day}' AND nr.template = 'retention_notice') < ${NOTICE_DAILY_LIMIT})`;
+  const used = template => `(SELECT COUNT(*) FROM email_attempts na JOIN outbound nr ON nr.id = na.outbound_id
+      WHERE na.day = '${day}' AND nr.template = '${template}')`;
+  const capNotices = notice === NO_NOTICE ? notice : `${notice} AND (outbound.template <> 'retention_notice'
+    OR ${used("retention_notice")} < ${NOTICE_DAILY_LIMIT})`;
+  const capped = `${capNotices} AND (outbound.template <> '${NINETY}' OR ${used(NINETY)} < ${NINETY_DAILY_LIMIT})`;
   // Each template with its own claim-time check, read from env (switch off or before its migration: "0", never claimed).
   // A new one adds its line here and its name to TRANSACTIONAL.
   const checks = [
