@@ -176,6 +176,8 @@ const { chromium } = require(process.env.PW || 'playwright-core');
       await page.waitForURL('**/#/advertisers');
       await page.getByRole('heading', { name: 'Advertisers', exact: true, level: 1 }).waitFor();
       await page.getByRole('button', { name: 'Add advertiser' }).waitFor();
+      // The rows arrive after the page's heading: wait for them before counting.
+      await page.getByRole('row').filter({ hasText: 'Norvandry Estates' }).getByRole('button', { name: 'Open' }).waitFor();
       assert.equal(await page.getByRole('row').filter({ hasText: 'Norvandry Estates' }).getByRole('button', { name: 'Open' }).count(), 1);
       assert.equal(await page.getByRole('heading', { name: 'Advertiser details' }).count(), 0, 'no record opens by itself without one in the address');
       await page.close();
