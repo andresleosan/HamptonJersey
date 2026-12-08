@@ -4,9 +4,10 @@
 // still on its way waits for it, so the email still goes. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { makeEnv, call, adminCookie, T0 } from "./helpers.mjs";
+import { makeEnv, call, adminCookie, captured, plan, T0 } from "./helpers.mjs";
 import { claimForHermes, settleForHermes } from "../../server/email.js";
-import { welcomePass, welcomeSettlePass } from "../../server/applicant-welcome.js";
+import { welcomePass, welcomeSettlePass, welcomeWaitingSql } from "../../server/applicant-welcome.js";
+import { approvalsPass } from "../../server/applicant-approve.js";
 
 const ADMIN = "admin@example.test", OTHER = "colleague@example.test", SETTING = "/admin/inbox-default-person";
 const run = (env, sql, ...a) => env.DB.raw.prepare(sql).run(...a);
@@ -432,4 +433,59 @@ test("a search the welcome does not cover, or already welcomed, is approved at o
   await welcomeSettlePass(env);
   assert.deepEqual([search(env, b.id).stage, search(env, b.id).assigned_to, moves(env, b.id).map(m => m.actor)], ["searching", null, ["automation"]]);
   assert.equal(events(env, b.id, "task.approve").length, 0);
+});
+
+// The clock runs approvalsPass every ten minutes, used or not, so what it reads is pinned here. The welcome's queue
+// (outbound) has no index for the welcome test: it is read for the searches somebody approved, never for every New one.
+test("with no approval pending, the clock's pass reads the clicks through the events index and nothing of the email queue", async () => {
+  const env = await welcoming();
+  for (let i = 0; i < 4; i++) registered(env, { at: later() });
+  await welcomePass(env);
+  assert.equal(row(env, "SELECT COUNT(*) AS n FROM outbound WHERE status = 'queued'").n, 4);
+  const seen = captured(env, /^/);
+  await approvalsPass(env, welcomeWaitingSql(env));
+  assert.deepEqual(seen.filter(q => /\boutbound\b/.test(q.sql)).map(q => q.sql), []);
+  assert.equal(seen.length, 1);
+  assert.doesNotMatch(plan(env, seen[0]), /SCAN (t|x)\b/, plan(env, seen[0]));
+});
+
+test("with an approval pending among other New searches, the welcome test is asked for that search alone", async () => {
+  const env = await welcoming(), rest = [1, 2, 3].map(() => registered(env, { at: later() })), a = registered(env, { at: later() });
+  await welcomePass(env);
+  assert.equal((await approve(env, a.notice)).data.approval.waiting, true);
+  // A stand-in for the welcome test that notes the searches it is asked about, and holds them.
+  const asked = new Set();
+  env.DB.raw.function("asked", id => { asked.add(Number(id)); return 1; });
+  await approvalsPass(env, "asked(a.id)");
+  assert.deepEqual([...asked], [a.id]);
+  // The real test, with the four welcomes queued: one statement reads the queue, and it reaches the search by its key.
+  const seen = captured(env, /\boutbound\b/), keyed = q => assert.doesNotMatch(plan(env, q), /SCAN a\b/, plan(env, q));
+  await approvalsPass(env, welcomeWaitingSql(env));
+  assert.equal(seen.length, 1);
+  seen.forEach(keyed);
+  assert.equal(search(env, a.id).stage, "new", "its welcome is still queued");
+  // Gmail takes the welcomes: the next pass asks again and moves that search, by its key too. The others stay.
+  for (let i = 0; i < 4; i++) await sent(env);
+  const before = seen.length;
+  await approvalsPass(env, welcomeWaitingSql(env));
+  assert.equal(seen.length - before, 2);
+  seen.slice(before).forEach(keyed);
+  assert.deepEqual([a, ...rest].map(x => search(env, x.id).stage), ["searching", "new", "new", "new"]);
+  assert.deepEqual(moves(env, a.id).map(m => m.actor), [ADMIN]);
+});
+
+test("the clock applies 50 approvals a tick, oldest click first, and one that still waits takes none of those places", async () => {
+  const env = await welcoming(), all = [];
+  for (let i = 0; i < 53; i++) {
+    all.push(registered(env, { at: later() }));
+    assert.equal((await approve(env, all[i].notice)).data.approval.waiting, true);
+  }
+  // A stand-in for the welcome test: the two oldest clicks still wait.
+  const held = new Set(all.slice(0, 2).map(a => a.id)), stages = () => all.map(a => search(env, a.id).stage);
+  env.DB.raw.function("held", id => (held.has(Number(id)) ? 1 : 0));
+  await approvalsPass(env, "held(a.id)");
+  assert.deepEqual(stages(), [...Array(2).fill("new"), ...Array(50).fill("searching"), "new"]);
+  held.clear();
+  await approvalsPass(env, "held(a.id)");
+  assert.deepEqual(stages(), Array(53).fill("searching"));
 });

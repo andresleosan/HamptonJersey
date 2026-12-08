@@ -105,14 +105,22 @@ export async function approveNotice(env, id, admin, body, waiting) {
 // and with the default person as set by then. Pending while the search is still New and active and no stage change,
 // archive or resolution came after the click (event ids, not times: they are written by two clocks).
 // ponytail: 50 a tick, oldest click first; past that, a welcomed search could be moved first, by 'automation' and with nobody.
+// Two statements, as this runs every tick whether or not anybody approved anything: the clicks first, through the
+// events' index, and waiting only for the searches that have one. waiting reads tables with no index for it (outbound),
+// and in one statement SQLite asked it of every New search before looking for its click.
 export async function approvalsPass(env, waiting) {
-  const { results } = await env.DB.prepare(`SELECT a.id, a.contact_id, a.assigned_to, t.actor FROM applicants a
+  const { results: clicks } = await env.DB.prepare(`SELECT a.id, a.contact_id, a.assigned_to, t.actor FROM applicants a
     JOIN events t ON t.entity_type = 'applicant' AND t.entity_id = CAST(a.id AS TEXT) AND t.type = 'task.approve'
-    WHERE a.stage = 'new' AND ${activeSql("a")} AND NOT (${waiting}) AND NOT EXISTS (SELECT 1 FROM events x
+    WHERE a.stage = 'new' AND ${activeSql("a")} AND NOT EXISTS (SELECT 1 FROM events x
       WHERE x.entity_type = 'applicant' AND x.entity_id = t.entity_id AND x.id > t.id
         AND x.type IN ('applicant.stage_changed', 'applicant.archived', 'applicant.search_resolved'))
-    ORDER BY t.id LIMIT 50`).all();
-  if (!results.length) return;
+    ORDER BY t.id`).all();
+  if (!clicks.length) return;
+  // Those that still wait are left out before the 50 are counted, so none of them takes the place of one that is ready.
+  const { results: held } = await env.DB.prepare(`SELECT a.id FROM applicants a WHERE a.id IN (SELECT value FROM json_each(?))
+    AND (${waiting})`).bind(JSON.stringify(clicks.map(c => c.id))).all();
+  const wait = new Set(held.map(h => h.id)), ready = clicks.filter(c => !wait.has(c.id)).slice(0, 50);
+  if (!ready.length) return;
   const person = (await defaultPerson(env))?.email ?? null;
-  for (const a of results) await env.DB.batch(await searching(env, a, a.actor, person, waiting));
+  for (const a of ready) await env.DB.batch(await searching(env, a, a.actor, person, waiting));
 }
