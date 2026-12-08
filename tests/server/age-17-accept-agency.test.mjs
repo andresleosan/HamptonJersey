@@ -13,6 +13,8 @@ import { extractFeatures } from "../../server/listing-features.js";
 import { enquiryText } from "../../server/consultations.js";
 import { PRESENTATION_REVIEW_RULE, presentationReviewRule } from "../../server/operation-policy.js";
 import worker from "../../server/jobs.js";
+import { claimForHermes, settleForHermes } from "../../server/email.js";
+import { sha256 } from "../../server/http.js";
 
 const ADMIN = "admin@example.test", OTHER = "colleague@example.test", MIN = 60e3, HOME = "HE-R001", DESK = "desk@agency.example.test";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
@@ -45,6 +47,8 @@ const sender = env => run(env, `INSERT INTO app_settings (key, value, updated_at
   ON CONFLICT (key) DO UPDATE SET value = excluded.value`, JSON.stringify({ at: iso(Date.now()), ready: true }), T0);
 // The clock: the website's vars, which a test does not tell apart from the clock's own.
 const tick = (env, vars = env) => worker.scheduled({ cron: "*/10 * * * *", scheduledTime: Date.now() }, vars, { waitUntil() {} });
+// The subject server/consultations.js gives an enquiry email: the property, its place and our reference.
+const enquirySubject = l => `Enquiry about ${l.title}, ${l.location} (our reference ${l.id})`;
 const home = (env, id = HOME, over = {}) => seedListing(env, { id, title: `Fixture home ${id}`, operation: "rent", availability: "to_let", rent: 1800,
   rent_period: "month", sale_price: null, bedrooms: 2, bathrooms: 2, housing_category: "registered", matchable: 1, published: 0,
   ...extractFeatures({ description: "Parking for two cars" }), parish: "St Helier", location: "St Helier", ...over });
@@ -176,6 +180,7 @@ test("an Accept of a home not on the website sends the agency the availability e
   assert.deepEqual([more.length, c.kind, c.status, c.approved_by, c.prepared_by, c.occupants, c.asks_availability], [0, "general", "sent", ADMIN, ADMIN, null, 1]);
   assert.equal(others.length, 0);
   assert.equal(mail.recipient, DESK);
+  assert.equal(mail.subject, enquirySubject({ id: HOME, title: `Fixture home ${HOME}`, location: "St Helier" }));
   assert.equal(mail.text, enquiryText({ listing: { id: HOME, title: `Fixture home ${HOME}`, location: "St Helier", operation: "rent" }, asks: true, occupants: null }));
   assert.doesNotMatch(mail.text, /Test Client|age17-|household/);
   assert.deepEqual(env.sent.map(m => m.to ?? m.recipient).flat().filter(Boolean).map(x => x.address ?? x), [DESK]);
@@ -330,13 +335,37 @@ test("without AGE-11's review the link is still made and sent, with no approval 
   assert.ok(a);
 });
 
-test("the agency answers it is not available, or something else: no link and no email", async t => {
-  for (const outcome of ["unavailable", "no_answer", "more_info"]) {
+test("the agency answers it is not available: no link and no email, and a person is told once; other answers say nothing", async t => {
+  for (const outcome of ["no_answer", "more_info"]) {
     const env = world();
     await asked(env, t);
     await answered(env, outcome);
-    assert.deepEqual([links(env).length, grants(env).length], [0, 0], outcome);
+    assert.deepEqual([links(env).length, grants(env).length, tasks(env).length], [0, 0, 0], outcome);
   }
+  const env = world(), { a } = await asked(env, t);
+  await answered(env, "unavailable");
+  assert.deepEqual([links(env).length, grants(env).length], [0, 0]);
+  const [task, ...rest] = tasks(env);
+  assert.deepEqual([rest.length, task.task_key, task.title, task.target_kind], [0, `age17:link:${matchOf(env, a).id}`, "Private link not emailed to the client", "applicant"]);
+  assert.match(task.task_reason, /confirmed as not available.*Tell them yourself/);
+  // The same answer again, and a later confirmation that it is available, write nothing more and send nothing by themselves.
+  const c = enquiries(env)[0];
+  ok(await req(env, "POST", `/admin/consultations/${c.id}/response`, { operation_id: c.response_operation_id, revision: c.revision, outcome: "unavailable",
+    answered_at: iso(Date.now()), via: "phone", answered_by: "x", scope: "property", evidence_ref: "x", reason: "let" }));
+  assert.deepEqual([tasks(env).length, history(env, a).filter(h => h[0] === "link_held").length], [1, 1]);
+});
+
+test("a link queued and then the home is confirmed not available: the email is taken back, the link revoked and a person is told", async t => {
+  const env = world(), { a, move } = await asked(env, t);
+  await answered(env);
+  assert.equal(links(env)[0].status, "queued");
+  move(MIN);
+  ok(await req(env, "POST", `/admin/listings/${HOME}/availability`, { status: "unavailable", confirmed_at: iso(Date.now()), source: "agency", channel: "phone",
+    evidence_ref: "Call note FIXTURE", scope: "property", reason: "let" }), 201);
+  await tick(env);
+  assert.deepEqual([links(env)[0].status, matchOf(env, a).agency_email_ref, grants(env)[0].revoked_at !== null], ["cancelled", null, true]);
+  assert.match(tasks(env).find(x => x.task_key === `age17:link:${matchOf(env, a).id}`).task_reason, /taken back before it left/);
+  assert.deepEqual(history(env, a).map(h => h[0]).slice(-2), ["link_queued", "link_withdrawn"]);
 });
 
 test("no photo suitable for clients: nothing is made or sent, one task asks a person, and it is not tried again by itself", async t => {
@@ -351,6 +380,23 @@ test("no photo suitable for clients: nothing is made or sent, one task asks a pe
   ok(await req(env, "POST", `/admin/consultations/${c.id}/response`, { operation_id: c.response_operation_id, revision: c.revision, outcome: "available",
     answered_at: iso(Date.now()), via: "phone", answered_by: "x", scope: "property", evidence_ref: "x" }));
   assert.deepEqual([links(env).length, tasks(env).filter(x => x.task_key.startsWith("age17:link:")).length, history(env, a).filter(h => h[0] === "link_held").length], [0, 1, 1]);
+});
+
+// A statement of the second step fails (the database refuses it): the grant just made is revoked, a person is told and it is not tried again.
+test("a failure after the link was made leaves no link in force: it is revoked, a person is told and nothing is tried again by itself", async t => {
+  const env = world(), { a } = await asked(env, t), logged = t.mock.method(console, "error", () => {});
+  const prepare = env.DB.prepare;
+  env.DB.prepare = sql => { if (/INSERT INTO presentation_reviews/.test(sql)) throw new Error("fixture: no database"); return prepare.call(env.DB, sql); };
+  try { await answered(env); } finally { env.DB.prepare = prepare; }
+  assert.deepEqual([links(env).length, matchOf(env, a).agency_email_ref, grants(env).map(g => [g.sent_at, g.revoked_at !== null])], [0, null, [[null, true]]]);
+  const [task, ...rest] = tasks(env);
+  assert.deepEqual([rest.length, task.task_key, task.task_reason], [0, `age17:link:${matchOf(env, a).id}`,
+    `The private link of this home could not be prepared, so nothing was emailed to the client. (Fixture home ${HOME})`]);
+  const c = enquiries(env)[0];
+  ok(await req(env, "POST", `/admin/consultations/${c.id}/response`, { operation_id: c.response_operation_id, revision: c.revision, outcome: "available",
+    answered_at: iso(Date.now()), via: "phone", answered_by: "x", scope: "property", evidence_ref: "x" }));
+  assert.deepEqual([links(env).length, grants(env).length, tasks(env).length], [0, 1, 1]);
+  assert.deepEqual(logged.mock.calls.map(c => c.arguments[0]).filter(m => /^Agency/.test(String(m))), []);
 });
 
 test("a client with no address to write to, on the suppression list or who objected gets no link; a task says which", async t => {
@@ -516,17 +562,52 @@ test("switched off after the link was queued: the clock takes the email back and
   assert.equal((await call(env, "POST", "/presentation/session", { body: { token } })).status, 404);
 });
 
-test("Gmail refuses the email: the link is revoked, the home is not marked emailed and a person is told once", async t => {
+// The carrier takes the next email of the queue and reports what Gmail said.
+async function carried(env, outcome = "sent") {
+  env.HERMES_MAIL_READY = "1";
+  const c = await claimForHermes(env, "0");
+  assert.ok(c, "an email is claimed");
+  assert.equal(await settleForHermes(env, c.ref, c.token, outcome, outcome === "sent" ? `msg-${c.ref}` : null, outcome === "sent" ? `thread-${c.ref}` : null), "ok");
+  return c;
+}
+
+test("the carrier takes the link email and Gmail accepts it: the home is marked emailed to that address, and the app never sends it there again", async t => {
   const env = world(), { a, move } = await asked(env, t);
   await answered(env);
-  env.EMAIL = { async send() { throw Object.assign(new Error("fixture: refused"), { code: "E_REFUSED" }); } };
-  move(11 * MIN); await tick(env); await tick(env);
-  const m = matchOf(env, a), mail = links(env)[0];
-  assert.ok(["failed", "unknown"].includes(mail.status), mail.status);
-  assert.equal(m.agency_email_ref, null);
-  const failed = tasks(env).filter(x => x.task_key === `age17:link:${m.id}`);
-  assert.equal(failed.length, 1);
-  if (mail.status === "failed") assert.deepEqual([m.client_emailed_hash, grants(env)[0].revoked_at !== null], [null, true]);
+  move(11 * MIN);
+  const c = await carried(env);
+  assert.equal(c.recipient ?? row(env, "SELECT recipient FROM outbound WHERE template = 'match_presentation'").recipient, row(env, "SELECT email FROM contacts").email);
+  await tick(env);
+  assert.deepEqual([links(env)[0].status, matchOf(env, a).agency_email_ref, matchOf(env, a).client_emailed_hash], ["accepted", null, await sha256(row(env, "SELECT email FROM contacts").email)]);
+  assert.equal(grants(env)[0].revoked_at, null);
+});
+
+test("Gmail refuses the email: the link is revoked, the home is not marked emailed, a person is told once and it is never tried again", async t => {
+  const env = world(), { a, move } = await asked(env, t);
+  await answered(env);
+  move(11 * MIN);
+  await carried(env, "failed");
+  await tick(env); await tick(env);
+  const m = matchOf(env, a);
+  assert.deepEqual([links(env)[0].status, m.agency_email_ref, m.client_emailed_hash, m.client_emailed_at, grants(env)[0].revoked_at !== null], ["failed", null, null, null, true]);
+  assert.deepEqual(tasks(env).map(x => [x.task_key, x.title, x.task_reason]), [[`age17:link:${m.id}`, "Private link not emailed to the client",
+    `Gmail did not send the email with the private link of an accepted home. Tell the client about it yourself: Fixture home ${HOME}.`]]);
+  assert.deepEqual(history(env, a).map(h => h[0]).slice(-2), ["link_queued", "link_failed"]);
+  move(30 * MIN);
+  assert.equal(await claimForHermes(env, "0"), null, "never tried again by itself");
+});
+
+test("nobody knows what Gmail did: the link stays, the address is kept so the app never writes to it again, and a person is asked to check", async t => {
+  const env = world(), { a, move } = await asked(env, t);
+  await answered(env);
+  move(11 * MIN);
+  await carried(env, "unknown");
+  await tick(env); await tick(env);
+  const m = matchOf(env, a);
+  assert.deepEqual([links(env)[0].status, m.agency_email_ref, m.client_emailed_at, m.client_emailed_hash, grants(env)[0].revoked_at],
+    ["unknown", null, null, await sha256(row(env, "SELECT email FROM contacts").email), null]);
+  assert.deepEqual(tasks(env).map(x => [x.title, x.task_reason]), [["Private link may not have reached the client",
+    `It is not known whether Gmail sent the email with the private link of an accepted home. Look for it in Gmail's Sent folder and, if it is not there, tell the client yourself: Fixture home ${HOME}.`]]);
 });
 
 test("the clock settles with its own vars and no photo store: it reads one index lookup when nothing waits", async t => {
@@ -546,17 +627,16 @@ test("the clock settles with its own vars and no photo store: it reads one index
   assert.match(plan(env, reads[0]), /USING (COVERING )?INDEX matches_agency_email\b/);
 });
 
-test("the claim of a link email reads the matches only through the feature's own indexes", async t => {
+test("the carrier's claim of a link email reads the matches only through the feature's own indexes", async t => {
   const env = world(), { move } = await asked(env, t);
   await answered(env);
   move(11 * MIN);
-  const { claimForHermes } = await import("../../server/email.js");
   const seen = captured(env, /'match_presentation'/);
-  env.HERMES_MAIL_READY = "1";
-  assert.ok(await claimForHermes(env, "0").catch(() => null) !== undefined);
+  assert.ok(await carried(env), "the email is claimed");
+  assert.ok(seen.length >= 2, "the candidates and the claim itself");
   for (const q of seen) {
-    const reads = plan(env, q).split("\n").filter(line => /^(SCAN|SEARCH) (m|matches)\b/.test(line) && !/media_/.test(line));
-    assert.ok(reads.every(line => /USING (COVERING )?INDEX \w+/.test(line) || /INTEGER PRIMARY KEY/.test(line)), plan(env, q));
+    const reads = plan(env, q).split("\n").filter(line => /^(SCAN|SEARCH) (m|x|matches)\b/.test(line) && !/media_/.test(line)); // m is also the photos' alias
+    assert.ok(reads.length > 0 && reads.every(line => /USING (COVERING )?INDEX (matches_agency_email|matches_client_emailed)\b/.test(line) || /USING INTEGER PRIMARY KEY/.test(line)), plan(env, q));
   }
 });
 
@@ -596,7 +676,7 @@ test("docs/roadmap/work/AGE-17/correo.md is what the templates write now", async
     "## 1. A la agencia, al aceptar (interruptor `AGE17_AGENCY_ENQUIRY_READY`)", "",
     "Es el texto de la consulta de disponibilidad de AGE-03, el mismo que una persona aprobaría a mano. Sale en cuanto se acepta, a la única agencia de la ficha "
       + "con correo, aprobado en nombre de quien aceptó. No nombra al cliente ni su hogar. Las aclaraciones de requisitos no se envían solas.", "",
-    "Asunto: `Enquiry about Example two-bedroom apartment, St Helier (our reference HE-R000)`", "", "```text", ask, "```", "",
+    `Asunto: \`${enquirySubject({ id: "HE-R000", title: "Example two-bedroom apartment", location: "St Helier" })}\``, "", "```text", ask, "```", "",
     "## 2. Al cliente, cuando se confirma la disponibilidad (interruptor `AGE17_CLIENT_LINK_EMAIL_READY`)", "",
     "- Sale 10 minutos después de registrarse que la casa sigue disponible (no desde el «Accept», que puede ser de días antes), por la misma cola que el resto del correo "
       + "de la app. Deshacer el «Accept» en ese tiempo retira el correo y revoca el enlace.",

@@ -14,7 +14,7 @@ const missing=e=>/no such table/.test(e?.message??'');
 // The confirmation in force for the listing, as inForce() of server/availability-confirmations.js resolves it for a
 // card: what the latest moment says among those about the whole property or the operation it offers now. NULL: none,
 // or they disagree at that moment (neither stands until a person records a new one).
-const IN_FORCE=`(SELECT CASE WHEN COUNT(DISTINCT c.status)=1 THEN MIN(c.status) END FROM availability_confirmations c
+export const IN_FORCE=`(SELECT CASE WHEN COUNT(DISTINCT c.status)=1 THEN MIN(c.status) END FROM availability_confirmations c
   WHERE c.listing_id=l.id AND (c.operation IS NULL OR c.operation=l.operation) AND c.confirmed_at=(SELECT MAX(n.confirmed_at)
    FROM availability_confirmations n WHERE n.listing_id=l.id AND (n.operation IS NULL OR n.operation=l.operation)))`;
 // Still proposable: approved on the search and the property as they are now, of an active search, and still offered.

@@ -15,7 +15,8 @@ import { SITE, emailAddress } from "./email.js";
 import { sha256, now } from "./http.js";
 import { taskStatements } from "./notification-tasks.js";
 import { enquiries } from "./consultations.js";
-import { AVAILABLE } from "./match-pages.js";
+import { AVAILABLE, IN_FORCE } from "./match-pages.js";
+import { activeSql } from "./applicants.js";
 import { CARD, ENQUIRY_GATES, matchCard } from "./routes/matches.js";
 import { ON_WEBSITE, BLOCKED, objected, price, why } from "./accept-email.js";
 import { matchReasons } from "./match-reasons.js";
@@ -40,6 +41,8 @@ const TITLE = { enquiry: "Agency enquiry not sent by itself", link: "Private lin
 const RESULT = { failed: { title: TITLE.link, reason: "Gmail did not send the email with the private link of an accepted home. Tell the client about it yourself" },
   unknown: { title: "Private link may not have reached the client", reason: "It is not known whether Gmail sent the email with the private link of "
     + "an accepted home. Look for it in Gmail's Sent folder and, if it is not there, tell the client yourself" } };
+const GONE = "The home is confirmed as not available, so its private link was not emailed to the client. Tell them yourself.";
+const WITHDRAWN = "The home is confirmed as not available, so its private link was taken back before it left and nothing was emailed to the client. Tell them yourself";
 const b64u = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
 // The email, from the match card of the home and the client's private link: what the listing states, why it fits (as AGE-16
@@ -101,7 +104,23 @@ export async function afterAccept(env, matchId, admin) {
 
 // The homes of a listing whose private link may be made now, or the one match: confirmed available, accepted after the
 // switch, not sent to this client before. From the answer or confirmation (the route, after it propagated) and from an Accept.
-export async function afterConfirmation(env, listingId, admin) { await present(env, { listingId, admin }); }
+export async function afterConfirmation(env, listingId, admin) {
+  await present(env, { listingId, admin });
+  await notAvailable(env, listingId);
+}
+
+// A home confirmed as not available whose private link was to follow its confirmation: nothing is sent and a person is told, once.
+async function notAvailable(env, listingId) {
+  if (!clientLinkReady(env)) return;
+  let results;
+  try {
+    ({ results } = await env.DB.prepare(`SELECT m.id, m.applicant_id, m.listing_id, l.title, m.reviewed_by FROM matches m JOIN listings l ON l.id = m.listing_id
+      JOIN applicants a ON a.id = m.applicant_id WHERE m.listing_id = ? AND m.status = 'shortlisted' AND m.agency_email_ref IS NULL AND m.client_email_ref IS NULL
+        AND m.client_emailed_hash IS NULL AND ${activeSql("a")} AND NOT EXISTS (SELECT 1 FROM notifications WHERE task_key = 'age17:link:' || m.id)
+        AND NOT EXISTS (SELECT 1 ${OWN_GRANT} AND g.revoked_at IS NULL) AND ${since(SINCE.link)} AND NOT (${ON_WEBSITE}) AND ${IN_FORCE} = 'unavailable'`).bind(listingId).all());
+  } catch (e) { if (/no such (column|table)/.test(e?.message ?? "")) return; throw e; }
+  for (const m of results) await held(env, m, "link", GONE, m.reviewed_by);
+}
 
 async function present(env, { listingId, matchId = null, admin }) {
   if (!clientLinkReady(env) || !presentationsReady(env) || !presentationReviewRule(env).accept_is_review) return;
@@ -136,31 +155,40 @@ async function presentOne(env, id, admin) {
     env.DB.prepare("INSERT INTO presentation_grants (applicant_id, token_hash, created_at, created_by) VALUES (?, ?, ?, 'automation')").bind(row.applicant_id, tokenHash, ts),
     env.DB.prepare(`INSERT INTO presentation_options (grant_id, match_id, listing_id, position)
       SELECT id, ?, ?, 0 FROM presentation_grants WHERE token_hash = ?`).bind(id, row.listing_id, tokenHash)]);
-  const grantId = meta.last_row_id, snap = await snapshotOf(env, grantId), review = reviewReady(env);
-  const revoke = () => env.DB.prepare("UPDATE presentation_grants SET revoked_at = ?, revoked_by = 'automation' WHERE id = ? AND revoked_at IS NULL").bind(now(), grantId).run();
-  if (snap.blockers.length) { await revoke(); return held(env, m, "link", "The home is no longer confirmed available, or has no photo that may be shown to clients (AGE-10), so its private link was not emailed.", row.reviewed_by); }
-
-  const { subject, text } = linkEmail(card, `${SITE}/presentation#${token}`), ref = crypto.randomUUID().replaceAll("-", ""), due = new Date(Date.parse(ts) + UNDO_MINUTES * 60e3).toISOString();
-  const live = "EXISTS (SELECT 1 FROM presentation_grants WHERE id = ? AND sent_at IS NOT NULL AND revoked_at IS NULL)";
-  await env.DB.batch([
-    // The Accept is the review of this presentation (AGE-11), by the person who accepted; the link then works, once sent.
-    ...(review ? [env.DB.prepare(`INSERT INTO presentation_reviews (grant_id, version, snapshot, snapshot_hash, approved_by, approved_at) VALUES (?, 1, ?, ?, ?, ?)`)
-        .bind(grantId, JSON.stringify(snap.snapshot), snap.snapshot_hash, row.reviewed_by, ts),
-      env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'applicant.presentation_approved',
-        json_object('version', 1, 'grant_id', ?, 'review_version', 1, 'homes', 1, 'by', 'accept') WHERE changes() = 1`)
-        .bind(ts, row.reviewed_by, String(row.applicant_id), grantId)] : []),
-    env.DB.prepare(`UPDATE presentation_grants SET sent_at = ?, sent_by = 'automation' WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL${review ? APPROVED_SNAPSHOT : ""}`)
-      .bind(ts, grantId, ...(review ? [snap.snapshot_hash] : [])),
-    ...(review ? [recordSend(env, grantId, snap.snapshot_hash)] : []),
-    env.DB.prepare(`INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status, approved_by,
-        approved_at, next_attempt_at, created_at, updated_at)
-      SELECT ?, ?, '${LINK_EMAIL}', ?, 1, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ? WHERE ${live} AND EXISTS (SELECT 1 FROM matches m JOIN listings l ON l.id = m.listing_id
-        JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ? AND ${ELIGIBLE}) ON CONFLICT (dedupe_key) DO NOTHING`)
-      .bind(ref, await sha256(`${LINK_EMAIL}\0${id}\0${grantId}`), String(row.applicant_id), to, hash, subject, text, row.reviewed_by, row.reviewed_at, due, ts, ts, grantId, id),
-    env.DB.prepare("UPDATE matches SET agency_email_ref = ? WHERE id = ? AND EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status = 'queued')").bind(ref, id, ref),
-    env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'match.agency_link_queued', ?
-      WHERE EXISTS (SELECT 1 FROM matches WHERE id = ? AND agency_email_ref = ?)`).bind(ts, admin ?? row.reviewed_by, String(row.applicant_id), JSON.stringify({ listing_id: row.listing_id }), id, ref)]);
-  // The email did not go in the queue (the home changed meanwhile): no link stays in force without one.
+  const grantId = meta.last_row_id, review = reviewReady(env);
+  // The grant exists now and nothing else does: whatever fails from here on revokes it and leaves a task, so a home is never left
+  // with a link in force that nobody was told of, nor retried without anyone knowing.
+  const revoke = () => env.DB.prepare(`UPDATE presentation_grants SET revoked_at = ?, revoked_by = 'automation' WHERE id = ? AND revoked_at IS NULL
+    AND NOT EXISTS (SELECT 1 FROM matches WHERE id = ? AND agency_email_ref IS NOT NULL)`).bind(now(), grantId, id).run();
+  const ref = crypto.randomUUID().replaceAll("-", "");
+  try {
+    const snap = await snapshotOf(env, grantId);
+    if (snap.blockers.length) throw new Error("blocked");
+    const { subject, text } = linkEmail(card, `${SITE}/presentation#${token}`), due = new Date(Date.parse(ts) + UNDO_MINUTES * 60e3).toISOString();
+    const live = "EXISTS (SELECT 1 FROM presentation_grants WHERE id = ? AND sent_at IS NOT NULL AND revoked_at IS NULL)";
+    await env.DB.batch([
+      // The Accept is the review of this presentation (AGE-11), by the person who accepted; the link then works, once sent.
+      ...(review ? [env.DB.prepare(`INSERT INTO presentation_reviews (grant_id, version, snapshot, snapshot_hash, approved_by, approved_at) VALUES (?, 1, ?, ?, ?, ?)`)
+          .bind(grantId, JSON.stringify(snap.snapshot), snap.snapshot_hash, row.reviewed_by, ts),
+        env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'applicant.presentation_approved',
+          json_object('version', 1, 'grant_id', ?, 'review_version', 1, 'homes', 1, 'by', 'accept') WHERE changes() = 1`)
+          .bind(ts, row.reviewed_by, String(row.applicant_id), grantId)] : []),
+      env.DB.prepare(`UPDATE presentation_grants SET sent_at = ?, sent_by = 'automation' WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL${review ? APPROVED_SNAPSHOT : ""}`)
+        .bind(ts, grantId, ...(review ? [snap.snapshot_hash] : [])),
+      ...(review ? [recordSend(env, grantId, snap.snapshot_hash)] : []),
+      env.DB.prepare(`INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status, approved_by,
+          approved_at, next_attempt_at, created_at, updated_at)
+        SELECT ?, ?, '${LINK_EMAIL}', ?, 1, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ? WHERE ${live} AND EXISTS (SELECT 1 FROM matches m JOIN listings l ON l.id = m.listing_id
+          JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ? AND m.agency_email_ref IS NULL AND ${ELIGIBLE}) ON CONFLICT (dedupe_key) DO NOTHING`)
+        .bind(ref, await sha256(`${LINK_EMAIL}\0${id}\0${grantId}`), String(row.applicant_id), to, hash, subject, text, row.reviewed_by, row.reviewed_at, due, ts, ts, grantId, id),
+      env.DB.prepare("UPDATE matches SET agency_email_ref = ? WHERE id = ? AND agency_email_ref IS NULL AND EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status = 'queued')").bind(ref, id, ref),
+      env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'match.agency_link_queued', ?
+        WHERE EXISTS (SELECT 1 FROM matches WHERE id = ? AND agency_email_ref = ?)`).bind(ts, admin ?? row.reviewed_by, String(row.applicant_id), JSON.stringify({ listing_id: row.listing_id }), id, ref)]);
+  } catch {
+    await revoke();
+    return held(env, m, "link", "The private link of this home could not be prepared, so nothing was emailed to the client.", row.reviewed_by);
+  }
+  // The email did not go in the queue (the home changed meanwhile, or another request was first): no link stays in force without one.
   if (!(await env.DB.prepare("SELECT 1 FROM matches WHERE id = ? AND agency_email_ref = ?").bind(id, ref).first())) await revoke();
 }
 
@@ -171,7 +199,7 @@ async function presentOne(env, id, admin) {
 async function settleOne(env, id) {
   const m = await env.DB.prepare(`SELECT m.id, m.applicant_id, m.listing_id, l.title, m.agency_email_ref AS ref, o.status AS email, o.claimed_at, o.recipient_hash,
       (${ELIGIBLE} AND NOT EXISTS (SELECT 1 FROM matches x WHERE x.client_emailed_hash = o.recipient_hash AND x.listing_id = m.listing_id AND x.id <> m.id)) AS eligible,
-      (SELECT g.id ${OWN_GRANT} ORDER BY g.id DESC LIMIT 1) AS grant_id
+      (SELECT g.id ${OWN_GRANT} ORDER BY g.id DESC LIMIT 1) AS grant_id, ${IN_FORCE} AS in_force
     FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id LEFT JOIN outbound o ON o.ref = m.agency_email_ref
     WHERE m.id = ?`).bind(id).first();
   if (!m?.ref || m.email === "sending") return;
@@ -192,7 +220,8 @@ async function settleOne(env, id) {
   else if (m.email === "queued")
     await env.DB.batch([env.DB.prepare("UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE ref = ? AND status = 'queued'").bind(ts, m.ref),
       ...(m.grant_id ? [revoke(unclaimed)] : []), env.DB.prepare(`UPDATE matches SET agency_email_ref = NULL WHERE id = ? AND agency_email_ref = ? AND ${unclaimed}`).bind(id, m.ref, m.ref),
-      log("link_withdrawn", " WHERE NOT EXISTS (SELECT 1 FROM matches WHERE id = ? AND agency_email_ref = ?)", id, m.ref)]);
+      log("link_withdrawn", " WHERE NOT EXISTS (SELECT 1 FROM matches WHERE id = ? AND agency_email_ref = ?)", id, m.ref),
+      ...(m.in_force === "unavailable" ? task({ title: TITLE.link, reason: WITHDRAWN }) : [])]);
   else // failed, cancelled by someone or gone: no link stays in force
     await env.DB.batch([...(m.grant_id ? [revoke()] : []), clear, log(m.email === "failed" ? "link_failed" : "link_withdrawn"),
       ...(m.email === "failed" ? task(RESULT.failed) : [])]);
