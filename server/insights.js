@@ -6,7 +6,9 @@ import { workingSeconds } from "./working-time.js";
 const PARISHES = OPTIONS.parishes.map(([p]) => p);
 const ANYWHERE = "Anywhere", EXCLUSIONS = "Anywhere, with exclusions", TO_CONFIRM = "Area to confirm", UNKNOWN = "Parish unknown";
 const ORDER = [...PARISHES, ANYWHERE, EXCLUSIONS, TO_CONFIRM]; // rows and groups follow it
-const FUNNEL = ["viewing", "offer", "agreed", "completed"];
+// SAP-11: Viewing is no longer a stage, so it is not a step: nobody new reaches it, and inferring it from Offer would
+// only repeat Offer's count. Viewings carry no search to count them by; the totals count the viewings themselves.
+const FUNNEL = ["offer", "agreed", "completed"];
 const OPERATION = { rent: "rent", sale: "buy" }; // listing → applicant
 
 // The first instant of a Jersey day as ISO UTC. Jersey never changes its clocks at midnight, so the offset read at

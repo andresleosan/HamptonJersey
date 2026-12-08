@@ -6,12 +6,21 @@
   "fase": "F2",
   "estado": "pendiente",
   "responsable": "desarrollo",
-  "hecho": "",
-  "falta": "Todo: quitar «Viewing» del selector de etapa y del filtro de la lista, sin romper las búsquedas que ya la tengan ni el embudo de Insights.",
+  "hecho": "«Viewing» ya no se ofrece como etapa: no está en el selector de etapa de la ficha ni en el filtro de la lista de Applicants. Una búsqueda que ya la tiene la conserva y se ve con su nombre en la lista, en la ficha y en el historial; su selector la muestra hasta que se mueve a otra etapa. El servidor rechaza cualquier cambio nuevo hacia «Viewing» y guarda con normalidad los demás cambios de una búsqueda que ya esté en ella. Ventas sigue aceptando «Viewing» como etapa anterior. El embudo de Insights ya no tiene el paso «Viewing»: quedan Registered, Offer, Agreed, Completed y Lost. La lista de etapas que lee la web pública es la misma.",
+  "falta": "Nada por construir. Falta integrarlo en main, publicarlo y comprobarlo en producción.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-    "Plan: docs/roadmap/work/SAP-11/plan.md."
+    "Plan: docs/roadmap/work/SAP-11/plan.md.",
+    "8-dic-2026: construido en la rama build/SAP-11. Código: server/applicants.js (offeredStages), server/routes/applicants.js (changesFor), admin/src/Applicants.jsx, admin/src/ApplicantDetail.jsx, server/insights.js y admin/src/Insights.jsx. Sin migración y sin interruptor.",
+    "Pruebas de servidor: tests/server/sap11-stages.test.mjs, 5 de 5. Archivos de prueba de los módulos tocados: 88 archivos, 1022 de 1022; antes del cambio, 87 archivos, 1017 de 1017. npm run build: correcto.",
+    "Navegador aislado, tests/sap11-stages.e2e.cjs a 1280 y 390: pasa. Antes de cambiar las pantallas falló donde debía: el filtro aún ofrecía «Viewing». También pasan a 1280 y 390 tests/aut18-ready.e2e.cjs y tests/search-milestones.e2e.cjs. tests/e2e.cjs (fase admin) se detiene antes de llegar a estas pantallas, en su paso «just republished» de Listings; falla igual, en la misma línea, en una copia sin cambios de main (5acf4146).",
+    "Decisión, embudo de Insights: se retira el paso «Viewing» en lugar de calcularlo con las visitas reservadas. Motivo: una visita no lleva el número de su búsqueda, salvo las que una persona enlaza en VIS-17, y el proyecto no las cruza por email ni teléfono (ANA-05, migración 0114); la cifra quedaría corta. Dejar el paso solo repetiría la cifra de Offer. Las visitas reales ya se cuentan arriba, en «Viewing requests» y «Viewings completed». Fuente: plan de SAP-11, punto 3.",
+    "Decisión, lista de etapas: OPTIONS.stages no cambia; así la web pública recibe lo mismo y «Viewing» conserva su etiqueta. Lo que se ofrece sale de offeredStages, fuera de OPTIONS. Fuente: criterio de aceptación y la nota de server/applicants.js sobre las listas del panel.",
+    "Decisión, lo que se conserva: el servidor sigue aceptando el filtro ?stage=viewing de la lista, y «Recorded search stages» sigue contando «Viewing», porque cuenta cambios de etapa que sí se registraron. Fuente: la opción más simple que no esconde datos guardados (skill avanzar, sección 4).",
+    "Decisión, mensaje del rechazo: «Viewing is no longer a stage: viewings happen while Searching. Choose another stage.», para quien tenga abierta una pestaña anterior al cambio. Fuente: DESIGN.md, un error dice qué falló y qué hacer.",
+    "Comprobado en el código: ningún proceso mueve sola una búsqueda a «Viewing». Solo escriben la etapa el guardado del panel (ahora lo rechaza), el correo de bienvenida (de New a Searching, server/applicant-welcome.js) y Ventas (Offer, Agreed, Completed y vuelta a Searching, server/routes/sales.js).",
+    "Pruebas existentes cambiadas porque movían una búsqueda a «Viewing» como un cambio de etapa cualquiera; ahora usan otra etapa: tests/server/applicants.test.mjs, aut18-team-ready.test.mjs, est-13-versions.test.mjs, search-lifecycle.test.mjs y tests/aut18-ready.e2e.cjs. tests/server/insights.test.mjs lleva las cifras nuevas del embudo."
   ],
   "modulo": "M10",
   "deps": [],
@@ -25,7 +34,7 @@
     "applicants-schema",
     "applicants-ui"
   ],
-  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "nextStep": "Integrar el commit de la rama build/SAP-11 en main, publicar y comprobar en producción con lecturas: selector y filtro sin «Viewing», y una búsqueda que ya esté en «Viewing» con su nombre.",
   "actualizado": "2026-12-08",
   "externalBlocker": ""
 }

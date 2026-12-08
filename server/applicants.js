@@ -32,6 +32,10 @@ export const OPTIONS = {
 export const QUEUES = ["New properties found", "Waiting for review", "In process", "No matches"];
 // Why a match is rejected (PUT /admin/matches/:id reject_reason); values match the CHECK in migrations/0009_matches.sql.
 export const REJECT_REASONS = [["price", "Price"], ["area", "Area"], ["size", "Size"], ["condition", "Condition"], ["other", "Other"]];
+// SAP-11: the stages a search can be moved to. Viewing is no longer one (viewings happen while Searching), but it stays
+// in OPTIONS.stages: a search that already has it keeps its label, and the website's list does not change.
+// current: the stage the search has now, which it may always keep.
+export const offeredStages = current => OPTIONS.stages.filter(([stage]) => stage !== "viewing" || stage === current);
 
 // EST-09: commercial stages never close a search. Legacy ambiguous records await a human decision.
 export const SEARCH_STATES = [["active", "Active"], ["resolved", "Resolved"], ["needs_review", "Needs review"]];

@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { fmtAgo, fmtDate, fmtDay, fmtDayMonth, firstSentence, blank, show, AVAILABILITY, VIEWING_STATUS, OUTCOME } from "./format.js";
 import { setUnsaved } from "./unsaved.js";
-import { OPTIONS, normalizePhone, isActive } from "../../server/applicants.js";
+import { OPTIONS, normalizePhone, isActive, offeredStages } from "../../server/applicants.js";
 import ApplicantFields, { toForm, toBody } from "./ApplicantFields.jsx";
 import { REASON_LABEL } from "./MatchCard.jsx";
 import { OfferBadge, REASON, Received, money } from "./Sales.jsx";
@@ -510,9 +510,10 @@ export default function ApplicantDetail({ id, tab, onChange }) {
       onReload={reloadSearch} onChanged={async d => { setData(x => ({ ...x, ...d })); onChange?.(); await fetchDetail(); }} />}
 
     <div className="filters">
+      {/* SAP-11: Viewing is offered only to a search stored in it, until the move to another stage is applied. */}
       <div className="apply"><label>Stage<select ref={stageRef} value={stage} disabled={archived} onKeyDown={onEnter(applyStage)}
         onChange={e => { setChoice(x => ({ ...x, stage: e.target.value })); if (e.target.value !== "lost") setLost(null); }}>
-        {OPTIONS.stages.map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
+        {offeredStages(a.stage).map(([k, t]) => <option key={k} value={k}>{t}</option>)}</select></label>
         {!archived && <button type="button" className="btn ghost sm" disabled={stage === a.stage} onClick={applyStage}>
           Apply<span className="sr"> stage</span></button>}</div>
       <div className="apply"><label>Assigned to<select ref={ownerRef} value={owner} disabled={archived} onKeyDown={onEnter(applyOwner)}

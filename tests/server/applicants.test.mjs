@@ -648,7 +648,7 @@ test("a stale save is 409 whatever the database error says", async () => {
   env.DB.batch = async () => { throw new Error("D1 down"); };
   const fresh = row(env, "SELECT updated_at FROM applicants WHERE id = ?", id).updated_at;
   const orig = console.error; console.error = () => {};
-  try { assert.equal((await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: fresh, stage: "viewing" })).status, 500); }
+  try { assert.equal((await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: fresh, stage: "searching" })).status, 500); }
   finally { console.error = orig; }
 });
 
@@ -732,7 +732,7 @@ test('legacy inferred children status survives stage, owner and communication-on
     assert.equal(JSON.parse(ev.data).criteria_confirmation,undefined);
   }
   const full = (await detail(env,id)).applicant;
-  const fullSave = await req(env,'PUT',path,{...full,stage:'viewing'});
+  const fullSave = await req(env,'PUT',path,{...full,stage:'offer'});
   assert.equal(fullSave.status,200,JSON.stringify(fullSave.data));
   assert.equal(fullSave.data.applicant.household_children_status,null);
   const before=row(env,'SELECT * FROM applicants WHERE id=?',id);
@@ -749,7 +749,7 @@ test('legacy inferred fields are not silently written by full form, budget, or s
   let before=check();
   let r=await req(env,'PUT',path,{updated_at:before.updated_at,stage:'searching'});assert.equal(r.status,200,JSON.stringify(r.data));check();
   const full=(await detail(env,id)).applicant;
-  r=await req(env,'PUT',path,{...full,stage:'viewing'});assert.equal(r.status,200,JSON.stringify(r.data));check();
+  r=await req(env,'PUT',path,{...full,stage:'offer'});assert.equal(r.status,200,JSON.stringify(r.data));check();
   before=check();r=await req(env,'PUT',path,{updated_at:before.updated_at,budget_max:2600});assert.equal(r.status,400);check();
   r=await req(env,'PUT',path,{updated_at:before.updated_at,budget_max:2600,criteria_confirmation:{confirmed:true}});assert.equal(r.status,200,JSON.stringify(r.data));check();
   const event=JSON.parse(row(env,"SELECT data FROM events WHERE type='applicant.updated' ORDER BY id DESC LIMIT 1").data);

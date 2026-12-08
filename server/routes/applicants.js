@@ -1,6 +1,6 @@
 import {parsePriorities} from "../../site/requirements.js";
 import { json, fail, readJson, now, HttpError } from "../http.js";
-import { validateApplicant, normalizePhone, OPTIONS, QUEUES, SEARCH_STATES, activeSql, isActive } from "../applicants.js";
+import { validateApplicant, normalizePhone, OPTIONS, QUEUES, SEARCH_STATES, activeSql, isActive, offeredStages } from "../applicants.js";
 import { logEvent, resolveNotices } from "../events.js";
 import { futureTaskStatements } from "../notification-events.js";
 import { afterSave, matchSnapshotMessage, MATCH_INCOMPLETE_MESSAGE, CANDIDATES_SQL, LISTING, LISTING_OPERATION } from "../match-store.js";
@@ -392,7 +392,9 @@ async function changesFor(env, cur, body) {
   const errors = { ...r.errors };
 
   const stage = Object.hasOwn(body, "stage") ? body.stage : cur.stage;
-  if (!STAGES.includes(stage)) errors.stage = "Choose one of the stages";
+  // SAP-11: nothing is moved into Viewing any more; a search that already has it keeps it until it is moved on.
+  if (!offeredStages(cur.stage).some(([v]) => v === stage)) errors.stage = stage === "viewing"
+    ? "Viewing is no longer a stage: viewings happen while Searching. Choose another stage." : "Choose one of the stages";
   let lost_reason = null;
   if (stage === "lost") {
     const v = Object.hasOwn(body, "lost_reason") ? body.lost_reason : cur.lost_reason;

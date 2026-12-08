@@ -9,7 +9,7 @@ const SearchMilestones = lazy(() => import("./SearchMilestones.jsx"));
 // team answers. Counts and medians only, never who.
 const PERIODS = [7, 30, 90];
 const OPERATIONS = [["rent", "Rent", "to let"], ["buy", "Buy", "for sale"]];
-const STAGES = [["registered", "Registered"], ["viewing", "Viewing"], ["offer", "Offer"], ["agreed", "Agreed"], ["completed", "Completed"]];
+const STAGES = [["registered", "Registered"], ["offer", "Offer"], ["agreed", "Agreed"], ["completed", "Completed"]];
 const TIMES = [
   ["attend", "New website applicant to the team's first attention", "A change of stage or details by the team, or the first review of their matches."],
   ["viewing_reply", "Website viewing request to its first reply", "Confirmed, cancelled or moved to another time."],
@@ -175,7 +175,8 @@ function Report({ d }) {
     <section className="block" aria-labelledby="h-funnel">
       <h2 id="h-funnel">Legacy stage progression (includes inferred earlier stages)</h2>
       <p className="muted">Applicants registered in the period and not archived. A stage counts everyone who reached it, now or
-        before: someone at Offer is also in Viewing. Lost: those whose stage is Lost today.</p>
+        before: someone at Agreed is also in Offer. Viewing is no longer a stage: viewings are counted above, in Viewing
+        requests and Viewings completed. Lost: those whose stage is Lost today.</p>
       {funnel.registered ? <div className="card funnel">
         <ol>{STAGES.map(([k, t]) => <Bar key={k} label={t} value={funnel[k]} of={funnel.registered} />)}</ol>
         <ul><Bar label="Lost" value={funnel.lost} of={funnel.registered} /></ul>

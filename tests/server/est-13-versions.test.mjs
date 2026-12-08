@@ -52,9 +52,9 @@ test("changing the stage of a search leaves its approvals standing", async () =>
   const { a, decision } = await approved(env, HOME, "HE-R001");
   const before = row(env, "SELECT match_inputs_revision, matches_revision, match_ranking_version FROM applicants WHERE id = ?", a);
   // As the Stage control saves it.
-  const r = await req(env, "PUT", `/admin/applicants/${a}`, { stage: "viewing", updated_at: row(env, "SELECT updated_at FROM applicants WHERE id = ?", a).updated_at });
+  const r = await req(env, "PUT", `/admin/applicants/${a}`, { stage: "offer", updated_at: row(env, "SELECT updated_at FROM applicants WHERE id = ?", a).updated_at });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(row(env, "SELECT stage FROM applicants WHERE id = ?", a).stage, "viewing");
+  assert.equal(row(env, "SELECT stage FROM applicants WHERE id = ?", a).stage, "offer");
   assert.equal(await decision(), "approved");
   assert.deepEqual(row(env, "SELECT match_inputs_revision, matches_revision, match_ranking_version FROM applicants WHERE id = ?", a), before,
     "a stage is not a search input: neither the version, the page cursors nor the ranking move");

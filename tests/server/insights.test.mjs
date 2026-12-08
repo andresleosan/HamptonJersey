@@ -15,12 +15,12 @@ test("median: null when empty, the middle value or the mean of the two middle on
   assert.equal(median([4, 1, 3, 10]), 3.5);
 });
 
-test("reachedStages: a later stage implies the earlier ones; lost is not a funnel stage", () => {
-  const lost = reachedStages("lost", ["viewing", "offer"]);
-  assert.ok(lost.has("viewing") && lost.has("offer"));
-  assert.ok(!lost.has("agreed") && !lost.has("lost"));
-  assert.deepEqual([...reachedStages("agreed", [])], ["viewing", "offer", "agreed"]);
+test("reachedStages: a later stage implies the earlier ones; lost and viewing are not funnel stages", () => {
+  assert.deepEqual([...reachedStages("lost", ["viewing", "offer"])], ["offer"]);
+  assert.deepEqual([...reachedStages("agreed", [])], ["offer", "agreed"]);
   assert.deepEqual([...reachedStages("searching", ["new"])], []);
+  // SAP-11: Viewing is no longer a stage to reach. A search in it, or that passed through it, has reached none yet.
+  assert.deepEqual([...reachedStages("viewing", ["searching", "viewing"])], []);
 });
 
 test("groupDemand and topUnmet: every wanted parish, Anywhere, Parish unknown and no empty rows", () => {
@@ -239,8 +239,9 @@ test("insights: the 30-day figures, exactly", async t => {
     { listing_id: "HE-S104", title: "Bay House", views: 4, photos: 0, tour: 2, viewings: 1 },
   ] });
 
-  // Jon reached Offer and then was lost: Viewing, Offer and Lost. Kim completed without recorded steps.
-  assert.deepEqual(d.funnel, { registered: 6, viewing: 3, offer: 2, agreed: 1, completed: 1, lost: 2 });
+  // Jon reached Offer and then was lost: Offer and Lost. Kim completed without recorded steps. SAP-11: Viewing is not a
+  // step, so Ned (in Viewing) and Jon's time there count only as registered, and each step is at most the one before.
+  assert.deepEqual(d.funnel, { registered: 6, offer: 2, agreed: 1, completed: 1, lost: 2 });
 
   // (a) Mia 2 h (review before her edit), Ned 24 h; Leo still waits: saving a listing (applicant.matched) is no attention.
   // (b) the request at 00:30 BST on the first day is in (1 h), the one at 23:30 the evening before is not.
@@ -262,7 +263,7 @@ test("insights: 7 and 90 days move every period figure", async t => {
   const week = (await get(env, "?days=7")).data;
   assert.deepEqual(week.period, { days: 7, from: "2026-10-18", to: "2026-10-24" });
   assert.deepEqual(week.totals, { views: 9, viewing_requests: 4, new_applicants: 3, viewings_completed: 1 });
-  assert.deepEqual(week.funnel, { registered: 3, viewing: 1, offer: 0, agreed: 0, completed: 0, lost: 0 });
+  assert.deepEqual(week.funnel, { registered: 3, offer: 0, agreed: 0, completed: 0, lost: 0 });
 
   const quarter = (await get(env, "?days=90")).data;
   assert.deepEqual(quarter.period, { days: 90, from: "2026-07-27", to: "2026-10-24" });
@@ -279,7 +280,7 @@ test("insights: an empty database answers with empty blocks", async () => {
   assert.deepEqual(d.demand, { rent: [], buy: [] });
   assert.deepEqual(d.unmet, []);
   assert.deepEqual(d.views, { first_day: null, rows: [] });
-  assert.deepEqual(d.funnel, { registered: 0, viewing: 0, offer: 0, agreed: 0, completed: 0, lost: 0 });
+  assert.deepEqual(d.funnel, { registered: 0, offer: 0, agreed: 0, completed: 0, lost: 0 });
   for (const k of ["attend", "viewing_reply", "first_review"])
     assert.deepEqual(d.times[k], { median_hours: null, cases: 0, waiting: 0 });
 });

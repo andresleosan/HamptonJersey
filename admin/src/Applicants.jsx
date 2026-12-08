@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { api } from "./api.js";
 import { fmtDate, fmtDayMonth } from "./format.js";
-import { OPTIONS, SEARCH_STATES } from "../../server/applicants.js";
+import { OPTIONS, SEARCH_STATES, offeredStages } from "../../server/applicants.js";
 import SearchRun from "./SearchRun.jsx";
 import { WORK_LABEL_TEXT } from "../../server/search-work-labels.js";
 
@@ -79,7 +79,7 @@ export default function Applicants() {
       <label>Search status<select value={searchState} onChange={e => setSearchState(e.target.value)}><option value="">All</option>
         {SEARCH_STATES.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label>Stage<select value={stage} onChange={e => setStage(e.target.value)}><option value="">All</option>
-        {OPTIONS.stages.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+        {offeredStages().map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label>Work label<select value={queue} onChange={e => setQueue(e.target.value)}><option value="">All</option>
         {[...WORK_LABELS, ...(shows.in_process ? [IN_PROCESS] : []),
           ...(shows.work_labels ?? []).map(k => [k, WORK_LABEL_TEXT[k]]), NO_PENDING].map(([key, label]) => <option key={key} value={key}>{label}</option>)}</select></label>

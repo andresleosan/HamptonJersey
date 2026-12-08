@@ -121,7 +121,7 @@ test("a stage change takes the mark off in the same save; other edits keep it", 
   const owner = await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: applicant(env, id).updated_at, assigned_to: ADMIN });
   assert.equal(owner.status, 200);
   assert.ok(ready(env, id), "assigning someone keeps the mark");
-  const staged = await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: applicant(env, id).updated_at, stage: "viewing" });
+  const staged = await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: applicant(env, id).updated_at, stage: "searching" });
   assert.equal(staged.status, 200, JSON.stringify(staged.data));
   assert.equal(ready(env, id), null);
   assert.deepEqual(events(env, id).map(e => [e.type, e.data]).at(-1), ["applicant.team_ready_cleared", { reason: "stage_changed" }]);
@@ -222,7 +222,7 @@ test("switched off, a stage change still takes an earlier mark off, so switching
   const env = env0(), id = await create(env);
   await mark(env, id, true);
   delete env.AUT18_TEAM_READY;
-  const staged = await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: applicant(env, id).updated_at, stage: "viewing" });
+  const staged = await req(env, "PUT", `/admin/applicants/${id}`, { updated_at: applicant(env, id).updated_at, stage: "searching" });
   assert.equal(staged.status, 200, JSON.stringify(staged.data));
   assert.equal(ready(env, id), null);
   assert.deepEqual(events(env, id).map(e => e.type), ["applicant.team_ready", "applicant.team_ready_cleared"]);

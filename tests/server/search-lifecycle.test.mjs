@@ -29,7 +29,7 @@ const rawResolve = (env, id) => run(env, `UPDATE applicants SET search_state = '
 test("search: commercial stages do not close a search; explicit resolution preserves all matches", async () => {
   const env = world(), id = await create(env);
   assert.equal(applicant(env, id).search_state, "active");
-  for (const stage of ["viewing", "offer", "agreed", "completed", "paused", "lost"]) {
+  for (const stage of ["searching", "offer", "agreed", "completed", "paused", "lost"]) {
     const r = await req(env, "PUT", `/admin/applicants/${id}`, { stage, lost_reason: "Commercial outcome",
       updated_at: applicant(env, id).updated_at });
     assert.equal(r.status, 200); assert.equal(r.data.applicant.search_state, "active");
