@@ -305,13 +305,18 @@ test("a welcome Gmail takes while the clock is settling does not cost the approv
   assert.equal((await approve(env, a.notice)).data.approval.waiting, true);
   const claim = await claimForHermes(env, "0"), prepare = env.DB.prepare.bind(env.DB);
   let late = true;
-  // Gmail's answer arrives just after the clock looked for approvals to apply, before it moves the welcomed searches.
+  // Gmail's answer arrives just after the clock asked whether the clicked search's welcome was still on its way (the
+  // pass's statement over json_each), before it moves the welcomed searches.
   env.DB.prepare = sql => {
-    const st = prepare(sql), all = st.all;
-    if (sql.includes("'task.approve'")) st.all = async () => {
-      const r = await all();
-      if (late) { late = false; assert.equal(await settleForHermes(env, claim.ref, claim.token, "sent", "msg-late", "thread-late"), "ok"); }
-      return r;
+    const st = prepare(sql), bind = st.bind;
+    if (sql.includes("json_each")) st.bind = (...args) => {
+      const asked = bind(...args), all = asked.all;
+      asked.all = async () => {
+        const r = await all();
+        if (late) { late = false; assert.equal(await settleForHermes(env, claim.ref, claim.token, "sent", "msg-late", "thread-late"), "ok"); }
+        return r;
+      };
+      return asked;
     };
     return st;
   };
