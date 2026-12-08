@@ -21745,14 +21745,15 @@
       "titulo": "Lectores de agencias por tandas, primero las que tienen más propiedades",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
-      "responsable": "desarrollo",
-      "hecho": "",
-      "falta": "Paso 1: averiguar por qué, de los tres lectores que existen, dos dejaron de leer en producción y el tercero nunca leyó. Si las webs rechazan la lectura desde la nube, se informa a Luis antes de escribir más lectores por código. Paso 2: primera tanda de lectores para los canales permitidos, por orden de propiedades.",
+      "estado": "parcial",
+      "responsable": "Luis",
+      "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia.",
+      "falta": "Decisión de Luis: ejecutar los lectores en el servidor propio, una vez por semana, y entregar los anuncios por la puerta de mercado que ya existe (recomendado), o esperar al Hermes dedicado. Después: construirlo, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-        "Plan: docs/roadmap/work/BUS-27/plan.md."
+        "Plan: docs/roadmap/work/BUS-27/plan.md.",
+        "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual."
       ],
       "modulo": "M02",
       "deps": [],
@@ -21767,9 +21768,9 @@
         "sources-directory",
         "jobs-clock"
       ],
-      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "nextStep": "Esperar la respuesta de Luis (fila en COLA-LUIS). Con su sí: lector semanal en el servidor propio que entrega por la puerta de mercado.",
       "actualizado": "2026-12-08",
-      "externalBlocker": ""
+      "externalBlocker": "Decidir dónde corren los lectores: en el servidor propio (es un cambio en el servidor y necesita su sí) o esperar al Hermes dedicado."
     },
     {
       "id": "AGE-16",
