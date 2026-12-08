@@ -15,6 +15,7 @@ import { notConfirmedUnavailable } from "../property-facts.js";
 import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
+import { acceptEmailReady } from "../accept-email-check.js";
 
 const REASONS = REJECT_REASONS.map(([v]) => v);
 // The reviews a match in each status may get; back to found is Undo.
@@ -40,7 +41,7 @@ const DECIDED_NOW = `EXISTS (SELECT 1 FROM events e WHERE ${OF_MATCH} AND e.type
 const CLARIFICATION = `(SELECT CASE WHEN json_extract(e.data, '$.approved') AND ${AS_NOW}
   THEN json_object('by', e.actor, 'at', e.at, 'keys', json(json_extract(e.data, '$.keys'))) END
   FROM events e WHERE ${OF_MATCH} AND e.type = 'match.clarification' ORDER BY e.at DESC, e.id DESC LIMIT 1)`;
-const CARD = `${EVAL_APPLICANT} AS eval_applicant, ${EVAL_LISTING} AS eval_listing, ${DECIDED_NOW} AS decision_current,
+export const CARD = `${EVAL_APPLICANT} AS eval_applicant, ${EVAL_LISTING} AS eval_listing, ${DECIDED_NOW} AS decision_current,
   CASE WHEN m.status <> 'rejected' THEN ${CLARIFICATION} END AS clarification, m.id, m.applicant_id, m.status, m.score, m.checks, m.requirements_rank, m.area_preference_rank, m.reject_reason, m.reviewed_by, m.reviewed_at, m.created_at, ${object("l", ["id", "title",
   "operation", "availability", "price_text", "sale_price", "rent", "rent_period", "premium", "currency", "parish", "bedrooms", "bathrooms",
   "published", "archived_at", "updated_at"], [`'cover_id', ${COVER_ID}`, `'has_public_photo', ${HAS_PUBLIC_PHOTO}`])} AS listing`;
@@ -171,6 +172,8 @@ async function review({ request, env, admin, params: [id] }) {
   }
 
   const ts = now(), reviewed = status !== "found";
+  // AGE-16: only while switched on, and for an Accept or its Undo, is anything of it loaded, prepared or run.
+  const emailing = acceptEmailReady(env) && (status === "shortlisted" || from === "shortlisted") ? await import("../accept-email.js") : null;
   const listingGuard = status === "shortlisted"
     ? "AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=matches.listing_id),0) = ?" : "";
   // Written only while the match is in its new status: a found match a recompute removed after our read is not reviewed
@@ -194,6 +197,7 @@ async function review({ request, env, admin, params: [id] }) {
           // BUS-15: the versions reviewed; the guards of the UPDATE above keep both current in this batch.
           search_version: m.match_inputs_revision, listing_version: m.listing_revision }), m.id, status),
       closeMatchedNoticeIfEmpty(env, m.applicant_id, admin),
+      ...(emailing && status === "shortlisted" ? emailing.acceptStatements(env, m.id, ts) : []), // AGE-16: marked for its email with its Accept
       env.DB.prepare("SELECT matches_revision FROM applicants WHERE id = ?").bind(m.applicant_id),
     ]);
   } catch (e) {
@@ -208,6 +212,9 @@ async function review({ request, env, admin, params: [id] }) {
     throw e;
   }
   if (!results[0].meta.changes) fail(409, "This match is no longer proposed. Reload to see the current matches.");
+  // AGE-16: the Accept's email is queued, or the undone one's taken back, at once. If that fails the review stays saved
+  // and the clock does it; an undone home is never claimed meanwhile (server/accept-email.js claimSql).
+  if (emailing) try { await emailing.reconcile(env, m.applicant_id, { actor: admin }); } catch { console.error("Accept email not prepared"); }
   // Undo puts the match back as found; the recompute then decides whether it still is one (listing archived or no longer
   // offered, today's checks), as for any other found match. Its failure leaves the review done.
   if (!reviewed) await afterSave(recomputeForApplicant, env, m.applicant_id, admin);

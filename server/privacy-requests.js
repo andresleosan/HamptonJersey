@@ -316,6 +316,8 @@ const NOT_INCLUDED = [
   { section: "matches", fields: ["score", "checks", "requirements_rank", "area_preference_rank"],
     reason: "Internal figures the app works out to order homes for you; reviewed separately so they can be explained." },
   { section: "matches", fields: ["reviewed_by"], reason: STAFF },
+  { section: "matches", fields: ["client_email_ref", "client_emailed_at", "client_emailed_hash"],
+    reason: "Our record of the email that took a home to you; emails are reviewed separately." },
   { section: "marketing_preferences", fields: ["contact_id", "revision"], reason: "Internal record numbers; they hold no details." },
   { section: "marketing_preferences", fields: ["evidence_ref", "updated_by"],
     reason: "Our internal reference to where the answer was recorded, and who recorded it." },
