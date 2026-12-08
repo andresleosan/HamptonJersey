@@ -77,6 +77,14 @@ AGE16_ACCEPT_EMAIL_READY = "0"
 # 14 days (migration 0131). The search is never paused or closed by it. Sends messages: only Luis switches it on, here
 # and in jobs/wrangler.toml at the same time (a test checks it).
 SAP12_NINETY_DAYS_READY = "0"
+# AGE-17: when a team member accepts a match of a home that is not on the website, the availability enquiry goes to the
+# agency by itself (the one advertiser of the directory with an email address; else the manual path and an Inbox task).
+# Sends messages: only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
+AGE17_AGENCY_ENQUIRY_READY = "0"
+# AGE-17: when such a home is confirmed available, its private presentation is made with the photos AGE-10 allows, the Accept
+# counts as its review, and the client is emailed its private link a few minutes later (migration 0133). Sends messages:
+# only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
+AGE17_CLIENT_LINK_EMAIL_READY = "0"
 # PUB-10: the public «Sell or let» form receives owners' requests (migration 0118). Also needs the app_settings row
 # owner_enquiries = {"enabled":true,"privacy_version":...} of the published owners' notice (PRE-09, JOIC of PRE-03).
 # Collects personal data from the public: switched on 25-nov-2026 by decision of Luis (12 months retention, notice 2026-11-25).

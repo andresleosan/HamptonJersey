@@ -143,7 +143,12 @@ export function confirmationStatements(env, id, v, admin, ts, guard = { sql: "",
 // fails, the capture stays queued and its "Check files again" or the clock finishes it; no confirmation is undone.
 export async function propagate(env, id, admin) {
   if (capturesReady(env)) await captureInForce(env, id, admin).catch(e => console.error("SPR-03 capture", e?.message));
-  return unavailabilityReady(env) && afterSave(recomputeForListing, env, id, admin);
+  const done = unavailabilityReady(env) && await afterSave(recomputeForListing, env, id, admin);
+  // AGE-17: a home confirmed available may now be presented, by its own link, to the clients whose Accept of it counts.
+  // Reads the photo store, so it runs here, in the panel's request; never the answer's own result.
+  if (env?.AGE17_CLIENT_LINK_EMAIL_READY === "1")
+    try { await (await import("./accept-agency.js")).afterConfirmation(env, id, admin); } catch { console.error("Agency link not prepared"); }
+  return done;
 }
 async function captureInForce(env, id, admin) {
   const listing = await env.DB.prepare("SELECT id, operation FROM listings WHERE id = ?").bind(id).first();

@@ -77,7 +77,12 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "match.client_email_queued": "Accepted home queued to email to the client", "match.client_email_cancelled": "Email of an accepted home cancelled: Accept undone",
   "match.client_email_withdrawn": "Accepted home left out of the client's email", "match.client_email_sent": "Accepted homes emailed to the client",
   "match.client_email_held": "Accepted home not emailed: task for the team", "match.client_email_failed": "Email of accepted homes not sent",
-  "match.client_email_unknown": "Email of accepted homes: not known whether it was sent" };
+  "match.client_email_unknown": "Email of accepted homes: not known whether it was sent",
+  "match.agency_enquiry_sent": "Accepted home: availability enquiry emailed to the agency", "match.agency_enquiry_joined": "Accepted home: joined the open enquiry to the agency",
+  "match.agency_enquiry_held": "Accepted home: enquiry not sent by itself, task for the team", "match.agency_link_queued": "Accepted home confirmed available: private link queued to email to the client",
+  "match.agency_link_sent": "Private link of an accepted home emailed to the client", "match.agency_link_held": "Private link not emailed: task for the team",
+  "match.agency_link_failed": "Email with the private link not sent", "match.agency_link_unknown": "Email with the private link: not known whether it was sent",
+  "match.agency_link_withdrawn": "Private link taken back: Accept undone or no longer valid" };
 // AUT-18: why a Ready for the team mark came off (applicant.team_ready_cleared's reason).
 const CLEARED = { stage_changed: "stage changed", search_resolved: "search resolved", search_reopened: "search made active",
   archived: "archived", restored: "restored" };

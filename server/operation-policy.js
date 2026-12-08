@@ -98,3 +98,16 @@ export function inspectOperationGate(automationId, operation, mode, action) {
     ],
   };
 }
+
+// The written rule for presentation_review, one of the decisions above that no mode may take. AGE-17 (decided by Luis,
+// 8-dic-2026) changes it from that date, only while AGE17_CLIENT_LINK_EMAIL_READY is "1": the Accept of a person on a match
+// is then the review of the private presentation of that home, which is emailed to the client. Off, the text is the
+// one that stood before, word for word. The decision stays a person's either way: an Accept is a person's act, never a mode's.
+export const PRESENTATION_REVIEW_RULE = 'The review of a private presentation is a decision of a person.';
+export const PRESENTATION_REVIEW_FROM_ACCEPT = ' From 8 December 2026, with the client email of a private link switched on, '
+  + 'the Accept of a person on a match is the review of the private presentation of that home.';
+export function presentationReviewRule(env) {
+  const accept = env?.AGE17_CLIENT_LINK_EMAIL_READY === '1';
+  return { decision: 'presentation_review', by: 'person', accept_is_review: accept,
+    text: accept ? PRESENTATION_REVIEW_RULE + PRESENTATION_REVIEW_FROM_ACCEPT : PRESENTATION_REVIEW_RULE };
+}

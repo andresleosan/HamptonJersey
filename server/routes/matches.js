@@ -16,6 +16,7 @@ import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
 import { acceptEmailReady, acceptEmailNote } from "../accept-email-check.js";
+import { agencyEnquiryReady, clientLinkReady, acceptAgencyNote } from "../accept-agency-check.js";
 
 const REASONS = REJECT_REASONS.map(([v]) => v);
 // The reviews a match in each status may get; back to found is Undo.
@@ -89,7 +90,7 @@ export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, jour
 export async function matchCards(env, rows) {
   const [confirmationOf, enquiriesOf, journeyOf] = await Promise.all([confirmationReader(env, rows.map(row => JSON.parse(row.listing).id)),
     enquiryReader(env, rows.map(row => row.id)), journeyReader(env, rows.map(row => row.id))]);
-  const note = acceptEmailNote(env); // AGE-16
+  const note = { ...acceptEmailNote(env), ...acceptAgencyNote(env) }; // AGE-16, AGE-17
   return rows.map(row => ({ ...matchCard(row, confirmationOf, enquiriesOf, journeyOf), ...note }));
 }
 
@@ -175,6 +176,9 @@ async function review({ request, env, admin, params: [id] }) {
   const ts = now(), reviewed = status !== "found";
   // AGE-16: only while switched on, and for an Accept or its Undo, is anything of it loaded, prepared or run.
   const emailing = acceptEmailReady(env) && (status === "shortlisted" || from === "shortlisted") ? await import("../accept-email.js") : null;
+  // AGE-17: likewise, for an Accept of a home that is not on the website (its enquiry, its link) and for the Undo of one.
+  const agency = (status === "shortlisted" ? agencyEnquiryReady(env) || clientLinkReady(env) : from === "shortlisted" && clientLinkReady(env))
+    ? await import("../accept-agency.js") : null;
   const listingGuard = status === "shortlisted"
     ? "AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=matches.listing_id),0) = ?" : "";
   // Written only while the match is in its new status: a found match a recompute removed after our read is not reviewed
@@ -199,6 +203,7 @@ async function review({ request, env, admin, params: [id] }) {
           search_version: m.match_inputs_revision, listing_version: m.listing_revision }), m.id, status),
       closeMatchedNoticeIfEmpty(env, m.applicant_id, admin),
       ...(emailing && status === "shortlisted" ? emailing.acceptStatements(env, m.id, ts) : []), // AGE-16: marked for its email with its Accept
+      ...(agency && status === "shortlisted" ? agency.markStatements(env, ts) : []), // AGE-17: when each switch was first seen on
       env.DB.prepare("SELECT matches_revision FROM applicants WHERE id = ?").bind(m.applicant_id),
     ]);
   } catch (e) {
@@ -216,6 +221,9 @@ async function review({ request, env, admin, params: [id] }) {
   // AGE-16: the Accept's email is queued, or the undone one's taken back, at once. If that fails the review stays saved
   // and the clock does it; an undone home is never claimed meanwhile (server/accept-email.js claimSql).
   if (emailing) try { await emailing.reconcile(env, m.applicant_id, { actor: admin }); } catch { console.error("Accept email not prepared"); }
+  // AGE-17: after that, so a home on the website is only AGE-16's. An Accept asks the agency and, if the home is already confirmed,
+  // makes its link; an Undo takes back a link not yet sent. A failure leaves the review saved; the manual path is today's.
+  if (agency) try { await (status === "shortlisted" ? agency.afterAccept(env, m.id, admin) : agency.agencyLinkPass(env)); } catch { console.error("Agency step not prepared"); }
   // Undo puts the match back as found; the recompute then decides whether it still is one (listing archived or no longer
   // offered, today's checks), as for any other found match. Its failure leaves the review done.
   if (!reviewed) await afterSave(recomputeForApplicant, env, m.applicant_id, admin);
@@ -283,9 +291,9 @@ async function next({ request, env }) {
   const row = same ?? first;
   let remaining = count?.[0].n;
   if (!row && remaining === undefined) remaining = (await env.DB.prepare(QUEUE_COUNT_SQL).first()).n;
-  if (!row) return json({ match: null, remaining, ...acceptEmailNote(env) }); // AGE-16: also with nothing to review
+  if (!row) return json({ match: null, remaining, ...acceptEmailNote(env), ...acceptAgencyNote(env) }); // AGE-16, AGE-17: also with nothing to review
   const { listing, applicant, ...match } = (await matchCards(env, [row]))[0];
-  return json({ match, applicant: JSON.parse(applicant), listing, remaining, ...acceptEmailNote(env) });
+  return json({ match, applicant: JSON.parse(applicant), listing, remaining, ...acceptEmailNote(env), ...acceptAgencyNote(env) });
 }
 
 // "Recalculate all" (B12), one batch per call; the page calls again with `after: next` until next is null, listings

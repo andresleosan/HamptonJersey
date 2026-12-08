@@ -26,17 +26,17 @@ const RESULT = {
     + `${one ? "it" : "them"} yourself` },
 };
 // Why no email may go to a client at all, as the task says it to the team. Never the address.
-const BLOCKED = { no_email: "The client has no email address the app can write to.", suppressed: "The client's email address is on the suppression list.",
+export const BLOCKED = { no_email: "The client has no email address the app can write to.", suppressed: "The client's email address is on the suppression list.",
   objected: "The client objected to property alerts by email." };
 // PRE-10: whether a contact (an SQL expression) objected to property alerts by email, in the panel's Marketing or by an
 // alert's own Stop link. That objection is the permission a client withdraws; consent is not asked for, as the search
 // they registered is what asks for homes. "0" while PRE-10 is off: nothing then names its table (migration 0096).
-const objected = (env, contact) => (purposeReady(env) ? `EXISTS (SELECT 1 FROM marketing_preferences mp WHERE mp.contact_id = ${contact}
+export const objected = (env, contact) => (purposeReady(env) ? `EXISTS (SELECT 1 FROM marketing_preferences mp WHERE mp.contact_id = ${contact}
   AND mp.purpose = 'property_alerts' AND mp.channel = 'email' AND mp.value = 'objected')` : "0");
 
 const SYMBOL = { GBP: "£", EUR: "€" };
 // The price as the listing states it; nothing when it states none.
-const price = l => {
+export const price = l => {
   const amount = listingAmount(l);
   if (amount == null) return null;
   const per = l.operation === "rent" ? { month: " a month", year: " a year" }[l.rent_period] ?? "" : "";
@@ -47,7 +47,7 @@ const price = l => {
 const FOR_CLIENT = [["Meets the stated must-haves.", "It meets the must-haves you gave us."],
   ["Requirements to confirm.", "Not confirmed yet: how it compares with your requirements."],
   ["To confirm: ", "Not confirmed yet: "], ["Preference not met: ", "A preference it does not meet: "]];
-const why = card => matchReasons(card).line.split(/(?<=\.) /).map(sentence => {
+export const why = card => matchReasons(card).line.split(/(?<=\.) /).map(sentence => {
   const said = FOR_CLIENT.find(([panel]) => sentence.startsWith(panel));
   return said ? said[1] + sentence.slice(said[0].length) : sentence;
 });
@@ -71,7 +71,7 @@ export function acceptEmail(cards) {
 
 // On the website, as the panel's «Not on website» reads it (admin/src/MatchCard.jsx): published, not archived and with
 // a photo the website shows. Over listings l. The rest of what hides a listing is checked in reconcile (readLive).
-const ON_WEBSITE = `l.published = 1 AND l.archived_at IS NULL AND ${HAS_PUBLIC_PHOTO}`;
+export const ON_WEBSITE = `l.published = 1 AND l.archived_at IS NULL AND ${HAS_PUBLIC_PHOTO}`;
 // What a home must be for its email to leave, over matches m, its listing l and its search a: that address (its hash,
 // as an SQL expression) was never sent it, it was accepted after the switch was first seen on, it is on the website, and
 // its Accept still stands for the search and the property as they are now, the property still offered (the gate of an

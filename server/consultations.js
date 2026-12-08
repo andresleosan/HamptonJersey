@@ -681,6 +681,37 @@ export function enquiries(gates) {
     return json({ consultation: await detail(env, after) });
   }
 
+  // AGE-17: the enquiry of an Accept, started, approved in the name of whoever accepted and queued by email in one go,
+  // through the same steps a person takes (prepare, approve, sendEmail: every check of theirs holds). Only the general
+  // availability enquiry, never a clarification and never the household stated. The advertiser is the one the property's
+  // directory entry names with an email address, when that is exactly one. { held: why } when it cannot go (what was
+  // started stays as today's manual path), { available: true } when a confirmation already says so, { joined: true } when
+  // the property already had an open enquiry, which is left as its people have it, { sent: true } when it was queued.
+  async function auto(env, admin, id) {
+    try {
+      if (!(await sending(env))) return { held: "Sending enquiries by email is not switched on here." };
+      const m = await matchOf(env, id);
+      if (!m.general) return { held: NOT_APPROVED.general };
+      const availability = await confirmed(env, m.listing_id, m.operation);
+      if (availability?.status === "unavailable") return { held: UNAVAILABLE };
+      if (availability?.status === "available") return { available: true };
+      const reachable = (await recipients(env, m.listing_id, true)).filter(a => a.contacts.some(c => c.key && emailAddress(c.email)));
+      if (reachable.length !== 1) return { held: reachable.length ? "The property has more than one advertiser with an email address in the directory, so the app does not choose."
+        : "The property has no advertiser with an email address in the directory." };
+      const to = reachable[0], contact = to.contacts.find(c => c.key && emailAddress(c.email));
+      const call = (body, at = id) => ({ request: new Request("https://app.invalid/", { method: "POST", body: JSON.stringify(body) }), env, admin, params: [String(at)] });
+      const made = await (await prepare(call({ operation_id: crypto.randomUUID(), kind: "general", advertiser_id: to.id, contact_key: contact.key }))).json();
+      if (!made.created) return { joined: true };
+      const c = made.consultation, step = { revision: c.revision };
+      await approve(call(step, c.id));
+      await sendEmail(call(step, c.id));
+      return { sent: true, consultation_id: c.id };
+    } catch (e) {
+      if (e?.status) return { held: e.message };
+      throw e;
+    }
+  }
+
   // Off, or before migration 0077: reads answer { enabled: false } and writes 404, as if the routes were not there.
   const guarded = (handler, read) => async ctx => {
     const off = () => (read ? json({ enabled: false }) : fail(404, "Not found"));
@@ -711,7 +742,7 @@ export function enquiries(gates) {
   const sends = (handler, closing) => guarded(async ctx => (await (closing ? migrated(ctx.env) : sending(ctx.env)) ? handler(ctx) : fail(404, "Not found")));
   // AGE-06's routes are not there until its switch, EST-16 and migration 0082 are.
   const answers = handler => guarded(async ctx => (await answering(ctx.env) ? handler(ctx) : fail(404, "Not found")));
-  return { settle, claimable, callPass, hermesFacts, hermesSent, advertisersOf: (env, listing) => recipients(env, listing, false), routes: [
+  return { settle, claimable, callPass, hermesFacts, hermesSent, auto, advertisersOf: (env, listing) => recipients(env, listing, false), routes: [
     ["GET", /^\/admin\/matches\/(\d+)\/consultation$/, guarded(context, true), true],
     ["POST", /^\/admin\/matches\/(\d+)\/consultation$/, guarded(prepare), true],
     ["GET", /^\/admin\/listings\/(HE-[A-Z]\d{3,})\/consultations$/, guarded(forListing, true), true],

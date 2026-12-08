@@ -35,16 +35,21 @@ async function stored(env, list) {
   return list.filter((f, i) => heads[i] && heads[i].etag === f.etag && heads[i].size === f.bytes && TYPES.includes(heads[i].httpMetadata?.contentType));
 }
 
+// A home's photos a client may be shown (AGE-10), as storage holds them now.
+export async function suitablePhotos(env, listingId) {
+  const suitable = (await files(env, listingId)).files.filter(f => f.state === "stored" && f.decision?.status === "private_approved");
+  return (await stored(env, suitable)).map(f => ({ asset_id: f.asset_id, media_id: f.media_id, label: f.label,
+    permission_version: f.decision.version, etag: f.etag, bytes: f.bytes }));
+}
+
 // The snapshot of a link as it stands now, its hash and what blocks approving it.
-async function snapshotOf(env, grantId) {
+export async function snapshotOf(env, grantId) {
   const rows = (await env.DB.prepare(`SELECT o.match_id, l.id AS listing_id, l.title, l.location, l.bedrooms, l.bathrooms, l.operation,
     l.sale_price, l.rent, l.rent_period, l.currency, l.summary, (${AVAILABLE}) AS available, ${CONFIRMED_AT} AS confirmed_at
     ${HOMES} ORDER BY o.position`).bind(grantId).all()).results;
   const homes = [], blockers = [];
   for (const { match_id, listing_id, available, confirmed_at, ...facts } of rows) {
-    const suitable = available ? (await files(env, listing_id)).files.filter(f => f.state === "stored" && f.decision?.status === "private_approved") : [];
-    const photos = (await stored(env, suitable)).map(f => ({ asset_id: f.asset_id, media_id: f.media_id, label: f.label,
-      permission_version: f.decision.version, etag: f.etag, bytes: f.bytes }));
+    const photos = available ? await suitablePhotos(env, listing_id) : [];
     homes.push({ match_id, listing_id, ...facts, availability_confirmed_at: available ? confirmed_at : null, photos });
     const code = !available ? "not_confirmed" : !photos.length ? "no_photo" : null;
     if (code) blockers.push({ match_id, listing_id, code, message: `${listing_id} ${BLOCK[code]}.` });

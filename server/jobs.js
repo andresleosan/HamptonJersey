@@ -13,6 +13,7 @@ import { viewingEmailsReady } from "./viewing-email-check.js";
 import { viewingEmailPass, viewingEmailSettlePass } from "./viewing-emails.js";
 import { welcomePass, welcomeSettlePass } from "./applicant-welcome.js";
 import { acceptEmailPass } from "./accept-email.js";
+import { agencyLinkPass } from "./accept-agency.js";
 import { ninetyDaysPass } from "./ninety-days.js";
 import { receiveEmail } from "./email-inbound.js";
 import { weeklyInsightsPass } from './weekly-insights.js';
@@ -135,6 +136,8 @@ const clock = {
     catch { console.error('Applicant welcome settle failed'); }
     try { await acceptEmailPass(env); } // AGE-16, also switched off: what is queued is taken back; an email Gmail took marks its homes emailed
     catch { console.error('Accept email pass failed'); }
+    try { await agencyLinkPass(env); } // AGE-17, also switched off: what is queued is taken back; an email Gmail took marks its home emailed
+    catch { console.error('Agency link pass failed'); }
   },
 };
 
