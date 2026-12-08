@@ -20,6 +20,11 @@ export const DAILY_LIMIT = 100;
 export const NOTICE_DAILY_LIMIT = 20;
 // SAP-12: the 90-day check's emails (five a clock tick) take at most this many of a Jersey day's sends, as the notices do.
 export const NINETY_DAILY_LIMIT = 20;
+// The templates whose Gmail thread is kept once Gmail took the email, so the carrier reads the reply there (server/hermes-mail.js):
+// one more is added here only (an SQL list).
+export const THREADED = ["enquiry", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "viewing_feedback", "viewing_cancelled_closed",
+  "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears",
+  "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, NINETY].map(t => `'${t}'`).join(", ");
 export const SITE = "https://www.hamptonestatesjersey.com";
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Jersey", year: "numeric", month: "2-digit",
   day: "2-digit", hour: "2-digit", hourCycle: "h23" });
@@ -270,7 +275,7 @@ export async function settleForHermes(env, ref, token, outcome, messageId, threa
   // Fase D: an enquiry, OFE-02's offer to a seller or a VIS-13 reminder Gmail took keeps its thread (once), so the
   // carrier reads the reply there (server/hermes-mail.js).
   if (threadId && outcome === "sent" && (r === "ok" || r === "same"))
-    await env.DB.prepare(`UPDATE outbound SET gmail_thread_id = ? WHERE ref = ? AND template IN ('enquiry', 'offer_to_seller', 'viewing_reminder_24h', 'viewing_reminder_2h', 'viewing_feedback', 'viewing_cancelled_closed', 'tenant_licence_copy', 'tenant_eicr_copy', 'tenant_deposit_info', 'tenant_rent_notice', 'landlord_arrears_notice', 'rent_arrears', 'renewal_landlord', 'renewal_tenant', 'applicant_welcome', 'owner_statement', 'search_ninety_days') AND status = 'accepted'
+    await env.DB.prepare(`UPDATE outbound SET gmail_thread_id = ? WHERE ref = ? AND template IN (${THREADED}) AND status = 'accepted'
       AND message_id = ? AND gmail_thread_id IS NULL`).bind(threadId, ref, messageId).run();
   return r;
 }

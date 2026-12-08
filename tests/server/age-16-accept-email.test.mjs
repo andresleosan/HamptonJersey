@@ -70,6 +70,8 @@ async function carried(env, outcome = "sent") {
   const c = await claimForHermes(env, "0");
   assert.ok(c, "an email is claimed");
   assert.equal(await settleForHermes(env, c.ref, c.token, outcome, outcome === "sent" ? `msg-${c.ref}` : null, outcome === "sent" ? `thread-${c.ref}` : null), "ok");
+  // Gmail's thread is kept (once), so the carrier reads the client's reply there (server/hermes-mail.js).
+  assert.equal(row(env, "SELECT gmail_thread_id AS t FROM outbound WHERE ref = ?", c.ref).t, outcome === "sent" ? `thread-${c.ref}` : null);
   return c;
 }
 const pass = async (env, ...a) => (await import("../../server/accept-email.js")).acceptEmailPass(env, ...a);
@@ -323,6 +325,22 @@ test("a match accepted before the switch was first seen on is never emailed, als
   await undo(env, a, "HE-S002");
   await accept(env, a, "HE-S002");
   assert.equal(JSON.parse(row(env, "SELECT value FROM app_settings WHERE key = 'accept_email_since'").value).at, first);
+});
+
+// The client's reply to the email comes back to the panel as the other replies do: its thread is one the carrier reads.
+test("the thread of an email Gmail took is one the carrier reads, and the client's reply is stored linked to it", async t => {
+  const tick = clock(t), env = world(), id = home(env, "HE-S001"), a = await client(env);
+  Object.assign(env, { HERMES_KEY: "age16-door-key-age16-door-key-0123456789", HERMES_MAIL_KEY: "age16-mail-key-age16-mail-key-0123456789" });
+  const door = (path, body) => call(env, "POST", `/hermes${path}`, { body, bearer: env.HERMES_MAIL_KEY, origin: null });
+  await accept(env, a, id);
+  tick(10 * MIN);
+  const sent = await carried(env);
+  const threads = await door("/mail/threads");
+  assert.deepEqual(threads.data.threads.map(x => x.id), [`thread-${sent.ref}`], threads.text);
+  const reply = await door("/mail/replies", { thread_id: `thread-${sent.ref}`, messages: [{ id: "g16", at: iso(Date.now() + 1000),
+    from: "Test Client <age16-1@example.test>", subject: `Re: ${sent.subject}`, text: "Yes, I would like to view it." }] });
+  assert.deepEqual([reply.status, reply.data], [200, { stored: 1 }], reply.text);
+  assert.equal(row(env, "SELECT outbound_id FROM email_inbound").outbound_id, row(env, "SELECT id FROM outbound WHERE ref = ?", sent.ref).id);
 });
 
 // ---- When no email may go: one task for a person, by the client's record, with no detail of theirs.

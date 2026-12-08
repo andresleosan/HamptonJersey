@@ -10,7 +10,7 @@
 // approval). Hermes gives back what happened with the claim's token; a claim with no answer after 30 minutes is unknown
 // and never retried. Nothing here calls Gmail.
 import { json, fail, readJson, now, sha256 } from "./http.js";
-import { emailAddress, emailDay, DAILY_LIMIT, claimForHermes, settleForHermes } from "./email.js";
+import { emailAddress, emailDay, DAILY_LIMIT, THREADED, claimForHermes, settleForHermes } from "./email.js";
 import { enquiryEmailCheck } from "./consultation-email.js";
 import { enquiries, enquiriesReady } from "./consultations.js";
 import { ENQUIRY_GATES } from "./routes/matches.js";
@@ -243,7 +243,7 @@ async function outboundResult({ request, env, params: [ref] }) {
 // approved enquiries of the queue the carrier sent), so the carrier reads only those and never searches the mailbox.
 // ponytail: the newest 50; older ones wait for a quieter day.
 // OFE-02: an offer taken to its seller is read too, so the seller's reply comes back linked to its email.
-const WATCH_MS = 30 * 86400e3, OUT_THREAD = "template IN ('enquiry', 'offer_to_seller', 'viewing_reminder_24h', 'viewing_reminder_2h', 'viewing_feedback', 'viewing_cancelled_closed', 'tenant_licence_copy', 'tenant_eicr_copy', 'tenant_deposit_info', 'tenant_rent_notice', 'landlord_arrears_notice', 'rent_arrears', 'renewal_landlord', 'renewal_tenant', 'applicant_welcome', 'owner_statement', 'search_ninety_days') AND status = 'accepted' AND recipient IS NOT NULL AND gmail_thread_id IS NOT NULL";
+const WATCH_MS = 30 * 86400e3, OUT_THREAD = `template IN (${THREADED}) AND status = 'accepted' AND recipient IS NOT NULL AND gmail_thread_id IS NOT NULL`;
 // recipient IS NOT NULL: a contact erased (or an agency removed) stops being read, so an erasure never brings replies back.
 async function mailThreads({ env }) {
   if (!mailReady(env)) fail(404, "Not found");
