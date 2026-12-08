@@ -9128,7 +9128,7 @@
       "preferredSlot": "vscode",
       "priority": 130,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
@@ -9164,7 +9164,7 @@
       "preferredSlot": "vps",
       "priority": 131,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": false,
       "dependencies": [],
       "resources": [
@@ -9204,7 +9204,7 @@
       "preferredSlot": "vps",
       "priority": 132,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": false,
       "dependencies": [],
       "resources": [
@@ -9244,7 +9244,7 @@
       "preferredSlot": "hermes",
       "priority": 133,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": false,
       "dependencies": [],
       "resources": [

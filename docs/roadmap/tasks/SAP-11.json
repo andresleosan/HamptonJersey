@@ -4,10 +4,10 @@
   "titulo": "Etapas de la búsqueda sin «Viewing»",
   "origen": "decisión de Luis",
   "fase": "F2",
-  "estado": "pendiente",
+  "estado": "hecho",
   "responsable": "desarrollo",
   "hecho": "«Viewing» ya no se ofrece como etapa: no está en el selector de etapa de la ficha ni en el filtro de la lista de Applicants. Una búsqueda que ya la tiene la conserva y se ve con su nombre en la lista, en la ficha y en el historial; su selector la muestra hasta que se mueve a otra etapa. El servidor rechaza cualquier cambio nuevo hacia «Viewing» y guarda con normalidad los demás cambios de una búsqueda que ya esté en ella. Ventas sigue aceptando «Viewing» como etapa anterior. El embudo de Insights ya no tiene el paso «Viewing»: quedan Registered, Offer, Agreed, Completed y Lost. La lista de etapas que lee la web pública es la misma.",
-  "falta": "Nada por construir. Falta integrarlo en main, publicarlo y comprobarlo en producción.",
+  "falta": "",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -20,7 +20,8 @@
     "Decisión, lo que se conserva: el servidor sigue aceptando el filtro ?stage=viewing de la lista, y «Recorded search stages» sigue contando «Viewing», porque cuenta cambios de etapa que sí se registraron. Fuente: la opción más simple que no esconde datos guardados (skill avanzar, sección 4).",
     "Decisión, mensaje del rechazo: «Viewing is no longer a stage: viewings happen while Searching. Choose another stage.», para quien tenga abierta una pestaña anterior al cambio. Fuente: DESIGN.md, un error dice qué falló y qué hacer.",
     "Comprobado en el código: ningún proceso mueve sola una búsqueda a «Viewing». Solo escriben la etapa el guardado del panel (ahora lo rechaza), el correo de bienvenida (de New a Searching, server/applicant-welcome.js) y Ventas (Offer, Agreed, Completed y vuelta a Searching, server/routes/sales.js).",
-    "Pruebas existentes cambiadas porque movían una búsqueda a «Viewing» como un cambio de etapa cualquiera; ahora usan otra etapa: tests/server/applicants.test.mjs, aut18-team-ready.test.mjs, est-13-versions.test.mjs, search-lifecycle.test.mjs y tests/aut18-ready.e2e.cjs. tests/server/insights.test.mjs lleva las cifras nuevas del embudo."
+    "Pruebas existentes cambiadas porque movían una búsqueda a «Viewing» como un cambio de etapa cualquiera; ahora usan otra etapa: tests/server/applicants.test.mjs, aut18-team-ready.test.mjs, est-13-versions.test.mjs, search-lifecycle.test.mjs y tests/aut18-ready.e2e.cjs. tests/server/insights.test.mjs lleva las cifras nuevas del embudo.",
+    "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El panel desplegado lleva el rechazo «Viewing is no longer a stage» y, en la base, ninguna búsqueda está en Viewing. No comprobado con sesión en producción: el selector y el filtro, que se ven al abrir Applicants. La prueba anónima de solo lectura de la web pública (npm run test:production:readonly) pasa a 1280 y 390 tras publicar."
   ],
   "modulo": "M10",
   "deps": [],
@@ -34,7 +35,7 @@
     "applicants-schema",
     "applicants-ui"
   ],
-  "nextStep": "Integrar el commit de la rama build/SAP-11 en main, publicar y comprobar en producción con lecturas: selector y filtro sin «Viewing», y una búsqueda que ya esté en «Viewing» con su nombre.",
+  "nextStep": "Hecha. Las visitas se siguen llevando en Viewings mientras la búsqueda está en Searching.",
   "actualizado": "2026-12-08",
   "externalBlocker": ""
 }

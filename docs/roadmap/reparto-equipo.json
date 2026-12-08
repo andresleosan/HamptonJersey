@@ -18,12 +18,12 @@
       "area": "Aplicantes, requisitos, matching y estados",
       "capacity": 2,
       "count": 62,
-      "openCount": 9,
+      "openCount": 7,
       "states": {
-        "hecho": 47,
+        "hecho": 49,
         "parcial": 4,
         "replanteado": 6,
-        "pendiente": 4,
+        "pendiente": 2,
         "bloqueado": 1
       }
     },
@@ -33,12 +33,12 @@
       "area": "Fuentes, agencias, integraciones y automatizaciones",
       "capacity": 2,
       "count": 72,
-      "openCount": 21,
+      "openCount": 20,
       "states": {
         "replanteado": 8,
-        "hecho": 40,
+        "hecho": 41,
         "parcial": 10,
-        "pendiente": 7,
+        "pendiente": 6,
         "descartado": 3,
         "bloqueado": 4
       }
@@ -49,13 +49,12 @@
       "area": "Inbox, visitas, alquileres y ofertas",
       "capacity": 2,
       "count": 66,
-      "openCount": 9,
+      "openCount": 8,
       "states": {
-        "hecho": 53,
+        "hecho": 54,
         "parcial": 7,
         "descartado": 4,
-        "bloqueado": 1,
-        "pendiente": 1
+        "bloqueado": 1
       }
     },
     {
@@ -12276,10 +12275,10 @@
       "titulo": "Aprobar un solicitante nuevo desde el Inbox, con persona por defecto",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "desarrollo",
       "hecho": "El aviso de un solicitante nuevo de la web tiene el botón «Approve». Un clic pasa la búsqueda a Searching, la asigna a la persona por defecto si hay una elegida y cierra el aviso. Todo va en una sola operación y deja el mismo evento que un cambio manual de etapa y persona. Sin persona por defecto funciona igual y no asigna. Un segundo clic no hace nada. Quien no tiene sesión no puede aprobar, y una búsqueda archivada tampoco se aprueba. El Inbox tiene el ajuste «Default person», uno para todo el equipo, que se elige entre las personas con acceso al panel; vacío es válido. Los avisos abiertos sin asignar muestran a esa persona al leerlos; en la base no se reescribe nada. Si la bienvenida automática (AUT-25) aún está en camino, la aprobación espera: el aviso se cierra, el correo sale igual y después el reloj pasa la búsqueda a Searching a nombre de quien aprobó.",
-      "falta": "Integrar la rama build/NOT-12 y publicar el panel y el reloj (hampton-jobs): el reloj es quien aplica las aprobaciones que esperan a la bienvenida. Comprobar el recorrido en producción. Después, el equipo elige la persona por defecto en Inbox › Default person.",
+      "falta": "",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -12294,7 +12293,10 @@
         "Decisión no fijada en el plan: Approve asigna la búsqueda a la persona por defecto aunque el aviso tenga otro responsable, y respeta a quien ya tenga la búsqueda. Una búsqueda que la bienvenida pasa a Searching sin que nadie apruebe queda sin asignar, como hasta ahora. Fuente: encargo del lote («assigned_to → persona por defecto si hay») y AUT-25, que no cambia.",
         "Decisión no fijada en el plan: Approve no recalcula las coincidencias; un guardado manual las recalcula siempre. La etapa y la persona no entran en el cálculo, y el paso automático de AUT-25 tampoco recalcula. Fuente: server/match-store.js y server/applicant-welcome.js.",
         "Decisión no fijada en el plan: Approve solo aparece en el aviso abierto de un alta de la web cuya búsqueda sigue en New y activa. El aviso aprobado no se puede reabrir y su historial dice «Approved». Solo los avisos abiertos muestran a la persona por defecto; el responsable guardado no cambia y todo el equipo los sigue viendo. El clic que espera no cuenta como actividad del contacto; el paso a Searching sí, como en un guardado.",
-        "Límites conocidos. Una aprobación que espera necesita el reloj en marcha. Tarda como mucho lo que la bienvenida: 24 horas en cola con el envío en pausa, o 5 minutos y un tic si el envío se queda a medias (server/email.js). Mientras espera, la ficha sigue en New y sin persona. Si el paso del reloj que aplica las aprobaciones fallara, AUT-25 movería la búsqueda sin asignarla. La línea de tiempo de la ficha muestra «task.approve» sin etiqueta: su mapa está en admin/src/ApplicantDetail.jsx, que escribe SAP-11."
+        "Límites conocidos. Una aprobación que espera necesita el reloj en marcha. Tarda como mucho lo que la bienvenida: 24 horas en cola con el envío en pausa, o 5 minutos y un tic si el envío se queda a medias (server/email.js). Mientras espera, la ficha sigue en New y sin persona. Si el paso del reloj que aplica las aprobaciones fallara, AUT-25 movería la búsqueda sin asignarla.",
+        "8-dic-2026, tras la revisión independiente (commits d551a2ac, 6e6c3ed0 y b11c69d2): el paso del reloj que aplica las aprobaciones lee primero los clics pendientes por el índice del historial y solo para esas búsquedas pregunta por la bienvenida; sin aprobaciones pendientes no lee la cola de correo. Antes lo preguntaba de cada búsqueda en New en cada tic. La línea de tiempo de la ficha dice «Approved from the Inbox». tests/server/not-12-approve.test.mjs: 19 de 19, con tres pruebas nuevas que fijan qué lee el paso y el tope de 50 por tic; las dos primeras fallaron antes del cambio. tests/not12-approve.e2e.cjs pasa a 1280 y 390 con la etiqueta.",
+        "Decisión pendiente de Luis, en COLA-LUIS: una búsqueda que la bienvenida pasa sola a Searching sigue sin asignar. Fuente: la revisión independiente la señala como pregunta de producto; se deja la opción más simple (skill avanzar, sección 4).",
+        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El reloj hampton-jobs se desplegó solo a los 43 segundos de publicar, antes que el panel, y su tic de las 06:20 UTC con el código nuevo terminó sin errores. GET /api/admin/inbox-default-person responde 401 sin sesión. En la base no hay persona por defecto elegida ni aprobaciones todavía. No comprobado en producción: un clic real en «Approve», porque escribe en datos reales."
       ],
       "modulo": "M13",
       "deps": [],
@@ -12309,7 +12311,7 @@
         "inbox-ui",
         "applicants-schema"
       ],
-      "nextStep": "Integrar los commits de la rama build/NOT-12 en main, pasar la batería del lote, publicar el panel y el reloj, y comprobar en producción.",
+      "nextStep": "Hecha. Luis elige la persona por defecto en Inbox › Default person y decide si la bienvenida automática también asigna (COLA-LUIS).",
       "actualizado": "2026-12-08",
       "externalBlocker": ""
     },
@@ -12319,10 +12321,10 @@
       "titulo": "Etapas de la búsqueda sin «Viewing»",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "desarrollo",
       "hecho": "«Viewing» ya no se ofrece como etapa: no está en el selector de etapa de la ficha ni en el filtro de la lista de Applicants. Una búsqueda que ya la tiene la conserva y se ve con su nombre en la lista, en la ficha y en el historial; su selector la muestra hasta que se mueve a otra etapa. El servidor rechaza cualquier cambio nuevo hacia «Viewing» y guarda con normalidad los demás cambios de una búsqueda que ya esté en ella. Ventas sigue aceptando «Viewing» como etapa anterior. El embudo de Insights ya no tiene el paso «Viewing»: quedan Registered, Offer, Agreed, Completed y Lost. La lista de etapas que lee la web pública es la misma.",
-      "falta": "Nada por construir. Falta integrarlo en main, publicarlo y comprobarlo en producción.",
+      "falta": "",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -12335,7 +12337,8 @@
         "Decisión, lo que se conserva: el servidor sigue aceptando el filtro ?stage=viewing de la lista, y «Recorded search stages» sigue contando «Viewing», porque cuenta cambios de etapa que sí se registraron. Fuente: la opción más simple que no esconde datos guardados (skill avanzar, sección 4).",
         "Decisión, mensaje del rechazo: «Viewing is no longer a stage: viewings happen while Searching. Choose another stage.», para quien tenga abierta una pestaña anterior al cambio. Fuente: DESIGN.md, un error dice qué falló y qué hacer.",
         "Comprobado en el código: ningún proceso mueve sola una búsqueda a «Viewing». Solo escriben la etapa el guardado del panel (ahora lo rechaza), el correo de bienvenida (de New a Searching, server/applicant-welcome.js) y Ventas (Offer, Agreed, Completed y vuelta a Searching, server/routes/sales.js).",
-        "Pruebas existentes cambiadas porque movían una búsqueda a «Viewing» como un cambio de etapa cualquiera; ahora usan otra etapa: tests/server/applicants.test.mjs, aut18-team-ready.test.mjs, est-13-versions.test.mjs, search-lifecycle.test.mjs y tests/aut18-ready.e2e.cjs. tests/server/insights.test.mjs lleva las cifras nuevas del embudo."
+        "Pruebas existentes cambiadas porque movían una búsqueda a «Viewing» como un cambio de etapa cualquiera; ahora usan otra etapa: tests/server/applicants.test.mjs, aut18-team-ready.test.mjs, est-13-versions.test.mjs, search-lifecycle.test.mjs y tests/aut18-ready.e2e.cjs. tests/server/insights.test.mjs lleva las cifras nuevas del embudo.",
+        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El panel desplegado lleva el rechazo «Viewing is no longer a stage» y, en la base, ninguna búsqueda está en Viewing. No comprobado con sesión en producción: el selector y el filtro, que se ven al abrir Applicants. La prueba anónima de solo lectura de la web pública (npm run test:production:readonly) pasa a 1280 y 390 tras publicar."
       ],
       "modulo": "M10",
       "deps": [],
@@ -12349,7 +12352,7 @@
         "applicants-schema",
         "applicants-ui"
       ],
-      "nextStep": "Integrar el commit de la rama build/SAP-11 en main, publicar y comprobar en producción con lecturas: selector y filtro sin «Viewing», y una búsqueda que ya esté en «Viewing» con su nombre.",
+      "nextStep": "Hecha. Las visitas se siguen llevando en Viewings mientras la búsqueda está en Searching.",
       "actualizado": "2026-12-08",
       "externalBlocker": ""
     },
@@ -12359,10 +12362,10 @@
       "titulo": "Matches como lista y Review con Accept, Reject y Skip, con el porqué de cada casa",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "desarrollo",
       "hecho": "La pestaña Matches es una lista: una fila por casa con precio, dormitorios, cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple, y una línea de por qué. Details abre en el sitio la tarjeta completa de antes, con todo lo que ya permitía. Review ofrece Accept, Reject y Skip (teclas A, R y S); el valor guardado sigue siendo shortlisted. Los números y la línea salen de una función pura con reglas (server/match-reasons.js), sin modelo y sin red. Review no sirve las casas que incumplen un requisito obligatorio; en Matches quedan al final, en un grupo plegado que dice por qué. Las que no dan el dato salen marcadas «To confirm». La frase de qué aprueba el botón no cambia. Sin migración y sin interruptor.",
-      "falta": "Revisar la rama build/BUS-25, integrarla en main, desplegar y comprobarlo en producción.",
+      "falta": "",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -12373,7 +12376,6 @@
         "Recorridos existentes de Matches y Review en verde a 1280 y 390 (21): bus15-review, est13-match-states, est14-match-journey, sap02-match-counts, sap09-quick-actions, bus12-matching, bus-12-currency, bus14-e2e, est15-unavailability, est16-availability, age06-responses, aut20-journey, bus01-market-matching, sap08-tabs, age11-presentation-review, age12-private-presentation, bus12-widen-uncertainty, sap10-widen-proposal, bus17-search-review, est01-search-state y reg12-registration. Donde cambian, solo abren Details antes de leer una tarjeta y usan el nombre Accept.",
         "Cuatro recorridos ya fallaban sin esta tarea y fallan igual en el commit 5acf4146, por causas ajenas: age03-enquiries (con AGE-05 encendido en wrangler.toml el formulario tiene dos desplegables), age05-send (el correo sale por Hermes y el recorrido prepara el otro emisor), reg06-area-e2e (no marca la confirmación al guardar; a 390 con zoom un botón queda tapado) y e2e.cjs (se detiene en «just republished»).",
         "En una copia aparte, quitando solo esa causa, age03-enquiries y age05-send pasan a 1280 y 390 con los cambios de BUS-25, y reg06-area-e2e pasa a 1280. En e2e.cjs no se pudo: tras quitar dos fallos conocidos se detiene en Rentals, antes de llegar a Review y a Matches; su único cambio (abrir Details antes de Reject) queda sin ejecutar.",
-        "Sin verificar: producción. No se desplegó, no se aplicó ninguna migración y no se tocó wrangler.toml.",
         "Decisión no fijada en el plan, los tres números: Cumple cuenta las respuestas «meets» de requisitos con importancia indicada, Incumple cuenta los «fails» y lo demás va a Por confirmar (el dato que la propiedad no da, o un requisito sin importancia indicada). Son las reglas del resumen guardado (server/requirements.js), así nunca se contradicen. Fuente: nota de la tarea (un obligatorio sin dato es «to confirm», nunca cumplido).",
         "Decisión: Review filtra por el resumen guardado de la coincidencia (requirements_rank menor que 2) y no lo recalcula al leer. Así la cola y el contador «left» dicen lo mismo y la consulta sigue usando el índice. Fuente: punto 4 del plan y el orden que ya guarda server/match-store.js.",
         "Decisión: el grupo plegado va dentro de Found y cuenta por página, porque la paginación vive en server/match-pages.js y la sirve server/routes/applicants.js, que esta tarea no puede tocar.",
@@ -12381,7 +12383,8 @@
         "Decisión: solo dicen Accept el botón, la tecla y el lote. El grupo, la insignia y los mensajes siguen diciendo Shortlisted, porque la frase de alcance no cambia y dice «Shortlisting». La leyenda de Review lo une: «Accept: the home is shortlisted». Fuente: nota de la tarea (el valor guardado no cambia).",
         "Decisión: Details queda abierto por casa hasta que se cierra, también si la lista se recarga o la casa cambia de grupo, para no perder el foco ni lo que se estaba leyendo. Fuente: criterio propio, por la nota de la tarea sobre teclado y foco visible.",
         "Decisión: una casa «excluded» (fuera de los criterios de la búsqueda) que siga en Found se trata como la que incumple un obligatorio: plegada en Matches y fuera de Review. Fuente: criterio propio; el plan solo nombra «alternative».",
-        "Decisión: en Review el zoom al 200% solo se comprueba a 390. A 1280 la tarjeta ya se salía de ancho antes de esta tarea; queda anotado, sin tocar. Fuente: la misma medida en el commit 5acf4146 y en esta rama (1527 de ancho en una ventana de 1280)."
+        "Decisión: en Review el zoom al 200% solo se comprueba a 390. A 1280 la tarjeta ya se salía de ancho antes de esta tarea; queda anotado, sin tocar. Fuente: la misma medida en el commit 5acf4146 y en esta rama (1527 de ancho en una ventana de 1280).",
+        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El panel desplegado lleva «Accept selected», el grupo «Not in Review: a must-have fails» y ya no lleva «Shortlist selected». GET /api/admin/review responde 401 sin sesión. En la base, ninguna casa propuesta incumple hoy un obligatorio, así que la cola de Review no pierde ninguna al publicar. No comprobado con sesión en producción: la lista pintada con las casas reales."
       ],
       "modulo": "M04",
       "deps": [],
@@ -12396,7 +12399,7 @@
         "requirements-contract",
         "applicants-ui"
       ],
-      "nextStep": "Revisar e integrar la rama build/BUS-25. Después, desplegar y comprobar en producción la lista de Matches y la cola de Review.",
+      "nextStep": "Hecha. El correo al cliente al aceptar una casa es AGE-16, que usa la misma línea de por qué.",
       "actualizado": "2026-12-08",
       "externalBlocker": ""
     },
@@ -12406,10 +12409,10 @@
       "titulo": "Página Channels en lugar de Advertisers, con la última lectura de cada agencia",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
+      "estado": "hecho",
       "responsable": "desarrollo",
-      "hecho": "Construida el 8-dic-2026 en la rama build/BUS-26, sin migración ni interruptor; falta integrarla y publicarla. El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia del directorio con sus canales. De cada canal dice la fecha de su última lectura completa, los anuncios que dio y, si no se leyó, el motivo con las palabras del inventario de mercado: espera su lector, espera una carga manual, espera la revisión de acceso, no permitido o pausado. Si el último intento falló después de la última lectura, lo dice con su fecha y su causa. Un canal que nunca se leyó dice «Never» y «not read»; nunca aparece con 0 anuncios. Hay filtro por texto y por estado de lectura, y las agencias leídas más recientemente salen primero. Desde cada fila se abre la ficha de la agencia en Advertisers, con sus contactos y permisos; si no tiene ficha, el enlace lleva al directorio para añadirla. El directorio entero se abre desde la cabecera de la página y su dirección #/advertisers sigue funcionando. Ruta nueva de solo lectura GET /api/admin/market/channels, con el mismo permiso que el inventario de mercado y sin datos de contactos.",
-      "falta": "Integrar los commits en main, publicarlos y comprobar la página en producción con los canales reales.",
+      "hecho": "El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia del directorio con sus canales. De cada canal dice la fecha de su última lectura completa, los anuncios que dio y, si no se leyó, el motivo con las palabras del inventario de mercado: espera su lector, espera una carga manual, espera la revisión de acceso, no permitido o pausado. Si el último intento falló después de la última lectura, lo dice con su fecha y su causa. Un canal que nunca se leyó dice «Never» y «not read»; nunca aparece con 0 anuncios. Hay filtro por texto y por estado de lectura, y las agencias leídas más recientemente salen primero. Desde cada fila se abre la ficha de la agencia en Advertisers, con sus contactos y permisos; si no tiene ficha, el enlace lleva al directorio para añadirla. El directorio entero se abre desde la cabecera de la página y su dirección #/advertisers sigue funcionando. Ruta nueva de solo lectura GET /api/admin/market/channels, con el mismo permiso que el inventario de mercado y sin datos de contactos. Sin migración ni interruptor.",
+      "falta": "",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -12424,7 +12427,9 @@
         "Decisión: la base no guarda el nombre de la agencia ni el sitio de un canal sin revisar. El nombre sale de la referencia del directorio (src-nombre-con-guiones). El canal se nombra por el sitio revisado o, si no lo tiene, por «Channel» y su identificador, como en el inventario.",
         "Decisión: ninguna tabla une una agencia con su ficha de Advertisers. Se une por nombre: el mismo nombre o, si no, la única ficha cuyo nombre empieza igual palabra por palabra. Con dos candidatas no se enlaza ninguna y una persona nunca se enlaza. Si la ficha tiene otro nombre, el enlace lo muestra. Sin ficha, el enlace lleva al directorio. Fuente: criterio de aceptación (contactos y permisos accesibles desde cada agencia).",
         "Decisión: el menú marca «Channels» también dentro de Advertisers, y #/advertisers/<id> abre esa ficha. La página Advertisers y sus datos no cambian.",
-        "8-dic-2026, comprobaciones finales. Recorridos existentes que usan las rutas de mercado en el servidor local, cada uno a 1280 y 390: tests/bus01-market-matching.e2e.cjs, tests/bus07-provenance.e2e.cjs y tests/bus10-identity.e2e.cjs pasan. tests/roadmap-catalog.test.js 9 de 9 con esta ficha. npm run team:check avisa «catalog.json is stale»: es lo esperado, porque los archivos generados los regenera quien integra. Una pasada completa siempre lleva su fecha: la única sentencia que la marca, en server/market-inventory-store.js, escribe el estado y la fecha a la vez, y una carga manual nunca completa una pasada."
+        "8-dic-2026, comprobaciones finales. Recorridos existentes que usan las rutas de mercado en el servidor local, cada uno a 1280 y 390: tests/bus01-market-matching.e2e.cjs, tests/bus07-provenance.e2e.cjs y tests/bus10-identity.e2e.cjs pasan. tests/roadmap-catalog.test.js 9 de 9 con esta ficha. npm run team:check avisa «catalog.json is stale»: es lo esperado, porque los archivos generados los regenera quien integra. Una pasada completa siempre lleva su fecha: la única sentencia que la marca, en server/market-inventory-store.js, escribe el estado y la fecha a la vez, y una carga manual nunca completa una pasada.",
+        "8-dic-2026, al integrar: tests/bus26-channels.e2e.cjs falló una vez a 390 por una carrera del propio recorrido (contaba las filas del directorio antes de que llegaran); con una espera pasa dos veces seguidas a 1280 y 390.",
+        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). GET /api/admin/market/channels responde 401 sin sesión (una ruta que no existe responde 404). Con la misma consulta de la página, la base de producción da 119 agencias y 199 canales, 4 de ellos con lectura completa registrada. No comprobado con sesión en producción: la página pintada con esos canales."
       ],
       "modulo": "M01",
       "deps": [],
@@ -12439,7 +12444,7 @@
         "advertisers-directory",
         "market-inventory"
       ],
-      "nextStep": "Tras publicar, abrir Channels en producción y comprobar tres cosas: salen las agencias del directorio (unas 119 con 199 canales), el canal leído muestra su fecha y sus anuncios, y ningún canal sin leer muestra 0 anuncios.",
+      "nextStep": "Hecha. Los lectores de más agencias son BUS-27; el barrido semanal llega con el cambio fechado de BUS-08.",
       "actualizado": "2026-12-08",
       "externalBlocker": ""
     },

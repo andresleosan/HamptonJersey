@@ -24,22 +24,24 @@ Lo que estas decisiones cambian de las reglas anteriores:
 
 ## 2. Las ocho tareas
 
-| Tanda | Tarea | Qué consigue el equipo |
-| --- | --- | --- |
-| 1 | [NOT-12](../NOT-12/plan.md) | Aprobar un solicitante desde el Inbox con un clic. |
-| 1 | [SAP-11](../SAP-11/plan.md) | Lista de etapas sin «Viewing». |
-| 1 | [BUS-25](../BUS-25/plan.md) | Matches como lista, Review con Accept, Reject y Skip, y el porqué de cada casa. |
-| 1 | [BUS-26](../BUS-26/plan.md) | Página Channels con la última lectura de cada agencia. |
-| 2 | [AGE-16](../AGE-16/plan.md) | «Accept» envía al cliente la casa publicada en la web. |
-| 2 | [BUS-27](../BUS-27/plan.md) | Lectores de agencias por tandas. Empieza por averiguar por qué los actuales no leen. |
-| 2 | [SAP-12](../SAP-12/plan.md) | Aviso al cliente a los 90 días. |
-| 3 | [AGE-17](../AGE-17/plan.md) | «Accept» pregunta a la agencia y presenta la casa cuando se confirma. |
+| Tanda | Tarea | Qué consigue el equipo | Estado |
+| --- | --- | --- | --- |
+| 1 | [NOT-12](../NOT-12/plan.md) | Aprobar un solicitante desde el Inbox con un clic. | Hecha el 8-dic |
+| 1 | [SAP-11](../SAP-11/plan.md) | Lista de etapas sin «Viewing». | Hecha el 8-dic |
+| 1 | [BUS-25](../BUS-25/plan.md) | Matches como lista, Review con Accept, Reject y Skip, y el porqué de cada casa. | Hecha el 8-dic |
+| 1 | [BUS-26](../BUS-26/plan.md) | Página Channels con la última lectura de cada agencia. | Hecha el 8-dic |
+| 2 | [AGE-16](../AGE-16/plan.md) | «Accept» envía al cliente la casa publicada en la web. | Pendiente |
+| 2 | [BUS-27](../BUS-27/plan.md) | Lectores de agencias por tandas. Empieza por averiguar por qué los actuales no leen. | [Diagnóstico](../BUS-27/diagnostico.md) hecho; espera una decisión de Luis |
+| 2 | [SAP-12](../SAP-12/plan.md) | Aviso al cliente a los 90 días. | Pendiente |
+| 3 | [AGE-17](../AGE-17/plan.md) | «Accept» pregunta a la agencia y presenta la casa cuando se confirma. | Pendiente |
 
 El barrido semanal no lleva ficha propia: es un cambio fechado de BUS-08. Se hace al final, porque después cada comprobación en producción espera al lunes siguiente. El día de la semana queda como un valor de configuración, para volver a diario sin tocar código.
 
 ## 3. Lo que queda para Luis
 
-- **Persona por defecto del Inbox.** Elegirla en el ajuste cuando NOT-12 esté publicada. Si aún no tiene acceso al panel, darla de alta.
+- **Persona por defecto del Inbox.** NOT-12 está publicada: elegirla en Inbox › Default person. Si aún no tiene acceso al panel, darla de alta.
+- **Bienvenida automática y persona por defecto.** Decir si una búsqueda que la bienvenida pasa sola a Searching, sin que nadie pulse «Approve», se asigna también a esa persona. Hoy no se asigna. Recomendado: sí.
+- **Dónde corren los lectores de agencias (BUS-27).** En el servidor propio, una vez por semana (recomendado), o esperar al Hermes dedicado.
 - **Interruptores de envío.** Encender los de AGE-16, AGE-17 y SAP-12 cuando estén construidos, después de leer el texto exacto de cada correo.
 - **Lector de la cola de propiedades.** Decir si quiere que el panel avise de los documentos que no pudo leer. Es un cambio en el servidor del lector.
 - **Segundo grill-me de Agent.** Decidir si la lectura de mercado y la redacción de correos, que hoy hacen los Hermes de la oficina, se mudan al Hermes dedicado.

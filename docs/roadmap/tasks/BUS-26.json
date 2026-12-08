@@ -4,10 +4,10 @@
   "titulo": "Página Channels en lugar de Advertisers, con la última lectura de cada agencia",
   "origen": "decisión de Luis",
   "fase": "F2",
-  "estado": "pendiente",
+  "estado": "hecho",
   "responsable": "desarrollo",
-  "hecho": "Construida el 8-dic-2026 en la rama build/BUS-26, sin migración ni interruptor; falta integrarla y publicarla. El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia del directorio con sus canales. De cada canal dice la fecha de su última lectura completa, los anuncios que dio y, si no se leyó, el motivo con las palabras del inventario de mercado: espera su lector, espera una carga manual, espera la revisión de acceso, no permitido o pausado. Si el último intento falló después de la última lectura, lo dice con su fecha y su causa. Un canal que nunca se leyó dice «Never» y «not read»; nunca aparece con 0 anuncios. Hay filtro por texto y por estado de lectura, y las agencias leídas más recientemente salen primero. Desde cada fila se abre la ficha de la agencia en Advertisers, con sus contactos y permisos; si no tiene ficha, el enlace lleva al directorio para añadirla. El directorio entero se abre desde la cabecera de la página y su dirección #/advertisers sigue funcionando. Ruta nueva de solo lectura GET /api/admin/market/channels, con el mismo permiso que el inventario de mercado y sin datos de contactos.",
-  "falta": "Integrar los commits en main, publicarlos y comprobar la página en producción con los canales reales.",
+  "hecho": "El menú muestra «Channels» donde estaba «Advertisers». La página lista cada agencia del directorio con sus canales. De cada canal dice la fecha de su última lectura completa, los anuncios que dio y, si no se leyó, el motivo con las palabras del inventario de mercado: espera su lector, espera una carga manual, espera la revisión de acceso, no permitido o pausado. Si el último intento falló después de la última lectura, lo dice con su fecha y su causa. Un canal que nunca se leyó dice «Never» y «not read»; nunca aparece con 0 anuncios. Hay filtro por texto y por estado de lectura, y las agencias leídas más recientemente salen primero. Desde cada fila se abre la ficha de la agencia en Advertisers, con sus contactos y permisos; si no tiene ficha, el enlace lleva al directorio para añadirla. El directorio entero se abre desde la cabecera de la página y su dirección #/advertisers sigue funcionando. Ruta nueva de solo lectura GET /api/admin/market/channels, con el mismo permiso que el inventario de mercado y sin datos de contactos. Sin migración ni interruptor.",
+  "falta": "",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -22,7 +22,9 @@
     "Decisión: la base no guarda el nombre de la agencia ni el sitio de un canal sin revisar. El nombre sale de la referencia del directorio (src-nombre-con-guiones). El canal se nombra por el sitio revisado o, si no lo tiene, por «Channel» y su identificador, como en el inventario.",
     "Decisión: ninguna tabla une una agencia con su ficha de Advertisers. Se une por nombre: el mismo nombre o, si no, la única ficha cuyo nombre empieza igual palabra por palabra. Con dos candidatas no se enlaza ninguna y una persona nunca se enlaza. Si la ficha tiene otro nombre, el enlace lo muestra. Sin ficha, el enlace lleva al directorio. Fuente: criterio de aceptación (contactos y permisos accesibles desde cada agencia).",
     "Decisión: el menú marca «Channels» también dentro de Advertisers, y #/advertisers/<id> abre esa ficha. La página Advertisers y sus datos no cambian.",
-    "8-dic-2026, comprobaciones finales. Recorridos existentes que usan las rutas de mercado en el servidor local, cada uno a 1280 y 390: tests/bus01-market-matching.e2e.cjs, tests/bus07-provenance.e2e.cjs y tests/bus10-identity.e2e.cjs pasan. tests/roadmap-catalog.test.js 9 de 9 con esta ficha. npm run team:check avisa «catalog.json is stale»: es lo esperado, porque los archivos generados los regenera quien integra. Una pasada completa siempre lleva su fecha: la única sentencia que la marca, en server/market-inventory-store.js, escribe el estado y la fecha a la vez, y una carga manual nunca completa una pasada."
+    "8-dic-2026, comprobaciones finales. Recorridos existentes que usan las rutas de mercado en el servidor local, cada uno a 1280 y 390: tests/bus01-market-matching.e2e.cjs, tests/bus07-provenance.e2e.cjs y tests/bus10-identity.e2e.cjs pasan. tests/roadmap-catalog.test.js 9 de 9 con esta ficha. npm run team:check avisa «catalog.json is stale»: es lo esperado, porque los archivos generados los regenera quien integra. Una pasada completa siempre lleva su fecha: la única sentencia que la marca, en server/market-inventory-store.js, escribe el estado y la fecha a la vez, y una carga manual nunca completa una pasada.",
+    "8-dic-2026, al integrar: tests/bus26-channels.e2e.cjs falló una vez a 390 por una carrera del propio recorrido (contaba las filas del directorio antes de que llegaran); con una espera pasa dos veces seguidas a 1280 y 390.",
+    "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). GET /api/admin/market/channels responde 401 sin sesión (una ruta que no existe responde 404). Con la misma consulta de la página, la base de producción da 119 agencias y 199 canales, 4 de ellos con lectura completa registrada. No comprobado con sesión en producción: la página pintada con esos canales."
   ],
   "modulo": "M01",
   "deps": [],
@@ -37,7 +39,7 @@
     "advertisers-directory",
     "market-inventory"
   ],
-  "nextStep": "Tras publicar, abrir Channels en producción y comprobar tres cosas: salen las agencias del directorio (unas 119 con 199 canales), el canal leído muestra su fecha y sus anuncios, y ningún canal sin leer muestra 0 anuncios.",
+  "nextStep": "Hecha. Los lectores de más agencias son BUS-27; el barrido semanal llega con el cambio fechado de BUS-08.",
   "actualizado": "2026-12-08",
   "externalBlocker": ""
 }

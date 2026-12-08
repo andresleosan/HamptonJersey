@@ -2,6 +2,14 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+8-dic-2026 · **BUS-25 hecha, Matches como lista y Review con Accept, Reject y Skip:** la pestaña Matches muestra una fila por casa con precio, dormitorios, cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple, y una línea de por qué; «Details» abre la tarjeta completa de antes. Review ya no sirve las casas que incumplen un requisito obligatorio: en Matches quedan al final, en un grupo plegado que lo dice. La línea sale de reglas fijas, sin IA. 178 → 179 de 224.
+
+8-dic-2026 · **NOT-12 hecha, aprobar desde el Inbox:** el aviso de un solicitante nuevo de la web trae «Approve»: un clic pasa la búsqueda a Searching, la asigna a la persona por defecto y cierra el aviso. Esa persona se elige en el propio Inbox, en «Default person»; sin elegirla, «Approve» funciona igual y no asigna. Si la bienvenida automática aún no ha salido, la aprobación espera a que salga. Falta que Luis elija la persona ([cola de Luis](COLA-LUIS.md)). 177 → 178 de 224.
+
+8-dic-2026 · **BUS-26 hecha, página Channels:** el menú muestra «Channels» donde estaba «Advertisers». Lista cada agencia con sus canales, la fecha de la última lectura completa, los anuncios que dio y, si no se leyó, el motivo. Los contactos y permisos de cada agencia siguen a un clic, en su ficha de siempre. 176 → 177 de 224.
+
+8-dic-2026 · **SAP-11 hecha, etapas sin «Viewing»:** «Viewing» ya no se ofrece como etapa de una búsqueda: las visitas ocurren mientras está en Searching. Ninguna búsqueda estaba en esa etapa. El embudo de Insights queda sin ese paso. 175 → 176 de 224.
+
 8-dic-2026 · **Reunión del 4-dic, decisiones y ocho tareas nuevas:** quedan escritas las decisiones de Luis sobre el Inbox, las etapas, Matches y Review, el correo al cliente al aceptar una casa, la página Channels con lectores por tandas y el aviso a los 90 días, y se registran ocho tareas con su plan: NOT-12, SAP-11, BUS-25, BUS-26, BUS-27, AGE-16, AGE-17 y SAP-12. Todavía no hay código de ellas. [Decisiones y plan](work/reunion-2026-12-04/plan.md). Progreso: 175 de 216 → 175 de 224, porque hay ocho tareas más.
 
 7-dic-2026 · **Sección Agent, plan de la interfaz:** plan para pedir desde el panel los encargos de las 32 guías de trabajo de la agencia (documentos de oficina, marketing de una propiedad, escaneos y consultas), con las diez decisiones de Luis y las preguntas para el segundo plan, el de conectar un Hermes dedicado. Solo plan: no hay fichas ni código todavía. [Plan de la interfaz](work/agent/plan-interfaz-agent.md).
