@@ -5,10 +5,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeEnv, call, adminCookie, seedListing } from "./helpers.mjs";
+import { makeEnv, call, adminCookie, seedListing, captured, plan } from "./helpers.mjs";
 import { sha256 } from "../../server/http.js";
 import { claimForHermes } from "../../server/email.js";
 import { ninetyEmail, ninetyDaysPass } from "../../server/ninety-days.js";
+import worker from "../../server/jobs.js";
 
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
 const DAY = 864e5, NOW = Date.now(), at = days => new Date(NOW + days * DAY).toISOString();
@@ -37,6 +38,10 @@ const setSearch = async (env, id, to) => call(env, "POST", `/admin/applicants/${
 const setStage = async (env, id, stage) => call(env, "PUT", `/admin/applicants/${id}`, { cookie: await adminCookie(),
   body: { stage, ...(stage === "lost" && { lost_reason: "Stopped answering" }), updated_at: version(env, id) } });
 const ok = r => { assert.equal(r.status, 200, r.text); return r.data; };
+// Hermes's mail carrier at its door, with a key of this run only.
+const KEY = "sap12-mail-key-sap12-mail-key-0123456789";
+const carrier = env => Object.assign(env, { HERMES_KEY: "sap12-door-key-sap12-door-key-0123456789", HERMES_MAIL_KEY: KEY });
+const door = (env, path, body) => call(env, "POST", `/hermes${path}`, { body, bearer: KEY, origin: null });
 // The clock's pass as the tick of that day would run it: `day` days from now.
 const tick = (env, day = 0) => ninetyDaysPass(env, NOW + day * DAY);
 
@@ -352,4 +357,115 @@ test("the check never pauses, closes or archives a search or moves its stage, an
     { stage: "searching", search_state: "active", archived_at: null, resolved_at: null });
   assert.equal(row(env, "SELECT COUNT(*) AS n FROM matches WHERE applicant_id = ? AND status = 'found'", id).n, 3);
   assert.deepEqual(history(env, id).filter(e => /stage|resolved|archived|reopened/.test(e.type)), []);
+});
+
+test("switched off: nothing is queued, opened or written, and an email queued while on is never claimed and is taken back", async () => {
+  const env = world({ on: false }), id = search(env, { days: 200 }), bare = search(env, { days: 200, email: null });
+  await tick(env);
+  await tick(env, 14);
+  assert.deepEqual([outbound(env), rows(env, "SELECT 1 FROM notifications"), rows(env, "SELECT 1 FROM events")], [[], [], []]);
+  for (const x of [id, bare]) assert.deepEqual(state(env, x), { notice: null, confirmed: null, task: null });
+  env.SAP12_NINETY_DAYS_READY = "1";
+  await tick(env);
+  assert.deepEqual([outbound(env).map(o => o.status), tasks(env, bare).length], [["queued"], 1]);
+  env.SAP12_NINETY_DAYS_READY = "0";
+  assert.equal(await claimForHermes(env, "0"), null);
+  await tick(env, 0.01);
+  assert.equal(outbound(env)[0].status, "cancelled");
+  // Off leaves the rest as it was: the open task stays with the team, and no task opens for the email taken back.
+  await tick(env, 20);
+  assert.deepEqual([tasks(env, bare)[0].resolved_at, tasks(env, id).length, state(env, id).notice], [null, 0, at(0)]);
+  // On again, that cycle gets no second email: its 14 days have passed, so the call task opens.
+  env.SAP12_NINETY_DAYS_READY = "1";
+  await tick(env, 20.01);
+  assert.deepEqual([outbound(env).length, tasks(env, id).length], [1, 1]);
+});
+
+test("the email leaves by the approved queue as AUT-25's welcome does, and the client's reply comes back to the team the same way", async () => {
+  // PRE-10 on, as deployed: only a template registered as transactional goes without a marketing preference.
+  const env = carrier(Object.assign(world(), { PRE10_PURPOSE_READY: "1" })), id = search(env, { email: "reply@example.test" });
+  await tick(env);
+  const { email } = ok(await door(env, "/mail/outbound/next"));
+  assert.deepEqual([email.to, email.text], ["reply@example.test", ninetyEmail().text]);
+  assert.ok(email.subject.startsWith(ninetyEmail().subject));
+  ok(await door(env, `/mail/outbound/${email.ref}/result`, { token: email.token, outcome: "sent", message_id: "m90", thread_id: "t90" }));
+  const [o] = outbound(env);
+  assert.deepEqual([o.status, o.gmail_thread_id], ["accepted", "t90"]);
+  // Its thread is one the carrier reads, and what the client answers there is stored linked to the email.
+  assert.deepEqual(ok(await door(env, "/mail/threads")).threads.map(t => t.id), ["t90"]);
+  assert.deepEqual(ok(await door(env, "/mail/replies", { thread_id: "t90", messages: [{ id: "g90", at: new Date(Date.now() + 1000).toISOString(),
+    from: "Test Client <reply@example.test>", subject: `Re: ${email.subject}`, text: "Yes, we are still looking." }] })), { stored: 1 });
+  assert.deepEqual(row(env, "SELECT sender, outbound_id, reply_kind, text FROM email_inbound"),
+    { sender: "reply@example.test", outbound_id: o.id, reply_kind: "human", text: "Yes, we are still looking." });
+  // The team finds it in Settings › Email, with its link to the email it answers.
+  const [shown] = ok(await call(env, "GET", "/admin/email?box=inbound", { cookie: await adminCookie() })).items;
+  assert.deepEqual([shown.sender, shown.outbound_id], ["reply@example.test", o.id]);
+  // The reply itself restarts nothing: a person reads it and records the confirmation, or the task to call opens.
+  assert.deepEqual(state(env, id), { notice: at(0), confirmed: null, task: null });
+  await tick(env, 14);
+  assert.equal(tasks(env, id).length, 1);
+});
+
+test("the claim is refused once the email is a day old, the address changed or sending is paused; what is a day old is taken back with the task", async () => {
+  for (const change of [
+    (env, id) => run(env, "UPDATE contacts SET email = 'other@example.test' WHERE id = (SELECT contact_id FROM applicants WHERE id = ?)", id),
+    env => run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('outbound', '{\"paused\":1}', ?, 'admin@example.test')", at(0)),
+  ]) {
+    const env = world(), id = search(env);
+    await tick(env);
+    change(env, id);
+    assert.equal(await claimForHermes(env, "0"), null);
+  }
+  const env = world(), id = search(env, { days: 92 });
+  await tick(env, -25 / 24); // written 25 hours ago, and held since
+  assert.equal(outbound(env)[0].created_at, at(-25 / 24));
+  assert.equal(await claimForHermes(env, "0"), null);
+  await tick(env, 13); // 14 days after it
+  assert.deepEqual([outbound(env)[0].status, tasks(env, id).length], ["cancelled", 1]);
+});
+
+// The clock runs this pass every ten minutes, used or not, so what it reads is pinned here.
+test("switched off with nothing queued, the pass is one statement that reads only the email queue's own index", async () => {
+  const env = world({ on: false });
+  for (const days of [10, 95, 300]) search(env, { days });
+  const seen = captured(env, /^/);
+  await tick(env);
+  assert.equal(seen.length, 1);
+  assert.match(seen[0].sql, /^UPDATE outbound SET status = 'cancelled'/);
+  assert.doesNotMatch(seen[0].sql, /applicants|events|notifications/);
+  assert.equal(plan(env, seen[0]), "SCAN outbound USING INDEX outbound_queue", "the queued emails only");
+});
+
+test("switched on with no search due, the pass is one query through its own indexes: no scan, no email queue, no history", async () => {
+  const env = world();
+  // Searches in every state that needs nothing now.
+  search(env, { days: 30 });
+  const asked = search(env, { days: 100 }), called = search(env, { days: 100 }), sure = search(env, { days: 200 });
+  search(env, { days: 100, stage: "paused" });
+  search(env, { days: 100, ...RESOLVED, resolved_at: at(-5) });
+  run(env, "UPDATE applicants SET ninety_notice_at = ? WHERE id = ?", at(-3), asked);
+  run(env, "UPDATE applicants SET ninety_notice_at = ?, ninety_task_at = ? WHERE id = ?", at(-20), at(-6), called);
+  run(env, "UPDATE applicants SET ninety_confirmed_at = ? WHERE id = ?", at(-40), sure);
+  const seen = captured(env, /^/);
+  await tick(env);
+  assert.equal(seen.length, 1);
+  assert.doesNotMatch(seen[0].sql, /\b(outbound|events|notifications)\b/);
+  const steps = plan(env, seen[0]);
+  for (const index of ["applicants_ninety_due", "applicants_ninety_asked", "applicants_ninety_left_task", "applicants_ninety_left_asked"])
+    assert.match(steps, new RegExp(`SEARCH a USING INDEX ${index} \\(`), `${index}\n${steps}`);
+  assert.doesNotMatch(steps, /SCAN (a|c)\b/, steps);
+  assert.deepEqual([outbound(env), rows(env, "SELECT 1 FROM notifications")], [[], []]);
+});
+
+test("the clock runs the pass on its tick, and a failure in it does not stop the rest of the tick", async t => {
+  const env = world(), id = search(env);
+  const beat = () => worker.scheduled({ cron: "*/10 * * * *", scheduledTime: Date.now() }, env, { waitUntil() {} });
+  await beat();
+  assert.deepEqual(outbound(env).map(o => [o.entity_id, o.status]), [[String(id), "queued"]]);
+  const errors = t.mock.method(console, "error", () => {}), prepare = env.DB.prepare.bind(env.DB);
+  env.DB.prepare = sql => { if (/ninety_notice_at/.test(sql)) throw new Error("fixture failure"); return prepare(sql); };
+  run(env, "DELETE FROM app_settings WHERE key = 'email_worker'");
+  await beat();
+  assert.ok(errors.mock.calls.some(c => c.arguments[0] === "Search 90-day pass failed"), JSON.stringify(errors.mock.calls.map(c => c.arguments)));
+  assert.ok(row(env, "SELECT 1 AS ran FROM app_settings WHERE key = 'email_worker'"), "the email pass still ran");
 });

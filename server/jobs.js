@@ -13,6 +13,7 @@ import { viewingEmailsReady } from "./viewing-email-check.js";
 import { viewingEmailPass, viewingEmailSettlePass } from "./viewing-emails.js";
 import { welcomePass, welcomeSettlePass } from "./applicant-welcome.js";
 import { acceptEmailPass } from "./accept-email.js";
+import { ninetyDaysPass } from "./ninety-days.js";
 import { receiveEmail } from "./email-inbound.js";
 import { weeklyInsightsPass } from './weekly-insights.js';
 import { weeklyEmailReady } from './weekly-insights-email-check.js';
@@ -113,6 +114,8 @@ const clock = {
     }
     try { await welcomePass(env); } // AUT-25: a new applicant's welcome email and data check (off: nothing)
     catch { console.error('Applicant welcome pass failed'); }
+    try { await ninetyDaysPass(env); } // SAP-12: a search's 90-day email and its call task 14 days on (off: what is queued is taken back)
+    catch { console.error('Search 90-day pass failed'); }
     // Use processing time for email: a delayed old trigger must not send yesterday's summary.
     // AGE-05: an enquiry email is claimed only while its check holds; what happened to each is written on it after.
     await emailPass(env, now(), now, await enquiryEmailCheck(env));

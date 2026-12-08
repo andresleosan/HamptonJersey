@@ -99,7 +99,7 @@ export async function prepareSummary(env, ts) {
 // PRE-12: retention_notice, the notice before the retention pass deletes a contact, goes only while noticeClaimSql holds.
 // OFE-02: offer_to_seller, an offer taken to its seller, goes only while offerClaimSql holds (server/offer-email-check.js).
 // VIS-13: a viewing reminder goes only while reminderClaimSql holds (server/viewing-reminders.js).
-import { ACCEPT_EMAIL, acceptEmailClaimSql } from "./accept-email-check.js";
+const TRANSACTIONAL = ["team_summary", "enquiry", "saved_search_confirm", "retention_notice", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "weekly_insights", "viewing_feedback", "viewing_cancelled_closed", "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears", "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, "search_ninety_days"];
 const PROMOTION = marketing => marketing ? `(outbound.template IN (${TRANSACTIONAL.map(t => `'${t}'`).join(",")})
   OR (EXISTS (SELECT 1 FROM contacts WHERE id = CAST(outbound.entity_id AS INTEGER) AND email = outbound.recipient)
     AND ${ALLOWED("CAST(outbound.entity_id AS INTEGER)", `CASE WHEN substr(outbound.template,1,${MARKETING_TEMPLATE.length})
@@ -266,7 +266,7 @@ export async function settleForHermes(env, ref, token, outcome, messageId, threa
   // Fase D: an enquiry, OFE-02's offer to a seller or a VIS-13 reminder Gmail took keeps its thread (once), so the
   // carrier reads the reply there (server/hermes-mail.js).
   if (threadId && outcome === "sent" && (r === "ok" || r === "same"))
-    await env.DB.prepare(`UPDATE outbound SET gmail_thread_id = ? WHERE ref = ? AND template IN ('enquiry', 'offer_to_seller', 'viewing_reminder_24h', 'viewing_reminder_2h', 'viewing_feedback', 'viewing_cancelled_closed', 'tenant_licence_copy', 'tenant_eicr_copy', 'tenant_deposit_info', 'tenant_rent_notice', 'landlord_arrears_notice', 'rent_arrears', 'renewal_landlord', 'renewal_tenant', 'applicant_welcome', 'owner_statement') AND status = 'accepted'
+    await env.DB.prepare(`UPDATE outbound SET gmail_thread_id = ? WHERE ref = ? AND template IN ('enquiry', 'offer_to_seller', 'viewing_reminder_24h', 'viewing_reminder_2h', 'viewing_feedback', 'viewing_cancelled_closed', 'tenant_licence_copy', 'tenant_eicr_copy', 'tenant_deposit_info', 'tenant_rent_notice', 'landlord_arrears_notice', 'rent_arrears', 'renewal_landlord', 'renewal_tenant', 'applicant_welcome', 'owner_statement', 'search_ninety_days') AND status = 'accepted'
       AND message_id = ? AND gmail_thread_id IS NULL`).bind(threadId, ref, messageId).run();
   return r;
 }
