@@ -6,12 +6,27 @@
   "fase": "F2",
   "estado": "pendiente",
   "responsable": "desarrollo",
-  "hecho": "",
-  "falta": "Todo: lista en la pestaña Matches (precio, dormitorios, cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple) con botón Details; botones Accept, Reject y Skip en Review; línea de por qué calculada con reglas; fuera de Review las casas que incumplen un requisito obligatorio.",
+  "hecho": "La pestaña Matches es una lista: una fila por casa con precio, dormitorios, cuántos requisitos cumple, cuántos quedan por confirmar y cuántos incumple, y una línea de por qué. Details abre en el sitio la tarjeta completa de antes, con todo lo que ya permitía. Review ofrece Accept, Reject y Skip (teclas A, R y S); el valor guardado sigue siendo shortlisted. Los números y la línea salen de una función pura con reglas (server/match-reasons.js), sin modelo y sin red. Review no sirve las casas que incumplen un requisito obligatorio; en Matches quedan al final, en un grupo plegado que dice por qué. Las que no dan el dato salen marcadas «To confirm». La frase de qué aprueba el botón no cambia. Sin migración y sin interruptor.",
+  "falta": "Revisar la rama build/BUS-25, integrarla en main, desplegar y comprobarlo en producción.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-    "Plan: docs/roadmap/work/BUS-25/plan.md."
+    "Plan: docs/roadmap/work/BUS-25/plan.md.",
+    "Construido el 8-dic-2026 en la rama build/BUS-25. Pruebas nuevas en verde: tests/server/bus-25-match-reasons.test.mjs (8 de 8), tests/server/bus-25-review-queue.test.mjs (3 de 3) y tests/bus-25-matches-list-dom.test.js (3 de 3).",
+    "Pruebas de los módulos tocados: 47 archivos, 466 de 466 en verde. npm run build correcto. No se ejecutó la batería completa.",
+    "Navegador en el contenedor aislado, a 1280 y 390: tests/bus25-matches-list.e2e.cjs (nuevo) en verde. Recorre la lista y sus números, Details con teclado y foco visible, el grupo plegado, el lote y Review con Accept, Reject y Skip. Sin desplazamiento lateral, también con zoom al 200%.",
+    "Recorridos existentes de Matches y Review en verde a 1280 y 390 (21): bus15-review, est13-match-states, est14-match-journey, sap02-match-counts, sap09-quick-actions, bus12-matching, bus-12-currency, bus14-e2e, est15-unavailability, est16-availability, age06-responses, aut20-journey, bus01-market-matching, sap08-tabs, age11-presentation-review, age12-private-presentation, bus12-widen-uncertainty, sap10-widen-proposal, bus17-search-review, est01-search-state y reg12-registration. Donde cambian, solo abren Details antes de leer una tarjeta y usan el nombre Accept.",
+    "Cuatro recorridos ya fallaban sin esta tarea y fallan igual en el commit 5acf4146, por causas ajenas: age03-enquiries (con AGE-05 encendido en wrangler.toml el formulario tiene dos desplegables), age05-send (el correo sale por Hermes y el recorrido prepara el otro emisor), reg06-area-e2e (no marca la confirmación al guardar; a 390 con zoom un botón queda tapado) y e2e.cjs (se detiene en «just republished»).",
+    "En una copia aparte, quitando solo esa causa, age03-enquiries y age05-send pasan a 1280 y 390 con los cambios de BUS-25, y reg06-area-e2e pasa a 1280. En e2e.cjs no se pudo: tras quitar dos fallos conocidos se detiene en Rentals, antes de llegar a Review y a Matches; su único cambio (abrir Details antes de Reject) queda sin ejecutar.",
+    "Sin verificar: producción. No se desplegó, no se aplicó ninguna migración y no se tocó wrangler.toml.",
+    "Decisión no fijada en el plan, los tres números: Cumple cuenta las respuestas «meets» de requisitos con importancia indicada, Incumple cuenta los «fails» y lo demás va a Por confirmar (el dato que la propiedad no da, o un requisito sin importancia indicada). Son las reglas del resumen guardado (server/requirements.js), así nunca se contradicen. Fuente: nota de la tarea (un obligatorio sin dato es «to confirm», nunca cumplido).",
+    "Decisión: Review filtra por el resumen guardado de la coincidencia (requirements_rank menor que 2) y no lo recalcula al leer. Así la cola y el contador «left» dicen lo mismo y la consulta sigue usando el índice. Fuente: punto 4 del plan y el orden que ya guarda server/match-store.js.",
+    "Decisión: el grupo plegado va dentro de Found y cuenta por página, porque la paginación vive en server/match-pages.js y la sirve server/routes/applicants.js, que esta tarea no puede tocar.",
+    "Decisión: las casas del grupo plegado no entran en el lote; se aceptan o rechazan una a una desde Details. Fuente: criterio propio, coherente con que Review no las sirve.",
+    "Decisión: solo dicen Accept el botón, la tecla y el lote. El grupo, la insignia y los mensajes siguen diciendo Shortlisted, porque la frase de alcance no cambia y dice «Shortlisting». La leyenda de Review lo une: «Accept: the home is shortlisted». Fuente: nota de la tarea (el valor guardado no cambia).",
+    "Decisión: Details queda abierto por casa hasta que se cierra, también si la lista se recarga o la casa cambia de grupo, para no perder el foco ni lo que se estaba leyendo.",
+    "Decisión: una casa «excluded» (fuera de los criterios de la búsqueda) que siga en Found se trata como la que incumple un obligatorio: plegada en Matches y fuera de Review.",
+    "Decisión: en Review el zoom al 200% solo se comprueba a 390. A 1280 la tarjeta ya se salía de ancho antes de esta tarea (igual en 5acf4146); queda anotado, sin tocar."
   ],
   "modulo": "M04",
   "deps": [],
@@ -26,7 +41,7 @@
     "requirements-contract",
     "applicants-ui"
   ],
-  "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+  "nextStep": "Revisar e integrar la rama build/BUS-25. Después, desplegar y comprobar en producción la lista de Matches y la cola de Review.",
   "actualizado": "2026-12-08",
   "externalBlocker": ""
 }
