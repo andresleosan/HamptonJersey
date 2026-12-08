@@ -9,7 +9,8 @@ const date = iso => new Date(iso).toLocaleString('en-GB', { day: 'numeric', mont
 const never = { sub: false, last_full_pass_at: null, listings: null, recorded: null, last_attempt: null };
 const site = (name, path = '/') => ({ status: 'allowed', method: 'http', hosts: [`${name}.example.test`], paths: [path], ...never });
 const AGENCIES = [
-  { source_ref: 'src-halvorn-row-lettings', advertiser: null, channels: [{ channel_id: 'web-1', status: 'pending', method: null, hosts: [], paths: [], ...never }] },
+  { source_ref: 'src-halvorn-row-lettings', advertiser: null, channels: [{ channel_id: 'web-1', status: 'pending', method: null, hosts: [], paths: [], ...never },
+    { channel_id: 'web-9', ...site('halvorn-row', '/lettings'), sub: true }] },
   { source_ref: 'src-norvandry-estates', advertiser: { id: 3, name: 'Norvandry Estates' }, channels: [
     { channel_id: 'site', ...site('norvandry'), last_full_pass_at: READ, listings: 12, last_attempt: { outcome: 'complete', at: READ } },
     { channel_id: 'to-let', ...site('norvandry', '/to-let'), sub: true, last_full_pass_at: READ, listings: 0 }] },
@@ -73,14 +74,17 @@ test('one group per agency with its channels: the last full read, what it gave a
       ['norvandry.example.test/to-let', "Covered by the agency's main channel", '—']] },
     { agency: 'Quorvale Homes', link: ['Add contacts', '#/advertisers'], channels: [
       ['quorvale.example.test', `Fully read, 30 listingsLast attempt on ${date(LATER)} failed: the site did not answer.`, date(READ)]] },
+    // A sub-page of a site not read yet is not read either: it is covered only once its own read is done.
     { agency: 'Halvorn Row Lettings', link: ['Add contacts', '#/advertisers'], channels: [
-      ['Channel web-1', 'Waiting for access review, not read', 'Never']] },
+      ['Channel web-1', 'Waiting for access review, not read', 'Never'],
+      ['halvorn-row.example.test/lettings', 'Waiting for its reader, not read', 'Never']] },
     // A record found under another name says which, so a wrong match is seen before it is opened.
     { agency: 'Stelvanny Agency', link: ['Contacts and permissions of Stelvanny', '#/advertisers/9'], channels: [
       ['Channel web-2', 'Waiting for a manual upload, not read', 'Never']] },
   ]);
   assert.equal(doc.querySelector('tbody th').getAttribute('rowspan'), '2');
-  assert.match(doc.querySelector('.channels-summary').textContent, /^4 agencies with 5 channels: 1 read in full\.$/);
+  // Every row that says "Fully read" counts, also the one whose last attempt failed since.
+  assert.match(doc.querySelector('.channels-summary').textContent, /^4 agencies with 6 channels: 2 read in full\.$/);
   assert.equal(doc.querySelector('tbody th a').getAttribute('aria-label'), 'Contacts and permissions of Norvandry Estates');
 });
 
@@ -88,11 +92,15 @@ test('the filter by text and by reading state, and its way back when nothing mat
   const { doc, render, set, click, groups } = await mount(t, () => ({ agencies: AGENCIES }));
   await render('/admin/src/Channels.jsx');
   const search = doc.querySelector('input[type=search]'), state = doc.querySelector('select'), live = doc.querySelector('[aria-live=polite]');
-  // Only the states some channel is in, each with how many.
-  assert.deepEqual([...state.options].map(o => [o.value, o.textContent]), [['', 'All channels'], ['read', 'Fully read (1)'],
-    ['failed', 'Last attempt failed (1)'], ['covered', 'Covered by the main channel (1)'], ['manual', 'Waiting for a manual upload (1)'],
-    ['review', 'Waiting for access review (1)']]);
-  assert.equal(live.textContent, '5 channels of 4 agencies');
+  // Only the states some channel is in, each with how many: the read channel that failed since is in both of its two.
+  assert.deepEqual([...state.options].map(o => [o.value, o.textContent]), [['', 'All channels'], ['read', 'Fully read (2)'],
+    ['failed', 'Last attempt failed (1)'], ['covered', 'Covered by the main channel (1)'], ['reader', 'Waiting for its reader (1)'],
+    ['manual', 'Waiting for a manual upload (1)'], ['review', 'Waiting for access review (1)']]);
+  assert.equal(live.textContent, '6 channels of 4 agencies');
+  await set(state, 'failed', 'change');
+  assert.deepEqual(groups().map(g => g.agency), ['Quorvale Homes']);
+  await set(state, 'read', 'change');
+  assert.deepEqual(groups().map(g => g.agency), ['Norvandry Estates', 'Quorvale Homes']);
   await set(state, 'manual', 'change');
   assert.deepEqual(groups().map(g => g.agency), ['Stelvanny Agency']);
   assert.equal(live.textContent, '1 channel of 1 agency');

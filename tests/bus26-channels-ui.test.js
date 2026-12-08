@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { STATES, agenciesShown, agencyName, channelName, failure, reading, stateOf } from '../admin/src/channel-reading.js';
+import { STATES, agenciesShown, agencyName, channelName, failure, inState, reading, stateOf } from '../admin/src/channel-reading.js';
 
 const never = { hosts: [], paths: [], sub: false, last_full_pass_at: null, listings: null, recorded: null, last_attempt: null };
 const http = { ...never, status: 'allowed', method: 'http', hosts: ['norvandry.example.test'], paths: ['/'] };
@@ -22,6 +22,8 @@ const C = {
   stale: { ...http, channel_id: 'c-stale', last_full_pass_at: READ, listings: 12, last_attempt: { outcome: 'access_denied', at: LATER } },
   empty: { ...http, channel_id: 'c-empty', last_full_pass_at: READ, listings: 0, last_attempt: { outcome: 'complete', at: READ } },
   covered: { ...http, channel_id: 'c-covered', paths: ['/to-let'], sub: true, last_full_pass_at: READ, listings: 0 },
+  // A sub-page of a site whose main channel reads it whole, before anything was read: not covered yet.
+  subUnread: { ...http, channel_id: 'c-sub-unread', paths: ['/to-let'], sub: true },
 };
 
 test('each channel says its reading in the words of the market inventory', () => {
@@ -31,11 +33,11 @@ test('each channel says its reading in the words of the market inventory', () =>
     untried: 'Waiting for its reader, not read', noReader: 'Waiting for its reader, not read', failed: 'Waiting for its reader, not read',
     uploaded: '1 listing recorded, not a full pass', halfway: '20 listings recorded, not a full pass',
     read: 'Fully read, 12 listings', one: 'Fully read, 1 listing', stale: 'Fully read, 12 listings',
-    empty: 'Fully read, no listings found', covered: "Covered by the agency's main channel" });
+    empty: 'Fully read, no listings found', covered: "Covered by the agency's main channel", subUnread: 'Waiting for its reader, not read' });
 });
 
 test('a channel never read in full says so and never shows a count of zero', () => {
-  for (const key of ['review', 'manual', 'denied', 'paused', 'untried', 'noReader', 'failed']) {
+  for (const key of ['review', 'manual', 'denied', 'paused', 'untried', 'noReader', 'failed', 'subUnread']) {
     assert.match(reading(C[key]), /, not read$/, key);
     assert.doesNotMatch(reading(C[key]), /\d/, key);
   }
@@ -56,17 +58,21 @@ test('the last failure is said only while it is newer than the last full read an
   assert.equal(failure(C.stale), 'the site refused access or asked to sign in');
   assert.equal(failure({ ...C.failed, last_attempt: { outcome: 'invalid_response', at: LATER } }), 'its page could not be read');
   assert.equal(failure({ ...C.failed, last_attempt: { outcome: 'rate_limited', at: LATER } }), 'the site asked to wait');
-  for (const key of ['review', 'manual', 'untried', 'noReader', 'halfway', 'read', 'empty', 'covered']) assert.equal(failure(C[key]), null, key);
+  for (const key of ['review', 'manual', 'untried', 'noReader', 'halfway', 'read', 'empty', 'covered', 'subUnread']) assert.equal(failure(C[key]), null, key);
   // Read in full again after the failure, or no longer read automatically: the failure is history.
   assert.equal(failure({ ...C.stale, last_full_pass_at: LATER, last_attempt: { outcome: 'access_denied', at: READ } }), null);
   assert.equal(failure({ ...C.failed, status: 'manual_only', method: 'manual' }), null);
 });
 
-test('every channel is in one reading state, and each state has its name for the filter', () => {
+test('every channel is in the one reading state its sentence says; a failed last attempt is one more state on top', () => {
   assert.deepEqual(Object.fromEntries(Object.entries(C).map(([key, c]) => [key, stateOf(c)])), {
-    review: 'review', manual: 'manual', denied: 'closed', paused: 'closed', untried: 'reader', noReader: 'reader', failed: 'failed',
-    uploaded: 'recorded', halfway: 'recorded', read: 'read', one: 'read', stale: 'failed', empty: 'read', covered: 'covered' });
-  assert.deepEqual(STATES.map(([key]) => key).sort(), [...new Set(Object.values(C).map(stateOf))].sort());
+    review: 'review', manual: 'manual', denied: 'closed', paused: 'closed', untried: 'reader', noReader: 'reader', failed: 'reader',
+    uploaded: 'recorded', halfway: 'recorded', read: 'read', one: 'read', stale: 'read', empty: 'read', covered: 'covered', subUnread: 'reader' });
+  // The filter finds a row by either: every row that says "Fully read" is read, with or without a later failure.
+  assert.deepEqual(Object.keys(C).filter(key => inState(C[key], 'read')), ['read', 'one', 'stale', 'empty']);
+  assert.deepEqual(Object.keys(C).filter(key => inState(C[key], 'failed')), ['failed', 'stale']);
+  assert.deepEqual(Object.keys(C).filter(key => inState(C[key], 'reader')), ['untried', 'noReader', 'failed', 'subUnread']);
+  assert.deepEqual(STATES.map(([key]) => key).sort(), [...new Set(Object.values(C).map(stateOf)), 'failed'].sort());
   assert.ok(STATES.every(([, name]) => /^[A-Z][a-z]/.test(name)));
 });
 
@@ -102,4 +108,6 @@ test('the list filters by text and by reading state, with the agencies read last
   assert.deepEqual(names(agenciesShown(agencies, '', 'read')), [['Halvorn Row Lettings', ['c-read']], ['Norvandry Estates', ['c-read']]]);
   assert.deepEqual(names(agenciesShown(agencies, 'halvorn', 'manual')), [['Halvorn Row Lettings', ['c-manual']]]);
   assert.deepEqual(agenciesShown(agencies, 'halvorn', 'failed'), []);
+  assert.deepEqual(names(agenciesShown(agencies, '', 'failed')), [['Quorvale Homes', ['c-failed']]]);
+  assert.deepEqual(names(agenciesShown(agencies, '', 'reader')), [['Quorvale Homes', ['c-failed']]]);
 });

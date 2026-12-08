@@ -28,7 +28,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
     // The directory as staff load and review it. LONG: a name and a channel id that must wrap on a phone.
     const LONG = 'src-the-long-named-agency-of-the-north-coast-and-its-many-offices', LONG_CHANNEL = 'review-0123456789abcdef0123456789abcdef';
     const CHANNELS = [['src-norvandry-estates', 'site'], ['src-norvandry-estates', 'to-let'], ['src-quorvale-homes', 'site'],
-      ['src-halvorn-row-lettings', 'site'], ['src-stelvanny-agency', 'web'], ['src-oxterby-homes', 'web'], ['src-tivvenmoor-rooms', 'web'],
+      ['src-halvorn-row-lettings', 'site'], ['src-halvorn-row-lettings', 'lettings'], ['src-stelvanny-agency', 'web'], ['src-oxterby-homes', 'web'], ['src-tivvenmoor-rooms', 'web'],
       ['src-mirrowby-estates', 'web'], [LONG, LONG_CHANNEL]];
     const manifest = JSON.stringify({ schema_version: 1, status: 'candidate_not_authorized', revision: 'bus26-e2e',
       channels: CHANNELS.map(([source_ref, channel_id]) => ({ source_ref, channel_id, source_kind: 'external', source_class: 'unclassified',
@@ -43,6 +43,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
     await review('src-norvandry-estates', 'to-let', 'allowed', 'http', '/to-let');
     await review('src-quorvale-homes', 'site', 'allowed', 'http', '/');
     await review('src-halvorn-row-lettings', 'site', 'allowed', 'http', '/');
+    await review('src-halvorn-row-lettings', 'lettings', 'allowed', 'http', '/lettings');
     await review('src-stelvanny-agency', 'web', 'manual_only', 'manual', '/homes');
     await review('src-oxterby-homes', 'web', 'manual_only', 'manual', null);
     await review('src-mirrowby-estates', 'web', 'paused', null, null);
@@ -100,14 +101,16 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       // Every agency with its channels: the last full read, what it gave and, when not read, why.
       const table = page.locator('table.channels'), agency = name => table.locator('tbody').filter({ hasText: name });
       await table.waitFor();
-      assert.equal(await page.locator('.channels-summary').innerText(), '8 agencies with 9 channels: 1 read in full.');
+      assert.equal(await page.locator('.channels-summary').innerText(), '8 agencies with 10 channels: 2 read in full.');
       const lines = async name => (await agency(name).innerText()).split(/[\n\t]+/).map(s => s.trim()).filter(Boolean).join(' | ');
       const readOn = await when(READ), earlier = await when(EARLIER), failedOn = await when(FAILED);
       assert.equal(await lines('Norvandry Estates'), `Norvandry Estates | Contacts and permissions | norvandry-estates.example.test | Fully read, 3 listings | ${readOn}`
         + ` | norvandry-estates.example.test/to-let | Covered by the agency's main channel | —`);
       assert.equal(await lines('Quorvale Homes'), `Quorvale Homes | Add contacts | quorvale-homes.example.test | Fully read, 2 listings`
         + ` | Last attempt on ${failedOn} failed: the site did not answer. | ${earlier}`);
-      assert.equal(await lines('Halvorn Row Lettings'), `Halvorn Row Lettings | Add contacts | halvorn-row-lettings.example.test | Waiting for its reader, not read | Never`);
+      // A sub-page of a site not read yet is not read either.
+      assert.equal(await lines('Halvorn Row Lettings'), `Halvorn Row Lettings | Add contacts | halvorn-row-lettings.example.test/lettings`
+        + ` | Waiting for its reader, not read | Never | halvorn-row-lettings.example.test | Waiting for its reader, not read | Never`);
       assert.equal(await lines('Stelvanny Agency'), `Stelvanny Agency | Add contacts | stelvanny-agency.example.test/homes | 2 listings recorded, not a full pass | Never`);
       assert.equal(await lines('Oxterby Homes'), `Oxterby Homes | Add contacts | Channel web | Waiting for a manual upload, not read | Never`);
       assert.equal(await lines('Tivvenmoor Rooms'), `Tivvenmoor Rooms | Add contacts | Channel web | Waiting for access review, not read | Never`);
@@ -129,17 +132,20 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
 
       // The filter: by reading state and by text, and back when nothing matches.
       const live = page.locator('.channels-page [aria-live=polite]'), search = page.getByLabel('Search'), state = page.getByLabel('Reading');
-      assert.equal(await live.innerText(), '9 channels of 8 agencies');
-      assert.deepEqual(await state.locator('option').allTextContents(), ['All channels', 'Fully read (1)', 'Last attempt failed (1)',
-        'Covered by the main channel (1)', 'Listings recorded, not a full pass (1)', 'Waiting for its reader (1)',
+      assert.equal(await live.innerText(), '10 channels of 8 agencies');
+      assert.deepEqual(await state.locator('option').allTextContents(), ['All channels', 'Fully read (2)', 'Last attempt failed (1)',
+        'Covered by the main channel (1)', 'Listings recorded, not a full pass (1)', 'Waiting for its reader (2)',
         'Waiting for a manual upload (1)', 'Waiting for access review (2)', 'Not permitted or paused (1)']);
+      await state.selectOption({ label: 'Last attempt failed (1)' });
+      await assert.doesNotReject(page.waitForFunction(() => document.querySelectorAll('table.channels tbody').length === 1));
+      assert.equal(await agency('Quorvale Homes').count(), 1);
       await state.selectOption({ label: 'Waiting for access review (2)' });
       await assert.doesNotReject(page.waitForFunction(() => document.querySelectorAll('table.channels tbody').length === 2));
       assert.equal(await live.innerText(), '2 channels of 2 agencies');
       await search.fill('TIVV');
       await assert.doesNotReject(page.waitForFunction(() => document.querySelectorAll('table.channels tbody').length === 1));
       assert.equal(await agency('Tivvenmoor Rooms').count(), 1);
-      await state.selectOption({ label: 'Fully read (1)' });
+      await state.selectOption({ label: 'Fully read (2)' });
       await page.getByText('No channels match these filters.').waitFor();
       await fits('no match');
       await page.getByRole('button', { name: 'Clear filters' }).click();

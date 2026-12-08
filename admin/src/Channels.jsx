@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "./api.js";
 import { fmtDate } from "./format.js";
-import { STATES, agenciesShown, channelName, failure, reading, stateOf } from "./channel-reading.js";
+import { STATES, agenciesShown, channelName, failure, inState, reading, stateOf } from "./channel-reading.js";
 import "./channels.css";
 
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
@@ -14,7 +14,7 @@ export default function Channels() {
   const load = () => { setError(null); api("/admin/market/channels").then(d => setAgencies(d.agencies), setError); };
   useEffect(load, []);
   const all = agencies?.flatMap(a => a.channels) ?? [], shown = agenciesShown(agencies ?? [], q, state);
-  const inState = key => all.filter(c => stateOf(c) === key).length;
+  const count = key => all.filter(c => inState(c, key)).length;
   return <section className="channels-page" aria-labelledby="t-channels">
     <div className="head"><h1 id="t-channels">Channels</h1><a className="btn ghost sm" href="#/advertisers">Advertisers directory</a></div>
     <p className="muted">The agencies of the source directory and when each of their channels was last read in full. Their contacts and
@@ -26,12 +26,12 @@ export default function Channels() {
       : !agencies.length ? <div className="empty card"><p>No agency in the source directory yet. The directory is accepted
         in <a href="#/automations">Automations</a>.</p></div>
       : <>
-        <p className="channels-summary">{plural(agencies.length, "agency", "agencies")} with {plural(all.length, "channel")}: {inState("read")} read in full.</p>
+        <p className="channels-summary">{plural(agencies.length, "agency", "agencies")} with {plural(all.length, "channel")}: {count("read")} read in full.</p>
         <div className="filters">
           <label>Search<input type="search" value={q} onChange={e => setQ(e.target.value)} placeholder="Agency or site" /></label>
           <label>Reading<select value={state} onChange={e => setState(e.target.value)}>
             <option value="">All channels</option>
-            {STATES.filter(([key]) => inState(key)).map(([key, name]) => <option key={key} value={key}>{name} ({inState(key)})</option>)}
+            {STATES.filter(([key]) => count(key)).map(([key, name]) => <option key={key} value={key}>{name} ({count(key)})</option>)}
           </select></label>
         </div>
         <p className="muted" aria-live="polite">{plural(shown.reduce((n, a) => n + a.channels.length, 0), "channel")} of {plural(shown.length, "agency", "agencies")}</p>
