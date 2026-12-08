@@ -1,0 +1,355 @@
+// SAP-12: an active search gets one fixed-text email 90 days after it was registered, or after the client last
+// confirmed; with no confirmation recorded 14 days on, the team gets one Inbox task to call them. A confirmation restarts
+// the 90 days. The search is never paused, closed or archived by this, and matching goes on. Off, nothing changes.
+// Every date comes from this run's own clock. Synthetic data only.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { makeEnv, call, adminCookie, seedListing } from "./helpers.mjs";
+import { sha256 } from "../../server/http.js";
+import { claimForHermes } from "../../server/email.js";
+import { ninetyEmail, ninetyDaysPass } from "../../server/ninety-days.js";
+
+const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
+const DAY = 864e5, NOW = Date.now(), at = days => new Date(NOW + days * DAY).toISOString();
+const run = (env, sql, ...a) => env.DB.raw.prepare(sql).run(...a);
+const rows = (env, sql, ...a) => env.DB.raw.prepare(sql).all(...a).map(r => ({ ...r }));
+const row = (env, sql, ...a) => rows(env, sql, ...a)[0];
+const outbound = env => rows(env, "SELECT * FROM outbound WHERE template = 'search_ninety_days' ORDER BY id");
+const state = (env, id) => row(env, "SELECT ninety_notice_at AS notice, ninety_confirmed_at AS confirmed, ninety_task_at AS task FROM applicants WHERE id = ?", id);
+const history = (env, id) => rows(env, "SELECT type, actor FROM events WHERE entity_type = 'applicant' AND entity_id = ? ORDER BY id", String(id));
+const tasks = (env, id) => rows(env, `SELECT task_key, category, title, task_reason, action_required, resolved_at, resolved_by, closed_by_source
+  FROM notifications WHERE target_kind = 'applicant' AND target_id = ? AND task_key GLOB 'ninety-days:*' ORDER BY id`, String(id));
+// The task as the Inbox shows it to the team.
+const inbox = async (env, box = "action") => (await call(env, "GET", `/admin/notifications?box=${box}`, { cookie: await adminCookie() })).data.notifications;
+const ADMIN = "admin@example.test";
+const version = (env, id) => row(env, "SELECT updated_at FROM applicants WHERE id = ?", id).updated_at;
+const detail = async (env, id) => (await call(env, "GET", `/admin/applicants/${id}`, { cookie: await adminCookie() })).data;
+// The search page's one action, on the version the person is looking at.
+const confirm = async (env, id, { updated_at = version(env, id), cookie } = {}) => call(env, "POST", `/admin/applicants/${id}/still-searching`,
+  { cookie: cookie === undefined ? await adminCookie() : cookie, body: { updated_at } });
+// A save of the search's criteria from its page, with the tick that the client agreed.
+const saveCriteria = async (env, id, change, confirmed = true) => call(env, "PUT", `/admin/applicants/${id}`, { cookie: await adminCookie(),
+  body: { ...change, updated_at: version(env, id), ...(confirmed && { criteria_confirmation: { confirmed: true } }) } });
+// What a person does on the search's page: resolve it or make it active again, and move its stage.
+const setSearch = async (env, id, to) => call(env, "POST", `/admin/applicants/${id}/search`, { cookie: await adminCookie(),
+  body: { state: to, reason: to === "resolved" ? "Found a property" : "Looking again", updated_at: version(env, id) } });
+const setStage = async (env, id, stage) => call(env, "PUT", `/admin/applicants/${id}`, { cookie: await adminCookie(),
+  body: { stage, ...(stage === "lost" && { lost_reason: "Stopped answering" }), updated_at: version(env, id) } });
+const ok = r => { assert.equal(r.status, 200, r.text); return r.data; };
+// The clock's pass as the tick of that day would run it: `day` days from now.
+const tick = (env, day = 0) => ninetyDaysPass(env, NOW + day * DAY);
+
+// The app's email as production has it: sent by Hermes's carrier from Hampton's Gmail, switched on in Settings.
+function world({ on = true } = {}) {
+  const env = Object.assign(makeEnv(), { HERMES_MAIL_READY: "1" }, on && { SAP12_NINETY_DAYS_READY: "1" });
+  run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('email', ?, ?, 'admin@example.test')",
+    JSON.stringify({ enabled: true, summary: false, recipients: [], revision: 1, approved_by: "admin@example.test", approved_at: at(-200) }), at(-200));
+  return env;
+}
+let people = 0;
+// A search registered `days` days ago, as the panel leaves it. → its id
+function search(env, { days = 90, email = `sap12-${++people}@example.test`, phone = null, stage = "searching", ...over } = {}) {
+  const made = at(-days);
+  const contact = Number(run(env, "INSERT INTO contacts (name, email, phone, last_activity_at, created_at, updated_at) VALUES ('Test Client', ?, ?, ?, ?, ?)",
+    email, phone ?? `+44${String(++people).padStart(10, "0")}`, made, made, made).lastInsertRowid);
+  const a = { contact_id: contact, operation: "rent", stage, source: "phone", budget_max: 2000, bedrooms_min: 2, created_at: made, updated_at: made, ...over };
+  const cols = Object.keys(a);
+  return Number(run(env, `INSERT INTO applicants (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...Object.values(a)).lastInsertRowid);
+}
+
+test("the website and the clock carry the same SAP12_NINETY_DAYS_READY, and it is off", () => {
+  const flag = file => read(file).match(/^SAP12_NINETY_DAYS_READY = "(.*)"$/m)?.[1];
+  assert.equal(flag("wrangler.toml"), "0");
+  assert.equal(flag("jobs/wrangler.toml"), "0");
+});
+
+test("the email is one fixed text: it asks for one of three answers and holds nothing about the person or the search", () => {
+  const { subject, text } = ninetyEmail();
+  assert.deepEqual(ninetyEmail(), { subject, text }, "the same for everyone");
+  // AUT-25's welcome: same greeting, sign-off and address line, plain text.
+  assert.ok(text.startsWith("Hello,\n\n"));
+  assert.ok(text.endsWith("\n\nKind regards,\nHampton Estates\n42 Bath Street, St Helier, Jersey JE2 4ST"));
+  for (const ask of ["still looking", "has changed", "have found"]) assert.ok(text.includes(ask), ask);
+  assert.equal(text.split("\n").filter(line => line.startsWith("- ")).length, 3, "three answers to choose from");
+  assert.ok(/reply to this email/.test(text));
+  // Nothing the app does not do: no link, no form, no date and no promise of a call.
+  for (const never of ["http", "www.", "@", "£", "call you", "telephone"]) assert.ok(!(subject + text).includes(never), never);
+  assert.ok(subject.length <= 100 && !/[\r\n]/.test(subject));
+});
+
+test("day 89: nothing; day 90: one email to the client's address, approved by the switch, and the search stays as it was", async () => {
+  const env = world(), id = search(env, { days: 89, email: "day89@example.test" });
+  const before = row(env, "SELECT * FROM applicants WHERE id = ?", id);
+  await tick(env);
+  assert.equal(outbound(env).length, 0);
+  assert.deepEqual(state(env, id), { notice: null, confirmed: null, task: null });
+  await tick(env, 1); // its 90th day
+  const [o, ...more] = outbound(env);
+  assert.equal(more.length, 0);
+  assert.deepEqual([o.entity_id, o.recipient, o.status, o.approved_by, o.subject, o.text],
+    [String(id), "day89@example.test", "queued", "automation", ninetyEmail().subject, ninetyEmail().text]);
+  assert.deepEqual(state(env, id), { notice: at(1), confirmed: null, task: null });
+  assert.deepEqual(history(env, id), [{ type: "applicant.ninety_days_notice", actor: "system" }]);
+  // Only the notice's date is written on the search: its stage, state and version are untouched.
+  assert.deepEqual({ ...row(env, "SELECT * FROM applicants WHERE id = ?", id), ninety_notice_at: null }, before);
+  assert.equal(rows(env, "SELECT 1 FROM notifications").length, 0, "no task yet");
+});
+
+test("one email per cycle: later ticks send no second one", async () => {
+  const env = world(), id = search(env);
+  for (const day of [0, 0, 1, 13]) await tick(env, day);
+  assert.equal(outbound(env).length, 1);
+  assert.equal(history(env, id).filter(e => e.type === "applicant.ninety_days_notice").length, 1);
+});
+
+test("oldest first and five a tick, so switching on late sends no burst", async () => {
+  const env = world(), ids = [95, 120, 91, 200, 99, 150, 93].map(days => search(env, { days }));
+  await tick(env);
+  const sent = () => outbound(env).map(o => Number(o.entity_id));
+  assert.deepEqual(sent(), [ids[3], ids[5], ids[1], ids[4], ids[0]]);
+  await tick(env);
+  assert.deepEqual(sent().slice(5), [ids[6], ids[2]]);
+  await tick(env);
+  assert.equal(sent().length, 7);
+});
+
+const CALL = "Call the client about their search";
+
+test("no usable email address (none, not an address, or suppressed): no email, and the call task opens straight away", async () => {
+  const env = world();
+  run(env, "INSERT INTO email_suppressions VALUES (?, ?, 'team')", await sha256("suppressed@example.test"), at(-1));
+  const none = search(env, { email: null }), bad = search(env, { email: "not-an-email" }), held = search(env, { email: "suppressed@example.test" });
+  await tick(env);
+  await tick(env);
+  assert.equal(outbound(env).length, 0);
+  for (const id of [none, bad, held]) {
+    assert.deepEqual(state(env, id), { notice: null, confirmed: null, task: at(0) });
+    assert.deepEqual(history(env, id), [{ type: "applicant.ninety_days_no_email", actor: "system" }]);
+    const [t, ...more] = tasks(env, id);
+    assert.equal(more.length, 0);
+    assert.deepEqual([t.category, t.title, t.action_required, t.resolved_at], ["task", CALL, 1, null]);
+    assert.match(t.task_reason, /no email address/);
+  }
+  // In the Inbox it names the client by name only, and leads to the search.
+  const shown = (await inbox(env)).filter(n => n.title === CALL);
+  assert.equal(shown.length, 3);
+  for (const n of shown) {
+    assert.deepEqual([n.context_label, n.category], ["Test Client", "task"]);
+    assert.match(n.link, /^#\/applicants\/\d+$/);
+    assert.ok(!/@|\+44|example/.test(JSON.stringify([n.title, n.task_reason])), "no address or number in the task");
+  }
+});
+
+test("day 104 with no answer: one Inbox task to call the client, and the search is still active", async () => {
+  const env = world(), id = search(env, { email: "quiet@example.test" });
+  await tick(env);
+  await tick(env, 13); // 13 days after the email
+  assert.deepEqual(tasks(env, id), []);
+  await tick(env, 14);
+  await tick(env, 14);
+  await tick(env, 40);
+  const [t, ...more] = tasks(env, id);
+  assert.equal(more.length, 0, "one task, whatever the ticks");
+  assert.deepEqual([t.category, t.title, t.action_required, t.resolved_at], ["task", CALL, 1, null]);
+  assert.match(t.task_reason, /14 days/);
+  assert.ok(!/@|\+44|quiet/.test(t.title + t.task_reason));
+  assert.deepEqual(state(env, id), { notice: at(0), confirmed: null, task: at(14) });
+  assert.deepEqual(history(env, id).map(e => e.type), ["applicant.ninety_days_notice", "applicant.ninety_days_no_answer"]);
+  assert.equal(outbound(env).length, 1, "no second email");
+  assert.deepEqual(row(env, "SELECT stage, search_state, archived_at FROM applicants WHERE id = ?", id), { stage: "searching", search_state: "active", archived_at: null });
+  const [n] = (await inbox(env)).filter(x => x.title === CALL);
+  assert.deepEqual([n.context_label, n.link], ["Test Client", `#/applicants/${id}`]);
+});
+
+test("a confirmation recorded on the search's page restarts the 90 days, closes the call task and is in its history with who recorded it", async () => {
+  const env = world(), id = search(env);
+  await tick(env);
+  await tick(env, 14);
+  assert.equal(tasks(env, id)[0].resolved_at, null);
+  const before = version(env, id), r = await confirm(env, id);
+  assert.equal(r.status, 200, r.text);
+  const s = state(env, id);
+  assert.deepEqual([s.notice, s.task, s.confirmed], [null, null, version(env, id)]);
+  assert.ok(s.confirmed > before && Date.parse(s.confirmed) >= NOW);
+  assert.deepEqual([r.data.applicant.ninety_confirmed_at, r.data.applicant.updated_by, r.data.applicant.stage], [s.confirmed, ADMIN, "searching"]);
+  const [t] = tasks(env, id);
+  assert.ok(t.resolved_at);
+  assert.deepEqual([t.resolved_by, t.closed_by_source], [ADMIN, 1]);
+  assert.deepEqual(history(env, id).at(-1), { type: "applicant.search_confirmed", actor: ADMIN });
+  // The 90 days count again from that moment: nothing before, then a new cycle with its own email and task.
+  await tick(env, 89.99);
+  assert.equal(outbound(env).length, 1);
+  await tick(env, 90.01);
+  assert.equal(outbound(env).length, 2);
+  await tick(env, 104.02);
+  assert.deepEqual(tasks(env, id).map(x => x.resolved_at === null), [false, true], "the new cycle's own task");
+});
+
+test("the action needs the switch, a session, the version on screen and a search that is being checked", async () => {
+  const off = world({ on: false }), a = search(off);
+  assert.equal((await confirm(off, a)).status, 404);
+  assert.deepEqual(state(off, a), { notice: null, confirmed: null, task: null });
+  const env = world(), id = search(env, { days: 10 }), paused = search(env, { stage: "paused" });
+  assert.equal((await confirm(env, id, { cookie: null })).status, 401);
+  assert.equal((await confirm(env, id, { updated_at: at(-300) })).status, 409);
+  assert.equal((await confirm(env, paused)).status, 409);
+  assert.equal((await confirm(env, 999999, { updated_at: at(0) })).status, 404);
+  assert.deepEqual(state(env, id), { notice: null, confirmed: null, task: null });
+  assert.equal(history(env, id).length, 0);
+  // With nothing pending it is still a confirmation: the 90 days count from it.
+  assert.equal((await confirm(env, id)).status, 200);
+  await tick(env, 85);
+  assert.equal(outbound(env).length, 0, "its 95th day, 85 after the confirmation");
+  await tick(env, 90.01);
+  assert.equal(outbound(env).length, 1);
+});
+
+test("a confirmation recorded while the email is still in the queue takes it back", async () => {
+  const env = world(), id = search(env);
+  await tick(env);
+  assert.equal(outbound(env)[0].status, "queued");
+  assert.equal((await confirm(env, id)).status, 200);
+  assert.equal(outbound(env)[0].status, "cancelled");
+  assert.equal(await claimForHermes(env, "0"), null);
+});
+
+test("saving the criteria with the client's agreement is a confirmation too; any other save is not", async () => {
+  const env = world(), id = search(env);
+  await tick(env);
+  await tick(env, 14);
+  // The owner, or the stage, changes: no confirmation.
+  const moved = await call(env, "PUT", `/admin/applicants/${id}`, { cookie: await adminCookie(), body: { stage: "offer", assigned_to: ADMIN, updated_at: version(env, id) } });
+  assert.equal(moved.status, 200, moved.text);
+  assert.equal(state(env, id).confirmed, null);
+  // Criteria without the tick are refused, as before.
+  assert.equal((await saveCriteria(env, id, { budget_max: 2500 }, false)).status, 400);
+  assert.equal(state(env, id).confirmed, null);
+  const saved = await saveCriteria(env, id, { budget_max: 2500 });
+  assert.equal(saved.status, 200, saved.text);
+  const s = state(env, id);
+  assert.deepEqual([s.notice, s.task, s.confirmed], [null, null, version(env, id)]);
+  assert.ok(tasks(env, id)[0].resolved_at);
+  assert.deepEqual(history(env, id).slice(-2), [{ type: "applicant.updated", actor: ADMIN }, { type: "applicant.search_confirmed", actor: ADMIN }]);
+  assert.equal(row(env, "SELECT budget_max FROM applicants WHERE id = ?", id).budget_max, 2500);
+});
+
+test("switched off, a criteria save writes what it always did and nothing of the 90 days", async () => {
+  const saveIn = async env => {
+    const id = search(env);
+    assert.equal((await saveCriteria(env, id, { budget_max: 2500 })).status, 200);
+    return { state: state(env, id), events: rows(env, "SELECT type, actor, json_remove(data, '$.criteria_confirmation.at') AS data FROM events WHERE entity_id = ? ORDER BY id", String(id)) };
+  };
+  const off = await saveIn(world({ on: false })), on = await saveIn(world());
+  assert.deepEqual(off.state, { notice: null, confirmed: null, task: null });
+  assert.deepEqual(off.events.map(e => e.type), ["applicant.updated"]);
+  assert.ok(on.state.confirmed);
+  // The save's own event is the same either way.
+  assert.deepEqual(on.events[0], off.events[0]);
+});
+
+test("the search's page is told the check is on only while it is", async () => {
+  const off = world({ on: false }), env = world();
+  assert.equal("ninety_days" in await detail(off, search(off)), false);
+  assert.equal((await detail(env, search(env))).ninety_days, true);
+});
+
+const RESOLVED = { search_state: "resolved", resolved_by: ADMIN, resolution_reason: "Found a property" };
+
+test("a search that is paused, lost, agreed, completed, resolved, awaiting review or archived gets nothing", async () => {
+  const env = world(), since = at(-100);
+  const out = [...["paused", "lost", "agreed", "completed"].map(stage => search(env, { days: 100, stage })),
+    search(env, { days: 100, ...RESOLVED, resolved_at: since }), search(env, { days: 100, search_state: "needs_review" }),
+    search(env, { days: 100, ...RESOLVED, resolved_at: since, archived_at: since })];
+  const asked = ["new", "searching", "viewing", "offer"].map(stage => search(env, { days: 100, stage }));
+  await tick(env);
+  await tick(env, 14);
+  assert.deepEqual(outbound(env).map(o => Number(o.entity_id)).sort((a, b) => a - b), asked);
+  for (const id of out) {
+    assert.deepEqual(state(env, id), { notice: null, confirmed: null, task: null });
+    assert.deepEqual([tasks(env, id), history(env, id)], [[], []]);
+  }
+});
+
+test("an email still queued when its search is resolved or paused is never sent and is taken back", async () => {
+  for (const stop of [(env, id) => setSearch(env, id, "resolved"), (env, id) => setStage(env, id, "paused")]) {
+    const env = world(), id = search(env), other = search(env, { days: 95 });
+    await tick(env);
+    assert.deepEqual(outbound(env).map(o => o.status), ["queued", "queued"]);
+    ok(await stop(env, id));
+    const claimed = await claimForHermes(env, "0");
+    assert.equal(claimed.to, outbound(env).find(o => o.entity_id === String(other)).recipient, "only the other search's email goes");
+    assert.equal(await claimForHermes(env, "0"), null);
+    await tick(env, 0.01);
+    assert.deepEqual(outbound(env).map(o => [Number(o.entity_id), o.status]).sort(), [[id, "cancelled"], [other, "sending"]]);
+    // Taken back, it is not written again in this cycle, and nothing more happens while the search is not active.
+    await tick(env, 20);
+    assert.equal(outbound(env).length, 2);
+    assert.deepEqual(tasks(env, id), []);
+  }
+});
+
+test("the call task closes by itself when the search stops being active", async () => {
+  for (const stop of [(env, id) => setSearch(env, id, "resolved"), (env, id) => setStage(env, id, "lost")]) {
+    const env = world(), id = search(env);
+    await tick(env);
+    await tick(env, 14);
+    assert.equal(tasks(env, id)[0].resolved_at, null);
+    ok(await stop(env, id));
+    await tick(env, 14.01);
+    const [t] = tasks(env, id);
+    assert.ok(t.resolved_at);
+    assert.deepEqual([t.resolved_by, t.closed_by_source], ["system", 1]);
+    assert.deepEqual(state(env, id), { notice: at(0), confirmed: null, task: null });
+    assert.equal(tasks(env, id).length, 1);
+  }
+});
+
+test("active again, the 90 days are counted as if nothing had happened", async () => {
+  const env = world();
+  // Paused before its 90 days and made active after them: the email goes on the next tick.
+  const late = search(env, { days: 150, stage: "paused" });
+  await tick(env);
+  assert.equal(outbound(env).length, 0);
+  ok(await setStage(env, late, "searching"));
+  await tick(env, 0.01);
+  assert.deepEqual(outbound(env).map(o => Number(o.entity_id)), [late]);
+  // Resolved with its task open and reopened later, still with no confirmation: the same task opens again, and
+  // there is no second email in that cycle.
+  const quiet = search(env);
+  await tick(env, 0.02);
+  await tick(env, 14.02);
+  ok(await setSearch(env, quiet, "resolved"));
+  await tick(env, 15);
+  assert.ok(tasks(env, quiet)[0].resolved_at);
+  ok(await setSearch(env, quiet, "active"));
+  await tick(env, 30);
+  assert.deepEqual(tasks(env, quiet).map(t => t.resolved_at), [null]);
+  assert.equal(outbound(env).filter(o => o.entity_id === String(quiet)).length, 1);
+  assert.deepEqual(state(env, quiet), { notice: at(0.02), confirmed: null, task: at(30) });
+});
+
+test("the check never pauses, closes or archives a search or moves its stage, and matching goes on throughout", async () => {
+  const env = world(), id = search(env, { email: "steady@example.test" });
+  const whole = () => ({ ...row(env, "SELECT * FROM applicants WHERE id = ?", id), ninety_notice_at: null, ninety_task_at: null });
+  // A tick may write the check's own two dates on the search and nothing else of it.
+  const ticked = async day => { const before = whole(); await tick(env, day); assert.deepEqual(whole(), before, `day ${90 + day}`); };
+  // A home that fits comes to the market: the search is still matched against it, as any active search is.
+  const matched = async ref => {
+    seedListing(env, { id: ref, title: `Test home ${ref}`, operation: "rent", availability: "to_let", rent: 1800, rent_period: "month",
+      sale_price: null, bedrooms: 2, matchable: 1, location: "St Helier" });
+    assert.deepEqual(ok(await call(env, "POST", `/admin/applicants/${id}/matches/recalculate`, { cookie: await adminCookie(), body: {} })), { created: 1 }, ref);
+  };
+  await matched("HE-R101");
+  await ticked(0);
+  assert.equal(outbound(env).length, 1);
+  await matched("HE-R102"); // while the answer is awaited
+  await ticked(14);
+  assert.equal(tasks(env, id).length, 1);
+  await matched("HE-R103"); // with the call task open
+  await ticked(200);
+  assert.deepEqual(row(env, "SELECT stage, search_state, archived_at, resolved_at FROM applicants WHERE id = ?", id),
+    { stage: "searching", search_state: "active", archived_at: null, resolved_at: null });
+  assert.equal(row(env, "SELECT COUNT(*) AS n FROM matches WHERE applicant_id = ? AND status = 'found'", id).n, 3);
+  assert.deepEqual(history(env, id).filter(e => /stage|resolved|archived|reopened/.test(e.type)), []);
+});

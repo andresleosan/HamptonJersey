@@ -20,6 +20,8 @@ import { purposeReady, readPreferences } from "../communication-preferences.js";
 import { PENDING_MARKETING } from "./public.js";
 import { BY_EMAIL, BY_PHONE, VIEWING_COLUMNS, viewingArgs } from "./applicant-tabs.js";
 import { labelColumns, workLabelsFor } from "../search-work-labels.js";
+import { ninetyReady, isLooking } from "../ninety-days-check.js";
+import { RESTART, confirmStatements } from "../ninety-days.js";
 
 const STAGES = OPTIONS.stages.map(([v]) => v);
 const OPERATION_LABEL = { ...Object.fromEntries(OPTIONS.operation), transfer: "Business transfer" };
@@ -254,6 +256,7 @@ async function detail({ env, params: [id] }) {
     ...(retention_notice !== undefined && { retention_notice }),
     ...(search_review !== undefined && { search_review }),
     ...(ready !== undefined && { team_ready: readyView(ready) }),
+    ...(ninetyReady(env) && { ninety_days: true }), // SAP-12: the page shows the 90-day check (its dates are on the search)
     ...(purposeReady(env) && { marketing_preferences: await readPreferences(env, contact.id),
       // The server's own answer to "can a website opt-in be confirmed now" (the same check as updateContact's).
       marketing_confirmable: await pendingOptIn(env, contact.id) }) });
@@ -462,9 +465,11 @@ async function commit(env, admin, cur, { next, keys, data, criteriaFields, stage
   const leftNew = cur.stage === "new" && stage !== "new";
   // AUT-18: a stage change takes a Ready for the team mark off in the same save, even one left from when it was on.
   const unready = keys.includes("stage") && !!await storedMark(env, cur.id);
+  // SAP-12: criteria the client agreed to say they are still searching, so the 90 days start again. Off, as before.
+  const restart = ninetyReady(env) && criteriaFields.length > 0 && isLooking({ ...cur, stage });
   try { await saveVersioned(env, [
-    env.DB.prepare(`UPDATE applicants SET ${keys.map(k => `${k} = ?`).join(", ")}, updated_by = ?, ${LOCK} WHERE id = ?`)
-      .bind(...keys.map(k => next[k]), admin, cur.updated_at, ts, cur.id),
+    env.DB.prepare(`UPDATE applicants SET ${keys.map(k => `${k} = ?`).join(", ")}, ${restart ? `${RESTART}, ` : ""}updated_by = ?, ${LOCK} WHERE id = ?`)
+      .bind(...keys.map(k => next[k]), ...(restart ? [ts] : []), admin, cur.updated_at, ts, cur.id),
     ...logEvent(env, { actor: admin, entity_type: "applicant", entity_id: String(cur.id),
       type: keys.includes("stage") ? "applicant.stage_changed" : "applicant.updated", data }),
     // A proposal decided since it was read has no status left to take: NOT NULL fails and the whole batch rolls back.
@@ -475,6 +480,7 @@ async function commit(env, admin, cur, { next, keys, data, criteriaFields, stage
     ...((keys.includes("assigned_to") && assigned_to) || leftNew
       ? [resolveNotices(env, { entity_type: "applicant", entity_id: String(cur.id), category: "new_applicant" }, admin)] : []),
     ...(unready ? clearMark(env, cur.id, admin, "stage_changed") : []),
+    ...(restart ? confirmStatements(env, cur, admin, ts) : []),
   ], "applicant", cur.id, cur.updated_at); }
   catch (e) {
     if (/UNIQUE/i.test(String(e?.message))) fail(409, "This contact already has an active search for this operation.");
@@ -773,6 +779,24 @@ async function setTeamReady({ request, env, admin, params: [id] }) {
   return json({ applicant: parsed(applicant), team_ready: readyView(await readyRow(env, cur.id)) });
 }
 
+// SAP-12: a person records that the client confirmed they are still searching (by phone, or in a reply to the 90-day
+// email), on the version they saw: the 90 days start again from now. Nothing else of the search changes.
+async function confirmSearching({ request, env, admin, params: [id] }) {
+  if (!ninetyReady(env)) fail(404, "Not found");
+  const body = asObject(await readJson(request));
+  if (typeof body.updated_at !== "string") fail(400, "Missing updated_at: reload the applicant");
+  const cur = await loadApplicant(env, id);
+  if (body.updated_at !== cur.updated_at) fail(409, stale("applicant"));
+  if (!isLooking(cur)) fail(409, "This search is no longer being checked. Reload to see it.");
+  const ts = nextVersion(cur.updated_at);
+  await saveVersioned(env, [
+    env.DB.prepare(`UPDATE applicants SET ${RESTART}, updated_by = ?, ${LOCK} WHERE id = ?`).bind(ts, admin, body.updated_at, ts, cur.id),
+    ...confirmStatements(env, cur, admin, ts),
+    touch(env, cur.contact_id, ts),
+  ], "applicant", cur.id, body.updated_at);
+  return json({ applicant: parsed(await loadApplicant(env, cur.id)) });
+}
+
 // §3.4: from Archived only, typing the contact's name. The history keeps each event's type, date and actor, without data.
 async function remove({ request, env, admin, params: [id] }) {
   const cur = await loadApplicant(env, id);
@@ -835,6 +859,7 @@ export default [
   ["PUT", /^\/admin\/applicants\/(\d+)$/, update, true],
   ["POST", /^\/admin\/applicants\/(\d+)\/search$/, setSearch, true],
   ["POST", /^\/admin\/applicants\/(\d+)\/team-ready$/, setTeamReady, true],
+  ["POST", /^\/admin\/applicants\/(\d+)\/still-searching$/, confirmSearching, true],
   ["POST", /^\/admin\/applicants\/(\d+)\/criteria-proposals$/, propose, true],
   ["POST", /^\/admin\/applicants\/(\d+)\/criteria-proposals\/(\d+)\/confirm$/, confirmProposal, true],
   ["POST", /^\/admin\/applicants\/(\d+)\/criteria-proposals\/(\d+)\/discard$/, discardProposal, true],
