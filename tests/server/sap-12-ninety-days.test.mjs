@@ -4,11 +4,12 @@
 // Every date comes from this run's own clock. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { makeEnv, call, adminCookie, seedListing, captured, plan } from "./helpers.mjs";
 import { sha256 } from "../../server/http.js";
 import { claimForHermes } from "../../server/email.js";
 import { ninetyEmail, ninetyDaysPass } from "../../server/ninety-days.js";
+import { lookingSql } from "../../server/ninety-days-check.js";
 import worker from "../../server/jobs.js";
 
 const read = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8");
@@ -54,9 +55,10 @@ function world({ on = true } = {}) {
 }
 let people = 0;
 // A search registered `days` days ago, as the panel leaves it. → its id
-function search(env, { days = 90, email = `sap12-${++people}@example.test`, phone = null, stage = "searching", ...over } = {}) {
+// contact_id: another search of a contact that already has one.
+function search(env, { days = 90, email = `sap12-${++people}@example.test`, phone = null, stage = "searching", contact_id, ...over } = {}) {
   const made = at(-days);
-  const contact = Number(run(env, "INSERT INTO contacts (name, email, phone, last_activity_at, created_at, updated_at) VALUES ('Test Client', ?, ?, ?, ?, ?)",
+  const contact = contact_id ?? Number(run(env, "INSERT INTO contacts (name, email, phone, last_activity_at, created_at, updated_at) VALUES ('Test Client', ?, ?, ?, ?, ?)",
     email, phone ?? `+44${String(++people).padStart(10, "0")}`, made, made, made).lastInsertRowid);
   const a = { contact_id: contact, operation: "rent", stage, source: "phone", budget_max: 2000, bedrooms_min: 2, created_at: made, updated_at: made, ...over };
   const cols = Object.keys(a);
@@ -83,6 +85,20 @@ test("the email is one fixed text: it asks for one of three answers and holds no
   assert.ok(subject.length <= 100 && !/[\r\n]/.test(subject));
 });
 
+// The owner reads the exact text before switching on. SAP12_WRITE_DOC=1 writes the file again from the template.
+test("docs/roadmap/work/SAP-12/correo.md is the email as it is sent, word for word", () => {
+  const { subject, text } = ninetyEmail(), file = "docs/roadmap/work/SAP-12/correo.md";
+  const doc = ["# SAP-12 · El correo de los 90 días, tal como sale", "",
+    "Este archivo se genera de la plantilla real (`ninetyEmail` en `server/ninety-days.js`). Una prueba falla si dejan de coincidir.", "",
+    "El texto es fijo y es el mismo para todos los clientes: no lleva nombre, ni datos de la búsqueda, ni enlaces, así que no hay "
+      + "ninguna parte variable que rellenar. Sale en texto sin formato desde el Gmail de Hampton. Al asunto se le añade al final una "
+      + "referencia entre corchetes, `[HE-OUT-…]`, como a todos los correos de la aplicación.", "",
+    "Dice «property» y no «home» porque también lo reciben las búsquedas comerciales.", "",
+    "## Asunto", "", "```text", subject, "```", "", "## Texto", "", "```text", text, "```", ""].join("\n");
+  if (process.env.SAP12_WRITE_DOC === "1") writeFileSync(new URL(`../../${file}`, import.meta.url), doc);
+  assert.equal(read(file), doc);
+});
+
 test("day 89: nothing; day 90: one email to the client's address, approved by the switch, and the search stays as it was", async () => {
   const env = world(), id = search(env, { days: 89, email: "day89@example.test" });
   const before = row(env, "SELECT * FROM applicants WHERE id = ?", id);
@@ -106,6 +122,19 @@ test("one email per cycle: later ticks send no second one", async () => {
   for (const day of [0, 0, 1, 13]) await tick(env, day);
   assert.equal(outbound(env).length, 1);
   assert.equal(history(env, id).filter(e => e.type === "applicant.ninety_days_notice").length, 1);
+});
+
+test("a contact with two active searches gets the email once for each, at each one's own 90 days", async () => {
+  const env = world(), rent = search(env, { days: 100, email: "both@example.test" });
+  const buy = search(env, { days: 90, operation: "buy", budget_max: 650000, contact_id: row(env, "SELECT contact_id FROM applicants WHERE id = ?", rent).contact_id });
+  await tick(env, -1);
+  assert.deepEqual(outbound(env).map(o => [Number(o.entity_id), o.recipient]), [[rent, "both@example.test"]]);
+  await tick(env);
+  assert.deepEqual(outbound(env).map(o => [Number(o.entity_id), o.recipient, o.text]),
+    [[rent, "both@example.test", ninetyEmail().text], [buy, "both@example.test", ninetyEmail().text]]);
+  // A confirmation is recorded on one search and leaves the other's cycle as it was.
+  ok(await confirm(env, rent));
+  assert.deepEqual(state(env, buy), { notice: at(0), confirmed: null, task: null });
 });
 
 test("oldest first and five a tick, so switching on late sends no burst", async () => {
@@ -157,7 +186,9 @@ test("day 104 with no answer: one Inbox task to call the client, and the search 
   const [t, ...more] = tasks(env, id);
   assert.equal(more.length, 0, "one task, whatever the ticks");
   assert.deepEqual([t.category, t.title, t.action_required, t.resolved_at], ["task", CALL, 1, null]);
-  assert.match(t.task_reason, /14 days/);
+  // It says what the app knows, a date and no confirmation: not that the email arrived, nor that the client did not answer.
+  assert.ok(t.task_reason.startsWith("No confirmation has been recorded in the 14 days since this search's 90-day email was queued. "
+    + "Email › Outgoing shows whether it was sent. Call the client, "), t.task_reason);
   assert.ok(!/@|\+44|quiet/.test(t.title + t.task_reason));
   assert.deepEqual(state(env, id), { notice: at(0), confirmed: null, task: at(14) });
   assert.deepEqual(history(env, id).map(e => e.type), ["applicant.ninety_days_notice", "applicant.ninety_days_no_answer"]);
@@ -237,6 +268,18 @@ test("saving the criteria with the client's agreement is a confirmation too; any
   assert.ok(tasks(env, id)[0].resolved_at);
   assert.deepEqual(history(env, id).slice(-2), [{ type: "applicant.updated", actor: ADMIN }, { type: "applicant.search_confirmed", actor: ADMIN }]);
   assert.equal(row(env, "SELECT budget_max FROM applicants WHERE id = ?", id).budget_max, 2500);
+});
+
+test("confirming criteria changes that waited as a proposal is the same confirmation", async () => {
+  const env = Object.assign(world(), { AUT19_CRITERIA_PROPOSALS_READY: "1" }), id = search(env), cookie = await adminCookie();
+  await tick(env);
+  const proposed = await call(env, "POST", `/admin/applicants/${id}/criteria-proposals`, { cookie, body: { changes: { budget_max: 2500 }, note: "Call with the client" } });
+  assert.equal(proposed.status, 201, proposed.text);
+  assert.equal(state(env, id).confirmed, null, "a proposal alone confirms nothing");
+  ok(await call(env, "POST", `/admin/applicants/${id}/criteria-proposals/${proposed.data.proposal.id}/confirm`, { cookie, body: { updated_at: version(env, id) } }));
+  const s = state(env, id);
+  assert.deepEqual([s.notice, s.task, s.confirmed], [null, null, version(env, id)]);
+  assert.deepEqual(history(env, id).slice(-2).map(e => e.type), ["applicant.updated", "applicant.search_confirmed"]);
 });
 
 test("switched off, a criteria save writes what it always did and nothing of the 90 days", async () => {
@@ -468,4 +511,33 @@ test("the clock runs the pass on its tick, and a failure in it does not stop the
   await beat();
   assert.ok(errors.mock.calls.some(c => c.arguments[0] === "Search 90-day pass failed"), JSON.stringify(errors.mock.calls.map(c => c.arguments)));
   assert.ok(row(env, "SELECT 1 AS ran FROM app_settings WHERE key = 'email_worker'"), "the email pass still ran");
+});
+
+// What is read in production before the switch goes on: every search the pass would take today (not five a tick), and
+// how many of them have an address to write to. Read-only. The searches it counts are the pass's own (lookingSql).
+const COUNT_SQL = `SELECT COUNT(*) AS due, COUNT(c.email) AS with_email FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE ${lookingSql("a")}`
+  + " AND a.ninety_notice_at IS NULL AND a.ninety_task_at IS NULL AND COALESCE(a.ninety_confirmed_at, a.created_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')";
+test("the count to read before switching on is what the pass would notify today, and the card carries it word for word", async () => {
+  const env = world({ on: false });
+  const due = [search(env, { days: 91 }), search(env, { days: 150 }), search(env, { days: 400, stage: "new" })];
+  const bare = [search(env, { days: 91, email: null }), search(env, { days: 120, email: null })];
+  search(env, { days: 89 });
+  search(env, { days: 150, stage: "paused" });
+  search(env, { days: 150, ...RESOLVED, resolved_at: at(-5) });
+  assert.match(COUNT_SQL, /^SELECT [^;\n]+$/, "one read-only line");
+  assert.deepEqual(row(env, COUNT_SQL), { due: 5, with_email: 3 });
+  env.SAP12_NINETY_DAYS_READY = "1";
+  await tick(env);
+  assert.deepEqual([outbound(env).map(o => Number(o.entity_id)).sort((a, b) => a - b), bare.map(id => tasks(env, id).length)], [due, [1, 1]]);
+  assert.deepEqual(row(env, COUNT_SQL), { due: 0, with_email: 0 }, "none left once they are notified");
+  // Before migration 0131 the same count, without the three columns it adds: nothing has a cycle yet.
+  const before = COUNT_SQL.replace(" AND a.ninety_notice_at IS NULL AND a.ninety_task_at IS NULL", "")
+    .replace("COALESCE(a.ninety_confirmed_at, a.created_at)", "a.created_at");
+  const old = makeEnv({ through: 130 });
+  search(old, { days: 91 });
+  search(old, { days: 91, email: null });
+  search(old, { days: 30 });
+  assert.deepEqual(row(old, before), { due: 2, with_email: 1 });
+  const { evidencia } = JSON.parse(read("docs/roadmap/tasks/SAP-12.json"));
+  for (const sql of [COUNT_SQL, before]) assert.ok(evidencia.some(line => line.includes(sql)), sql);
 });

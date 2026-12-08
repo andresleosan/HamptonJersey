@@ -41,7 +41,7 @@ const DUE = `SELECT * FROM (SELECT a.id, 'notice' AS step, ${SINCE} AS since, a.
     WHERE a.ninety_notice_at > ?3 AND a.ninety_task_at IS NULL AND NOT (${lookingSql("a")})`;
 
 // The email: the same text for everyone, with nothing about the person or their search. It promises only what a
-// person does on reading the reply (server/hermes-mail.js brings it back to Settings › Email).
+// person does on reading the reply (server/hermes-mail.js brings it back to the panel's Email page).
 export const ninetyEmail = () => ({ subject: "Your property search with Hampton Estates: are you still looking?", text: [
   "Hello,", "",
   "Every 90 days we check that the property searches we hold are still up to date. Yours is still open with us, and we "
@@ -58,7 +58,9 @@ const event = (env, ts, id, type) => env.DB.prepare(`INSERT INTO events (at, act
   SELECT ?, 'system', 'applicant', ?, ? WHERE changes() = 1`).bind(ts, id, type);
 // The cycle's task, bound to the event written just before it. since: when the cycle's 90 days started.
 const taskKey = (id, since) => `ninety-days:${id}:${Date.parse(since) || 0}`;
-const WHY = { no_answer: "No answer to the 90-day email has been recorded in 14 days.",
+// no_answer says what is known here: when the email was queued and that nobody recorded a confirmation, not that it arrived.
+const WHY = { no_answer: "No confirmation has been recorded in the 14 days since this search's 90-day email was queued. "
+    + "Email › Outgoing shows whether it was sent.",
   no_email: "This search has been open for 90 days and there is no email address to send the 90-day email to." };
 const callTask = (env, id, since, why) => taskStatements(env, { taskKey: taskKey(id, since), eventId: null, category: "task",
   title: "Call the client about their search", target: { kind: "applicant", id }, reopen: true,

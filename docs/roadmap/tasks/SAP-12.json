@@ -11,7 +11,9 @@
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-    "Plan: docs/roadmap/work/SAP-12/plan.md."
+    "Plan: docs/roadmap/work/SAP-12/plan.md.",
+    "Cuenta que se lee antes de encender, solo lectura. «due» son las búsquedas que el reloj avisaría hoy; «with_email», las que tienen dirección: el resto abre directamente la tarea de llamada. Con la migración 0131 aplicada: SELECT COUNT(*) AS due, COUNT(c.email) AS with_email FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.archived_at IS NULL AND a.search_state = 'active' AND a.stage IN ('new', 'searching', 'viewing', 'offer') AND a.ninety_notice_at IS NULL AND a.ninety_task_at IS NULL AND COALESCE(a.ninety_confirmed_at, a.created_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')",
+    "La misma cuenta antes de aplicar la migración 0131, cuando ninguna búsqueda tiene ciclo todavía: SELECT COUNT(*) AS due, COUNT(c.email) AS with_email FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.archived_at IS NULL AND a.search_state = 'active' AND a.stage IN ('new', 'searching', 'viewing', 'offer') AND a.created_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')"
   ],
   "modulo": "M10",
   "deps": [],
