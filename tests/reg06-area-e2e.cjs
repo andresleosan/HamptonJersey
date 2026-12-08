@@ -233,6 +233,8 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
       assert.equal(recalc,200);
       await ctx.close();ctx=null;await newPage(width);
       await page.goto(BASE+`admin/#/applicants/${id}/matches`);
+      // BUS-25: a match is a row until its Details opens the card, where its checks and actions are.
+      await page.locator('.match-toggle').first().click();
       const pets=page.locator('.match .checks > div').filter({hasText:'Pets'}).first();await pets.waitFor();
       assert.match(await pets.textContent(),/Unknown/);
       const reviewButton=page.locator('.match-actions button').first();await reviewButton.focus();

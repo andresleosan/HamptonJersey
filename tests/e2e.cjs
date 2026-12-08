@@ -1101,6 +1101,8 @@ async function widenCriteria(page, phone, noSideScroll) {
   await page.getByRole("tab", {name: "Matches"}).click();
   await page.waitForFunction(n => document.querySelector("#group-found .count")?.textContent === String(n), before);
   assert.equal(await card.count(), 0, "3 matches: nothing to widen");
+  // BUS-25: a match is a row until its Details opens the card, where Reject is.
+  await page.getByRole("button", {name: "Details of Trinity farmhouse", exact: true}).click();
   await page.getByRole("button", {name: "Reject Trinity farmhouse"}).click();
   await page.getByRole("group", {name: "Why reject Trinity farmhouse?"}).getByRole("button", {name: "Price"}).click();
   await page.getByText("Rejected Trinity farmhouse · Price.").waitFor();
