@@ -72,6 +72,9 @@ export function acceptEmail(cards) {
 // On the website, as the panel's «Not on website» reads it (admin/src/MatchCard.jsx): published, not archived and with
 // a photo the website shows. Over listings l. The rest of what hides a listing is checked in reconcile (readLive).
 export const ON_WEBSITE = `l.published = 1 AND l.archived_at IS NULL AND ${HAS_PUBLIC_PHOTO}`;
+// What SQL cannot say of "on the website": the website's own answer, from the function its public page reads. It also hides a listing
+// whose public text gives its address and a rental whose closure window is unresolved (PUB-16); its page then answers 404.
+export const shownOnWebsite = async (env, listingId) => (await readLive(env, listingId)).some(x => lib.shownOnSite(x.pub));
 // What a home must be for its email to leave, over matches m, its listing l and its search a: that address (its hash,
 // as an SQL expression) was never sent it, it was accepted after the switch was first seen on, it is on the website, and
 // its Accept still stands for the search and the property as they are now, the property still offered (the gate of an
@@ -123,7 +126,7 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
   // treated as off the website. A listing is read only for a home waiting here, and never while switched off.
   const shown = new Set();
   for (const id of new Set(results.filter(r => r.sendable && (r.ref === "new" || r.email === "queued")).map(r => r.listing_id)))
-    if ((await readLive(env, id)).some(x => lib.shownOnSite(x.pub))) shown.add(id);
+    if (await shownOnWebsite(env, id)) shown.add(id);
   const waiting = results.map(row => matchCard({ ...row, sendable: row.sendable && shown.has(row.listing_id) ? 1 : 0 })), stmts = [];
   const blocked = !to ? "no_email" : waiting[0]?.suppressed ? "suppressed" : who.objected ? "objected" : null;
   const event = (type, data, by = "automation") => logEvent(env, { actor: by, entity_type: "applicant", entity_id: id,

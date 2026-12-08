@@ -15,6 +15,7 @@ import { PRESENTATION_REVIEW_RULE, presentationReviewRule } from "../../server/o
 import worker from "../../server/jobs.js";
 import { claimForHermes, settleForHermes } from "../../server/email.js";
 import { sha256 } from "../../server/http.js";
+import { afterConfirmation } from "../../server/accept-agency.js";
 
 const ADMIN = "admin@example.test", OTHER = "colleague@example.test", MIN = 60e3, HOME = "HE-R001", DESK = "desk@agency.example.test";
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
@@ -459,6 +460,110 @@ test("the answer is recorded for several clients who accepted the home: one gran
     answered_at: iso(Date.now()), via: "phone", answered_by: "x", scope: "property", evidence_ref: "x" }));
   assert.deepEqual([links(env).length, grants(env).length], [3, 3]);
   assert.ok(a);
+});
+
+// A second active search of the same contact, with its own matches. The index that keeps one active search for each contact,
+// category and operation is dropped in this test's database: two searches reaching one home is exactly what that rule is not
+// relied on for here (a listing that offers both operations, a search moved between categories, data from before the index).
+async function secondSearch(env, of) {
+  run(env, "DROP INDEX applicants_active_category_operation");
+  const b = await client(env);
+  run(env, "UPDATE applicants SET contact_id = ? WHERE id = ?", row(env, "SELECT contact_id FROM applicants WHERE id = ?", of).contact_id, b);
+  return b;
+}
+// A grant someone else (or an earlier call) made for the match, sent and in force; `by` is who made it.
+const presented = (env, matchId, applicantId, { by = ADMIN, sent = true, revoked = false } = {}) => {
+  const g = Number(run(env, `INSERT INTO presentation_grants (applicant_id, token_hash, created_at, created_by, sent_at, sent_by, revoked_at, revoked_by)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, applicantId, createHash("sha256").update(`fixture-${crypto.randomUUID()}`).digest("hex"), iso(Date.now()), by,
+    sent ? iso(Date.now()) : null, sent ? by : null, revoked ? iso(Date.now()) : null, revoked ? by : null).lastInsertRowid);
+  run(env, "INSERT INTO presentation_options (grant_id, match_id, listing_id, position) VALUES (?, ?, ?, 0)", g, matchId, HOME);
+  return g;
+};
+
+test("a home a person already presented to the client gets no second link from the app; a revoked presentation does not stand in the way", async t => {
+  const env = world(), { a } = await asked(env, t);
+  presented(env, matchOf(env, a).id, a);
+  await answered(env);
+  assert.deepEqual([links(env).length, grants(env).length, tasks(env).length, matchOf(env, a).agency_email_ref], [0, 1, 0, null]);
+  const env2 = world(), { a: a2 } = await asked(env2, t);
+  presented(env2, matchOf(env2, a2).id, a2, { revoked: true });
+  await answered(env2);
+  assert.deepEqual([links(env2).length, grants(env2).length], [1, 2]);
+});
+
+test("one contact with two searches that accepted the same home is emailed one link, not two", async t => {
+  const env = world(), { a, move } = await asked(env, t), b = await secondSearch(env, a);
+  await accept(env, b);
+  await answered(env);
+  assert.deepEqual([links(env).length, grants(env).filter(g => g.revoked_at === null).length], [1, 1]);
+  move(11 * MIN); await tick(env); await tick(env); await tick(env);
+  assert.equal(env.sent.filter(m => /presentation#/.test(m.text)).length, 1);
+  assert.deepEqual([matchOf(env, a).client_emailed_at !== null, matchOf(env, b).agency_email_ref], [true, null]);
+});
+
+test("two links queued for one address and home by some race: the carrier takes one and the clock takes the other back", async t => {
+  const env = world(), { a, move } = await asked(env, t), b = await secondSearch(env, a);
+  await accept(env, b);
+  await answered(env);
+  const [first] = links(env), mb = matchOf(env, b), g = presented(env, mb.id, b, { by: "automation" }), ref = "f".repeat(32);
+  run(env, `INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status, approved_by, approved_at,
+      next_attempt_at, created_at, updated_at) SELECT ?, 'fixture-second', template, ?, version, recipient, recipient_hash, subject, text, 'queued', approved_by, approved_at,
+      next_attempt_at, created_at, updated_at FROM outbound WHERE id = ?`, ref, String(b), first.id);
+  run(env, "UPDATE matches SET agency_email_ref = ? WHERE id = ?", ref, mb.id);
+  move(11 * MIN);
+  assert.equal((await carried(env)).ref, first.ref);
+  assert.equal(await claimForHermes(env, "0"), null, "the second email to the same address for the same home is not claimed");
+  await tick(env); await tick(env);
+  assert.deepEqual([links(env).map(m => m.status), matchOf(env, b).agency_email_ref, grants(env).find(x => x.id === g).revoked_at !== null], [["accepted", "cancelled"], null, true]);
+});
+
+test("a second link of the same home made at the same time leaves no live link but the one emailed; an Undo takes back every link of the home", async t => {
+  const env = world(), { a } = await asked(env, t);
+  env.AGE17_CLIENT_LINK_EMAIL_READY = "0";
+  await answered(env);
+  env.AGE17_CLIENT_LINK_EMAIL_READY = "1";
+  await Promise.all([afterConfirmation(env, HOME, ADMIN), afterConfirmation(env, HOME, ADMIN)]);
+  const [mail, ...more] = links(env), live = grants(env).filter(g => g.revoked_at === null);
+  assert.deepEqual([more.length, live.length], [0, 1]);
+  assert.match(mail.text, new RegExp(`presentation#`));
+  assert.equal(live[0].token_hash, createHash("sha256").update(mail.text.match(/presentation#([A-Za-z0-9_-]{43})$/m)[1]).digest("hex"), "the link in force is the one emailed");
+  // Another link of the match, made by the app and later than the emailed one, is revoked with it.
+  presented(env, matchOf(env, a).id, a, { by: "automation" });
+  await undo(env, a);
+  assert.deepEqual([grants(env).filter(g => g.revoked_at === null).length, links(env)[0].status, matchOf(env, a).agency_email_ref], [0, "cancelled", null]);
+});
+
+// What the website hides beyond "published, not archived, with a photo": a public text that gives the address.
+const showing = env => { home(env, HOME, { published: 1 }); seedMedia(env, { id: "W00001", listing_id: HOME }); };
+const hide = env => { run(env, "INSERT INTO listing_details (listing_id, building_name_or_number) VALUES (?, 'Fixture Villa')", HOME);
+  run(env, "UPDATE listings SET road_name = 'Rue Fixture', title = 'Fixture Villa on Rue Fixture' WHERE id = ?", HOME); };
+
+test("a home that is published but that the website hides is not on the website: AGE-16 skips it and this feature asks the agency and emails the private link", async t => {
+  const env = world(), move = clock(t);
+  env.AGE16_ACCEPT_EMAIL_READY = "1";
+  showing(env); hide(env); await photos(env); await agency(env);
+  const a = await client(env);
+  await accept(env, a);
+  await tick(env);
+  assert.deepEqual([outbound(env, "match_accepted").length, enquiries(env).length], [0, 1]);
+  await answered(env);
+  assert.equal(links(env).length, 1);
+  move(11 * MIN); await tick(env); await tick(env);
+  assert.deepEqual([env.sent.filter(m => /presentation#/.test(m.text)).length, matchOf(env, a).client_emailed_at !== null, outbound(env, "match_accepted").length], [1, true, 0]);
+});
+
+test("a home on the website that the website shows stays AGE-16's even when the agency's answer comes later; one that turns visible while its link is queued has the link taken back", async t => {
+  const env = world(), move = clock(t);
+  showing(env); hide(env); await photos(env); await agency(env);
+  const a = await client(env);
+  await accept(env, a);
+  await tick(env);
+  await answered(env);
+  assert.equal(links(env).length, 1);
+  run(env, "DELETE FROM listing_details WHERE listing_id = ?", HOME);
+  run(env, "UPDATE listings SET road_name = NULL, title = ? WHERE id = ?", `Fixture home ${HOME}`, HOME);
+  move(MIN); await tick(env);
+  assert.deepEqual([links(env)[0].status, matchOf(env, a).agency_email_ref, grants(env)[0].revoked_at !== null], ["cancelled", null, true]);
 });
 
 test("a confirmation recorded directly, not through the enquiry, also makes the link", async t => {
