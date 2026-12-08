@@ -79,11 +79,16 @@ export const snoozedSql=(n='n')=>`(${n}.snoozed_until IS NOT NULL AND ${n}.snooz
 // Switched on before migration 0088: read as if Snooze were off rather than fail.
 export const missingSnooze=e=>/no such column: (\w+\.)?snoozed_/.test(String(e?.message));
 const QUICK=[[/^consultation:[^:]+:call$/,'call'],[/^consultation:[^:]+:reply$/,'reply'],[/^work:dictation:applicant:\d+:criteria-proposal$/,'approve']];
+// NOT-12: the Inbox's default person, a team setting in app_settings {email, revision} (server/applicant-approve.js).
+// Read with each notice (fallback) and only while that person is a panel user: no stored notice is ever given to them.
+// approvable: a website registration whose search is still New and active (Approve, from its notice).
+export const DEFAULT_PERSON='inbox_default_person';
 
 export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>`SELECT ${backups?'1 AS backups_ready,':''}e.type AS source_type,e.entity_type AS source_entity_type,e.entity_id AS source_entity_id,n.id,n.event_id,${categorySql(on)} AS category,n.title,${
   on?`n.task_key,${snooze?`CASE WHEN ${snoozedSql()} THEN n.snoozed_until END`:'NULL'} AS snoozed_until,${snooze?1:0} AS snooze_ready,`:''}n.created_at,n.action_required,n.resolved_at,n.resolved_by,
   n.source_version,n.revision,n.assigned_to,n.due_at,n.task_reason,n.urgency,n.closed_by_source,
   owner.name AS assigned_name,owner.email IS NOT NULL AS assigned_available,
+  COALESCE(fallback.name,fallback.email) AS default_person,e.type='applicant.created' AND a.stage='new' AND ${activeSql('a')} AS approvable,
   CASE WHEN COALESCE(seen.read_revision,0)>=n.revision THEN 1 ELSE 0 END AS is_read,
   COALESCE(n.target_kind,e.entity_type) AS entity_type,COALESCE(n.target_id,e.entity_id) AS entity_id,
   n.target_context,n.target_deleted,COALESCE(c.phone,ac.phone,v.phone) AS raw_phone,
@@ -95,6 +100,7 @@ export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>
       AND s.search_category=COALESCE(json_extract(e.data,'$.search_category'),'residential')) DESC,s.created_at DESC,s.id DESC LIMIT 1) END AS search_id
   FROM notifications n JOIN events e ON e.id=n.event_id
   LEFT JOIN admins owner ON owner.email=n.assigned_to
+  LEFT JOIN admins fallback ON fallback.email=(SELECT json_extract(value,'$.email') FROM app_settings WHERE key='${DEFAULT_PERSON}')
   LEFT JOIN notification_reads seen ON seen.notification_id=n.id AND seen.admin=?
   LEFT JOIN applicants a ON e.entity_type='applicant' AND a.id=e.entity_id
   LEFT JOIN contacts ac ON ac.id=a.contact_id
@@ -110,7 +116,7 @@ export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>
   LEFT JOIN tenancies pt ON pt.id=p.tenancy_id
   LEFT JOIN rentals payment_rental ON payment_rental.id=pt.rental_id`;
 
-export function noticeDto({source_type,source_entity_type,source_entity_id,raw_phone,search_id,target_context,target_deleted,context_label,task_key,snooze_ready,backups_ready,...n}) {
+export function noticeDto({source_type,source_entity_type,source_entity_id,raw_phone,search_id,target_context,target_deleted,context_label,task_key,snooze_ready,backups_ready,default_person,approvable,...n}) {
   const numeric=/^[1-9]\d*$/.test(n.entity_id)&&Number.isSafeInteger(Number(n.entity_id));
   const week=n.entity_type==='collection'&&/^weekly-insights:\d{4}-\d{2}-\d{2}$/.test(n.entity_id)?n.entity_id.slice(16):null;
   const weekly=week&&realDate(week)&&weekday(week)==='mon'&&source_type==='analytics.weekly_created'
@@ -140,9 +146,14 @@ export function noticeDto({source_type,source_entity_type,source_entity_id,raw_p
       if(context[key]!=null)params.set(param,String(context[key]));
     if(params.size)link+=(link.includes('?')?'&':'?')+params;
   }
-  const exists=Boolean(n.target_exists&&!target_deleted);
+  const exists=Boolean(n.target_exists&&!target_deleted),open=Boolean(n.action_required&&!n.resolved_at);
+  // NOT-12: an open new-applicant notice from the website offers Approve while its search is still New.
+  const approve=open&&exists&&n.category==='new_applicant'&&Boolean(approvable);
   return {...n,...(weekly?{weekly_insights:week}:{}),...(context?{context}:{}),...(context_label&&exists?{context_label}:{}),phone:exists?normalizePhone(raw_phone):null,link:exists?link:null,target_exists:exists,
     can_reopen:Boolean(n.action_required&&n.resolved_at&&!n.closed_by_source&&n.target_exists),
+    // NOT-12: an open notice with nobody shows as the default person's (assigned_to stays as stored, so anyone can still
+    // claim or assign it), and Approve says whom the search goes to. Neither field is there when it does not apply.
+    ...(approve?{can_approve:true}:{}),...(open&&default_person&&(!n.assigned_to||approve)?{default_person}:{}),
     // NOT-09: the one-click action this task's source offers, and whether it can be snoozed (only when switched on).
     ...(task_key!==undefined?{quick:QUICK.find(([re])=>re.test(task_key??''))?.[1]??null,
       can_snooze:Boolean(snooze_ready&&n.action_required&&!n.resolved_at&&!n.snoozed_until&&exists)}:{})};

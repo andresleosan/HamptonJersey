@@ -1,6 +1,8 @@
 import {json,fail,readJson} from '../http.js';
 import {getTask,mutateTask,createTask} from '../notification-tasks.js';
 import {TASK_CATEGORIES} from '../notification-query.js';
+import {approveNotice,readDefaultPerson,saveDefaultPerson} from '../applicant-approve.js';
+import {welcomeWaitingSql} from '../applicant-welcome.js';
 
 function taskId(value) {
   const id=Number(value);if(!Number.isSafeInteger(id)||id<1)fail(400,'Invalid task ID');return id;
@@ -11,8 +13,10 @@ async function detail({env,admin,params:[value]}) {
     'SELECT revision,at,actor,action FROM notification_task_history WHERE task_id=? ORDER BY revision DESC LIMIT 50').bind(id).all();
   return json({task,history});
 }
+// NOT-12: Approve is the applicant's own action (server/applicant-approve.js); it waits while AUT-25's welcome is on its way.
 async function update({env,admin,request,params:[id]}) {
-  return json(await mutateTask(env,taskId(id),admin,await readJson(request,8192)));
+  const body=await readJson(request,8192);
+  return json(body?.action==='approve'?await approveNotice(env,taskId(id),admin,body,welcomeWaitingSql(env)):await mutateTask(env,taskId(id),admin,body));
 }
 async function create({env,admin,request}) {
   const result=await createTask(env,admin,await readJson(request,8192));return json(result,result.replayed?200:201);
@@ -47,6 +51,9 @@ async function savePreferences({env,admin,request}) {
   if(!r.meta.changes)fail(409,'Preferences changed in another tab. Reload before saving.');
   return json({revision:body.revision+1,feed_categories:categories});
 }
+// NOT-12: the Inbox's default person, one for the team. Any panel user reads and changes it, as they manage the users.
+const getDefaultPerson=async({env})=>json(await readDefaultPerson(env));
+const saveDefault=async({env,admin,request})=>json(await saveDefaultPerson(env,await readJson(request,2048),admin));
 
 async function alerts({env,request}) {
   const q=new URL(request.url).searchParams,hasCursor=q.has('version')||q.has('id');
@@ -74,5 +81,7 @@ export default [
   ['PUT',/^\/admin\/notification-tasks\/(\d+)\/read$/,read,true],
   ['GET',/^\/admin\/notification-preferences$/,getPreferences,true],
   ['PUT',/^\/admin\/notification-preferences$/,savePreferences,true],
+  ['GET',/^\/admin\/inbox-default-person$/,getDefaultPerson,true],
+  ['PUT',/^\/admin\/inbox-default-person$/,saveDefault,true],
   ['GET',/^\/admin\/notification-alerts$/,alerts,true],
 ];

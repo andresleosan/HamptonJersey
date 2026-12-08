@@ -15,8 +15,19 @@ import { activeSql } from "./applicants.js";
 import { logEvent, resolveNotices } from "./events.js";
 import { taskStatements } from "./notification-tasks.js";
 import { welcomeReady, welcomeClaimSql, WELCOME } from "./applicant-welcome-check.js";
+import { approvalsPass } from "./applicant-approve.js";
 
 const SINCE = "applicant_welcome_since", CHECKED = "applicant.welcome_checked", WATCH = 3 * 86400e3;
+// Over applicants a: a search in the welcome's scope that the clock has not checked yet. Never NULL: before the switch
+// was first seen on there is no date to be registered after, so no search is in scope.
+const UNCHECKED = `${activeSql("a")} AND a.stage = 'new' AND a.assigned_to IS NULL AND a.source = 'web' AND a.search_category = 'residential'
+  AND EXISTS (SELECT 1 FROM app_settings s WHERE s.key = '${SINCE}' AND a.created_at >= json_extract(s.value, '$.at'))
+  AND NOT EXISTS (SELECT 1 FROM events e WHERE e.entity_type = 'applicant' AND e.entity_id = CAST(a.id AS TEXT) AND e.type = '${CHECKED}')`;
+// NOT-12: over applicants a, whether a welcome is still on its way to the search: the clock has yet to check it, or its
+// email is queued or being sent. Approving it then would take the welcome back (the claim wants it New and with nobody),
+// so the approval waits for this to end (server/applicant-approve.js). "0" while switched off.
+export const welcomeWaitingSql = env => (welcomeReady(env) ? `((${UNCHECKED}) OR EXISTS (SELECT 1 FROM outbound o
+  WHERE o.template = '${WELCOME}' AND o.entity_id = CAST(a.id AS TEXT) AND o.status IN ('queued', 'sending')))` : "0");
 const gbp = v => `£${Number(v).toLocaleString("en-GB")}`;
 const list = v => { try { const a = JSON.parse(v ?? "[]"); return Array.isArray(a) ? a.filter(x => typeof x === "string") : []; } catch { return []; } };
 // Asked in the email (the applicant's own answer) or for the team (a task, by name only).
@@ -60,13 +71,9 @@ export async function welcomePass(env, t = Date.now()) {
   const ts = new Date(t).toISOString();
   await env.DB.prepare("INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, 'automation') ON CONFLICT (key) DO NOTHING")
     .bind(SINCE, JSON.stringify({ at: ts }), ts).run();
-  const since = JSON.parse((await env.DB.prepare("SELECT value FROM app_settings WHERE key = ?").bind(SINCE).first()).value).at;
   const { results } = await env.DB.prepare(`SELECT a.id, a.operation, a.budget_min, a.budget_max, a.bedrooms_min, a.bedrooms_max,
       a.parishes_wanted, a.move_in_date, a.housing_status, a.match_inputs_revision + 1 AS version, lower(trim(c.email)) AS email, c.phone
-    FROM applicants a JOIN contacts c ON c.id = a.contact_id
-    WHERE ${activeSql("a")} AND a.stage = 'new' AND a.assigned_to IS NULL AND a.source = 'web' AND a.search_category = 'residential'
-      AND a.created_at >= ? AND NOT EXISTS (SELECT 1 FROM events e WHERE e.entity_type = 'applicant'
-        AND e.entity_id = CAST(a.id AS TEXT) AND e.type = '${CHECKED}') ORDER BY a.id LIMIT 20`).bind(since).all();
+    FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE ${UNCHECKED} ORDER BY a.id LIMIT 20`).all();
   for (const a of results) {
     const { ask, check } = review(a), to = emailAddress(a.email), id = String(a.id);
     const stmts = [env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, 'automation', 'applicant', ?, ?,
@@ -93,6 +100,10 @@ export async function welcomeSettlePass(env, t = Date.now()) {
   const ts = new Date(t).toISOString(), check = welcomeClaimSql(env, t);
   await env.DB.prepare(`UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE status = 'queued' AND template = '${WELCOME}'
     AND NOT ${check}`).bind(ts).run();
+  // NOT-12: an approval made while a welcome was on its way lands now that it has gone or will not go, in the approver's
+  // name; the search has then left New, so the move below is not written a second time. If it fails, that move still runs.
+  try { await approvalsPass(env, welcomeWaitingSql(env)); }
+  catch { console.error("Applicant approval pass failed"); }
   const { results } = await env.DB.prepare(`SELECT entity_id FROM outbound WHERE template = '${WELCOME}' AND status = 'accepted'
     AND claimed_at >= ? AND EXISTS (SELECT 1 FROM applicants a WHERE a.id = CAST(outbound.entity_id AS INTEGER) AND a.stage = 'new')
     ORDER BY id LIMIT 50`).bind(new Date(t - WATCH).toISOString()).all();

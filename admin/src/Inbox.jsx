@@ -5,6 +5,7 @@ import { usePoll } from "./poll.js";
 import { setUnsaved } from "./unsaved.js";
 import InboxTask from "./InboxTask.jsx";
 import InboxPreferences from "./InboxPreferences.jsx";
+import InboxDefaultPerson from "./InboxDefaultPerson.jsx";
 import MissingPayments from "./MissingPayments.jsx";
 import {CATEGORY_LABELS} from "../../shared/notification-categories.js";
 import "./inbox-tasks.css";
@@ -31,7 +32,7 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
   const [data, setData] = useState(null), [counts, setCounts] = useState({});
   const [sel, setSel] = useState(null), [msg, setMsg] = useState(null), [loadErr, setLoadErr] = useState(null);
   const [users, setUsers] = useState([]), [usersErr, setUsersErr] = useState(null);
-  const [dirty, setDirty] = useState({ task: false, prefs: false });
+  const [dirty, setDirty] = useState({ task: false, prefs: false, person: false });
   const [pending, setPending] = useState(false);
   const [owing, setOwing] = useState(null); // NOT-05: how many tenancies the tab lists, null while it is unavailable
   const taskPending = useCallback(value => { setPending(value); onPending(value); }, [onPending]);
@@ -41,7 +42,8 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
   const current = useRef(null); current.current = { data, sel, dirty };
   const taskDirty = useCallback(value => setDirty(d => d.task === value ? d : { ...d, task: value }), []);
   const prefsDirty = useCallback(value => setDirty(d => d.prefs === value ? d : { ...d, prefs: value }), []);
-  useEffect(() => { setUnsaved(dirty.task || dirty.prefs); }, [dirty]);
+  const personDirty = useCallback(value => setDirty(d => d.person === value ? d : { ...d, person: value }), []);
+  useEffect(() => { setUnsaved(dirty.task || dirty.prefs || dirty.person); }, [dirty]);
   useEffect(() => () => setUnsaved(false), []);
   const loadUsers = useCallback(() => api("/admin/users").then(d => { setUsers(d.users); setUsersErr(null); }, e => setUsersErr(e.message)), []);
   useEffect(() => { if (!paused) loadUsers(); }, [paused, loadUsers]);
@@ -87,9 +89,14 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
     refocus.current = false;
     (listRef.current?.querySelector("[aria-current=true]") ?? headRef.current)?.focus();
   }, [data]);
-  const changed = async ({ task, action }) => {
+  const changed = async ({ task, action, approval }) => {
     taskDirty(false);
+    // NOT-12: where the approved search is now, and whose; a welcome email still on its way goes out first (AUT-25).
+    const whose = approval?.person ? `, assigned to ${approval.person}` : "";
     const stillOpen = isOpen(task), messages = { edit: "Task details saved.", claim: "Task claimed.",
+      approve: !approval ? "This notice was already closed. It's in the Feed now."
+        : approval.waiting ? `Approved. The welcome email goes out first; then the search moves to Searching${whose}.`
+        : `Approved. The search is in Searching${whose}.`,
       created: "Follow-up task created.", reopen: stillOpen ? "Task reopened." : "The source resolved this task again.",
       done: stillOpen ? "New work remains in Needs action." : "Marked as done. It's in the Feed now.",
       snooze: "Snoozed until tomorrow. It waits in the Feed until then.", unsnooze: "Back in Needs action.",
@@ -100,7 +107,7 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
       selectedSnapshot.current=task;
       setSel(task.id);
       if (nextBox !== box || nextCat !== cat) { seq.current++; setBox(nextBox); setCat(nextCat); setData(null); return; }
-    } else if (["done", "approved", "recorded"].includes(action) && !stillOpen || action === "snooze") {
+    } else if (["done", "approve", "approved", "recorded"].includes(action) && !stillOpen || action === "snooze") {
       const list = data.notifications, i = list.findIndex(x => x.id === task.id);
       setSel((list[i + 1] ?? list[i - 1])?.id ?? null);
     }
@@ -110,8 +117,12 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
 
   return <section className="inbox-tasks" aria-labelledby="t-inbox">
     <h1 id="t-inbox" ref={headRef} tabIndex={-1}>Inbox</h1>
-    <details className="inbox-preferences"><summary>Feed preferences</summary>
-      <InboxPreferences paused={paused} blocked={dirty.task} onDirty={prefsDirty} onSaved={load} /></details>
+    <div className="inbox-settings">
+      <details className="inbox-preferences"><summary>Feed preferences</summary>
+        <InboxPreferences paused={paused} blocked={dirty.task} onDirty={prefsDirty} onSaved={load} /></details>
+      <details className="inbox-preferences"><summary>Default person</summary>
+        <InboxDefaultPerson users={users} paused={paused} blocked={dirty.task} onDirty={personDirty} onSaved={load} /></details>
+    </div>
     <div className="inbox-tabs">
       <div className="seg" role="group" aria-label="Notices">{Object.entries(BOXES).map(([k, t]) =>
         <button key={k} type="button" aria-pressed={box === k} onClick={() => show(k, cat)}>{t}{k === "action" && <span className="count">{counts.action ?? ""}</span>}</button>)}

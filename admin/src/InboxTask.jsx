@@ -9,7 +9,8 @@ const localTime=iso=>iso?new Date(new Date(iso).getTime()-new Date(iso).getTimez
 const fields=t=>({assigned_to:t.assigned_to??'',due:localTime(t.due_at)});
 const same=(a,b)=>a.assigned_to===b.assigned_to&&a.due===b.due;
 const HISTORY={created:'Task created',claim:'Task claimed',assign:'Owner changed',deadline:'Deadline changed',edit:'Task details updated',
-  done:'Marked done',reopen:'Task reopened',source_update:'Context updated',source_resolved:'Resolved by source',snooze:'Snoozed',unsnooze:'Snooze ended'};
+  done:'Marked done',reopen:'Task reopened',source_update:'Context updated',source_resolved:'Resolved by source',snooze:'Snoozed',unsnooze:'Snooze ended',
+  approve:'Approved'};
 // NOT-09: Snooze is one click, to 09:00 tomorrow in the browser's own time zone (Jersey for the team).
 const tomorrowNine=()=>{const d=new Date();d.setDate(d.getDate()+1);d.setHours(9,0,0,0);return d.toISOString();};
 
@@ -70,8 +71,8 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
       if(!result?.task||result.task.id!==n.id||!Number.isSafeInteger(result.task.revision))
         throw new Error('The task response could not be confirmed. Retry the same change.');
       pending.current=null;setUncertain(false);setConflict(false);setTask(result.task);setDraft(fields(result.task));lastLoaded.current=result.task.revision;
-      if(!['done','reopen'].includes(body.action))await load(true);
-      await onChanged({task:result.task,action:body.action});
+      if(!['done','reopen','approve'].includes(body.action))await load(true);
+      await onChanged({task:result.task,action:body.action,approval:result.approval});
     } catch(e){
       setError(e.message);
       if(typeof e.status!=='number'||e.status===0||e.status>=500)setUncertain(true);
@@ -88,12 +89,19 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
   const refreshed=async action=>{try{const d=await api(`/admin/notification-tasks/${n.id}`);
     if(d.task.action_required===1&&d.task.resolved_at==null)await load(true);else await onChanged({task:d.task,action});}catch(e){setError(e.message);}};
   const quiet=disabled||dirty||createDirty||conflict;
+  // NOT-12: the default person comes with the list (n), not with the task: the team's setting changes it, never the
+  // notice's revision, so the task loaded here would keep showing the one before.
+  const person=n.default_person;
 
   return <article className="card inbox-detail task-controls" aria-labelledby="n-title">
     <div className="head"><div><h2 id="n-title">{task.title}</h2>
-      <p className="muted">{task.urgency==='urgent'?'Urgent · ':''}{fmtAgo(task.created_at)}</p></div>
+      <p className="muted">{task.urgency==='urgent'?'Urgent · ':''}{fmtAgo(task.created_at)}</p>
+      {task.can_approve&&<p id="n-approve" className="muted">{person?`Approve moves this search to Searching and assigns it to ${person}.`
+        :'Approve moves this search to Searching. No default person is set, so it stays unassigned.'}</p>}</div>
       <div className="inline">
-        {open&&<button type="button" className="btn" disabled={disabled||dirty||createDirty||conflict||!task.target_exists} onClick={()=>save('done')}>Done</button>}
+        {/* NOT-12: one click takes a new website applicant on; it is then this notice's main action and Done the quiet one. */}
+        {task.can_approve&&<button type="button" className="btn" disabled={quiet} aria-describedby="n-approve" onClick={()=>save('approve')}>Approve</button>}
+        {open&&<button type="button" className={task.can_approve?'btn ghost':'btn'} disabled={disabled||dirty||createDirty||conflict||!task.target_exists} onClick={()=>save('done')}>Done</button>}
         {task.can_reopen&&<button type="button" className="btn" disabled={disabled||dirty||createDirty||conflict} onClick={()=>save('reopen')}>Reopen task</button>}
         {task.link&&task.target_exists&&<a className="btn ghost" href={task.link}>{task.weekly_insights?'Open weekly Insights':task.link==='#/automations'?'Open market inventory':task.link.startsWith('#/owners/')?'Open owner request':task.link.startsWith('#/backups/')?'Open backup':({viewing:'Open viewing',listing:'Open property',offer:'Open offer',sale:'Open sale',rental:'Open rental',payment:'Open payment',collection:'Open unmatched payments'})[task.entity_type]||(task.category==='matched'?'Review matches':'Open applicant')}</a>}
         {task.phone&&<a className="btn ghost" href={`tel:${task.phone}`}>Call</a>}
@@ -113,7 +121,7 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
     <dl className="kv">
       <div><dt>Received</dt><dd>{fmtDate(task.created_at)}</dd></div>
       <div><dt>Status</dt><dd>{open&&task.snoozed_until?`Snoozed until ${new Date(task.snoozed_until).toLocaleString('en-GB')}`:open?'Needs action':task.resolved_at?(task.closed_by_source?'Resolved by source':'Done'):'For your information'}</dd></div>
-      {!task.weekly_insights&&<div><dt>Assigned to</dt><dd>{task.assigned_name||task.assigned_to||'Unassigned'}{task.assigned_to&&!task.assigned_available?' (no longer has access)':''}</dd></div>}
+      {!task.weekly_insights&&<div><dt>Assigned to</dt><dd>{task.assigned_name||task.assigned_to||(person?`${person} (default person)`:'Unassigned')}{task.assigned_to&&!task.assigned_available?' (no longer has access)':''}</dd></div>}
       {!task.weekly_insights&&<div><dt>Deadline</dt><dd>{task.due_at?new Date(task.due_at).toLocaleString('en-GB'):'No deadline'}{task.due_at&&open&&Date.parse(task.due_at)<Date.now()?' · Overdue':''}{estimated&&task.due_at&&<> <span className="badge neutral">Estimated · not validated by a lawyer</span></>}</dd></div>}
       {task.phone&&<div><dt>Phone</dt><dd className="num">{task.phone}</dd></div>}
     </dl>

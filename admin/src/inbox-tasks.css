@@ -17,7 +17,10 @@
 .task-history summary,.inbox-preferences summary{cursor:pointer;color:var(--ink);min-height:32px}
 .task-history ol{list-style:none;margin:12px 0 0;padding:0}
 .task-history li{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--line)}
-.inbox-preferences{margin:0 0 24px}
+/* NOT-12: the two settings, Feed preferences and the default person, as one block above the tabs. */
+.inbox-settings{display:grid;gap:8px;margin:0 0 24px}
+.task-preferences select{max-width:min(100%,360px)}
+.task-controls .head p+p{margin-top:4px}
 .task-preferences{max-width:760px;padding:12px 0}
 .task-checks{display:flex;flex-wrap:wrap;gap:8px 24px}
 .task-checks .check{min-height:32px}
@@ -35,7 +38,7 @@
   .task-fields{grid-template-columns:1fr}
   .task-controls .head{display:block}
   .task-controls .head>.inline{margin-top:12px}
-  .task-controls .btn,.task-preferences .btn,.task-controls input,.task-controls select,.task-checks .check,
+  .task-controls .btn,.task-preferences .btn,.task-controls input,.task-controls select,.task-preferences select,.task-checks .check,
     .task-history summary,.inbox-preferences summary{min-height:44px}
 }
 .browser-alerts{margin-top:24px}
