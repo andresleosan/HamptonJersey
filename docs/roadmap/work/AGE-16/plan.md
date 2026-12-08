@@ -18,6 +18,7 @@
 5. Sin correo del cliente, o sin su permiso para este tipo de mensaje, no se envía y queda una tarea en el Inbox.
 6. Con el interruptor encendido, la frase que dice qué aprueba el botón dice también que la casa se envía al cliente. Apagado, dice lo de hoy.
 7. El texto exacto del correo queda en esta carpeta, para que Luis lo lea antes de encender.
+8. Una casa que incumple un requisito obligatorio se puede aceptar desde Details (BUS-25), pero no se envía sola: queda una tarea en el Inbox para que una persona decida si la manda.
 
 ## Criterio de hecho
 
