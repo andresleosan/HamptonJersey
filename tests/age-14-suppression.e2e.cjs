@@ -11,7 +11,8 @@ const BASE = process.env.BASE, vars = parseEnv(readFileSync(process.env.E2E_VARS
 const wrangler = join(dirname(require.resolve('wrangler')), '..', 'bin', 'wrangler.js');
 const sql = statement => execFileSync(process.execPath, [wrangler, 'd1', 'execute', 'hampton', '--local',
   '--persist-to', process.env.E2E_PERSIST, '--command', statement], { stdio: 'pipe' });
-const T = '2026-11-01T10:00:00.000Z';
+// An hour ago, not a fixed date: the daily retention pass cancels a queued email and clears its addresses after 30 days.
+const T = new Date(Date.now() - 3600000).toISOString();
 const seed = (id, w) => {
   const details = JSON.stringify({ contacts: [{ name: `Synthetic Contact ${w}`, email: `person${w}@example.test`,
     phones: [{ label: 'Mobile', number: `07700 9${w}` }] }], channels: [], source_ids: [], listing_ids: [], commission: '', photo_permission: '' });
