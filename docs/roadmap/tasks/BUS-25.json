@@ -24,9 +24,9 @@
     "Decisión: el grupo plegado va dentro de Found y cuenta por página, porque la paginación vive en server/match-pages.js y la sirve server/routes/applicants.js, que esta tarea no puede tocar.",
     "Decisión: las casas del grupo plegado no entran en el lote; se aceptan o rechazan una a una desde Details. Fuente: criterio propio, coherente con que Review no las sirve.",
     "Decisión: solo dicen Accept el botón, la tecla y el lote. El grupo, la insignia y los mensajes siguen diciendo Shortlisted, porque la frase de alcance no cambia y dice «Shortlisting». La leyenda de Review lo une: «Accept: the home is shortlisted». Fuente: nota de la tarea (el valor guardado no cambia).",
-    "Decisión: Details queda abierto por casa hasta que se cierra, también si la lista se recarga o la casa cambia de grupo, para no perder el foco ni lo que se estaba leyendo.",
-    "Decisión: una casa «excluded» (fuera de los criterios de la búsqueda) que siga en Found se trata como la que incumple un obligatorio: plegada en Matches y fuera de Review.",
-    "Decisión: en Review el zoom al 200% solo se comprueba a 390. A 1280 la tarjeta ya se salía de ancho antes de esta tarea (igual en 5acf4146); queda anotado, sin tocar."
+    "Decisión: Details queda abierto por casa hasta que se cierra, también si la lista se recarga o la casa cambia de grupo, para no perder el foco ni lo que se estaba leyendo. Fuente: criterio propio, por la nota de la tarea sobre teclado y foco visible.",
+    "Decisión: una casa «excluded» (fuera de los criterios de la búsqueda) que siga en Found se trata como la que incumple un obligatorio: plegada en Matches y fuera de Review. Fuente: criterio propio; el plan solo nombra «alternative».",
+    "Decisión: en Review el zoom al 200% solo se comprueba a 390. A 1280 la tarjeta ya se salía de ancho antes de esta tarea; queda anotado, sin tocar. Fuente: la misma medida en el commit 5acf4146 y en esta rama (1527 de ancho en una ventana de 1280)."
   ],
   "modulo": "M04",
   "deps": [],
