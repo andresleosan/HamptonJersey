@@ -1,0 +1,25 @@
+/* BUS-26: the Channels page (Channels.jsx). One group of rows per agency: its name beside its channels. */
+.list.channels{table-layout:fixed}
+.list.channels thead th:first-child{width:26%} .list.channels thead th:nth-child(2){width:28%} .list.channels thead th:last-child{width:17%}
+.list.channels th,.list.channels td{vertical-align:top;overflow-wrap:anywhere}
+/* The line runs between agencies, not between the channels of one; hovering marks the whole agency. */
+.list.channels tbody th,.list.channels tbody td{border-bottom:0}
+.list.channels tbody+tbody tr:first-child>*{border-top:1px solid var(--line)}
+.list.channels tbody tr:hover{background:none} .list.channels tbody:hover{background:#faf8f4}
+.list.channels tbody th{font-size:14px;color:var(--ink)}
+.list.channels tbody th a{display:inline-flex;align-items:center;min-height:24px;font-size:12px;font-weight:400}
+.list.channels small{display:block;color:var(--stone);font-size:12px}
+.channels-page .filters label,.channels-page .filters select{max-width:100%}
+@media (max-width:760px){
+  /* Each agency a card: its name and link, then its channels one under another. */
+  .list.channels,.list.channels tbody,.list.channels tr,.list.channels tbody th,.list.channels td{display:block}
+  .list.channels tbody{padding:12px}
+  .list.channels tbody+tbody{border-top:1px solid var(--line)}
+  .list.channels tbody+tbody tr:first-child>*{border-top:0}
+  .list.channels tr{padding:0}
+  .list.channels tr+tr{margin-top:12px}
+  .list.channels tbody th{padding:0 0 4px}
+  .list.channels tbody th a{min-height:32px}
+  .list.channels td:first-of-type{font-weight:500}
+  .list.channels td[data-label]::before{content:attr(data-label) ": ";color:var(--stone);font-size:12px}
+}

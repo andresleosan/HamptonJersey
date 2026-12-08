@@ -5,7 +5,7 @@ import { confirmLeave, setUnsaved } from './unsaved.js';
 
 const empty = () => ({ name: '', kind: 'agency', contacts: [], channels: [], source_ids: [], listing_ids: [], commission: '', photo_permission: '' });
 const copy = a => ({ ...a, contacts: a.contacts.map(c => ({ ...c, phones: c.phones.map(p => ({ ...p })) })), channels: a.channels.map(c => ({ ...c })) });
-export default function Advertisers({ session }) {
+export default function Advertisers({ session, openId }) {
   const [rows, setRows] = useState(null), [offset, setOffset] = useState(0), [more, setMore] = useState(false);
   useSyncExternalStore(session.subscribe, session.snapshot);
   const busy = session.busy;
@@ -22,6 +22,8 @@ export default function Advertisers({ session }) {
     // AGE-14: a response that predates a removal this session knows about is discarded, never shown.
     if (!session.fresh(d.advertiser)) { setError('That response was out of date and was discarded. Open the record again.'); return; }
     setForm(copy(d.advertiser)); setBaseline(JSON.stringify(d.advertiser)); setReviews(d.reviews); setError(''); setFieldErrors({}); setMessage(note); setReason(''); setRemoval(null); setRemovalReason(''); requestAnimationFrame(() => heading.current?.focus()); } catch(e) { setError(e.message); } finally { end(token); } };
+  // BUS-26: a record named in the address (#/advertisers/7, an agency's row in Channels) opens at once.
+  useEffect(() => { if (openId) open(openId); }, [openId]);
   // Removed in another tab: hide the open record at once and reload it from the server.
   const formStale = !!form?.id && !session.fresh(form);
   useEffect(() => { if (formStale) open(form.id, 'Personal data was removed from this record in another tab.'); }, [formStale]);

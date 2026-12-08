@@ -7,6 +7,7 @@ import { ingestManualObservationPage } from '../market-observation-ingest.js';
 import { decideIdentity, readIdentityReview, readMarketHomesPage, undoIdentityDecision } from '../market-identity.js';
 import { marketHomeFacts, marketMatchingEnabled } from '../match-store.js';
 import { activeSql } from '../applicants.js';
+import { SUB_CHANNEL, sweepReady } from '../market-daily-sweep.js';
 
 const uuid = '[0-9a-fA-F-]{36}';
 const allowedKeys = (object, keys) => object && typeof object === 'object' && !Array.isArray(object) &&
@@ -87,23 +88,74 @@ function decodeCursor(raw) {
   } catch { fail(400, 'Invalid source cursor'); }
 }
 const primary = db => typeof db.withSession === 'function' ? db.withSession('first-primary') : db;
+// BUS-19: a channel is as open as its review is today: in force, not yet due again and on an accepted directory.
+// On s (market_sources) and m (its directory).
+const OPEN_STATUS = `CASE WHEN s.access_status IN ('allowed','manual_only') AND
+        (s.reviewed_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') OR s.review_due_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')
+         OR (s.source_kind='external' AND (m.status IS NULL OR m.status<>'accepted')))
+        THEN 'pending' ELSE s.access_status END`;
+const OPEN_METHOD = `CASE WHEN s.access_status IN ('allowed','manual_only') AND
+        s.reviewed_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND s.review_due_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
+        AND (s.source_kind='internal' OR m.status='accepted') THEN s.method ELSE NULL END`;
 async function sources({ request, env }) {
   const after = decodeCursor(new URL(request.url).searchParams.get('after'));
   const db = primary(env.DB);
   const { results } = await db.prepare(`SELECT s.source_ref,s.channel_id,s.source_kind,s.source_class,s.next_action,s.policy_version AS version,
-      CASE WHEN s.access_status IN ('allowed','manual_only') AND
-        (s.reviewed_at>strftime('%Y-%m-%dT%H:%M:%fZ','now') OR s.review_due_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now')
-         OR (s.source_kind='external' AND (m.status IS NULL OR m.status<>'accepted')))
-        THEN 'pending' ELSE s.access_status END AS status,
-      CASE WHEN s.access_status IN ('allowed','manual_only') AND
-        s.reviewed_at<=strftime('%Y-%m-%dT%H:%M:%fZ','now') AND s.review_due_at>strftime('%Y-%m-%dT%H:%M:%fZ','now')
-        AND (s.source_kind='internal' OR m.status='accepted') THEN s.method ELSE NULL END AS method,
+      ${OPEN_STATUS} AS status,
+      ${OPEN_METHOD} AS method,
       s.reviewed_at AS checked_at,s.review_due_at
     FROM market_sources s LEFT JOIN market_directory_manifests m ON m.revision=s.directory_revision
     WHERE (? IS NULL OR s.source_ref>? OR (s.source_ref=? AND s.channel_id>?))
     ORDER BY s.source_ref,s.channel_id LIMIT 51`).bind(after?.[0] ?? null, after?.[0] ?? null, after?.[0] ?? null, after?.[1] ?? null).all();
   const page = results.slice(0, 50), last = page.at(-1);
   return json({ sources: page, next: results.length > 50 ? encodeCursor([last.source_ref,last.channel_id]) : null });
+}
+
+// BUS-26: the directory names a source src-<its name in lower case, without accents or apostrophes, words joined by
+// hyphens>. A name written that way.
+const sourceName = name => name.normalize('NFD').replace(/[\u0300-\u036f'\u2019]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-|-$/g, '');
+// The agency's record in the advertisers directory (AGE-04), which no table links to its source: the advertiser with
+// the same name or, failing that, the only one whose name starts the source's or is started by it, word by word. Two
+// candidates link none, and a person is never matched. Only id and name: its contacts stay in the directory.
+function advertiserOf(sourceRef, advertisers) {
+  const name = sourceRef.replace(/^src-/, ''), same = advertisers.filter(a => a.key === name);
+  const found = same.length ? same : advertisers.filter(a => a.key && (name.startsWith(`${a.key}-`) || a.key.startsWith(`${name}-`)));
+  return found.length === 1 ? { id: found[0].id, name: found[0].name } : null;
+}
+// The Channels page. Every agency of the directory (a source_ref) with its channels, in one answer. For each channel:
+// its access as reviewed, its last full read with the adverts that read gave (0 when it found none), the adverts
+// recorded so far when it was never read in full (uploaded by hand, a read not finished), and the sweep's last result
+// on it. A channel never read has no count (NULL), never 0. sub: a sub-page of a site the agency's channel at "/"
+// reads whole. market_source_runs has no index by channel: one grouped scan finds each channel's last full pass
+// (SQLite takes run_id from the row of the MAX). The sweep's attempts are read only while it is on (migration 0095).
+async function channels({ env }) {
+  const sweep = sweepReady(env), db = primary(env.DB);
+  const [{ results }, { results: advertisers }] = await db.batch([db.prepare(`SELECT s.source_ref,s.channel_id,${OPEN_STATUS} AS status,
+      ${OPEN_METHOD} AS method,s.allowed_hosts,s.allowed_paths,${SUB_CHANNEL} AS sub,f.at AS last_full_pass_at,
+      CASE WHEN f.run_id IS NOT NULL THEN (SELECT COUNT(DISTINCT o.external_key) FROM market_pages p JOIN market_observations o ON o.page_id=p.id
+        WHERE p.run_id=f.run_id AND p.source_ref=s.source_ref AND p.channel_id=s.channel_id AND o.deleted_tombstone=0) END AS listings,
+      CASE WHEN f.run_id IS NULL THEN (SELECT COUNT(DISTINCT o.external_key) FROM market_observations o
+        WHERE o.source_ref=s.source_ref AND o.channel_id=s.channel_id AND o.deleted_tombstone=0) END AS recorded,
+      ${sweep ? 'a.outcome,a.at' : 'NULL'} AS attempted_at
+    FROM market_sources s LEFT JOIN market_directory_manifests m ON m.revision=s.directory_revision
+    LEFT JOIN (SELECT source_ref,channel_id,run_id,MAX(last_full_pass_at) AS at FROM market_source_runs WHERE status='complete'
+      GROUP BY source_ref,channel_id) f ON f.source_ref=s.source_ref AND f.channel_id=s.channel_id
+    ${sweep ? `LEFT JOIN (SELECT source_ref,channel_id,outcome,MAX(attempted_at) AS at FROM market_sweep_attempts
+      GROUP BY source_ref,channel_id) a ON a.source_ref=s.source_ref AND a.channel_id=s.channel_id` : ''}
+    WHERE s.source_kind='external' ORDER BY s.source_ref,s.channel_id`),
+    db.prepare("SELECT id,name FROM advertisers WHERE kind<>'individual' ORDER BY id")]);
+  for (const a of advertisers) a.key = sourceName(a.name);
+  const agencies = [];
+  for (const c of results) {
+    if (agencies.at(-1)?.source_ref !== c.source_ref)
+      agencies.push({ source_ref: c.source_ref, advertiser: advertiserOf(c.source_ref, advertisers), channels: [] });
+    agencies.at(-1).channels.push({ channel_id: c.channel_id, status: c.status, method: c.method, hosts: JSON.parse(c.allowed_hosts),
+      paths: JSON.parse(c.allowed_paths), sub: c.method === 'http' && !!c.sub, last_full_pass_at: c.last_full_pass_at,
+      listings: c.listings, recorded: c.recorded || null,
+      last_attempt: c.attempted_at ? { outcome: c.outcome, at: c.attempted_at } : null });
+  }
+  return json({ agencies });
 }
 async function sourceDetail({ request, env }) {
   const query = new URL(request.url).searchParams;
@@ -191,6 +243,7 @@ async function marketHomes({ request, env }) {
 export default [
   ['GET', /^\/admin\/market\/homes$/, marketHomes, true],
   ['GET', /^\/admin\/market\/sources$/, sources, true],
+  ['GET', /^\/admin\/market\/channels$/, channels, true],
   ['GET', /^\/admin\/market\/sources\/detail$/, sourceDetail, true],
   ['POST', /^\/admin\/market\/sources\/review$/, sourceReview, true],
   ['GET', /^\/admin\/market\/runs$/, runs, true],

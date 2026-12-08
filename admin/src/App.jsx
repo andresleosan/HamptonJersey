@@ -28,6 +28,7 @@ import WeeklyInsights from "./WeeklyInsights.jsx";
 import Availability from "./Availability.jsx";
 import Users from "./Users.jsx";
 import Advertisers from "./Advertisers.jsx";
+import Channels from "./Channels.jsx";
 import { createAdvertiserSession } from "./advertiserSession.js";
 import Tours from "./Tours.jsx";
 import Automations from "./Automations.jsx";
@@ -104,7 +105,8 @@ export default function App() {
 
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const [section, arg, sub] = path.split("/");
-  const current = (section === "p" && arg) || section === "queue" ? "listings" : ["advertisers", "email", "messages", "applicants", "review", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
+  // BUS-26: Channels took the place of Advertisers in the menu; the directory is reached from it and by its address.
+  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["channels", "email", "messages", "applicants", "review", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
   // The Inbox counter in the navigation: every 30 s while signed in and the tab is visible. On the Inbox itself,
   // the page's own poll brings the counts (onCounts).
   const loadCounts = useCallback(() => api("/admin/notifications/counts").then(setCounts, () => {}), []);
@@ -154,7 +156,8 @@ export default function App() {
     : section === "insights" && arg === "demand" ? <Suspense fallback={<p role="status">Loading demand review…</p>}><DemandCampaigns /></Suspense>
     : section === "insights" && arg === "weekly" ? <WeeklyInsights key={sub} weekStart={sub ?? ""} paused={blocked} />
     : section === "insights" ? <Insights /> : section === "availability" ? <Availability /> : section === "users" ? <Users me={me} />
-    : section === "advertisers" ? <Advertisers session={advertiserSession} />
+    : section === "channels" ? <Channels />
+    : section === "advertisers" ? <Advertisers session={advertiserSession} openId={/^\d+$/.test(arg ?? "") ? arg : null} />
     : section === "messages" ? <Messages key={query ?? ""} chat={new URLSearchParams(query).get("chat")}
       channel={new URLSearchParams(query).get("channel")} facebook={counts.facebook} paused={blocked} onChange={loadCounts} />
     : section === "email" ? <Suspense fallback={<p>Loading email…</p>}><Email key={query??""} query={query} privacy={"privacy" in counts} /></Suspense>
@@ -187,7 +190,7 @@ export default function App() {
           && <span className="count" title={`${counts.expiring} expiring`}>{counts.expiring}<span className="sr"> expiring</span></span>}{counts.retention_review > 0
           && <span className="count" title={`${counts.retention_review} contacts need retention review`}>{counts.retention_review}<span className="sr"> retention review</span></span>}</a>
         <a href="#/review" aria-current={current === "review" ? "page" : undefined}>Review</a>
-        <a href="#/advertisers" aria-current={current === "advertisers" ? "page" : undefined}>Advertisers</a>
+        <a href="#/channels" aria-current={current === "channels" ? "page" : undefined}>Channels</a>
         <a href="#/listings" aria-current={current === "listings" ? "page" : undefined}>Listings{counts.to_confirm > 0
           && <span className="count">{counts.to_confirm}<span className="sr"> to confirm</span></span>}</a>
         <a href="#/viewings" aria-current={current === "viewings" ? "page" : undefined}>Viewings</a>
