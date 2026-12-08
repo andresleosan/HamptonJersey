@@ -21830,14 +21830,22 @@
       "titulo": "«Accept» envía al cliente por correo la casa publicada en la web",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
-      "responsable": "desarrollo",
-      "hecho": "",
-      "falta": "Todo: correo de texto al cliente cuando se acepta una coincidencia de una casa publicada en la web de Hampton, con unos minutos para deshacer, detrás de un interruptor que solo enciende Luis.",
+      "estado": "parcial",
+      "responsable": "Luis",
+      "hecho": "Construida y apagada: AGE16_ACCEPT_EMAIL_READY vale \"0\" en los dos archivos de configuración. Encendida, aceptar una coincidencia de una casa publicada en la web (una, varias o desde Review) deja en cola un correo de texto al cliente, con 10 minutos para deshacer contados desde la última aceptación. Un correo por cliente y tanda, nunca vacío. Al reclamar el correo se decide cada casa otra vez: sigue aceptada, sigue en la web, dirección no suprimida, no enviada ya y sin incumplir un requisito obligatorio; la que incumple uno, o un cliente sin dirección utilizable, deja una tarea en el Inbox. Una casa enviada no se repite, tampoco en la alerta diaria (REG-15). Solo cuentan las aceptaciones posteriores a la primera vez que el interruptor se vio encendido. La frase junto a «Accept» solo cambia encendida. Migración 0132.",
+      "falta": "Construida, publicada y apagada, con su migración aplicada. Falta solo encenderla: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\". El envío real por Gmail no se ha probado.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-        "Plan: docs/roadmap/work/AGE-16/plan.md."
+        "Plan: docs/roadmap/work/AGE-16/plan.md.",
+        "Integrada en build/lote2 con SAP-12 (8-dic, sesión de orquestación Opus): conflictos en email.js, jobs.js y bus-07-provenance resueltos como unión de las dos tareas.",
+        "npm test sobre el árbol integrado: 3867 de 3869; un fallo de la tanda (applicants-validate no conocía las columnas de SAP-12) arreglado en 86d7ab74 y el otro (bus-19-policy) intermitente bajo carga, pasa solo, también en main.",
+        "node --test tests/server/age-16-accept-email.test.mjs → 48/48 (constructor). d1-depth enciende todos los *_READY, incluido este.",
+        "Navegador aislado a 1280 y 390, salida 0: age16-accept-email, bus25-matches-list, bus15-review (apagado, frase de hoy) y est14-match-journey.",
+        "npm run build y npm run check:release bien.",
+        "Decisión (opción simple): «en la web» usa la regla del panel (publicada, no archivada, con foto pública); una casa oculta por PUB-16 o por la revisión de dirección iría igual. Anotado en MEJORAS.",
+        "Revisión independiente (8-dic): nada grave. Arreglado antes de publicar: una casa que la web oculta (dirección en el texto público o cierre de PUB-16 sin resolver) ya no se envía (a801a6d1, readLive); las respuestas del cliente vuelven al panel por el hilo de Gmail (d4368c60). El resto, a MEJORAS.",
+        "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve."
       ],
       "modulo": "M08",
       "deps": [
@@ -21862,9 +21870,9 @@
         "outbound-policy",
         "matching-contract"
       ],
-      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
       "actualizado": "2026-12-08",
-      "externalBlocker": ""
+      "externalBlocker": "Luis: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\"."
     },
     {
       "id": "AGE-17",
@@ -21872,14 +21880,20 @@
       "titulo": "«Accept» pregunta sola a la agencia y presenta la casa al cliente cuando se confirma",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
-      "responsable": "desarrollo",
-      "hecho": "",
-      "falta": "Todo: al aceptar una coincidencia de una casa que no está en la web, consulta de disponibilidad automática a la agencia y, cuando se registra que sigue disponible, correo al cliente con el enlace privado. Cada envío detrás de su interruptor, que solo enciende Luis.",
+      "estado": "parcial",
+      "responsable": "Luis",
+      "hecho": "Construido y apagado en la rama build/AGE-17, sin integrar ni publicar. Dos interruptores, a «0» y con el mismo valor en wrangler.toml y jobs/wrangler.toml: AGE17_AGENCY_ENQUIRY_READY (la consulta a la agencia) y AGE17_CLIENT_LINK_EMAIL_READY (el correo al cliente con el enlace privado). Al aceptar una coincidencia de una casa que no está en la web, la consulta de disponibilidad sale sola por los mismos pasos que una persona (preparar, aprobar en nombre de quien aceptó, cola de AGE-05) cuando la ficha tiene exactamente un anunciante con correo; si no (ninguno, varios, remitente parado, sin AGE-05) queda el camino a mano de hoy y una tarea en el Inbox con el motivo. Solo disponibilidad: nunca aclaraciones de requisitos ni el tamaño del hogar. Si ya hay una confirmación de disponibilidad en vigor no se pregunta y se pasa a la presentación. Cuando se confirma que sigue disponible (respuesta de AGE-06 o confirmación directa de EST-16) se crea la presentación privada con las fotos aptas de AGE-10, el «Accept» cuenta como su revisión (AGE-11: fila de revisión y de envío a nombre de quien aceptó; regla escrita en server/operation-policy.js con fecha 8-dic, solo con el interruptor encendido) y el correo con el enlace sale 10 minutos después de registrarse la confirmación; deshacer el «Accept» en ese tiempo retira el correo y revoca el enlace. Sin foto apta, sin correo del cliente, en lista de supresión, con oposición o con un requisito obligatorio incumplido no se envía y queda una tarea; no se reintenta solo. Cada interruptor cuenta solo los «Accept» hechos después de verlo encendido (app_settings age17_enquiry_since / age17_link_since, escritos en el lote del «Accept»). Migración 0133 aditiva (una columna y un índice parcial en matches). Paso propio del reloj con su try/catch; sin pendientes lee una sola fila por índice. La frase junto a «Accept» y la historia del cliente lo dicen con palabras claras. Texto exacto de los correos en docs/roadmap/work/AGE-17/correo.md, escrito por la prueba.",
+      "falta": "Construida, publicada y apagada, con su migración aplicada. Falta solo encenderla: leer docs/roadmap/work/AGE-17/correo.md, confirmar las decisiones de la ficha (confirmación antigua, contacto utilizable, enlace activo al poner en cola) y poner AGE17_AGENCY_ENQUIRY_READY y AGE17_CLIENT_LINK_EMAIL_READY a \"1\", cada uno por separado. El envío real por Gmail no se ha probado.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-        "Plan: docs/roadmap/work/AGE-17/plan.md."
+        "Plan: docs/roadmap/work/AGE-17/plan.md.",
+        "Pruebas de servidor: node --test tests/server/age-17-accept-agency.test.mjs → 37/37 (consulta con y sin contacto, remitente parado, respuesta disponible / no disponible / sin respuesta, sin foto apta, sin correo / suprimido / oposición, requisito incumplido, deshacer, varios clientes y reintento, cada interruptor por separado, aceptadas antes del encendido, apagado sin ninguna sentencia, apagado con correo en cola, Gmail acepta / rechaza / no sabe (por el transportista de Hermes), casa confirmada como no disponible (tarea, también con el correo ya en cola), fallo tras crear el enlace (se revoca y queda tarea), reloj con sus variables sin R2, índices, AGE-16 encendido a la vez, correo.md).",
+        "Pruebas vecinas, elegidas por lo que importan los módulos tocados: 46 archivos de tests/server (age-03/05/06/08/10/16, aut-10, aut-17, aut-20 a 25, adm-10, adm-12, backup-*, bus-04/07/08/12/17/25, d1-depth, email*, est-13/15/16, jobs, matches, ofe-02/06, pre10, privacy-requests*, private-presentations, reg-15, retention-notices, sap-12, spr-03, viewing-reminders, vis-12 y otros) y las pruebas DOM de Matches y Review → 856 pruebas, todas pasan; la única que falló (backup-writers: el reloj no debe alcanzar auth.js) se corrigió quitando de accept-agency.js la importación de presentation-access.js, y se repasó.",
+        "Frase junto a «Accept»: node --test tests/age-17-accept-sentence-dom.test.js tests/age-16-accept-sentence-dom.test.js → 12/12. Recorrido de navegador a 1280 y 390: E2E_PRODUCTION_READONLY=0 E2E_SCRIPT=tests/age17-accept-agency.e2e.cjs npm run test:e2e:isolated → pasa; también tests/age16-accept-email.e2e.cjs y tests/bus25-matches-list.e2e.cjs → pasan. npm run build → correcto.",
+        "Migración 0133_match_agency_link.sql (aditiva: una columna y un índice). Interruptores: AGE17_AGENCY_ENQUIRY_READY y AGE17_CLIENT_LINK_EMAIL_READY, «0» en ambos wrangler.toml (lo comprueba una prueba).",
+        "Revisión independiente (8-dic): nada grave. Arreglado antes de publicar (90cf614b): una casa ya presentada por una persona no recibe un segundo enlace; un enlace por dirección y casa; al deshacer se revocan todos los enlaces propios; una casa publicada que la web oculta va por el enlace privado. El resto, a MEJORAS.",
+        "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve."
       ],
       "modulo": "M06",
       "deps": [
@@ -21906,9 +21920,9 @@
         "email-pipeline",
         "outbound-policy"
       ],
-      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
       "actualizado": "2026-12-08",
-      "externalBlocker": ""
+      "externalBlocker": "Luis: leer docs/roadmap/work/AGE-17/correo.md, confirmar las decisiones de la ficha (confirmación antigua, contacto utilizable, enlace activo al poner en cola) y poner AGE17_AGENCY_ENQUIRY_READY y AGE17_CLIENT_LINK_EMAIL_READY a \"1\", cada uno por separado."
     },
     {
       "id": "SAP-12",
@@ -21916,14 +21930,34 @@
       "titulo": "Aviso al cliente a los 90 días de búsqueda",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
-      "responsable": "desarrollo",
-      "hecho": "",
-      "falta": "Todo: correo de texto fijo al cliente a los 90 días de búsqueda activa, tarea en el Inbox si no contesta en 14 días y reinicio de los 90 días cuando confirma. Detrás de un interruptor que solo enciende Luis.",
+      "estado": "parcial",
+      "responsable": "Luis",
+      "hecho": "Construida y apagada: SAP12_NINETY_DAYS_READY vale \"0\" en los dos archivos de configuración. Encendida, el reloj busca en cada tic las búsquedas activas en New, Searching, Viewing u Offer que cumplen 90 días desde su alta o desde la última confirmación del cliente, y escribe en la cola un correo de texto fijo, igual para todos. Uno por ciclo, las más antiguas primero y cinco por tic. El correo sale por el mismo camino y con las mismas reglas que la bienvenida de AUT-25, y la respuesta del cliente llega a Email como las demás. La búsqueda sigue activa, en su etapa, y sigue recibiendo coincidencias. Sin una dirección utilizable no hay correo: se abre enseguida una tarea en el Inbox para llamar al cliente. Si a los 14 días del correo nadie ha registrado una confirmación, se abre esa misma tarea, una por ciclo; nombra al cliente solo por su nombre. La confirmación la registra una persona: con el botón «Client confirmed still searching» de la ficha, o al guardar criterios marcando que el cliente los aceptó. La respuesta al correo la lee una persona, que la registra con el botón. Confirmar reinicia los 90 días, cierra la tarea, retira el correo si seguía en cola y queda en el historial con quien lo registró. Una búsqueda pausada, perdida, acordada, completada, resuelta, en revisión o archivada no recibe nada: su tarea se cierra sola y su correo en cola se retira. La ficha muestra una línea con el punto del ciclo y el botón, y el historial nombra cada paso. Apagada no hay correo, tarea, línea ni botón, y el reloj solo retira el correo de esta función que siguiera en cola.",
+      "falta": "Construida, publicada y apagada, con su migración aplicada. Falta solo encenderla: leer docs/roadmap/work/SAP-12/correo.md, mirar la cifra de búsquedas que ya pasan de 90 días y poner SAP12_NINETY_DAYS_READY a \"1\". El envío real por Gmail no se ha probado.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
-        "Plan: docs/roadmap/work/SAP-12/plan.md."
+        "Plan: docs/roadmap/work/SAP-12/plan.md.",
+        "Construida el 8-dic-2026 en la rama build/SAP-12 (commits 955c4d66, 61d3c489, 4b15911f, 38f34b5b y e2b434c4), sin publicar y apagada. Migración 0131, aditiva: tres columnas en applicants (fecha del aviso, de la última confirmación y de la tarea) y cuatro índices parciales, uno por cada rama de la única consulta del reloj. Módulos nuevos server/ninety-days.js (reloj, correo, tarea y confirmación) y server/ninety-days-check.js (qué búsquedas se revisan y si el correo puede salir). Cambios en server/jobs.js (el paso, con su try/catch, antes del paso de correo), server/routes/applicants.js (la acción y el enganche en el guardado de criterios), server/email.js y server/hermes-mail.js (la plantilla search_ninety_days en las mismas listas que la bienvenida de AUT-25), server/privacy-requests.js, admin/src/ApplicantDetail.jsx y admin/src/ninety-days.css.",
+        "Pruebas de servidor 8-dic: tests/server/sap-12-ninety-days.test.mjs, 29 de 29. Cubre los casos del plan (día 89; día 90; segundo aviso, que no sale; confirmación, que reinicia; día 104 sin confirmación; búsqueda cerrada o pausada; apagado) y además: sin dirección utilizable, cinco por tic y las más antiguas primero, dos búsquedas de un contacto, las tres vías de confirmación, la tarea que se cierra sola, la vuelta a activa, que nunca cambia etapa ni estado y las coincidencias siguen, el camino del correo y de su respuesta por la puerta del transportista, el interruptor igual y apagado en los dos archivos, y que el reloj sigue si este paso falla. Las fechas salen del reloj de la propia prueba y los datos son ficticios.",
+        "Qué lee el reloj, fijado con pruebas sobre el plan de consulta: apagado y sin nada en cola, una sola sentencia por el índice de la cola de correo; encendido y sin búsquedas vencidas, una sola consulta por sus cuatro índices, sin recorrer la tabla, la cola de correo ni el historial.",
+        "Pruebas escritas antes que el código y vistas fallar por lo esperado: el módulo no existía (ERR_MODULE_NOT_FOUND y después «does not provide an export named ninetyDaysPass»), la tarea no se abría, la acción respondía 404, el correo de una búsqueda resuelta aún se podía recoger, el hilo de la respuesta no se guardaba, el reloj no ejecutaba el paso, correo.md no existía y la ficha no llevaba la consulta. Pasaron a la primera, porque fijan lo que el código ya hacía, y se comprobaron rompiendo el código a propósito: el alcance por etapas, que nunca pausa ni cierra, el apagado y los dos planes de consulta. Pasaron a la primera y solo describen el comportamiento: dos búsquedas de un contacto, la propuesta de criterios confirmada y la tarea marcada como hecha a mano.",
+        "Archivos de prueba de los módulos tocados, 8-dic: 174 archivos, 1831 pruebas, 1830 pasaron. La que falló era la lista de tests/server/bus-07-provenance.test.mjs con los módulos que escriben en la cola de correo; ahora lleva server/ninety-days.js y ese archivo pasa, 11 de 11. Otros 33 archivos que recorren carpetas de código: 277 de 277. Entre todos están tests/server/privacy-requests.test.mjs (las tres columnas nuevas quedan clasificadas) y tests/server/d1-depth.test.mjs (con todos los interruptores encendidos). Después de esas pasadas cambió el texto de la tarea sin dirección y el motivo de la copia de datos; se repitieron sap-12-ninety-days, bus-07-provenance y privacy-requests: 75 de 75. Falta repetir los 207 archivos de una vez sobre el código final. npm run build correcto. La batería completa (npm test) no se pasó, por indicación del lote.",
+        "Navegador aislado, a 1280 y 390, 8-dic. tests/sap12-ninety-days.e2e.cjs (encendida) pasa: la línea antes del día 90, un correo en cola el día 91, la tarea a los 14 días en el Inbox con el cliente solo por su nombre, la acción rechazada si otra persona guardó antes, la confirmación con teclado que reinicia los 90 días y cierra la tarea, sin sección mientras está en pausa, el historial en palabras y un cliente sin dirección cuya tarea se cierra al guardar criterios aceptados; nada se sale por el lado. Antes de existir la pantalla falló donde debía: no había sección «90-day check». tests/sap12-ninety-days-off.e2e.cjs (apagada, como se despliega) pasa: una búsqueda de 100 días no muestra nada de esta función, la acción responde 404 y dos tics no escriben nada; se comprobó que puede fallar mostrando la sección sin mirar el interruptor. El reloj se ejecuta en esos recorridos sobre la misma base local; no envían correo. Solo Chromium: WebKit no se probó. Recorridos existentes de la ficha, con el interruptor apagado, a 1280 y 390: tests/sap10-confirmation.e2e.cjs, tests/aut19-criteria-proposal.e2e.cjs y tests/aut18-ready.e2e.cjs pasan. tests/sap11-stages.e2e.cjs y los demás no se lanzaron. tests/search-lifecycle.e2e.cjs no se puede ejecutar en el contenedor aislado, porque lee .dev.vars.",
+        "Decisión no fijada en el plan: qué búsquedas se revisan. Las activas según la definición de la aplicación (sin archivar y con la búsqueda en Active) que además están en New, Searching, Viewing u Offer. Paused, Lost, Agreed y Completed no reciben nada. Fuente: el encargo («paused/resolved/archived gets nothing») y la ficha, que dice que la búsqueda sigue durante visitas y ofertas. El alcance va escrito en los cuatro índices de la migración 0131: cambiarlo exige editar la migración antes de aplicarla.",
+        "Decisión no fijada en el plan: el correo no lleva nombre, datos de la búsqueda ni enlaces, y las tres respuestas se piden contestando al correo. Fuente: el encargo (texto fijo; un formulario o enlace público nuevo necesita un permiso que esta tarea no tiene) y la bienvenida de AUT-25, de la que toma saludo, despedida y pie. Las búsquedas comerciales reciben el mismo correo; por eso dice «property» y no «home».",
+        "Decisión no fijada en el plan: al volver a estar activa, los días cuentan como si nada hubiera pasado. Si cumplió los 90 días mientras estaba fuera, el correo sale en el primer tic tras reactivarla. Si tenía la tarea abierta, se cierra al salir y se abre otra vez al volver. Un correo retirado de la cola no se escribe de nuevo en ese ciclo. «Reopen search» y el «Confirm still searching» de una búsqueda antigua en revisión reactivan: no cuentan como confirmación del cliente. Fuente: el encargo, que propone esta lectura como la más simple.",
+        "Decisión no fijada en el plan: cinco correos por tic, las más antiguas primero; las tareas no tienen tope. Un correo que no sale en 24 horas ya no sale y se retira, como la bienvenida de AUT-25 (envío en pausa, dirección cambiada, búsqueda fuera de alcance o confirmación registrada). Fuente: el encargo («small cap per tick») y server/applicant-welcome-check.js.",
+        "Decisión no fijada en el plan: con el interruptor apagado no se registra nada; un guardado de criterios hecho entonces no cuenta como confirmación y, al encender, los 90 días cuentan desde el alta. Confirmar una propuesta de criterios (AUT-19) sí cuenta, porque es el mismo guardado. Fuente: el encargo (apagado, nada cambia) y server/routes/applicants.js.",
+        "Decisión no fijada en el plan: la acción es POST /api/admin/applicants/<id>/still-searching, con sesión del panel. Pide la versión que la persona tiene en pantalla (409 si alguien guardó antes) y solo vale para una búsqueda que el reloj revisa. Cuenta como actividad del contacto, igual que cualquier guardado de su ficha. Fuente: las reglas del resto de la ficha en server/routes/applicants.js.",
+        "Decisión no fijada en el plan: la tarea, la línea de la ficha y el historial dicen lo que la aplicación sabe (qué día se escribió el correo en la cola y que no hay confirmación registrada), no que el correo llegó ni que el cliente no contestó. Email › Outgoing dice si salió. Fuente: la revisión del diseño durante la construcción.",
+        "Decisión no fijada en el plan: las tres columnas nuevas se declaran en la copia de datos personales como no incluidas, con su motivo; las mismas fechas están en los correos y el historial, que se revisan aparte. Ese texto entra en la huella de la copia, así que una copia ya abierta cambia de huella al desplegar, también con el interruptor apagado. Fuente: server/privacy-requests.js y su prueba, que exige clasificar toda columna.",
+        "Límites conocidos. La respuesta del cliente no reinicia nada por sí sola: si nadie la registra en 14 días, la tarea se abre aunque haya contestado. Un correo que no llega a salir gasta el correo de ese ciclo y acaba en la tarea de llamada; no se construyó retener el aviso mientras el envío está en pausa. Una tarea marcada como hecha a mano, sin confirmación, no se vuelve a abrir: esa búsqueda no recibe más avisos hasta que alguien registre una confirmación. El tope diario de correo de la aplicación es de 100 mensajes y es común a todos los correos: con muchas búsquedas vencidas al encender, los avisos que no salgan en 24 horas se retiran y esas búsquedas pasan a tarea. Con el reloj sin trabajo, un correo caducado puede verse como Queued en Email hasta el siguiente tic con trabajo; ya no puede salir. En la lista del Inbox estas tareas llevan el mismo título; el nombre del cliente se ve al abrir cada una.",
+        "Para decidir antes de encender, porque el plan no lo fija: si New y Offer entran en el alcance; si un contacto con dos búsquedas activas debe recibir un correo por cada una, como ahora, o uno solo; si reactivar una búsqueda debe reiniciar los 90 días; y el texto del correo.",
+        "Cuenta que se lee antes de encender, solo lectura. «due» son las búsquedas que el reloj avisaría hoy; «with_email», las que tienen dirección: el resto abre directamente la tarea de llamada. Las direcciones bloqueadas no se distinguen en esta cuenta. Con la migración 0131 aplicada: SELECT COUNT(*) AS due, COUNT(c.email) AS with_email FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.archived_at IS NULL AND a.search_state = 'active' AND a.stage IN ('new', 'searching', 'viewing', 'offer') AND a.ninety_notice_at IS NULL AND a.ninety_task_at IS NULL AND COALESCE(a.ninety_confirmed_at, a.created_at) <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')",
+        "La misma cuenta antes de aplicar la migración 0131, cuando ninguna búsqueda tiene ciclo todavía: SELECT COUNT(*) AS due, COUNT(c.email) AS with_email FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.archived_at IS NULL AND a.search_state = 'active' AND a.stage IN ('new', 'searching', 'viewing', 'offer') AND a.created_at <= strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-90 days')",
+        "Revisión independiente (8-dic): nada grave. Arreglado antes de publicar: tope de 20 correos de 90 días por día para no agotar el límite diario compartido de 100 (f6a5f980); un correo que no llegó a salir abre la tarea «its 90-day email was not sent» en vez de «sin confirmación»; la retirada de correos caducados corre en cada tic (89fff3b0); la prueba de registro conoce las tres columnas nuevas (86d7ab74).",
+        "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve."
       ],
       "modulo": "M10",
       "deps": [],
@@ -21939,9 +21973,9 @@
         "jobs-clock",
         "applicants-schema"
       ],
-      "nextStep": "Construir según su plan, con su prueba y, si cambia pantalla, su recorrido de navegador a 1280 y 390.",
+      "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
       "actualizado": "2026-12-08",
-      "externalBlocker": ""
+      "externalBlocker": "Luis: leer docs/roadmap/work/SAP-12/correo.md, mirar la cifra de búsquedas que ya pasan de 90 días y poner SAP12_NINETY_DAYS_READY a \"1\"."
     }
   ]
 }

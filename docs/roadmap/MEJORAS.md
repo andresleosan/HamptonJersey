@@ -296,3 +296,13 @@ Formato: `- [CÓDIGO] qué mejorar · por qué · fecha`.
 - [BUS-26] El directorio de Advertisers no tiene buscador y Market inventory dice «Fully read, 1 listings» · 8-dic-2026
 - [BUS-26] `tests/isolated-webkit.cjs` solo exporta `chromium`, así que un recorrido no puede pedir WebKit por nombre; y `tests/server/bus-19-policy.test.mjs` tiene una prueba sensible a la carga de la máquina (permiso de 10 segundos) · 8-dic-2026
 - [SAP-11] Recorridos de navegador desfasados, que fallan igual en 5acf4146 por cambios anteriores al lote: `age03-enquiries` (dos desplegables desde AGE-05), `age05-send` (prepara el emisor antiguo y el correo ya sale por Hermes), `reg06-area-e2e` y `reg08-e2e` (no marcan la confirmación al guardar) y `e2e.cjs` (se detiene en «just republished») · 8-dic-2026
+- [AGE-16] La comprobación de «se ve en la web» (readLive) corre en el reloj, no en la reclamación del correo: una casa que se oculte en los 10 minutos anteriores al envío saldría igual · revisión del lote 8-dic · 2026-12-08
+- [AGE-16] Dos reconciliaciones a la vez (ruta y reloj) pueden dejar un correo en cola que nadie reclama · revisión 8-dic, raro · 2026-12-08
+- [AGE-16] Un contacto que comparte dirección con otro: la segunda aceptación de la misma casa se descarta sin tarea · revisión 8-dic · 2026-12-08
+- [SAP-12] Cualquier guardado de criterios con la casilla de conformidad reinicia los 90 días, también una corrección del equipo · revisión 8-dic · 2026-12-08
+- [SAP-12] Sin try/catch por fila en el paso de 90 días: una fila que falle siempre bloquearía las cinco más antiguas · revisión 8-dic · 2026-12-08
+- [SAP-12] Un contacto con búsqueda de alquiler y de compra recibe dos correos de 90 días · revisión 8-dic · 2026-12-08
+- [AGE-17] Sin foto apta al confirmar la disponibilidad no se envía y no se reintenta cuando se aprueba la foto después · constructor 8-dic, probablemente frecuente · 2026-12-08
+- [AGE-17] Un correo de enlace cancelado (p. ej. por cambio de configuración de correo) revoca el enlace sin abrir tarea · revisión 8-dic · 2026-12-08
+- [AGE-17] El texto fechado de la regla de revisión (presentationReviewRule) no se muestra en ninguna pantalla · revisión 8-dic · 2026-12-08
+- [AGE-17] El enlace privado queda en el texto del correo en cola (visible en Email) hasta que la retención lo purga · constructor 8-dic · 2026-12-08

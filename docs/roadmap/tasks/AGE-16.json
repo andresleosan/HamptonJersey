@@ -4,10 +4,10 @@
   "titulo": "«Accept» envía al cliente por correo la casa publicada en la web",
   "origen": "decisión de Luis",
   "fase": "F2",
-  "estado": "pendiente",
-  "responsable": "desarrollo",
+  "estado": "parcial",
+  "responsable": "Luis",
   "hecho": "Construida y apagada: AGE16_ACCEPT_EMAIL_READY vale \"0\" en los dos archivos de configuración. Encendida, aceptar una coincidencia de una casa publicada en la web (una, varias o desde Review) deja en cola un correo de texto al cliente, con 10 minutos para deshacer contados desde la última aceptación. Un correo por cliente y tanda, nunca vacío. Al reclamar el correo se decide cada casa otra vez: sigue aceptada, sigue en la web, dirección no suprimida, no enviada ya y sin incumplir un requisito obligatorio; la que incumple uno, o un cliente sin dirección utilizable, deja una tarea en el Inbox. Una casa enviada no se repite, tampoco en la alerta diaria (REG-15). Solo cuentan las aceptaciones posteriores a la primera vez que el interruptor se vio encendido. La frase junto a «Accept» solo cambia encendida. Migración 0132.",
-  "falta": "Antes de encender (Luis): leer el texto del correo en docs/roadmap/work/AGE-16/correo.md y confirmar que sale como mensaje de servicio, sin el consentimiento de PRE-10. El envío real por Gmail no se ha probado fuera de las pruebas de servidor.",
+  "falta": "Construida, publicada y apagada, con su migración aplicada. Falta solo encenderla: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\". El envío real por Gmail no se ha probado.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -17,7 +17,9 @@
     "node --test tests/server/age-16-accept-email.test.mjs → 48/48 (constructor). d1-depth enciende todos los *_READY, incluido este.",
     "Navegador aislado a 1280 y 390, salida 0: age16-accept-email, bus25-matches-list, bus15-review (apagado, frase de hoy) y est14-match-journey.",
     "npm run build y npm run check:release bien.",
-    "Decisión (opción simple): «en la web» usa la regla del panel (publicada, no archivada, con foto pública); una casa oculta por PUB-16 o por la revisión de dirección iría igual. Anotado en MEJORAS."
+    "Decisión (opción simple): «en la web» usa la regla del panel (publicada, no archivada, con foto pública); una casa oculta por PUB-16 o por la revisión de dirección iría igual. Anotado en MEJORAS.",
+    "Revisión independiente (8-dic): nada grave. Arreglado antes de publicar: una casa que la web oculta (dirección en el texto público o cierre de PUB-16 sin resolver) ya no se envía (a801a6d1, readLive); las respuestas del cliente vuelven al panel por el hilo de Gmail (d4368c60). El resto, a MEJORAS.",
+    "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve."
   ],
   "modulo": "M08",
   "deps": [
@@ -42,7 +44,7 @@
     "outbound-policy",
     "matching-contract"
   ],
-  "nextStep": "Publicada apagada. Luis lee el correo y enciende el interruptor; después, comprobar el primer envío real.",
+  "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
   "actualizado": "2026-12-08",
-  "externalBlocker": ""
+  "externalBlocker": "Luis: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\"."
 }
