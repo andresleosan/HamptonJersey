@@ -18,10 +18,11 @@ const priorities = values => JSON.stringify({ version: 1, values, unknown: [] })
 
 // The test's own clock: it starts now and moves only when the test says so. No calendar date is written anywhere.
 const clock = t => { t.mock.timers.enable({ apis: ["Date"], now: Date.now() }); return ms => t.mock.timers.tick(ms); };
-// The panel and the clock with the email pipeline as in production (Hermes's carrier, sending allowed, PRE-10 on).
+// The panel and the clock with the email pipeline as in production (Hermes's carrier, sending allowed, PRE-10, EST-15 and EST-16 on).
 function world({ on = true } = {}) {
   const env = makeEnv();
-  Object.assign(env, { HERMES_MAIL_READY: "1", PRE10_PURPOSE_READY: "1" }, on && { AGE16_ACCEPT_EMAIL_READY: "1" });
+  Object.assign(env, { HERMES_MAIL_READY: "1", PRE10_PURPOSE_READY: "1", EST15_UNAVAILABILITY_READY: "1", EST16_AVAILABILITY_READY: "1" },
+    on && { AGE16_ACCEPT_EMAIL_READY: "1" });
   run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('email', ?, ?, ?)",
     JSON.stringify({ enabled: true, summary: false, recipients: [], revision: 1, approved_by: ADMIN, approved_at: T0 }), T0, ADMIN);
   return env;
@@ -34,9 +35,10 @@ function home(env, id, { photo = true, ...over } = {}) {
   return id;
 }
 // A client looking to buy up to £1M, the budget a must-have, with every home seeded so far proposed to them. → search id
-async function client(env, { email = `age16-${++people}@example.test`, ...over } = {}) {
-  const c = Number(run(env, "INSERT INTO contacts (name, email, last_activity_at, created_at, updated_at) VALUES ('Test Client', ?, ?, ?, ?)",
-    email, T0, T0, T0).lastInsertRowid);
+// contact: another search of a client already there.
+async function client(env, { contact, email = contact ? null : `age16-${++people}@example.test`, ...over } = {}) {
+  const c = contact ?? Number(run(env, "INSERT INTO contacts (name, email, phone, last_activity_at, created_at, updated_at) VALUES ('Test Client', ?, ?, ?, ?, ?)",
+    email, `+4477009${String(people).padStart(5, "0")}`, T0, T0, T0).lastInsertRowid);
   const a = { contact_id: c, operation: "buy", stage: "searching", source: "phone", budget_max: 1000000, pets: '[{"kind":"none"}]',
     requirement_priorities: priorities({ budget: "must" }), created_at: T0, updated_at: T0, ...over };
   const cols = Object.keys(a);
@@ -319,4 +321,257 @@ test("a match accepted before the switch was first seen on is never emailed, als
   await undo(env, a, "HE-S002");
   await accept(env, a, "HE-S002");
   assert.equal(JSON.parse(row(env, "SELECT value FROM app_settings WHERE key = 'accept_email_since'").value).at, first);
+});
+
+// ---- When no email may go: one task for a person, by the client's record, with no detail of theirs.
+const contactOf = (env, a) => row(env, "SELECT c.* FROM contacts c JOIN applicants a ON a.contact_id = c.id WHERE a.id = ?", a);
+const BLOCKS = [
+  ["no email address", env => client(env, { email: null }), () => {}, "The client has no email address the app can write to."],
+  ["something that is not an address", env => client(env, { email: "not-an-address" }), () => {}, "The client has no email address the app can write to."],
+  ["an address on the suppression list", env => client(env), async (env, a) => assert.equal((await call(env, "POST", "/admin/email/suppressions",
+    { body: { address: contactOf(env, a).email }, cookie: await adminCookie() })).status, 200), "The client's email address is on the suppression list."],
+  ["an objection to property alerts by email", env => client(env), async (env, a) => assert.equal((await call(env, "POST",
+    `/admin/contacts/${contactOf(env, a).id}/marketing-objection`, { cookie: await adminCookie(),
+      body: { purpose: "property_alerts", channel: "email", source: "phone", updated_at: contactOf(env, a).updated_at } })).status, 200),
+  "The client objected to property alerts by email."],
+];
+for (const [why, make, block, reason] of BLOCKS) test(`with ${why}, nothing is queued and the team gets one task`, async t => {
+  clock(t);
+  const env = world();
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await make(env);
+  await block(env, a);
+  await accept(env, a, "HE-S001");
+  await accept(env, a, "HE-S002");
+  assert.equal(emails(env).length, 0);
+  assert.deepEqual(tasks(env), [{ task_key: `accept-email:${a}:address`, title: "Accepted home not emailed to the client",
+    task_reason: `${reason} Tell them about the home yourself.`, resolved_at: null, target_kind: "applicant", target_id: String(a) }]);
+  assert.deepEqual(history(env, a), [["held", ADMIN, "HE-S001"], ["held", ADMIN, "HE-S002"]]);
+  assert.deepEqual(rows(env, "SELECT client_email_ref FROM matches"), [{ client_email_ref: null }, { client_email_ref: null }]);
+  // The Inbox shows it by the client's name, as its other tasks; the address is in none of what was written.
+  const shown = (await call(env, "GET", "/admin/notifications?box=action", { cookie: await adminCookie() })).data.notifications
+    .find(n => n.title === "Accepted home not emailed to the client");
+  assert.deepEqual([shown.category, shown.link, shown.context_label], ["task", `#/applicants/${a}`, "Test Client"]);
+  const written = JSON.stringify(rows(env, "SELECT title, task_reason FROM notifications")) + JSON.stringify(rows(env, "SELECT data FROM events WHERE type LIKE 'match.client_email_%'"));
+  assert.ok(!written.includes("example.test") && !written.includes("not-an-address"));
+  await pass(env);
+  assert.equal(emails(env).length, 0);
+});
+
+test("with PRE-10 switched off its table is never read, and the email goes", async t => {
+  clock(t);
+  const env = world();
+  delete env.PRE10_PURPOSE_READY;
+  home(env, "HE-S001");
+  const a = await client(env), seen = captured(env, /marketing_preferences/);
+  await accept(env, a, "HE-S001");
+  await claimForHermes(env, "0");
+  assert.deepEqual([emails(env).length, seen.length], [1, 0]);
+});
+
+test("a home that fails a must-have can be accepted but is never emailed by itself: one task asks a person to decide", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001"); home(env, "HE-S002", { bedrooms: 5 }); home(env, "HE-S003");
+  const a = await client(env, { bedrooms_min: 1, bedrooms_max: 3, requirement_priorities: priorities({ budget: "must", bedrooms: "must" }) });
+  assert.deepEqual(["HE-S001", "HE-S002", "HE-S003"].map(id => matchOf(env, a, id).requirements_rank), [0, 2, 0]);
+  // Its details change after the last recompute, which then fails: the stored summary still says met.
+  run(env, "UPDATE listings SET bedrooms = 6 WHERE id = 'HE-S003'");
+  assert.equal(matchOf(env, a, "HE-S003").requirements_rank, 0, "stale, as after a failed recompute");
+  for (const id of ["HE-S002", "HE-S003", "HE-S001"]) { await accept(env, a, id); tick(1000); }
+  assert.deepEqual(tasks(env).map(x => [x.task_key, x.title, x.task_reason, x.target_kind, x.target_id, x.resolved_at]), ["HE-S002", "HE-S003"].map(id =>
+    [`accept-email:${a}:${id}`, "Accepted home not emailed to the client", `Fixture home ${id}: Must-have not met: Bedrooms. The app does not `
+      + "email it by itself: decide whether to send it to the client yourself.", "applicant", String(a), null]));
+  // The email carries the one that fails none, alone.
+  const [o, ...more] = emails(env);
+  assert.deepEqual([more.length, o.version, o.text.includes("HE-S001"), o.text.includes("HE-S002"), o.text.includes("HE-S003")], [0, 1, true, false, false]);
+  assert.deepEqual(history(env, a), [["held", ADMIN, "HE-S002"], ["held", ADMIN, "HE-S003"], ["queued", ADMIN, "HE-S001"]]);
+  tick(10 * MIN);
+  await carried(env);
+  await pass(env);
+  assert.deepEqual(["HE-S001", "HE-S002", "HE-S003"].map(id => [matchOf(env, a, id).status, !!matchOf(env, a, id).client_emailed_at]),
+    [["shortlisted", true], ["shortlisted", false], ["shortlisted", false]]);
+});
+
+// ---- What is sent is true when it is sent: each home is decided again in the claim itself.
+// Two homes accepted for one client, queued in one email. Then something changes before it leaves. left: the homes the
+// email still carries once the clock has run; said: why each other one left it, as the client's history has it.
+const CHANGES = [
+  ["its listing is unpublished", async env => assert.equal((await call(env, "POST", "/admin/listings/HE-S001/unpublish", { cookie: await adminCookie() })).status, 200), ["HE-S002"]],
+  ["its listing is archived", env => run(env, "UPDATE listings SET archived_at = ?, published = 0, matchable = 0 WHERE id = 'HE-S001'", iso(Date.now())), ["HE-S002"]],
+  ["the only photo the website shows of it is hidden", env => run(env, "UPDATE media SET public = 0 WHERE listing_id = 'HE-S001'"), ["HE-S002"]],
+  ["its price changes, so its Accept is out of date", env => run(env, "UPDATE listings SET sale_price = 950000 WHERE id = 'HE-S001'"), ["HE-S002"]],
+  ["it goes under offer", env => run(env, "UPDATE listings SET availability = 'under_offer' WHERE id = 'HE-S001'"), ["HE-S002"]],
+  ["a person confirmed it is not available (EST-15)", env => run(env, `INSERT INTO availability_confirmations (listing_id, operation, status, confirmed_at,
+    source, channel, evidence_ref, recorded_at, recorded_by) VALUES ('HE-S001', NULL, 'unavailable', ?1, 'owner', 'phone', 'Call note FIXTURE', ?1, ?2)`,
+    iso(Date.now()), ADMIN), ["HE-S002"]],
+  ["its match is back in Found (an Undo whose follow-up never ran)", env => run(env, `UPDATE matches SET status = 'found', reviewed_by = NULL,
+    reviewed_at = NULL WHERE listing_id = 'HE-S001'`), ["HE-S002"], "cancelled"],
+  ["the search's requirements change, so no Accept of it stands", env => run(env, "UPDATE applicants SET budget_max = 990000"), []],
+  ["the search is archived", env => run(env, "UPDATE applicants SET archived_at = ?", iso(Date.now())), []],
+  ["the search is resolved", async env => {
+    const a = row(env, "SELECT id, updated_at FROM applicants");
+    assert.equal((await call(env, "POST", `/admin/applicants/${a.id}/search`, { cookie: await adminCookie(),
+      body: { state: "resolved", reason: "Fixture", updated_at: a.updated_at } })).status, 200);
+  }, []],
+];
+for (const [what, change, left, said = "withdrawn"] of CHANGES) test(`before the email leaves, ${what}: the claim refuses it, then it goes without that home`, async t => {
+  const tick = clock(t), env = world(), ids = ["HE-S001", "HE-S002"];
+  for (const id of ids) home(env, id);
+  const a = await client(env);
+  for (const id of ids) await accept(env, a, id);
+  tick(11 * MIN);
+  await change(env);
+  // Nothing has run since the change: the claim alone decides, and takes nothing.
+  assert.equal(await claimForHermes(env, "0"), null);
+  const [stale] = emails(env);
+  assert.deepEqual([stale.status, stale.version], ["queued", 2]);
+  await pass(env);
+  await pass(env);
+  const [o] = emails(env);
+  assert.deepEqual(history(env, a).slice(2), ids.filter(id => !left.includes(id)).map(id => [said, "automation", id]));
+  if (!left.length) {
+    assert.equal(o.status, "cancelled", "an email is never empty");
+    assert.equal(await claimForHermes(env, "0"), null);
+  } else {
+    assert.deepEqual([o.status, o.version, ...ids.map(id => o.text.includes(`Fixture home ${id}`))], ["queued", left.length, ...ids.map(id => left.includes(id))]);
+    assert.equal((await carried(env)).text, o.text);
+    await pass(env);
+  }
+  assert.deepEqual(ids.map(id => !!matchOf(env, a, id).client_emailed_at), ids.map(id => left.includes(id)));
+  assert.deepEqual(ids.map(id => matchOf(env, a, id).client_email_ref), [null, null]);
+  assert.equal(tasks(env).length, 0);
+});
+
+test("a home renamed before the email leaves goes under its new title; a new address of the client gets the email", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  tick(11 * MIN);
+  run(env, "UPDATE listings SET title = 'Fixture home renamed' WHERE id = 'HE-S001'");
+  assert.equal(await claimForHermes(env, "0"), null, "its text names a title the listing no longer has");
+  await pass(env);
+  assert.ok(emails(env)[0].text.includes("\nFixture home renamed\n") && !emails(env)[0].text.includes("Fixture home HE-S001"));
+  run(env, "UPDATE contacts SET email = 'age16-moved@example.test'");
+  assert.equal(await claimForHermes(env, "0"), null, "written to an address that is no longer the client's");
+  await pass(env);
+  const [o] = emails(env);
+  assert.deepEqual([o.status, o.recipient, o.recipient_hash], ["queued", "age16-moved@example.test", await sha256("age16-moved@example.test")]);
+  assert.equal((await carried(env)).to, "age16-moved@example.test");
+  await pass(env);
+  assert.equal(matchOf(env, a, "HE-S001").client_emailed_hash, await sha256("age16-moved@example.test"));
+  assert.deepEqual(history(env, a), [["queued", ADMIN, "HE-S001"], ["sent", "automation", 1]]);
+});
+
+test("an address suppressed, an objection recorded or sending paused before the email leaves: it does not leave", async t => {
+  for (const [why, block, reason] of [BLOCKS[2], BLOCKS[3]].map(([why, , block, reason]) => [why, block, reason])) {
+    const tick = clock(t), env = world();
+    home(env, "HE-S001");
+    const a = await client(env);
+    await accept(env, a, "HE-S001");
+    tick(11 * MIN);
+    await block(env, a);
+    assert.equal(await claimForHermes(env, "0"), null, why);
+    await pass(env);
+    assert.deepEqual([emails(env)[0].status, matchOf(env, a, "HE-S001").client_email_ref], ["cancelled", null], why);
+    t.mock.timers.reset();
+  }
+  const tick = clock(t), env = world();
+  home(env, "HE-S001");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  tick(11 * MIN);
+  run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('outbound', '{\"paused\":1}', ?, ?)", iso(Date.now()), ADMIN);
+  assert.equal(await claimForHermes(env, "0"), null);
+  await pass(env);
+  assert.deepEqual([emails(env)[0].status, matchOf(env, a, "HE-S001").client_email_ref], ["queued", emails(env)[0].ref], "it waits for sending to resume");
+  run(env, "DELETE FROM app_settings WHERE key = 'outbound'");
+  assert.ok(await claimForHermes(env, "0"));
+});
+
+// ---- Never twice.
+test("a home already emailed to the client is never sent again by a later Accept, alone or among new ones", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  tick(10 * MIN);
+  await carried(env);
+  await pass(env);
+  const sent = matchOf(env, a, "HE-S001").client_emailed_at;
+  assert.ok(sent);
+  // Undone and accepted again: nothing is marked, queued or asked of anyone. Nor after the client's address changed.
+  for (const moved of [false, true]) {
+    if (moved) run(env, "UPDATE contacts SET email = 'age16-moved@example.test'");
+    await undo(env, a, "HE-S001");
+    tick(MIN);
+    await accept(env, a, "HE-S001");
+    assert.deepEqual([emails(env).length, matchOf(env, a, "HE-S001").client_email_ref, matchOf(env, a, "HE-S001").client_emailed_at], [1, null, sent]);
+  }
+  // Accepted with a new one: only the new one goes.
+  await accept(env, a, "HE-S002");
+  const [, second] = emails(env);
+  assert.deepEqual([second.version, second.text.includes("HE-S002"), second.text.includes("HE-S001")], [1, true, false]);
+  tick(10 * MIN);
+  await carried(env);
+  await pass(env);
+  assert.deepEqual(history(env, a), [["queued", ADMIN, "HE-S001"], ["sent", "automation", 1], ["queued", ADMIN, "HE-S002"], ["sent", "automation", 1]]);
+  assert.equal(tasks(env).length, 0);
+});
+
+test("a home the client already had from an earlier search of theirs is not sent again from a new one", async t => {
+  const tick = clock(t), env = world();
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await client(env);
+  await accept(env, a, "HE-S001");
+  await accept(env, a, "HE-S002");
+  tick(10 * MIN);
+  await carried(env);
+  // That search is closed and the client registers again (one active search per client, category and operation). The
+  // first home is accepted there before the clock has written down that Gmail took the email: it is queued.
+  const { updated_at } = row(env, "SELECT updated_at FROM applicants WHERE id = ?", a);
+  assert.equal((await call(env, "POST", `/admin/applicants/${a}/search`, { cookie: await adminCookie(),
+    body: { state: "resolved", reason: "Fixture", updated_at } })).status, 200);
+  const b = await client(env, { contact: contactOf(env, a).id });
+  await accept(env, b, "HE-S001");
+  assert.deepEqual(emails(env).map(o => o.status), ["accepted", "queued"]);
+  // The clock writes it down for the first search only: the claim refuses the new email, and the clock then takes it back.
+  await (await import("../../server/accept-email.js")).reconcile(env, a);
+  tick(10 * MIN);
+  assert.equal(await claimForHermes(env, "0"), null);
+  await pass(env);
+  assert.deepEqual(emails(env).map(o => o.status), ["accepted", "cancelled"]);
+  assert.deepEqual(history(env, b), [["queued", ADMIN, "HE-S001"], ["withdrawn", "automation", "HE-S001"]]);
+  // Written down, the second home is not even queued by its Accept in the new search.
+  await accept(env, b, "HE-S002");
+  assert.deepEqual([emails(env).length, matchOf(env, b, "HE-S002").client_email_ref, history(env, b).length, tasks(env).length], [2, null, 2, 0]);
+});
+
+test("REG-15's daily alert leaves out a home the Accept email already took to the same address", async t => {
+  const tick = clock(t), env = world();
+  env.REG15_ALERTS_READY = "1";
+  run(env, "INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('saved_searches', ?, ?, ?)",
+    JSON.stringify({ enabled: true, privacy_version: "privacy-fixture", approved_by: ADMIN, approved_at: T0 }), T0, ADMIN);
+  home(env, "HE-S001"); home(env, "HE-S002");
+  const a = await client(env), c = contactOf(env, a);
+  // The client also saved a search on the website, which both homes fit, and allowed its alerts.
+  run(env, `INSERT INTO marketing_preferences (contact_id, purpose, channel, value, source, notice_version, revision, updated_by, updated_at)
+    VALUES (?, 'property_alerts', 'email', 'granted', 'web', 'privacy-fixture', 1, 'visitor', ?)`, c.id, T0);
+  const before = iso(Date.parse(T0) - 864e5);
+  run(env, `INSERT INTO saved_searches (status, email_hash, contact_id, criteria, notice_version, unsubscribe_token, alerted_through, created_at, confirmed_at)
+    VALUES ('active', ?, ?, ?, 'privacy-fixture', ?, ?, ?, ?)`, await sha256(c.email), c.id,
+    JSON.stringify({ operation: "buy", budget_max: 1000000, bedrooms_min: null, parishes: [], property_types: [] }), "f".repeat(64), before, before, before);
+  await accept(env, a, "HE-S001");
+  tick(10 * MIN);
+  await carried(env);
+  await pass(env);
+  const { savedSearchPass } = await import("../../server/saved-searches.js");
+  const seen = captured(env, /client_emailed_hash/);
+  await savedSearchPass(env, iso(Date.now()));
+  const alerts = rows(env, "SELECT text FROM outbound WHERE template = 'marketing.property_alerts'");
+  assert.equal(alerts.length, 1);
+  assert.deepEqual([alerts[0].text.includes("/p/HE-S002"), alerts[0].text.includes("/p/HE-S001")], [true, false]);
+  // One statement for all the searches of the tick, answered by the index alone.
+  assert.equal(seen.length, 1);
+  assert.match(plan(env, seen[0]), /USING COVERING INDEX matches_client_emailed/);
 });

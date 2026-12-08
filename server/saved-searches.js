@@ -227,14 +227,17 @@ export async function savedSearchPass(env, ts = now()) {
   const { readLive } = await import("./routes/public.js");
   // ts is taken before the listings are read: a home changed while they are read is newer, so the next pass sees it.
   const started = ts;
-  const [live, { results: offered }] = await Promise.all([readLive(env),
-    env.DB.prepare(`SELECT id FROM listings WHERE ${CANDIDATES_SQL}${notConfirmedUnavailable(env)}`).all()]);
-  const ids = new Set(offered.map(r => r.id)), homes = live.filter(x => ids.has(x.row.id));
+  const [live, { results: offered }, { results: told }] = await Promise.all([readLive(env),
+    env.DB.prepare(`SELECT id FROM listings WHERE ${CANDIDATES_SQL}${notConfirmedUnavailable(env)}`).all(),
+    // AGE-16: the homes an Accept email already took to these addresses are not news for them (index matches_client_emailed).
+    env.DB.prepare(`SELECT client_emailed_hash || listing_id AS home FROM matches
+      WHERE client_emailed_hash IN (${searches.map(() => "?").join(",")})`).bind(...searches.map(s => s.email_hash)).all()]);
+  const ids = new Set(offered.map(r => r.id)), homes = live.filter(x => ids.has(x.row.id)), had = new Set(told.map(r => r.home));
   const day = emailDay(ts);
   for (const s of searches) {
     const criteria = JSON.parse(s.criteria);
-    const fits = homes.filter(x => x.row.updated_at > s.alerted_through).map(x => ({ ...x, fit: alertFits(criteria, x.row) }))
-      .filter(x => x.fit).slice(0, HOMES_PER_EMAIL);
+    const fits = homes.filter(x => x.row.updated_at > s.alerted_through && !had.has(s.email_hash + x.row.id))
+      .map(x => ({ ...x, fit: alertFits(criteria, x.row) })).filter(x => x.fit).slice(0, HOMES_PER_EMAIL);
     const hash = await sha256(s.email);
     // Only to the address that confirmed: if the team changed the contact's email, no alert until it confirms again.
     const send = fits.length > 0 && hash === s.email_hash;

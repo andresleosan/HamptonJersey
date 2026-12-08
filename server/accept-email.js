@@ -1,9 +1,11 @@
-// AGE-16 (AGE16_ACCEPT_EMAIL_READY, in both wrangler.toml; migration 0132): Luis, 8-dic-2026: when a member of the team
-// accepts a match of a home published on the website, the client gets one plain-text email with the home, why it fits
-// and its public page, a few minutes later so the Accept can still be undone.
+// AGE-16 (AGE16_ACCEPT_EMAIL_READY, in both wrangler.toml; migration 0132), decided 8-dic-2026: when a member of the
+// team accepts a match of a home published on the website, the client gets one plain-text email with the home, why it
+// fits and its public page, a few minutes later so the Accept can still be undone.
 import { SITE, emailAddress } from "./email.js";
 import { sha256 } from "./http.js";
 import { logEvent } from "./events.js";
+import { taskStatements } from "./notification-tasks.js";
+import { purposeReady } from "./communication-preferences.js";
 import { listingAmount } from "./listing-pricing.js";
 import { matchReasons } from "./match-reasons.js";
 import { HAS_PUBLIC_PHOTO } from "./routes/listings.js";
@@ -11,6 +13,15 @@ import { CARD, ENQUIRY_GATES, availableToAsk, matchCard } from "./routes/matches
 import { ACCEPT_EMAIL, UNDO_MINUTES } from "./accept-email-check.js";
 
 const SINCE = "accept_email_since";
+const TASK = "Accepted home not emailed to the client";
+// Why no email may go to a client at all, as the task says it to the team. Never the address.
+const BLOCKED = { no_email: "The client has no email address the app can write to.", suppressed: "The client's email address is on the suppression list.",
+  objected: "The client objected to property alerts by email." };
+// PRE-10: whether a contact (an SQL expression) objected to property alerts by email, in the panel's Marketing or by an
+// alert's own Stop link. That objection is the permission a client withdraws; consent is not asked for, as the search
+// they registered is what asks for homes. "0" while PRE-10 is off: nothing then names its table (migration 0096).
+const objected = (env, contact) => (purposeReady(env) ? `EXISTS (SELECT 1 FROM marketing_preferences mp WHERE mp.contact_id = ${contact}
+  AND mp.purpose = 'property_alerts' AND mp.channel = 'email' AND mp.value = 'objected')` : "0");
 
 const SYMBOL = { GBP: "£", EUR: "€" };
 // The price as the listing states it; nothing when it states none.
@@ -54,19 +65,20 @@ const ON_WEBSITE = `l.published = 1 AND l.archived_at IS NULL AND ${HAS_PUBLIC_P
 // as an SQL expression) was never sent it, it was accepted after the switch was first seen on, it is on the website, and
 // its Accept still stands for the search and the property as they are now, the property still offered (the gate of an
 // enquiry: BUS-15, EST-15). The deepest rule goes last: D1 refuses an expression deeper than 100 (server/email.js).
-const sendable = (env, hash) => `m.client_emailed_hash IS NULL
-  AND NOT EXISTS (SELECT 1 FROM matches x WHERE x.client_emailed_hash = ${hash} AND x.listing_id = m.listing_id)
+const sendable = (env, hash) => `NOT EXISTS (SELECT 1 FROM matches x WHERE x.client_emailed_hash = ${hash} AND x.listing_id = m.listing_id)
   AND m.reviewed_at >= (SELECT json_extract(value, '$.at') FROM app_settings WHERE key = '${SINCE}')
   AND ${ON_WEBSITE} AND ${ENQUIRY_GATES.general}${availableToAsk(env)}`;
 
 // The claim-time check, in SQL over its outbound row (server/accept-email-check.js gives it to server/email.js): the
 // homes waiting in this email are exactly as many as its text was written for, and each is still sendable, of this
-// search, to the address that is still its contact's, and named in that text by its title as it is now.
+// search, to the address that is still its contact's, who has not objected, and named in that text by its title as it
+// is now. A suppressed address is refused by the pipeline itself, for every template.
 export const claimSql = env => `outbound.version = (SELECT COUNT(*) FROM matches m WHERE m.client_email_ref = outbound.ref)
   AND outbound.version = (SELECT COUNT(*) FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id
       JOIN contacts who ON who.id = a.contact_id
     WHERE m.client_email_ref = outbound.ref AND a.id = CAST(outbound.entity_id AS INTEGER) AND lower(trim(who.email)) = outbound.recipient
-      AND instr(outbound.text, char(10) || l.title || char(10)) > 0 AND ${sendable(env, "outbound.recipient_hash")})`;
+      AND instr(outbound.text, char(10) || l.title || char(10)) > 0 AND NOT ${objected(env, "a.contact_id")}
+      AND ${sendable(env, "outbound.recipient_hash")})`;
 
 // In the batch of an Accept (server/routes/matches.js), switched on: when the switch was first seen on, kept once, and
 // the home marked for its email. So an Accept that is saved is never missed, and one made before is never marked.
@@ -82,19 +94,30 @@ export const acceptStatements = (env, matchId, ts) => [
 // what changed, and never touches an email that is no longer in the queue.
 export async function reconcile(env, applicantId, { t = Date.now(), actor = "automation" } = {}) {
   const ts = new Date(t).toISOString(), id = String(applicantId);
-  const who = await env.DB.prepare(`SELECT lower(trim(c.email)) AS email FROM applicants a JOIN contacts c ON c.id = a.contact_id
-    WHERE a.id = ?`).bind(applicantId).first();
+  const who = await env.DB.prepare(`SELECT lower(trim(c.email)) AS email, ${objected(env, "c.id")} AS objected
+    FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE a.id = ?`).bind(applicantId).first();
   if (!who) return;
   const to = emailAddress(who.email), hash = to ? await sha256(to) : "";
   const { results } = await env.DB.prepare(`SELECT ${CARD}, m.listing_id, m.client_email_ref AS ref, (${sendable(env, "?1")}) AS sendable,
-      o.status AS email, o.claimed_at, o.recipient_hash, o.version AS homes, o.text
+      EXISTS (SELECT 1 FROM email_suppressions WHERE address_hash = ?1) AS suppressed,
+      o.status AS email, o.claimed_at, o.recipient, o.recipient_hash, o.version AS homes, o.text
     FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id
       LEFT JOIN outbound o ON o.ref = m.client_email_ref
     WHERE m.applicant_id = ?2 AND m.client_email_ref IS NOT NULL ORDER BY m.reviewed_at, m.id`).bind(hash, applicantId).all();
   const waiting = results.map(row => matchCard(row)), stmts = [];
+  const blocked = !to ? "no_email" : waiting[0]?.suppressed ? "suppressed" : who.objected ? "objected" : null;
   const event = (type, data, by = "automation") => logEvent(env, { actor: by, entity_type: "applicant", entity_id: id,
     type: `match.client_email_${type}`, data }, null, { ifChanged: true });
   const QUEUED = "EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status = 'queued')";
+  // A home leaves its mark or its email, unless that email was claimed meanwhile (it is then leaving with the home, and
+  // is settled when its result is known). What follows it in the batch is written only if it left.
+  const drop = m => env.DB.prepare(`UPDATE matches SET client_email_ref = NULL WHERE id = ? AND client_email_ref = ?
+    AND NOT EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status NOT IN ('queued', 'cancelled'))`).bind(m.id, m.ref, m.ref);
+  // A home that is not emailed and its task, on the client's record: one task for a client the app may not write to
+  // (key "address"), one for each home a person must decide on (its listing).
+  const held = (m, key, reason) => [drop(m), ...event("held", { listing_id: m.listing_id }, m.reviewed_by ?? actor),
+    ...taskStatements(env, { taskKey: `accept-email:${id}:${key}`, eventId: null, category: "task", title: TASK, target: { kind: "applicant", id }, reason },
+      { ifInserted: true })];
 
   // An email Gmail accepted: its homes are marked emailed, with the address it went to.
   for (const m of waiting.filter((m, i) => m.email === "accepted" && waiting.findIndex(x => x.ref === m.ref) === i))
@@ -102,20 +125,26 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
       WHERE client_email_ref = ?`).bind(m.claimed_at, m.recipient_hash, m.ref),
     ...event("sent", { homes: waiting.filter(x => x.ref === m.ref).length }));
 
-  // Each email still in the queue keeps the homes that may still go. An Accept undone takes its home out.
-  const emails = new Map();
-  for (const m of waiting.filter(m => m.email === "queued")) {
-    if (!emails.has(m.ref)) emails.set(m.ref, { homes: m.homes, text: m.text, riders: [] });
-    if (m.sendable) emails.get(m.ref).riders.push(m);
-    else if (m.status !== "shortlisted") stmts.push(env.DB.prepare(`UPDATE matches SET client_email_ref = NULL WHERE id = ? AND client_email_ref = ?
-      AND ${QUEUED}`).bind(m.id, m.ref, m.ref), ...event("cancelled", { listing_id: m.listing_id }, actor));
+  // Each home just accepted (marked 'new') or waiting in an email that has not left is decided now. One that may not go
+  // (off the website, no longer offered, its Accept out of date, sent to this address before) loses its mark, or leaves
+  // its email; an Accept undone takes its home out of its email; a home that fails a must-have, or a client the app may
+  // not write to, gets none and a person is told.
+  const emails = new Map(), joining = [];
+  for (const m of waiting) {
+    const mark = m.ref === "new", queued = m.email === "queued", home = { listing_id: m.listing_id };
+    if (!mark && !queued && m.email != null && m.email !== "cancelled") continue; // being sent, or with a result
+    if (queued && !emails.has(m.ref)) emails.set(m.ref, { homes: m.homes, text: m.text, recipient: m.recipient, riders: [] });
+    if (!m.sendable) stmts.push(drop(m), ...(mark ? [] : m.status === "shortlisted" ? event("withdrawn", home) : event("cancelled", home, actor)));
+    // Evaluated now, never read from what the match stored: a home that fails a must-have, or is outside the search,
+    // is not emailed by itself (plan, point 8).
+    else if (!["meets", "pending"].includes(m.requirements_status)) stmts.push(...held(m, m.listing_id, `${m.listing.title}: ${matchReasons(m).line} `
+      + "The app does not email it by itself: decide whether to send it to the client yourself."));
+    else if (blocked) stmts.push(...held(m, "address", `${BLOCKED[blocked]} Tell them about the home yourself.`));
+    else if (mark) joining.push(m);
+    else if (queued) emails.get(m.ref).riders.push(m);
+    else stmts.push(drop(m), ...event("withdrawn", home)); // its email was taken out of the queue by someone else, or is gone
   }
-  // The homes just accepted are decided once, here. One that may not go (off the website, or sent to this address
-  // before) loses its mark and nothing else happens. Those that may go join the email in the queue, or start one: one
-  // email per client and batch.
-  const marked = waiting.filter(m => m.ref === "new"), joining = marked.filter(m => m.sendable);
-  for (const m of marked) if (!joining.includes(m))
-    stmts.push(env.DB.prepare("UPDATE matches SET client_email_ref = NULL WHERE id = ? AND client_email_ref = 'new'").bind(m.id));
+  // Those that may go join the email in the queue, or start one: one email per client and batch.
   if (joining.length && !emails.size) emails.set(crypto.randomUUID().replaceAll("-", ""), { riders: [] });
   const open = [...emails.keys()].at(-1);
   for (const [ref, email] of emails) {
@@ -129,9 +158,10 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
         recipient_hash, subject, text, status, approved_by, approved_at, next_attempt_at, created_at, updated_at)
       VALUES (?, ?, '${ACCEPT_EMAIL}', ?, ?, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ?)`).bind(ref, await sha256(`${ACCEPT_EMAIL}\0${id}\0${ref}`), id,
       riders.length, to, hash, subject, text, last.reviewed_by, last.reviewed_at, due, ts, ts));
-    else if (joined || text !== email.text || riders.length !== email.homes) stmts.push(env.DB.prepare(`UPDATE outbound SET version = ?, subject = ?,
-        text = ?, approved_by = ?, approved_at = ?, next_attempt_at = COALESCE(?, next_attempt_at), updated_at = ? WHERE ref = ? AND status = 'queued'`)
-      .bind(riders.length, subject, text, last.reviewed_by, last.reviewed_at, due, ts, ref));
+    else if (joined || text !== email.text || riders.length !== email.homes || to !== email.recipient) stmts.push(env.DB.prepare(`UPDATE outbound
+        SET version = ?, recipient = ?, recipient_hash = ?, subject = ?, text = ?, approved_by = ?, approved_at = ?,
+          next_attempt_at = COALESCE(?, next_attempt_at), updated_at = ? WHERE ref = ? AND status = 'queued'`)
+      .bind(riders.length, to, hash, subject, text, last.reviewed_by, last.reviewed_at, due, ts, ref));
     if (joined) for (const m of joining) stmts.push(env.DB.prepare(`UPDATE matches SET client_email_ref = ? WHERE id = ? AND client_email_ref = 'new'
       AND ${QUEUED}`).bind(ref, m.id, ref), ...event("queued", { listing_id: m.listing_id }, m.reviewed_by));
   }
