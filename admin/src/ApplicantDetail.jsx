@@ -64,7 +64,7 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "contact.marketing_preference": "Marketing objection recorded", "contact.retention_notice_review": "Retention notice needs review",
   "contact.retention_notice_reviewed": "Retention notice reviewed",
   "applicant.team_ready": "Marked ready for the team", "applicant.team_ready_done": "Ready for the team: done",
-  "applicant.team_ready_cleared": "Ready for the team removed" };
+  "applicant.team_ready_cleared": "Ready for the team removed", "task.approve": "Approved from the Inbox" };
 // AUT-18: why a Ready for the team mark came off (applicant.team_ready_cleared's reason).
 const CLEARED = { stage_changed: "stage changed", search_resolved: "search resolved", search_reopened: "search made active",
   archived: "archived", restored: "restored" };

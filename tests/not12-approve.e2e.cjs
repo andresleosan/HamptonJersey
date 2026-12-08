@@ -159,9 +159,16 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.equal(await approveButton.count(),0);
    assert.equal(await notice.getByRole('button',{name:'Reopen task',exact:true}).count(),0);
    await fits('feed');await shot('feed');
+   // The search's own history names the click in plain words, not by its event's code.
+   await page.goto(base+`admin/#/applicants/${a.id}/timeline`);
+   const timeline=page.locator('ol.timeline');
+   await timeline.getByText('Stage changed',{exact:true}).first().waitFor();
+   assert.equal(await timeline.getByText('Approved from the Inbox',{exact:true}).count(),1);
+   assert.equal(await timeline.getByText('task.approve').count(),0);
+   await fits('timeline');await shot('timeline');
    await page.close();
   }
   assert.deepEqual(errors,[]);
-  console.log('NOT-12 E2E passed: 1280/390, the default person chosen among the panel users and removed again, an unassigned notice shown as theirs, Approve by keyboard and click moves the search to Searching with and without a default person, a second click and a visitor change nothing, and an approval made before AUT-25\'s welcome waits until the email is queued, claimed and accepted.');
+  console.log('NOT-12 E2E passed: 1280/390, the default person chosen among the panel users and removed again, an unassigned notice shown as theirs, Approve by keyboard and click moves the search to Searching with and without a default person, a second click and a visitor change nothing, and an approval made before AUT-25\'s welcome waits until the email is queued, claimed and accepted; the search\'s history names the click.');
  }finally{await browser.close();await proxy.dispose();}
 })().catch(e=>{console.error(e);process.exitCode=1;});
