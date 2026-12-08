@@ -64,7 +64,12 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "contact.marketing_preference": "Marketing objection recorded", "contact.retention_notice_review": "Retention notice needs review",
   "contact.retention_notice_reviewed": "Retention notice reviewed",
   "applicant.team_ready": "Marked ready for the team", "applicant.team_ready_done": "Ready for the team: done",
-  "applicant.team_ready_cleared": "Ready for the team removed", "task.approve": "Approved from the Inbox" };
+  "applicant.team_ready_cleared": "Ready for the team removed", "task.approve": "Approved from the Inbox",
+  // AGE-16: what became of an accepted home's email to the client.
+  "match.client_email_queued": "Accepted home queued to email to the client", "match.client_email_cancelled": "Email of an accepted home cancelled: Accept undone",
+  "match.client_email_withdrawn": "Accepted home left out of the client's email", "match.client_email_sent": "Accepted homes emailed to the client",
+  "match.client_email_held": "Accepted home not emailed: task for the team", "match.client_email_failed": "Email of accepted homes not sent",
+  "match.client_email_unknown": "Email of accepted homes: not known whether it was sent" };
 // AUT-18: why a Ready for the team mark came off (applicant.team_ready_cleared's reason).
 const CLEARED = { stage_changed: "stage changed", search_resolved: "search resolved", search_reopened: "search made active",
   archived: "archived", restored: "restored" };

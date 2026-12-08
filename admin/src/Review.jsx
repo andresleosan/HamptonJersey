@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { REJECT_REASONS } from "../../server/applicants.js";
-import MatchCard, { APPROVAL_SCOPE, REASON_LABEL, hasPetRefusal } from "./MatchCard.jsx";
+import MatchCard, { approvalScope, REASON_LABEL, hasPetRefusal } from "./MatchCard.jsx";
 import { show, firstSentence } from "./format.js";
 
 const GONE = "This match is no longer proposed, so it has left the queue.";
@@ -17,6 +17,7 @@ export default function Review() {
   const [q, setQ] = useState(null); // { match (its listing inside), applicant, remaining }; null while loading
   const [failed, setFailed] = useState(null); // { after, left, text }: the next match didn't load
   const [msg, setMsg] = useState(null), [undo, setUndo] = useState(null);
+  const [emailMinutes, setEmailMinutes] = useState(null); // AGE-16: given by the server while its email is switched on
   const [busy, setBusy] = useState(false), [rejecting, setRejecting] = useState(false);
   const working = useRef(false), refocus = useRef(true), headRef = useRef(null), againRef = useRef(null), retryRef = useRef(null);
   const regionRef = useRef(null), reloadAfter = useRef(false); // reloadAfter: Recalculate all ended mid-review
@@ -29,6 +30,7 @@ export default function Review() {
       const d = await api(`/admin/review${after == null ? "" : `?after=${after}${revision == null ? "" : `&revision=${revision}`}`}`);
       const remaining = d.remaining ?? left;
       setQ({ match: d.match && { ...d.match, listing: d.listing }, applicant: d.applicant ?? null, remaining });
+      setEmailMinutes(d.accept_email_minutes ?? null);
       setFailed(null);
       return remaining;
     } catch (e) { setFailed({ after, left, revision, restart: e.status === 409, text: e.message }); return null; }
@@ -148,7 +150,7 @@ export default function Review() {
         <dt><kbd>S</kbd></dt><dd>Skip</dd>
         <dt><kbd>Esc</kbd></dt><dd>Cancel</dd>
       </dl>
-      <p className="muted">{APPROVAL_SCOPE}</p>
+      <p className="muted">{approvalScope(emailMinutes)}</p>
       <p role="status" className="ok review-msg">{msg?.ok && msg.text}
         {undo && <button type="button" className="btn ghost sm" onClick={undoLast}>Undo</button>}</p>
       {msg && !msg.ok && <p role="alert" className="err">{msg.text}</p>}

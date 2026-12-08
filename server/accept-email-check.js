@@ -7,6 +7,9 @@ export const acceptEmailReady = env => env?.AGE16_ACCEPT_EMAIL_READY === "1";
 export const ACCEPT_EMAIL = "match_accepted";
 // How long after the latest Accept the email may leave. The only place the minutes are set.
 export const UNDO_MINUTES = 10;
+// What the panel is told with its matches and its review queue while switched on, for the sentence beside Accept
+// (admin/src/MatchCard.jsx approvalScope). Switched off, nothing.
+export const acceptEmailNote = env => (acceptEmailReady(env) ? { accept_email_minutes: UNDO_MINUTES } : {});
 
 // "0" (none is claimed) while switched off.
 export const acceptEmailClaimSql = async env => (acceptEmailReady(env) ? (await import("./accept-email.js")).claimSql(env) : "0");

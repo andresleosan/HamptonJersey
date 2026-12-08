@@ -15,7 +15,7 @@ import { notConfirmedUnavailable } from "../property-facts.js";
 import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
-import { acceptEmailReady } from "../accept-email-check.js";
+import { acceptEmailReady, acceptEmailNote } from "../accept-email-check.js";
 
 const REASONS = REJECT_REASONS.map(([v]) => v);
 // The reviews a match in each status may get; back to found is Undo.
@@ -89,7 +89,8 @@ export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, jour
 export async function matchCards(env, rows) {
   const [confirmationOf, enquiriesOf, journeyOf] = await Promise.all([confirmationReader(env, rows.map(row => JSON.parse(row.listing).id)),
     enquiryReader(env, rows.map(row => row.id)), journeyReader(env, rows.map(row => row.id))]);
-  return rows.map(row => matchCard(row, confirmationOf, enquiriesOf, journeyOf));
+  const note = acceptEmailNote(env); // AGE-16
+  return rows.map(row => ({ ...matchCard(row, confirmationOf, enquiriesOf, journeyOf), ...note }));
 }
 
 // BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
@@ -282,9 +283,9 @@ async function next({ request, env }) {
   const row = same ?? first;
   let remaining = count?.[0].n;
   if (!row && remaining === undefined) remaining = (await env.DB.prepare(QUEUE_COUNT_SQL).first()).n;
-  if (!row) return json({ match: null, remaining });
+  if (!row) return json({ match: null, remaining, ...acceptEmailNote(env) }); // AGE-16: also with nothing to review
   const { listing, applicant, ...match } = (await matchCards(env, [row]))[0];
-  return json({ match, applicant: JSON.parse(applicant), listing, remaining });
+  return json({ match, applicant: JSON.parse(applicant), listing, remaining, ...acceptEmailNote(env) });
 }
 
 // "Recalculate all" (B12), one batch per call; the page calls again with `after: next` until next is null, listings

@@ -13,9 +13,14 @@ const RESULT = { meets: "Meets", fails: "Fails", unknown: "Unknown" };
 export const REASON_LABEL = Object.fromEntries(REJECT_REASONS);
 export const hasPetRefusal = match => match.pets_refused === true;
 // BUS-15 (M04): what a Shortlist approves, said wherever one can be given. BUS-25: its button now reads Accept; the
-// review it saves is still "shortlisted" and approves exactly this, until AGE-16 exists.
+// review it saves is still "shortlisted" and approves exactly this while AGE-16 is switched off.
 export const APPROVAL_SCOPE = "Shortlisting approves a first availability enquiry about the property, nothing else: "
   + "no must-have is waived, no client details are shared and the search stays as it is.";
+// AGE-16: what an Accept does, said beside it. minutes: how long it can be undone before a home on the website is
+// emailed to the client, which the server gives only while that is switched on (accept_email_minutes).
+export const approvalScope = minutes => (minutes == null ? APPROVAL_SCOPE
+  : "Accepting approves a first availability enquiry about the property: no must-have is waived, no client details are shared and "
+    + `the search stays as it is. A home on the website is also emailed to the client ${minutes} minutes later, unless the Accept is undone before then.`);
 export const OFFERED = ["for_sale", "to_let", "lease"];
 // DESIGN.md "Badges de estado": a listing that is no longer offered.
 const AVAILABILITY_TONE = { under_offer: "attention", sold: "closed" };

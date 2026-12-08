@@ -3,7 +3,7 @@
 // never twice, and nothing at all while switched off. Synthetic data only.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { makeEnv, seedListing, seedMedia, call, adminCookie, captured, plan, T0 } from "./listing-client.mjs";
 import { recomputeForApplicant } from "../../server/match-store.js";
 import { claimForHermes, settleForHermes } from "../../server/email.js";
@@ -61,8 +61,9 @@ async function undo(env, applicant, listing) {
   return r.data;
 }
 const emails = env => rows(env, "SELECT * FROM outbound WHERE template = 'match_accepted' ORDER BY id");
+const written = new Set(); // every event type of the feature these tests saw on a client's record
 const history = (env, applicant) => rows(env, `SELECT type, actor, data FROM events WHERE entity_type = 'applicant' AND entity_id = ?
-  AND type LIKE 'match.client_email_%' ORDER BY id`, String(applicant)).map(e => [e.type.slice(19), e.actor, JSON.parse(e.data).listing_id ?? JSON.parse(e.data).homes]);
+  AND type LIKE 'match.client_email_%' ORDER BY id`, String(applicant)).map(e => [written.add(e.type) && e.type.slice(19), e.actor, JSON.parse(e.data).listing_id ?? JSON.parse(e.data).homes]);
 const tasks = env => rows(env, "SELECT task_key, title, task_reason, resolved_at, target_kind, target_id FROM notifications WHERE task_key LIKE 'accept-email:%' ORDER BY id");
 // The carrier takes the next email of the queue and reports what Gmail said.
 async function carried(env, outcome = "sent") {
@@ -738,4 +739,50 @@ test("the claim reads the matches only through the feature's own indexes, howeve
     const reads = plan(env, q).split("\n").filter(line => /^(SCAN|SEARCH) (m|x|matches)\b/.test(line) && !/media_/.test(line)); // m is also the photos' alias
     assert.ok(reads.length > 0 && reads.every(line => /USING (COVERING )?INDEX matches_client_email(ed)?\b/.test(line)), plan(env, q));
   }
+});
+
+// ---- The panel: how it learns that an Accept now emails the home (the sentence beside Accept, admin/src/MatchCard.jsx).
+for (const on of [false, true]) test(`switched ${on ? "on, the matches and the review queue say the minutes an Accept can be undone" : "off, they say nothing of it"}`, async t => {
+  clock(t);
+  const env = world({ on }), cookie = await adminCookie(), minutes = on ? 10 : undefined;
+  const queue = async () => (await call(env, "GET", "/admin/review", { cookie })).data;
+  assert.equal((await queue()).accept_email_minutes, minutes, "also with nothing to review");
+  home(env, "HE-S001");
+  const a = await client(env);
+  const page = (await call(env, "GET", `/admin/applicants/${a}/matches?status=found`, { cookie })).data;
+  assert.deepEqual(page.matches.map(m => m.accept_email_minutes), [minutes]);
+  assert.equal((await queue()).accept_email_minutes, minutes);
+  const reviewed = await accept(env, a, "HE-S001");
+  if (!on) assert.ok(!JSON.stringify([page, await queue(), reviewed]).includes("accept_email"));
+});
+
+test("everything the feature wrote on a client's record in these tests has a plain label in the panel's history", () => {
+  const panel = readFileSync(new URL("../../admin/src/ApplicantDetail.jsx", import.meta.url), "utf8");
+  const labelled = [...panel.matchAll(/"(match\.client_email_\w+)": "[A-Z][^"]+"/g)].map(m => m[1]);
+  assert.deepEqual([...written].filter(type => !labelled.includes(type)), []);
+  assert.deepEqual(labelled.map(type => type.slice(19)).sort(), ["cancelled", "failed", "held", "queued", "sent", "unknown", "withdrawn"]);
+});
+
+// ---- The exact text, for the owner to read before switching on: written from the template itself, with made-up homes.
+// To write it again after changing the template: AGE16_WRITE_CORREO=1 node --test tests/server/age-16-accept-email.test.mjs
+test("docs/roadmap/work/AGE-16/correo.md is what the template writes now", async () => {
+  const { acceptEmail } = await import("../../server/accept-email.js"), { UNDO_MINUTES } = await import("../../server/accept-email-check.js");
+  const flat = card({ id: "HE-R000", title: "Example two-bedroom apartment" });
+  const house = card({ id: "HE-S000", title: "Example three-bedroom house", operation: "sale", rent: null, rent_period: null, sale_price: 750000, bedrooms: 3,
+    parish: "St Brelade" }, { requirements_status: "pending", checks: [check("budget", "meets", "must"), check("bedrooms", "meets", "must"),
+    check("parking", "unknown", "must"), check("outdoor", "fails", "preferred")] });
+  const shown = cards => { const { subject, text } = acceptEmail(cards); return [`Asunto: \`${subject}\``, "", "```text", text, "```"]; };
+  const doc = ["# AGE-16 · El correo que recibe el cliente", "",
+    "Este archivo lo escribe la prueba `tests/server/age-16-accept-email.test.mjs` desde la plantilla real (`server/accept-email.js`), con casas "
+      + "inventadas. Si la plantilla cambia y este archivo no, la prueba falla. Para escribirlo de nuevo: "
+      + "`AGE16_WRITE_CORREO=1 node --test tests/server/age-16-accept-email.test.mjs`.", "",
+    `- Sale ${UNDO_MINUTES} minutos después del último «Accept» de ese cliente, por la misma cola que el resto del correo de la app. Deshacer el «Accept» en ese tiempo saca la casa del correo; si no queda ninguna, el correo no sale.`,
+    "- Un correo por cliente y tanda, solo texto y en inglés: sin fotos, sin notas internas, sin datos de contacto de anunciantes ni datos de otros clientes.",
+    "- Cada casa se decide otra vez en el momento de enviar: sigue aceptada, sigue en la web y no se le envió antes a ese cliente.",
+    "- Lo que falta por confirmar se dice como sin confirmar, nunca como cumplido. Una casa que incumple un requisito obligatorio no se envía sola: queda una tarea en el Inbox.", "",
+    "## Una casa", "", ...shown([flat]), "", "## Varias casas en la misma tanda", "",
+    "La segunda tiene un requisito obligatorio sin confirmar y una preferencia que no cumple.", "", ...shown([flat, house]), ""].join("\n");
+  const file = new URL("../../docs/roadmap/work/AGE-16/correo.md", import.meta.url);
+  if (process.env.AGE16_WRITE_CORREO === "1") writeFileSync(file, doc);
+  assert.equal(readFileSync(file, "utf8"), doc);
 });
