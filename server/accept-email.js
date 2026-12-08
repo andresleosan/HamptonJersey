@@ -9,6 +9,8 @@ import { purposeReady } from "./communication-preferences.js";
 import { listingAmount } from "./listing-pricing.js";
 import { matchReasons } from "./match-reasons.js";
 import { HAS_PUBLIC_PHOTO } from "./routes/listings.js";
+import { readLive } from "./routes/public.js";
+import lib from "../site/lib.js";
 import { CARD, ENQUIRY_GATES, availableToAsk, matchCard } from "./routes/matches.js";
 import { ACCEPT_EMAIL, UNDO_MINUTES, acceptEmailReady } from "./accept-email-check.js";
 
@@ -68,7 +70,7 @@ export function acceptEmail(cards) {
 }
 
 // On the website, as the panel's «Not on website» reads it (admin/src/MatchCard.jsx): published, not archived and with
-// a photo the website shows. Over listings l.
+// a photo the website shows. Over listings l. The rest of what hides a listing is checked in reconcile (readLive).
 const ON_WEBSITE = `l.published = 1 AND l.archived_at IS NULL AND ${HAS_PUBLIC_PHOTO}`;
 // What a home must be for its email to leave, over matches m, its listing l and its search a: that address (its hash,
 // as an SQL expression) was never sent it, it was accepted after the switch was first seen on, it is on the website, and
@@ -115,7 +117,14 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
     FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id
       LEFT JOIN outbound o ON o.ref = m.client_email_ref
     WHERE m.applicant_id = ?2 AND m.client_email_ref IS NOT NULL ORDER BY m.reviewed_at, m.id`).bind(hash, applicantId).all();
-  const waiting = results.map(row => matchCard(row)), stmts = [];
+  // What SQL cannot say of "on the website": the website's own answer, from the function its public page reads, for each home
+  // that is still to go. It also hides a listing whose public text gives its address and a rental whose closure window is
+  // unresolved (PUB-16); its page then answers 404 and the email would carry what the website keeps back. Such a home is
+  // treated as off the website. A listing is read only for a home waiting here, and never while switched off.
+  const shown = new Set();
+  for (const id of new Set(results.filter(r => r.sendable && (r.ref === "new" || r.email === "queued")).map(r => r.listing_id)))
+    if ((await readLive(env, id)).some(x => lib.shownOnSite(x.pub))) shown.add(id);
+  const waiting = results.map(row => matchCard({ ...row, sendable: row.sendable && shown.has(row.listing_id) ? 1 : 0 })), stmts = [];
   const blocked = !to ? "no_email" : waiting[0]?.suppressed ? "suppressed" : who.objected ? "objected" : null;
   const event = (type, data, by = "automation") => logEvent(env, { actor: by, entity_type: "applicant", entity_id: id,
     type: `match.client_email_${type}`, data }, null, { ifChanged: true });

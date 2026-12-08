@@ -471,6 +471,51 @@ for (const [what, change, left, said = "withdrawn"] of CHANGES) test(`before the
   assert.equal(tasks(env).length, 0);
 });
 
+// What the website hides beyond "published, not archived, with a photo": a listing whose public text gives its address
+// (server/routes/public.js reviewPublicListing) and a rental whose closure window is unresolved (PUB-16). Its /p/<id> page
+// answers 404, and the email would carry the address; so such a home is never emailed.
+const HIDDEN = [
+  ["its public text gives the address (building and road)", (env, id) => {
+    run(env, "INSERT INTO listing_details (listing_id, building_name_or_number) VALUES (?, 'Fixture Villa')", id);
+    run(env, "UPDATE listings SET road_name = 'Rue Fixture', title = 'Fixture Villa on Rue Fixture' WHERE id = ?", id);
+  }],
+  ["its rental closure window is unresolved (PUB-16)", (env, id) => {
+    env.PUB16_TIMED_CLOSURE_READY = "1";
+    run(env, "INSERT INTO events (at, actor, entity_type, entity_id, type) VALUES (?, 'system', 'listing', ?, 'listing.updated')", T0, id);
+    run(env, `INSERT INTO rental_closure_windows (closure_id, listing_id, close_event_id, state, opened_at, due_at, previous_availability,
+      previous_published, previous_viewings_enabled, applied_updated_at) VALUES ('c1', ?, 1, 'open', ?, ?, 'to_let', 1, 1, ?)`, id, T0, iso(Date.parse(T0) + 864e5), T0);
+  }],
+];
+const rental = env => home(env, "HE-R002", { operation: "rent", availability: "to_let", sale_price: null, rent: 2000, rent_period: "month" });
+for (const [why, hide] of HIDDEN) {
+  test(`a home the website hides because ${why} is not emailed when accepted: no email, no task, no mark`, async t => {
+    clock(t);
+    const env = world(), id = rental(env), a = await client(env, { operation: "rent", budget_max: 3000 });
+    hide(env, id);
+    await accept(env, a, id);
+    await pass(env);
+    assert.equal(emails(env).length, 0);
+    assert.equal(tasks(env).length, 0);
+    assert.deepEqual([matchOf(env, a, id).status, matchOf(env, a, id).client_email_ref], ["shortlisted", null]);
+    assert.equal(await claimForHermes(env, "0"), null);
+  });
+  test(`a home queued in an email goes without it when the website hides it before the email leaves: ${why}`, async t => {
+    const tick = clock(t), env = world(), shown = rental(env);
+    home(env, "HE-S001");
+    const a = await client(env, { operation: "rent", budget_max: 3000 }), b = await client(env, { budget_max: 1000000 });
+    await accept(env, a, shown);
+    await accept(env, b, "HE-S001");
+    tick(11 * MIN);
+    hide(env, shown);
+    await pass(env);
+    const [mine, other] = emails(env);
+    assert.deepEqual([mine.status, other.status], ["cancelled", "queued"], "only the hidden home's email is taken out");
+    assert.equal((await carried(env)).ref, other.ref, "the other client's email still goes");
+    assert.equal(await claimForHermes(env, "0"), null);
+    assert.equal(matchOf(env, a, shown).client_email_ref, null);
+  });
+}
+
 test("a home renamed before the email leaves goes under its new title; a new address of the client gets the email", async t => {
   const tick = clock(t), env = world();
   home(env, "HE-S001");
