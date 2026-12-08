@@ -77,6 +77,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    await settled(1);
    const mine=card(1);
+   // BUS-25: a match is a row until its Details opens the card, where its states, actions and enquiry are.
+   const details=where=>where.getByRole('button',{name:/^Details of /}).click();
+   await details(mine);
    await says(state(mine,'Enquiry'),'sent card',['Sent manually · Availability enquiry']);
    await mine.getByRole('button',{name:`View enquiry for ${home(1)}`,exact:true}).click();
    const form=mine.getByRole('form',{name:/^Record the answer to enquiry \d+$/});
@@ -117,6 +120,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Ben's card says the same answer, without Ana's note; a new approval would start another enquiry.
    await page.goto(base+`admin/#/applicants/${ben}/matches`);
    await settled(2);
+   await details(card(1));
    await says(state(card(1),'Enquiry'),"Ben's card",['Answered · Availability enquiry','Available']);
    assert.ok(!(await text(card(1))).includes('garden furniture'),"never on another household's card");
    await card(1).getByRole('button',{name:`Prepare enquiry for ${home(1)}`,exact:true}).waitFor();

@@ -67,14 +67,17 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     assert.equal(await group(status).locator('article.match').count(),n,`${status} matches`);
    };
    const proposed=where=>where.locator('.enquiry textarea');
+   // BUS-25: a match is a row until its Details opens the card, where its states, actions and enquiry are.
+   const details=async where=>{const b=where.getByRole('button',{name:/^Details of /});await b.waitFor();if(await b.getAttribute('aria-expanded')!=='true')await b.click();};
 
    // Ana's Matches tab: a match nobody approved offers no enquiry.
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    await settled('found',2);
+   await details(card('found',1));
    await says(state(card('found',1),'Enquiry'),'found card',['Not sent']);
    assert.equal(await card('found',1).getByRole('button',{name:/enquiry/i}).count(),0,'no enquiry from a match that is not approved');
-   // Shortlisted by keyboard, it does: the panel proposes a text that names the home and no client.
-   await card('found',1).getByRole('button',{name:`Shortlist ${home(1)}`,exact:true}).focus();
+   // Accepted by keyboard (saved as shortlisted), it does: the panel proposes a text that names the home and no client.
+   await card('found',1).getByRole('button',{name:`Accept ${home(1)}`,exact:true}).focus();
    await page.keyboard.press('Enter');
    await settled('shortlisted',1);
    const mine=card('shortlisted',1);
@@ -106,6 +109,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.goto(base+`admin/#/applicants/${ben}/matches`);
    await settled('shortlisted',1);
    const bens=card('shortlisted',1);
+   await details(bens);
    await bens.getByRole('button',{name:`Prepare enquiry for ${home(1)}`,exact:true}).click();
    await bens.getByText(/^An enquiry about this property is already to send manually, shared by 1 approved match\./).waitFor();
    await bens.getByRole('button',{name:`Join enquiry for ${home(1)}`,exact:true}).click();
@@ -177,14 +181,17 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Both cards say so; resolving Ana's search takes her out of the enquiry and leaves it open for Ben.
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    await settled('shortlisted',1);
+   await details(card('shortlisted',1));
    await says(state(card('shortlisted',1),'Enquiry'),'sent card',['Sent manually · Availability enquiry','by email']);
    await post(`/admin/applicants/${ana}/search`,{state:'resolved',reason:'Found a home elsewhere',
     updated_at:d1(`SELECT updated_at FROM applicants WHERE id=${ana}`)[0].updated_at});
    await page.reload();
    await settled('shortlisted',1);
+   await details(card('shortlisted',1));
    await says(state(card('shortlisted',1),'Enquiry'),'resolved search',['Not sent']);
    await page.goto(base+`admin/#/applicants/${ben}/matches`);
    await settled('shortlisted',1);await settled('found',1);
+   await details(card('shortlisted',1));
    await says(state(card('shortlisted',1),'Enquiry'),"Ben's card",['Sent manually · Availability enquiry']);
    await card('shortlisted',1).getByRole('button',{name:`View enquiry for ${home(1)}`,exact:true}).click();
    await says(card('shortlisted',1).locator('div.enquiry > p').nth(1),"Ben's panel",['One enquiry for this property, shared by 1 approved match.']);
@@ -217,6 +224,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.goto(base+`admin/#/applicants/${ben}/matches`);
    await settled('shortlisted',2);
    const second=card('shortlisted',2);
+   await details(second);
    await says(state(second,'Availability'),'confirmed card',['Confirmed']);
    await second.getByRole('button',{name:`Prepare enquiry for ${home(2)}`,exact:true}).click();
    await second.getByText(/^Availability already confirmed \(.*\): the text asks only for viewing times\./).waitFor();
@@ -236,6 +244,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await directory([lid(1)]);
    await page.reload();
    await settled('shortlisted',2);
+   await details(second);
    await second.getByRole('button',{name:`View enquiry for ${home(2)}`,exact:true}).click();
    await second.getByRole('alert').filter({hasText:'The recipient is no longer an advertiser of this property in the directory. Choose another recipient before sending.'}).waitFor();
    assert.equal(await second.getByRole('button',{name:'Record as sent by me'}).isDisabled(),true,'not recorded as sent to a recipient that left the property');
@@ -248,6 +257,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await directory([lid(1),lid(2)]);
    await page.reload();
    await settled('shortlisted',2);
+   await details(second);
    await second.getByRole('button',{name:`View enquiry for ${home(2)}`,exact:true}).click();
    await says(second.locator('div.enquiry address'),'recipient back',[agency,desk]);
    assert.equal(await second.getByRole('button',{name:'Record as sent by me'}).isDisabled(),false);

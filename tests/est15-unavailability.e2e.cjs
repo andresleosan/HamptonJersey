@@ -66,6 +66,8 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     const ready=async()=>await group(status).count()===1&&await group(status).getAttribute('aria-busy')==='false'&&await card(status).count()===n;
     for(let i=0;i<80&&!(await ready());i++)await page.waitForTimeout(100);
     assert.ok(await ready(),`${n} ${status} card(s) of the home`);
+    // BUS-25: a match is a row until its Details opens the card, where its states are.
+    if(n)await card(status).getByRole('button',{name:/^Details of /}).click();
    };
    const listed=()=>d1(`SELECT availability,published,archived_at,matchable,updated_at FROM listings WHERE id='${lid}'`);
    // Of these two searches: the fixture's own active searches are proposed the home too once it is recomputed.

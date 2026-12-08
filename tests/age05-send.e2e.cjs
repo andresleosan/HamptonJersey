@@ -71,6 +71,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    await settled('shortlisted',1);
    const mine=card('shortlisted');
+   // BUS-25: a match is a row until its Details opens the card, where its states, actions and enquiry are.
+   const details=where=>where.getByRole('button',{name:/^Details of /}).click();
+   await details(mine);
    await mine.getByRole('button',{name:`Prepare enquiry for ${home}`,exact:true}).click();
    const create=mine.locator('form.enquiry');
    await create.getByText('Availability enquiry',{exact:true}).waitFor();
@@ -148,6 +151,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await fits('queued');await shot('queued');
    await page.goto(base+`admin/#/applicants/${ana}/matches`);
    await settled('shortlisted',1);
+   await details(card('shortlisted'));
    await says(state(card('shortlisted'),'Enquiry'),'queued card',['Queued by email · Availability enquiry']);
 
    // Sending is paused: the panel says why it has not left, and a person takes it back to manual sending, by keyboard.

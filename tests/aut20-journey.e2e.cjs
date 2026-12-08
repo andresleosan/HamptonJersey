@@ -173,6 +173,7 @@ const FLAGS=['EST10_LABELS_READY','EST14_JOURNEY_READY','SAP02_COUNTS_READY','ES
    await page.goto(base+`admin/#/applicants/${one}/matches`);
    const card=page.locator('article.match').filter({hasText:'AUT20 journey home'}).first();
    await card.waitFor();
+   await card.getByRole('button',{name:/^Details of /}).click(); // BUS-25: a match is a row until its Details opens the card
    const journey=await text(card.locator('dl.match-states > div').filter({has:page.locator('dt',{hasText:/^Journey$/})}).locator('dd'));
    assert.ok(journey.length>0,'the journey state is shown');
    const pres=page.locator('#s-presentations');

@@ -52,6 +52,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     await page.goto(base+`admin/#/applicants/${ana}/matches`);
     for(let i=0;i<80&&!(await group('found').getAttribute('aria-busy')==='false'&&await card().count()===1);i++)await page.waitForTimeout(100);
     assert.equal(await card().count(),1,'one found match');
+    await card().getByRole('button',{name:/^Details of /}).click(); // BUS-25: a match is a row until its Details opens the card
    };
    const listed=()=>d1(`SELECT availability,published,archived_at,matchable,updated_at FROM listings WHERE id='${lid}'`);
    const found=()=>d1(`SELECT status FROM matches WHERE applicant_id=${ana} AND listing_id='${lid}'`);
