@@ -58,5 +58,5 @@ Valores por defecto aceptados:
 
 ## 6. Pendiente de Luis
 
-1. Crear el bot nuevo con BotFather y pulsar *Start* desde sus dos cuentas. Se le darán los pasos uno a uno.
+1. ~~Crear el bot nuevo con BotFather y pulsar *Start* desde sus dos cuentas.~~ Hecho el 9-dic-2026: @HamptonEstatesHermesBot, sin acceso a grupos (`/setjoingroups` Disable). Las dos cuentas pulsaron *Start*. El token sigue en el chat de BotFather y se guardará en el VPS con entrada oculta en la fase 2.
 2. Encender AGE-17 cuando haya leído el texto de su correo. Sin ella, «Accept» no pregunta a la agencia.
