@@ -6,13 +6,14 @@
   "fase": "F2",
   "estado": "parcial",
   "responsable": "Luis",
-  "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia.",
-  "falta": "Decisión de Luis: ejecutar los lectores en el servidor propio, una vez por semana, y entregar los anuncios por la puerta de mercado que ya existe (recomendado), o esperar al Hermes dedicado. Después: construirlo, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
+  "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton.",
+  "falta": "Los lectores corren en el Hermes de Hampton (decisión de Luis del 9-dic). Falta su contenedor en el VPS (fase 2 del plan de la conexión) y mover allí la lectura (fase 3); después, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
     "Plan: docs/roadmap/work/BUS-27/plan.md.",
-    "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual."
+    "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual.",
+    "9-dic-2026: decisión de Luis en docs/roadmap/work/agent/plan-conexion-hermes.md, apartado 4: «La decisión que esperaba («los lectores en el servidor o en el Hermes dedicado») queda tomada: en el Hermes dedicado, con el mismo programa.»"
   ],
   "modulo": "M02",
   "deps": [],
@@ -27,7 +28,7 @@
     "sources-directory",
     "jobs-clock"
   ],
-  "nextStep": "Esperar la respuesta de Luis (fila en COLA-LUIS). Con su sí: lector semanal en el servidor propio que entrega por la puerta de mercado.",
-  "actualizado": "2026-12-08",
-  "externalBlocker": "Decidir dónde corren los lectores: en el servidor propio (es un cambio en el servidor y necesita su sí) o esperar al Hermes dedicado."
+  "nextStep": "Con el contenedor del Hermes de Hampton instalado, ejecutar allí los lectores y entregar por la puerta de mercado (BUS-09).",
+  "actualizado": "2026-12-10",
+  "externalBlocker": "Fase 2 del Hermes de Hampton: su contenedor en el VPS (configuración del VPS y de Hermes: Luis)."
 }

@@ -9414,6 +9414,54 @@
       "acceptance": [
         "Con el interruptor encendido, a los 90 días de una búsqueda activa el cliente recibe un correo de texto fijo que le pide confirmar que sigue buscando, actualizar sus datos o decir si ya encontró. La búsqueda sigue activa y sigue proponiendo casas. Si en 14 días no contesta, aparece una tarea en el Inbox para llamarlo. Si confirma o actualiza, los 90 días vuelven a empezar. Nunca se pausa ni se cierra sola. Antes de encender se anota cuántas búsquedas superan ya los 90 días, para que no salga un envío en bloque sin revisar. Apagado, nada cambia."
       ]
+    },
+    {
+      "id": "BUS-28",
+      "parentTaskId": "BUS-28",
+      "title": "Hermes de Hampton · fase 1 en la app: fichas archivadas por revisar, su puerta y la categoría de vivienda",
+      "preferredSlot": "hermes",
+      "priority": 193,
+      "kind": "development",
+      "enabled": true,
+      "reviewRequired": true,
+      "dependencies": [],
+      "resources": [
+        {
+          "key": "hermes-gateway",
+          "mode": "write"
+        },
+        {
+          "key": "matching-contract",
+          "mode": "write"
+        },
+        {
+          "key": "residency-rules",
+          "mode": "write"
+        },
+        {
+          "key": "listings-schema",
+          "mode": "write"
+        },
+        {
+          "key": "media-pipeline",
+          "mode": "write"
+        },
+        {
+          "key": "jobs-clock",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/tasks/BUS-28.json",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/work/BUS-28/",
+          "mode": "write"
+        }
+      ],
+      "acceptance": [
+        "Con el interruptor encendido y encargos simulados: una ficha archivada que encaja con un aplicante nuevo entra en la cola; la puerta propia del Hermes de Hampton la entrega sin ningún dato del aplicante; al informar «sigue anunciada» la ficha vuelve a estar activa, sin publicar, y el matcher la cruza; al informar «alquilada», «vendida», «retirada» o «desaparecida» vuelve al archivo si la reactivó Hermes. Una ficha sin categoría de vivienda no se ofrece a los estatus Entitled for Work Only ni Registered. La regla fija rellena solo los casos claros; Hermes solo propone y una persona confirma. Su llave no abre otras puertas ni otras llaves abren la suya. Apagado, todo responde 404 y nada cambia."
+      ]
     }
   ],
   "tasks": [
@@ -14083,7 +14131,7 @@
       "estado": "parcial",
       "responsable": "Luis",
       "hecho": "El catálogo propio conserva extracción existente. Se ha construido una normalización pura de observaciones y fichas propias de Jersey: conserva importes y periodos originales, distingue venta, renta y traspaso, calcula renta mensual solo cuando procede y mantiene desconocidos y hechos humanos. Incluye contrato de fuentes pendiente sin lectores externos ni autorización implícita. Se preparó un puente interno de páginas manuales con guardas transaccionales y pruebas locales; no tiene ruta ni lectores activos. La comparación manual ya admite el formato histórico sin el campo derivado de renta exacta y sigue detectando cambios en términos originales. 20-nov-2026: primer lector externo, Gaudin & Co (server/market-readers/gaudin.js; deja fuera los anuncios Let Agreed, Under Offer o Sold), registrado en server/market-readers/index.js y usado por el barrido diario: lee solo la ruta revisada del canal (?page=N), una petición por página, y solo datos de la tarjeta (enlace, parroquia, precio, dormitorios, baños); sin fotos ni descripciones. 21-nov-2026: segundo lector, Keys Properties (server/market-readers/keys.js): el sitemap HTML da los anuncios vigentes y el RSS sus datos (dormitorios, tipo, parroquia, precio, enlace); 2 peticiones por pasada. El canal de Keys revisado en una subpágina (St Helier) se lee como subconjunto vacío del canal raíz. Petición común con guarda de host, ruta y redirecciones en server/market-readers/fetch.js. 21-nov-2026: tercer lector, Finders Keepers (server/market-readers/finderskeepers.js): lee el JSON que usa la búsqueda de su propia web (/property.json, solo anuncios no vendidos, 12 por página, una petición por página); deja fuera comercial, terreno y garajes; sin descripciones ni fotos. 21-nov: Finders Keepers guarda también si hay aparcamiento (plazas > 0 = sí; 0 o sin dato = desconocido).",
-      "falta": "Luis comprueba la programación de hampton-mercado en Hermes 2 (sin entregas el 25 ni el 26-nov). El custodio instalado ya admite el JSON de Finders Keepers y el ensayo local con RSS y sitemap reales de Keys pasó. Falta observar dos noches de entregas de Hermes y cotejar casa por casa al menos el 95 % de cada fuente, sin ninguna inventada. Para Finders Keepers, usar como referencia su feed del día. Solo cuando pase el piloto procede retirar los lectores de código, activar MARKET_AUTO_WITHDRAW_READY y comenzar la carga por tandas del plan.",
+      "falta": "Hermes 2 no entrega: D1 registra 0 anuncios del piloto en cada pasada diaria del 24-nov al 9-dic. Por decisión de Luis del 9-dic, la lectura del mercado se muda de Hermes 2 al Hermes de Hampton (fase 3 de docs/roadmap/work/agent/plan-conexion-hermes.md). El custodio instalado ya admite el JSON de Finders Keepers y el ensayo local con RSS y sitemap reales de Keys pasó. Falta, tras la mudanza: dos noches de entregas cotejadas casa por casa, al menos el 95 % de cada fuente y ninguna inventada (docs/roadmap/work/BUS-09/cotejo-piloto.md). Solo cuando pase el piloto procede retirar los lectores de código, activar MARKET_AUTO_WITHDRAW_READY y comenzar la carga por tandas del plan.",
       "bloqueo": "Luis confirma en Hermes 2 si hampton-mercado sigue programada a las 02:00 de Jersey, cuándo corrió por última vez y cuándo volverá a correr.",
       "evidencia": [
         "server/listing-features.js:1-30",
@@ -14122,7 +14170,8 @@
         "26-nov: node scripts/rehearse-keys-market.mjs <rss.xml> <sitemap.html> reproduce la entrega de Keys con dos archivos locales. Usa parseKeys y entregar con DNS, páginas y puerta simulados, y muestra solo recuentos y motivos. Prueba sintética: de dos anuncios RSS solo seguía uno en el sitemap y el custodio lo admitió; con sitemap vacío el ensayo falla. node --test tests/server/bus-09-keys-reader.test.mjs: 5/5. Falta ejecutarlo con las dos capturas reales de una misma pasada; este ensayo no acredita una noche del piloto.",
         "26-nov: ensayo con las dos páginas públicas de Keys de la misma lectura (2 GET mediante fetchAllowed, sitemap.aspx y RSS). La intersección RSS/sitemap contenía 12 anuncios. El custodio local ejecutó entregar sobre ambas capturas: 12 encolados, 0 rechazados. El custodio actual puede verificar este formato. Solo se conservaron recuentos; sin escrituras en la app, entregas de Hermes ni activaciones.",
         "26-nov: consulta agregada de solo lectura en D1 para las tres agencias del piloto. Las pasadas del 25 y del 26-nov tienen una página registrada y cero observaciones cada una. El cotejo de seis lecturas se puede ejecutar con scripts/compare-market-pilot.mjs y la consulta comprobada en docs/roadmap/work/BUS-09/cotejo-piloto.md. Ninguna noche acredita cobertura.",
-        "26-nov 15:37 UTC: el custodio seguía en marcha y no registró entregas desde medianoche; D1 volvió a mostrar 0 observaciones en las pasadas del 25 y 26-nov. Sin lecturas de Hermes no hay noches que cotejar."
+        "26-nov 15:37 UTC: el custodio seguía en marcha y no registró entregas desde medianoche; D1 volvió a mostrar 0 observaciones en las pasadas del 25 y 26-nov. Sin lecturas de Hermes no hay noches que cotejar.",
+        "9-dic-2026 23:00 UTC, lectura agregada de solo lectura en D1 (pasadas diarias desde el 24-nov): las tres agencias del piloto tienen 0 observaciones cada día del 24-nov al 9-dic; Keys registra una página vacía por pasada y Gaudin y Finders Keepers ninguna. Por la decisión 11 de Luis del 9-dic (plan de la conexión del Hermes de Hampton), la lectura se muda a ese Hermes: preguntar a Hermes 2 por su programación ya no desbloquea nada."
       ],
       "modulo": "M02",
       "deps": [
@@ -14160,9 +14209,9 @@
         "source-connectors",
         "market-inventory"
       ],
-      "nextStep": "Luis comprueba en Hermes 2 cuándo corrió hampton-mercado. En la próxima pasada, Hermes debe usar el RSS de Keys y descartar los anuncios que ya no aparecen en el sitemap. Comparar las entregas con las líneas base de cada fuente en dos noches consecutivas.",
-      "actualizado": "2026-11-26",
-      "externalBlocker": "Luis confirma en Hermes 2 si hampton-mercado sigue programada a las 02:00 de Jersey, cuándo corrió por última vez y cuándo volverá a correr."
+      "nextStep": "Cuando el Hermes de Hampton lea el mercado (fase 3 de su plan), cotejar dos noches consecutivas con scripts/compare-market-pilot.mjs.",
+      "actualizado": "2026-12-10",
+      "externalBlocker": "Fases 2 y 3 del Hermes de Hampton: su contenedor en el VPS y la mudanza de la lectura del mercado desde Hermes 2 (configuración del VPS y de Hermes: Luis)."
     },
     {
       "id": "BUS-10",
@@ -14594,7 +14643,7 @@
       "estado": "parcial",
       "responsable": "Luis",
       "hecho": "Construido el 6-nov-2026 (spec 2026-11-06, decisiones de Luis «1 1 1»). Con menos de 3 casas entre Found y Shortlisted (solo de casas que siguen en el mercado) y la búsqueda activa (Paused incluida), la pestaña Matches de la ficha enseña «Widen criteria»: presupuesto +10 % (sobre el estirado si lo hay; redondeado a £50 al mes o £1,000), la parroquia libre que más casas añade y un dormitorio menos, cada una con cuántas casas nuevas daría, con las mismas reglas del matching y sin contar las rechazadas. «Use this» rellena ese campo en Requirements sin guardar; el equipo lo habla con el aplicante y pulsa Save. Lo que no aplica se oculta. Se calcula al abrir la ficha, sin guardar nada. Se preparó y revisó un cálculo puro para 21 días y repetición a los 7 días en hora Jersey, sin crear tareas ni inferir disponibilidad. Se preparó un agregado puro que reconoce una opción completa fiable y conserva unknown cuando no puede acreditar el estado; sigue sin productor ni consumidor operativo. 16-nov-2026: construida APAGADA tras BUS17_REVIEW_READY=\"0\" (wrangler.toml y jobs/wrangler.toml) con la migración aditiva 0099, sin aplicar (server/search-review.js). El reloj de 10 minutos recorre las búsquedas en páginas de 50. Opción completa = predicado canónico isFullAvailableCandidate a través del agregado triestado de search-coverage.js, ahora con registro de cobertura: match no rechazado ni declinado por el cliente (AGE-12, «not for me»), todos los imprescindibles y la regla legal cumplidos (requirements_rank 0) y disponibilidad confirmada por una persona vigente (EST-16). La ausencia solo se acredita si el último recálculo completo de la búsqueda terminó bien (EST-01); si no, desconocido: ni empieza ni avanza. Las casas de mercado nunca son opción completa (un anuncio no confirma disponibilidad). Episodio: tabla search_review_cycles con estado absent/held/inactive, episodio, inicio y origen (activation desde el alta si se registró con el reloj encendido; legacy_baseline desde que el reloj la ve si es anterior, sin historia inventada; last_full_lost cuando desaparece la última opción completa). A los 21 días naturales de Jersey abre una sola revisión (índice único de abierta) y una tarea del Inbox «21-day search review for …» con enlace a Matches; el Done del equipo la cierra y 7 días después, si sigue sin opción, abre la siguiente («Search review (7 days on)»). Una opción completa o que la búsqueda deje de estar activa cierra la abierta por su fuente y termina el episodio; la siguiente ausencia es episodio nuevo. Cada escritura comprueba en la misma transacción la revisión del ciclo y una huella de lo leído (matches_revision, entradas, registro EST-01, confirmaciones de sus fichas y respuestas del cliente): dos ticks a la vez abren una sola. Hasta 20 alternativas explicables guardadas al abrir (matches propios no rechazados ni excluidos y market_matches): cumple, no cumple con su evidencia en su propia unidad (imprescindible o no) y por confirmar (desconocidos, mascotas incluidas, y disponibilidad no confirmada), ordenadas por imprescindibles incumplidos, incumplidos, por confirmar, propias antes que mercado, puntuación y clave; menos de 20 si no hay más; avisa si el inventario de mercado no se leyó entero. La pestaña Matches muestra la revisión abierta en solo lectura. Bajada de precio tras rechazo: el reloj anota el precio de cada match rechazado la primera vez que lo ve y, con una bajada de al menos 5 % en la misma moneda (alquiler comparado por año), abre una tarea «Price dropped on a rejected home for …» para que una persona lo devuelva a Found; el match sigue rechazado. No envía nada, no cambia criterios ni decisiones de matches ni availability_confirmations. Apagado, el reloj, el Inbox y la ficha hacen exactamente lo mismo (mismo SQL en el tick, probado). Revisión independiente (16-nov), corregida con una prueba cada una: la ausencia y la opción completa solo se acreditan si la clasificación está al día (match_ranking_version=1) y cada match guardado coincide con evaluate() sobre las fichas actuales (una ficha nueva que cumple sin su recálculo deja la búsqueda en desconocido); una ficha let, vendida o archivada nunca es opción completa; un reloj parado más de una hora rebasa todas las ausencias a la reanudación (legacy_baseline) en vez de abrir revisiones atrasadas; el precio de un rechazado va atado a ese rechazo (se reinicia con un rechazo nuevo, al dejar de estar rechazado o si cambia moneda o tipo de precio), una sola tarea de bajada abierta por match y un lote por búsqueda; el texto dice «21 days» o «7 days after the last review» sin depender del cambio de hora; abrir la revisión siguiente cierra por su fuente las tareas anteriores reabiertas; como mucho 10 revisiones nuevas por tick. La barrera transaccional comprueba un token propio de la escritura, no changes(). Encendida el 16-nov-2026: 0099 aplicada en remoto (marcador Time Travel previo en el relevo privado) y BUS17_REVIEW_READY=\"1\" en los dos wrangler.toml, con el reloj espejo de la web en los interruptores del recálculo (igual que BUS-04). Ese día había 7 búsquedas activas sin opción completa con disponibilidad confirmada (lectura de producción, cota por arriba): arrancan su ausencia hoy (legacy_baseline) y su primera revisión llega como pronto el 7-dic-2026.",
-      "falta": "Comprobar en producción la primera revisión real (como pronto el 7-dic-2026): la tarea «21-day search review» en el Inbox, la tarjeta en la ficha con hasta 20 alternativas explicadas y que Done la cierra. Antes conviene que el equipo pulse «Recalculate all» en Review una vez: una búsqueda sin registro EST-01 («not recorded») nunca acredita ausencia. No mantener el reloj parado más de una hora: reinicia todas las ausencias (queda anotado en search_review_progress). Fuera de esta tarea: confirmar disponibilidad de casas del inventario de mercado (SPR-07).",
+      "falta": "Que Done cierre una revisión real: el equipo abre una de las cuatro tareas «21-day search review» del Inbox, la revisa y pulsa Done; después se lee en producción que la revisión quedó cerrada como reviewed. No mantener el reloj parado más de una hora: reinicia todas las ausencias (queda anotado en search_review_progress). Fuera de esta tarea: confirmar disponibilidad de casas del inventario de mercado (SPR-07).",
       "bloqueo": "",
       "evidencia": [
         "server/widen.js",
@@ -14616,7 +14665,8 @@
         "tests/bus17-search-review.e2e.cjs",
         "16-nov-2026: 21 pruebas BUS-17 y 1 nueva de cobertura (incluida D1 local con miniflare, dos ticks concurrentes y una por hallazgo de la revisión) y e2e aislada 1280/390 en verde; apagado, mismo SQL en el tick.",
         "16-nov-2026, segunda revisión: el reinicio por reloj parado sube el episodio (la siguiente revisión es la de 21 días, con su texto; una abierta antes del reinicio no adelanta la siguiente) y deja cuándo y cuántas en search_review_progress; 22 pruebas BUS-17 en verde.",
-        "16-nov-2026: 0099 aplicada (migrations list sin ella); tests/server/bus-17-search-review.test.mjs 23/23 con el interruptor a \"1\"; e2e bus17-search-review PASS a 1280/390; revisión independiente del arreglo del reinicio sin graves, sus dos menores corregidos (db1512a). Decisión: encender sin esperar a «Recalculate all» es seguro (sin registro EST-01 no se acredita ausencia); fuente: falta anterior de la ficha y sección 6 de la skill."
+        "16-nov-2026: 0099 aplicada (migrations list sin ella); tests/server/bus-17-search-review.test.mjs 23/23 con el interruptor a \"1\"; e2e bus17-search-review PASS a 1280/390; revisión independiente del arreglo del reinicio sin graves, sus dos menores corregidos (db1512a). Decisión: encender sin esperar a «Recalculate all» es seguro (sin registro EST-01 no se acredita ausencia); fuente: falta anterior de la ficha y sección 6 de la skill.",
+        "9-dic-2026 23:00 UTC, lectura de solo lectura en D1 (recuentos): el reloj hizo su última pasada a las 23:00 UTC, sin reinicios; hay 20 búsquedas sin opción completa, 4 de ellas desde hace 21 días o más, y 4 revisiones abiertas (la primera el 7-dic a las 17:40 UTC, la última el 8-dic), cada una con 20 alternativas que dicen qué cumplen, qué no y qué falta comprobar, y cada una con su tarea en el Inbox. Ninguna cerrada todavía."
       ],
       "modulo": "M10",
       "deps": [
@@ -14660,15 +14710,15 @@
           "scope": "whole"
         }
       ],
-      "externalBlocker": "Pulsar «Recalculate all» en Review y esperar a la primera revisión real (desde el 7-dic-2026)",
+      "externalBlocker": "Que alguien del equipo revise una de las cuatro tareas «21-day search review» del Inbox y pulse Done.",
       "resources": [
         "matching-contract",
         "jobs-clock",
         "notifications-schema",
         "search-lifecycle"
       ],
-      "nextStep": "A partir del 7-dic-2026, leer en producción search_reviews y el Inbox; si la primera revisión salió bien, cerrar.",
-      "actualizado": "2026-11-16"
+      "nextStep": "Tras el primer Done del equipo, leer en producción search_reviews (outcome reviewed) y cerrar.",
+      "actualizado": "2026-12-10"
     },
     {
       "id": "BUS-18",
@@ -21799,13 +21849,14 @@
       "fase": "F2",
       "estado": "parcial",
       "responsable": "Luis",
-      "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia.",
-      "falta": "Decisión de Luis: ejecutar los lectores en el servidor propio, una vez por semana, y entregar los anuncios por la puerta de mercado que ya existe (recomendado), o esperar al Hermes dedicado. Después: construirlo, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
+      "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton.",
+      "falta": "Los lectores corren en el Hermes de Hampton (decisión de Luis del 9-dic). Falta su contenedor en el VPS (fase 2 del plan de la conexión) y mover allí la lectura (fase 3); después, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
         "Plan: docs/roadmap/work/BUS-27/plan.md.",
-        "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual."
+        "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual.",
+        "9-dic-2026: decisión de Luis en docs/roadmap/work/agent/plan-conexion-hermes.md, apartado 4: «La decisión que esperaba («los lectores en el servidor o en el Hermes dedicado») queda tomada: en el Hermes dedicado, con el mismo programa.»"
       ],
       "modulo": "M02",
       "deps": [],
@@ -21820,9 +21871,9 @@
         "sources-directory",
         "jobs-clock"
       ],
-      "nextStep": "Esperar la respuesta de Luis (fila en COLA-LUIS). Con su sí: lector semanal en el servidor propio que entrega por la puerta de mercado.",
-      "actualizado": "2026-12-08",
-      "externalBlocker": "Decidir dónde corren los lectores: en el servidor propio (es un cambio en el servidor y necesita su sí) o esperar al Hermes dedicado."
+      "nextStep": "Con el contenedor del Hermes de Hampton instalado, ejecutar allí los lectores y entregar por la puerta de mercado (BUS-09).",
+      "actualizado": "2026-12-10",
+      "externalBlocker": "Fase 2 del Hermes de Hampton: su contenedor en el VPS (configuración del VPS y de Hermes: Luis)."
     },
     {
       "id": "AGE-16",
@@ -21977,6 +22028,41 @@
       "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
       "actualizado": "2026-12-08",
       "externalBlocker": "Luis: leer docs/roadmap/work/SAP-12/correo.md, mirar la cifra de búsquedas que ya pasan de 90 días y poner SAP12_NINETY_DAYS_READY a \"1\"."
+    },
+    {
+      "id": "BUS-28",
+      "seccion": "Búsqueda de propiedades",
+      "titulo": "Hermes de Hampton · fase 1 en la app: fichas archivadas por revisar, su puerta y la categoría de vivienda",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo, según docs/roadmap/work/BUS-28/plan.md. Construir apagado.",
+      "bloqueo": "",
+      "evidencia": [
+        "Decisión de Luis del 9-dic-2026: docs/roadmap/work/agent/plan-conexion-hermes.md (decisiones 1 a 11 y fase 1 del apartado 5). Ese plan dice que la ficha se crea al empezar la construcción.",
+        "Plan de construcción: docs/roadmap/work/BUS-28/plan.md (10-dic-2026)."
+      ],
+      "modulo": "M02",
+      "deps": [],
+      "criterio_aceptacion": "Con el interruptor encendido y encargos simulados: una ficha archivada que encaja con un aplicante nuevo entra en la cola; la puerta propia del Hermes de Hampton la entrega sin ningún dato del aplicante; al informar «sigue anunciada» la ficha vuelve a estar activa, sin publicar, y el matcher la cruza; al informar «alquilada», «vendida», «retirada» o «desaparecida» vuelve al archivo si la reactivó Hermes. Una ficha sin categoría de vivienda no se ofrece a los estatus Entitled for Work Only ni Registered. La regla fija rellena solo los casos claros; Hermes solo propone y una persona confirma. Su llave no abre otras puertas ni otras llaves abren la suya. Apagado, todo responde 404 y nada cambia.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [],
+      "resources": [
+        "hermes-gateway",
+        "matching-contract",
+        "residency-rules",
+        "listings-schema",
+        "media-pipeline",
+        "jobs-clock"
+      ],
+      "nextStep": "Construir en .worktrees/build-BUS-28 según el plan, con el interruptor apagado.",
+      "actualizado": "2026-12-10",
+      "externalBlocker": ""
     }
   ]
 }

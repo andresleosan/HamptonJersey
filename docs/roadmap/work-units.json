@@ -9414,6 +9414,54 @@
       "acceptance": [
         "Con el interruptor encendido, a los 90 días de una búsqueda activa el cliente recibe un correo de texto fijo que le pide confirmar que sigue buscando, actualizar sus datos o decir si ya encontró. La búsqueda sigue activa y sigue proponiendo casas. Si en 14 días no contesta, aparece una tarea en el Inbox para llamarlo. Si confirma o actualiza, los 90 días vuelven a empezar. Nunca se pausa ni se cierra sola. Antes de encender se anota cuántas búsquedas superan ya los 90 días, para que no salga un envío en bloque sin revisar. Apagado, nada cambia."
       ]
+    },
+    {
+      "id": "BUS-28",
+      "parentTaskId": "BUS-28",
+      "title": "Hermes de Hampton · fase 1 en la app: fichas archivadas por revisar, su puerta y la categoría de vivienda",
+      "preferredSlot": "hermes",
+      "priority": 193,
+      "kind": "development",
+      "enabled": true,
+      "reviewRequired": true,
+      "dependencies": [],
+      "resources": [
+        {
+          "key": "hermes-gateway",
+          "mode": "write"
+        },
+        {
+          "key": "matching-contract",
+          "mode": "write"
+        },
+        {
+          "key": "residency-rules",
+          "mode": "write"
+        },
+        {
+          "key": "listings-schema",
+          "mode": "write"
+        },
+        {
+          "key": "media-pipeline",
+          "mode": "write"
+        },
+        {
+          "key": "jobs-clock",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/tasks/BUS-28.json",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/work/BUS-28/",
+          "mode": "write"
+        }
+      ],
+      "acceptance": [
+        "Con el interruptor encendido y encargos simulados: una ficha archivada que encaja con un aplicante nuevo entra en la cola; la puerta propia del Hermes de Hampton la entrega sin ningún dato del aplicante; al informar «sigue anunciada» la ficha vuelve a estar activa, sin publicar, y el matcher la cruza; al informar «alquilada», «vendida», «retirada» o «desaparecida» vuelve al archivo si la reactivó Hermes. Una ficha sin categoría de vivienda no se ofrece a los estatus Entitled for Work Only ni Registered. La regla fija rellena solo los casos claros; Hermes solo propone y una persona confirma. Su llave no abre otras puertas ni otras llaves abren la suya. Apagado, todo responde 404 y nada cambia."
+      ]
     }
   ]
 }
