@@ -110,11 +110,12 @@ async function asked(env, t, { files = true, email } = {}) {
   return { a, move };
 }
 
-test("the website and the clock carry the same two switches, off until the owner switches them on", () => {
-  for (const name of ["AGE17_AGENCY_ENQUIRY_READY", "AGE17_CLIENT_LINK_EMAIL_READY"]) {
+// Luis switched the agency enquiry on on 9-dic-2026; the client's link email stays off until he switches it on.
+test("the website and the clock carry the same two switches, each as the owner left it", () => {
+  for (const [name, value] of [["AGE17_AGENCY_ENQUIRY_READY", "1"], ["AGE17_CLIENT_LINK_EMAIL_READY", "0"]]) {
     const flag = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").match(new RegExp(`^${name} = "(.*)"$`, "m"))?.[1];
-    assert.equal(flag("wrangler.toml"), "0", name);
-    assert.equal(flag("jobs/wrangler.toml"), "0", name);
+    assert.equal(flag("wrangler.toml"), value, name);
+    assert.equal(flag("jobs/wrangler.toml"), value, name);
   }
 });
 
@@ -240,6 +241,19 @@ test("a confirmation already in force says available: no enquiry is sent, and th
   const a = await client(env);
   await accept(env, a);
   assert.deepEqual([enquiries(env).length, outbound(env, "enquiry").length, links(env).length], [0, 0, 1]);
+});
+
+test("an available confirmation older than 14 days does not count: the agency is asked again and no link leaves until it answers", async t => {
+  const env = world();
+  clock(t);
+  home(env); await photos(env); await agency(env);
+  ok(await req(env, "POST", `/admin/listings/${HOME}/availability`, { status: "available", confirmed_at: iso(Date.now() - 15 * 864e5), source: "owner",
+    channel: "phone", evidence_ref: "Call note FIXTURE", scope: "property" }), 201);
+  const a = await client(env);
+  await accept(env, a);
+  const [c] = enquiries(env);
+  assert.deepEqual([enquiries(env).length, c.asks_availability, outbound(env, "enquiry").length, links(env).length], [1, 1, 1, 0]);
+  assert.deepEqual(history(env, a), [["enquiry_sent", ADMIN]]);
 });
 
 test("a confirmation already in force says not available: nothing is asked and a task says why", async t => {

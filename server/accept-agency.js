@@ -24,7 +24,7 @@ import { reviewReady, snapshotOf, suitablePhotos, APPROVED_SNAPSHOT, recordSend 
 import { capturesReady } from "./property-captures.js";
 import { presentationReviewRule } from "./operation-policy.js";
 import { UNDO_MINUTES } from "./accept-email-check.js";
-import { agencyEnquiryReady, clientLinkReady, LINK_EMAIL } from "./accept-agency-check.js";
+import { agencyEnquiryReady, clientLinkReady, LINK_EMAIL, FRESH_SQL } from "./accept-agency-check.js";
 
 const { auto } = enquiries(ENQUIRY_GATES);
 // AGE-12's own condition for its presentations (server/presentation-access.js, which the clock's bundle does not carry).
@@ -37,7 +37,7 @@ const since = key => `m.reviewed_at >= (SELECT json_extract(value, '$.at') FROM 
 // available. Not on the website (AGE-16's) is not here: SQL says only when a home is not published, and the website also hides
 // a published one, so it is decided in the code with the website's own answer (shownOnWebsite) wherever a home waits.
 // The deepest rule goes last: D1 refuses an expression deeper than 100.
-const ELIGIBLE = `${since(SINCE.link)} AND ${AVAILABLE}`;
+const ELIGIBLE = `${since(SINCE.link)} AND ${FRESH_SQL} AND ${AVAILABLE}`;
 // A presentation made by this feature is the one of its own grant. A revoked one no longer stands in the way.
 const OWN_GRANT = "FROM presentation_options o JOIN presentation_grants g ON g.id = o.grant_id WHERE o.match_id = m.id AND g.created_by = 'automation'";
 // The home is already presented to its client: a link of anyone's that was sent and is not revoked (the shape of EST-04's

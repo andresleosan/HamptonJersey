@@ -241,7 +241,7 @@ test("a clarification enquiry is its own kind, for one match, asks only about th
 
 test("a general availability already confirmed is reused; a confirmed unavailability stops the enquiry", async () => {
   const env = world({ availability: true }), agency = await advertiser(env);
-  const confirm = (listing, status, confirmed_at = "2026-11-01T09:30:00.000Z") => req(env, "POST", `/admin/listings/${listing}/availability`,
+  const confirm = (listing, status, confirmed_at = new Date(Date.now() - 2 * 3600e3).toISOString()) => req(env, "POST", `/admin/listings/${listing}/availability`,
     { status, confirmed_at, source: "agency", channel: "phone", evidence_ref: `Call note FIXTURE-EVIDENCE ${status}`, scope: "property" });
   const ana = await searching(env, "Ana Le Gros"), m = await shortlist(env, ana);
   const ben = await searching(env, "Ben Carter"), mb = await shortlist(env, ben);
@@ -255,7 +255,7 @@ test("a general availability already confirmed is reused; a confirmed unavailabi
   assert.equal(row(env, "SELECT COUNT(*) AS n FROM availability_confirmations").n, 1, "an enquiry writes no confirmation");
 
   // The property is then confirmed as not available: the pending enquiry cannot go out, and none can be prepared.
-  ok(await confirm(MET, "unavailable", "2026-11-05T09:30:00.000Z"), 201);
+  ok(await confirm(MET, "unavailable", new Date(Date.now() - 3600e3).toISOString()), 201);
   const blocked = await markSent(env, made.id);
   assert.equal(blocked.status, 409, JSON.stringify(blocked.data));
   assert.match(blocked.data.error, /not available/i);

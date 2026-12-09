@@ -80,7 +80,7 @@ SAP12_NINETY_DAYS_READY = "0"
 # AGE-17: when a team member accepts a match of a home that is not on the website, the availability enquiry goes to the
 # agency by itself (the one advertiser of the directory with an email address; else the manual path and an Inbox task).
 # Sends messages: only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
-AGE17_AGENCY_ENQUIRY_READY = "0"
+AGE17_AGENCY_ENQUIRY_READY = "1"
 # AGE-17: when such a home is confirmed available, its private presentation is made with the photos AGE-10 allows, the Accept
 # counts as its review, and the client is emailed its private link a few minutes later (migration 0133). Sends messages:
 # only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).

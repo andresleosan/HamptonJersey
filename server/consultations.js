@@ -20,6 +20,7 @@
 import { json, fail, readJson, now, sha256 } from "./http.js";
 import { instant, unavailabilityReady, notConfirmedUnavailable } from "./property-facts.js";
 import { outboundReady, hermesTransport, readEmailSettings, emailAddress } from "./email.js";
+import { freshAvailable } from "./accept-agency-check.js";
 import { confirmationReader, availabilityReady, confirmationStatements, propagate, REASONS } from "./availability-confirmations.js";
 import { taskStatements } from "./notification-tasks.js";
 import { CHECK_LABEL } from "./candidate-state.js";
@@ -240,7 +241,7 @@ export function enquiries(gates) {
   async function proposed(env, c, occupants, confirmation) {
     const listing = { ...await env.DB.prepare("SELECT id, title, location, country FROM listings WHERE id = ?").bind(c.listing_id).first(), operation: c.operation };
     if (c.kind === "general") {
-      const asks = confirmation?.status !== "available";
+      const asks = !freshAvailable(confirmation);
       return { text: enquiryText({ listing, asks, occupants }), asks: asks ? 1 : 0 };
     }
     const m = await env.DB.prepare(`SELECT ${gates.asked} AS asked FROM matches m JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ?`)
@@ -309,7 +310,7 @@ export function enquiries(gates) {
     const linked = await env.DB.prepare(`SELECT c.* FROM consultations c JOIN consultation_matches cm ON cm.consultation_id = c.id
       WHERE cm.match_id = ? AND c.${OPEN} AND (? IS NULL OR c.kind = ?) ORDER BY c.id DESC LIMIT 1`).bind(m.id, can, can).first();
     const c = linked ?? (can ? await openOf(env, scopeOf(m, can)) : null), availability = await confirmed(env, m.listing_id, m.operation);
-    const text = occupants => enquiryText({ listing: { ...m, id: m.listing_id }, asks: availability?.status !== "available", occupants,
+    const text = occupants => enquiryText({ listing: { ...m, id: m.listing_id }, asks: !freshAvailable(availability), occupants,
       keys: can === "clarification" ? JSON.parse(m.asked).keys : undefined });
     const occupants = can === "general" ? household(m) : null;
     return json({ enabled: true, can, consultation: c ? await detail(env, c, m.id) : null, advertisers: await recipients(env, m.listing_id, send),
@@ -338,13 +339,13 @@ export function enquiries(gates) {
       if (await env.DB.prepare("SELECT 1 FROM consultations WHERE operation_id = ?").bind(body.operation_id).first())
         fail(409, "That operation ID was already used for another enquiry.");
       const send = await sending(env), contact = chosen(await recipients(env, m.listing_id, send), body, send);
-      const text = enquiryText({ listing: { ...m, id: m.listing_id }, asks: availability?.status !== "available", occupants,
+      const text = enquiryText({ listing: { ...m, id: m.listing_id }, asks: !freshAvailable(availability), occupants,
         keys: kind === "clarification" ? JSON.parse(m.asked).keys : undefined });
       create.push(
         env.DB.prepare(`INSERT OR IGNORE INTO consultations (kind, listing_id, operation, scope_key, status, advertiser_id, body, asks_availability,
             occupants_match_id, occupants, prepared_by, prepared_at, operation_id${contact ? ", contact_key" : ""})
           SELECT ?, m.listing_id, ?, ?, 'manual_pending', ?, ?, ?, ?, ?, ?, ?, ?${contact ? ", ?" : ""} FROM matches m JOIN applicants a ON a.id = m.applicant_id
-          WHERE m.id = ? AND ${gate}`).bind(kind, m.operation, scope, body.advertiser_id, text, kind === "general" && availability?.status !== "available" ? 1 : 0,
+          WHERE m.id = ? AND ${gate}`).bind(kind, m.operation, scope, body.advertiser_id, text, kind === "general" && !freshAvailable(availability) ? 1 : 0,
           occupants && m.id, occupants, admin, ts, body.operation_id, ...(contact ? [contact] : []), m.id),
         // The event and the Inbox task exist only if this request created the enquiry; they carry ids, never its text.
         env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'listing', ?, 'consultation.prepared',
@@ -694,7 +695,7 @@ export function enquiries(gates) {
       if (!m.general) return { held: NOT_APPROVED.general };
       const availability = await confirmed(env, m.listing_id, m.operation);
       if (availability?.status === "unavailable") return { held: UNAVAILABLE };
-      if (availability?.status === "available") return { available: true };
+      if (freshAvailable(availability)) return { available: true };
       const reachable = (await recipients(env, m.listing_id, true)).filter(a => a.contacts.some(c => c.key && emailAddress(c.email)));
       if (reachable.length !== 1) return { held: reachable.length ? "The property has more than one advertiser with an email address in the directory, so the app does not choose."
         : "The property has no advertiser with an email address in the directory." };
