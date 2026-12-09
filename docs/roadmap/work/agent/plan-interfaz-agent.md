@@ -1,6 +1,6 @@
 # Sección Agent · plan de la interfaz
 
-Plan del 7-dic-2026. Cubre **solo la interfaz**: las pantallas del panel para pedir al agente de Hampton los encargos de las 32 guías de trabajo de la agencia, y lo que la app guarda de cada encargo. La conexión con Hermes (el contenedor, sus herramientas y el proveedor del modelo) se decide en un segundo plan; sus preguntas están al final.
+Plan del 7-dic-2026. Cubre **solo la interfaz**: las pantallas del panel para pedir al agente de Hampton los encargos de las 32 guías de trabajo de la agencia, y lo que la app guarda de cada encargo. La conexión con Hermes (el contenedor, sus herramientas y el proveedor del modelo) se decide en un segundo plan; sus preguntas están al final. El 9-dic-2026 quedó decidida en el [plan de la conexión](plan-conexion-hermes.md).
 
 Este plan no construye nada. Las tareas llevan códigos provisionales (AUT-26 a AUT-33) y sus fichas se crean cuando empiece la construcción.
 
@@ -206,7 +206,7 @@ Todas las fases se pueden construir y probar con encargos simulados antes de con
 ## 8. Pendiente de Luis
 
 1. **Guía de diseño y plantillas.** La guía visual de documentos llegó el 8-dic y está adaptada en el apartado 10. Sigue pendiente: los Word que la agencia usa hoy para valoración, inventario y contrato, y rellenar una vez los datos fijos de la base de factura antes de subirla a Templates.
-2. **Hacer el segundo grill-me**, el de la conexión con Hermes.
+2. ~~**Hacer el segundo grill-me**, el de la conexión con Hermes.~~ Hecho el 9-dic-2026: [plan de la conexión](plan-conexion-hermes.md).
 3. **PRE-13:** incluir al proveedor del modelo en los acuerdos de tratamiento de datos.
 
 ## 9. Preguntas para el segundo grill-me: conectar Hermes
