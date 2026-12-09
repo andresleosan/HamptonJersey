@@ -18,7 +18,7 @@ import { aggregateFullAvailability } from './search-coverage.js';
 import { searchReviewClock } from './search-review-clock.js';
 import { searchRunState } from './search-state.js';
 import { CHECK_LABEL } from './candidate-state.js';
-import { evaluate } from './matching.js';
+import { evaluate, archiveRefreshReady } from './matching.js';
 import { APPLICANT, CANDIDATES_SQL, COMMERCIAL_SQL, offeredListing, operationFor } from './match-store.js';
 import { notConfirmedUnavailable } from './property-facts.js';
 
@@ -58,14 +58,14 @@ const OFFERED = ['for_sale', 'to_let', 'lease']; // as AVAILABLE in match-pages.
 // Whether the stored matches of search a are what a recompute would store now: its ranking is current, every listing
 // that would pass is stored, no Found one has stopped passing, and every one not rejected has the rank it would get.
 // listings: the candidates and the matched listings, with the columns a recompute reads. Any doubt answers false.
-export function storedMatchesCurrent(a, listings, matches) {
+export function storedMatchesCurrent(a, listings, matches, housingGate = false) { // BUS-28: housingGate as the recompute reads it
   try {
     if (a.match_ranking_version !== 1) return false;
     const stored = new Map(matches.map(m => [m.listing_id, m])), read = new Set(listings.map(l => l.id)), op = operationFor(a);
     for (const l of listings) {
       const m = stored.get(l.id);
       if (!m && l.operation !== op) continue;
-      const r = evaluate(a, l), passing = l.candidate === 1 && (l.use === 'commercial') === (a.search_category === 'commercial') && r.pass;
+      const r = evaluate(a, l, { housingGate }), passing = l.candidate === 1 && (l.use === 'commercial') === (a.search_category === 'commercial') && r.pass;
       if (!m) { if (passing) return false; continue; }
       if (m.status === 'rejected') continue;
       if ((m.status === 'found' && !passing) || m.requirements_rank !== r.requirements_rank) return false;
@@ -315,7 +315,7 @@ export async function searchReviewPass(env, ts) {
     s.matches = matches.filter(m => m.applicant_id === s.id);
     const review = reviews.find(v => v.applicant_id === s.id), a = applicants.find(x => x.id === s.id);
     try {
-      const current = s.live && a && storedMatchesCurrent(a, listings, s.matches);
+      const current = s.live && a && storedMatchesCurrent(a, listings, s.matches, archiveRefreshReady(env));
       const availability = current ? searchAvailability(s, s.matches, String(s.episode ?? 1), ts) : 'unknown';
       const p = plan(s, review, availability, ts, progress.enabled_at);
       if (p?.open && out.opened >= OPENS_PER_TICK) out.deferred++; // its turn comes when the cursor wraps round

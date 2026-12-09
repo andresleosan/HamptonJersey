@@ -3,7 +3,7 @@
 // with the applicant.matched event and the applicant's matched Inbox notice, in one batch.
 import { now, fail, HttpError } from "./http.js";
 import { activeSql, isActive } from "./applicants.js";
-import { evaluate } from "./matching.js";
+import { evaluate, archiveRefreshReady } from "./matching.js";
 import { areaPreferenceRank } from "./requirements.js";
 import {searchProgressEnabled,beginFullCheck,fullCheckGuard,fullCheckSuccessStatement,finishFullCheckFailure} from './search-progress.js';
 import { notConfirmedUnavailable } from "./property-facts.js";
@@ -236,8 +236,9 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
 }
 
 // A listing row (with its candidate flag) against an applicant.
-function result(a, l) {
-  const r = evaluate(a, l);
+// BUS-28: gate: with its switch on, a listing with no housing category is not offered to Entitled for Work Only or Registered status.
+function result(a, l, gate) {
+  const r = evaluate(a, l, { housingGate: gate });
   return { listing_id: l.id, version:l.match_inputs_revision, score: r.score, requirements_rank:r.requirements_rank, area_preference_rank:areaPreferenceRank(a,l), checks: JSON.stringify(r.checks),
     passing: l.candidate === 1 && (l.use === 'commercial') === commercial(a) && r.pass };
 }
@@ -301,7 +302,7 @@ async function recomputeApplicantSnapshot(env,a,actor,restoreNotice,ticket) {
   const encoded=encodeMatchSnapshot(listings);
   if(encoded.issue)return {created:0,completed:false,reason:encoded.issue};
   const versions=encoded.json;
-  const { stmts, search, guarded, newEventIndex } = writesFor(env, a, listings.map(l => result(a, l)), byListing(stored), actor, now(),!!ticket);
+  const { stmts, search, guarded, newEventIndex } = writesFor(env, a, listings.map(l => result(a, l, archiveRefreshReady(env))), byListing(stored), actor, now(),!!ticket);
   // The event's count is computed inside this transaction before the corresponding inserts. Read it directly:
   // D1's metadata can include trigger writes, and a SELECT preserves changes() for the following notice statement.
   let createdIndex=null;
@@ -398,7 +399,7 @@ export async function recomputeForListing(env, listingId, actor) {
       .bind(listingId),
   ])).map(r => r.results);
   const mine = new Map(stored.map(m => [m.applicant_id, m]));
-  const results = new Map(applicants.map(a => [a.id, result(a, l)]));
+  const results = new Map(applicants.map(a => [a.id, result(a, l, archiveRefreshReady(env))]));
   // Only the evaluated pair is affected; there is no global Found quota.
   const ts = now(), stmts = [];
   for (const a of applicants) {

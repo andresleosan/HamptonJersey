@@ -12,6 +12,7 @@ import { HAS_PUBLIC_PHOTO } from "./routes/listings.js";
 import { readLive } from "./routes/public.js";
 import lib from "../site/lib.js";
 import { CARD, ENQUIRY_GATES, availableToAsk, matchCard } from "./routes/matches.js";
+import { archiveRefreshReady } from "./matching.js"; // BUS-28: the card reads the housing gate as the recompute does
 import { ACCEPT_EMAIL, UNDO_MINUTES, acceptEmailReady } from "./accept-email-check.js";
 
 const SINCE = "accept_email_since";
@@ -127,7 +128,7 @@ export async function reconcile(env, applicantId, { t = Date.now(), actor = "aut
   const shown = new Set();
   for (const id of new Set(results.filter(r => r.sendable && (r.ref === "new" || r.email === "queued")).map(r => r.listing_id)))
     if (await shownOnWebsite(env, id)) shown.add(id);
-  const waiting = results.map(row => matchCard({ ...row, sendable: row.sendable && shown.has(row.listing_id) ? 1 : 0 })), stmts = [];
+  const waiting = results.map(row => matchCard({ ...row, sendable: row.sendable && shown.has(row.listing_id) ? 1 : 0 }, undefined, undefined, undefined, { housingGate: archiveRefreshReady(env) })), stmts = [];
   const blocked = !to ? "no_email" : waiting[0]?.suppressed ? "suppressed" : who.objected ? "objected" : null;
   const event = (type, data, by = "automation") => logEvent(env, { actor: by, entity_type: "applicant", entity_id: id,
     type: `match.client_email_${type}`, data }, null, { ifChanged: true });

@@ -58,6 +58,10 @@ const ENTITLED = ["permanent_entitled", "entitled"];
 const NOT_ENTITLED = ["licensed", "licensed_lease_only", "entitled_work_only", "standard"]; // no first-time buyer scheme
 const QUALIFIED_NEEDS = "Qualified: not open to Entitled for Work Only or Registered status";
 const NO_CATEGORY = ["unknown", "Housing category not given"];
+// BUS-28: with its switch on (housingGate), those NO_CATEGORY cells become a failed must-have: a listing whose category nobody
+// has decided is not offered to Entitled for Work Only or Registered status. The same cells, so no second copy of the tables.
+const GATED_NO_CATEGORY = ["fails", "Housing category to confirm: not offered to Entitled for Work Only or Registered status"];
+export const archiveRefreshReady = env => env?.BUS28_ARCHIVE_REFRESH_READY === "1";
 const NO_TENURE = ["unknown", "Tenure not given"];
 const JOINTLY = ["unknown", "Buys only jointly with an Entitled or fully Licensed partner"];
 const MEETS = ["meets", null];
@@ -93,7 +97,7 @@ function restricted(a, restriction) {
 }
 
 // Worst wins; the evidence of every part with that result, joined. null: nothing to check (J5).
-function housing(a, l) {
+function housing(a, l, gate) {
   const s = a.housing_status, category = l.housing_category;
   // A first-time buyer scheme concerns purchases only.
   const restriction = l.restriction === "first_time_buyer" && a.operation === "rent" ? null : l.restriction;
@@ -108,6 +112,7 @@ function housing(a, l) {
     const row = a.operation === "rent" ? RENT[category ?? "none"]
       : BUY[l.tenure_type == null ? "noTenure" : l.tenure_type !== "share_transfer" ? "court" : `share_${category ?? "none"}`];
     base = row[s] ?? row.other;
+    if (gate && base === NO_CATEGORY) base = GATED_NO_CATEGORY;
   }
   const extra = restricted(a, restriction);
   if (extra === MEETS) return { result: base[0], evidence: base[1] };
@@ -175,8 +180,8 @@ function commercial(a, l) {
 
 // a: an applicants row, l: a listings row (JSON lists as text, as stored).
 // Returns { pass, score, checks: [{ key, result: 'meets'|'fails'|'unknown', evidence }] }; pass is the hard filters
-// only, and checks and score are filled even when pass is false.
-export function evaluate(a, l) {
+// only, and checks and score are filled even when pass is false. housingGate: BUS-28's gate (see GATED_NO_CATEGORY).
+export function evaluate(a, l, { housingGate = false } = {}) {
   if (a.search_category === "commercial") return commercial(a, l);
   const said = parseFeatureEvidence(l.feat_evidence);
   const priorities = parsePriorities(a.requirement_priorities);
@@ -218,7 +223,7 @@ export function evaluate(a, l) {
   }
 
   // J4: a filter only, it scores nothing.
-  const home = housing(a, l);
+  const home = housing(a, l, housingGate);
   if (home) add("housing", home.result, home.evidence, true);
 
   // Exclude only an unequivocal refusal; missing or contradictory older evidence stays unknown.

@@ -31,6 +31,7 @@ import { marketSweepPass, sweepReady } from './market-daily-sweep.js';
 import { MARKET_READERS } from './market-readers/index.js';
 import { marketRematchPass, rematchReady } from './market-rematch.js';
 import { reviewReady, searchReviewPass } from './search-review.js';
+import { archiveRefreshReady, archiveRefreshPass } from './archive-refresh.js';
 import { withApplicationWrite, BackupMaintenanceError, backupReady, purgeClosedWritePermits } from './backup-write-gate.js';
 import { backupStartPass } from './backup-start.js';
 import { spoolReady, stageInboundDuringBackup, replayBackupInbound } from './backup-mail-spool.js';
@@ -90,6 +91,10 @@ const clock = {
     if (reviewReady(env)) { // BUS-17: the internal review of a search with no complete option for 21 days, then each 7
       try { await searchReviewPass(env, now()); }
       catch { console.error('Search review pass failed'); }
+    }
+    if (archiveRefreshReady(env)) { // BUS-28: each new search is crossed with the archive once; Hermes reads what it queues
+      try { await archiveRefreshPass(env, now()); }
+      catch { console.error('Archive refresh pass failed'); }
     }
     if (syncReady(env)) { // AGE-15: the import's agencies into the Advertisers directory, once a Jersey day
       try { await advertiserSyncPass(env, ts); }

@@ -9,6 +9,8 @@ import { mailDoor, mailRoutes } from "../hermes-mail.js";
 import { marketDoor, marketReady } from "./hermes-market.js";
 import { canUseHermesDrafts, draftersOnly } from "../hermes-drafters.js";
 import { repliesDoor, repliesReady } from "../hermes-replies.js";
+import { hamptonDoor } from "./hermes-hampton.js";
+import { archiveRefreshReady } from "../matching.js";
 
 // AUT-13 (spec 2026-10-31): Hermes's door. Hermes, on the VPS, reaches it through the key's custodian (H4), which adds
 // Authorization: Bearer <HERMES_KEY>. Fixed operations, public data (C0) and counts only: never who (H6, H7); since PUB-21
@@ -193,10 +195,15 @@ const DOOR = [
   ["POST", /^\/imports\/(\d+)\/proposal$/, importProposal],
 ];
 
+// BUS-28: the Hampton door's key (HERMES_HAMPTON_KEY) opens no other door and no other key opens it: with its switch on, a
+// key equal to it is refused by the other doors too, so one value shared by mistake opens none of them.
+const hamptonKeys = env => (archiveRefreshReady(env) && env.HERMES_HAMPTON_KEY ? [env.HERMES_HAMPTON_KEY] : []);
+
 // path: what follows /hermes. Errors are thrown as HttpError, for server/api.js to answer.
 export async function hermesDoor(request, env, path) {
   if (path.startsWith("/mail/")) {
-    if (!env.HERMES_MAIL_KEY || env.HERMES_MAIL_KEY === env.HERMES_KEY || !(await keyOk(request, env, env.HERMES_MAIL_KEY))) fail(401, "Unauthorized");
+    if (!env.HERMES_MAIL_KEY || env.HERMES_MAIL_KEY === env.HERMES_KEY || hamptonKeys(env).includes(env.HERMES_MAIL_KEY) ||
+        !(await keyOk(request, env, env.HERMES_MAIL_KEY))) fail(401, "Unauthorized");
     if (path !== "/mail/selected" && path !== "/mail/selected/ready")
       await setting(env, "hermes_mail_seen", { at: now() }, "hermes").run(); // the panel's "sender is running"
     for (const [m, re, handler] of mailDoor) {
@@ -208,7 +215,7 @@ export async function hermesDoor(request, env, path) {
   // BUS-09: the market door (routes/hermes-market.js), with its own key, held only by the market custodian on the VPS.
   if (path.startsWith("/market/")) {
     if (!marketReady(env)) fail(404, "Not found");
-    if (!env.HERMES_MARKET_KEY || [env.HERMES_KEY, env.HERMES_MAIL_KEY].includes(env.HERMES_MARKET_KEY) ||
+    if (!env.HERMES_MARKET_KEY || [env.HERMES_KEY, env.HERMES_MAIL_KEY, ...hamptonKeys(env)].includes(env.HERMES_MARKET_KEY) ||
         !(await keyOk(request, env, env.HERMES_MARKET_KEY))) fail(401, "Unauthorized");
     await setting(env, "hermes_market_seen", { at: now() }, "hermes").run();
     for (const [m, re, handler] of marketDoor) {
@@ -220,7 +227,7 @@ export async function hermesDoor(request, env, path) {
   // MSG-01: the Facebook reply drafts (server/hermes-replies.js), with their own key, held only by the replies custodian.
   if (path.startsWith("/replies/")) {
     if (!repliesReady(env)) fail(404, "Not found");
-    if (!env.HERMES_REPLY_KEY || [env.HERMES_KEY, env.HERMES_MAIL_KEY, env.HERMES_MARKET_KEY].includes(env.HERMES_REPLY_KEY) ||
+    if (!env.HERMES_REPLY_KEY || [env.HERMES_KEY, env.HERMES_MAIL_KEY, env.HERMES_MARKET_KEY, ...hamptonKeys(env)].includes(env.HERMES_REPLY_KEY) ||
         !(await keyOk(request, env, env.HERMES_REPLY_KEY))) fail(401, "Unauthorized");
     for (const [m, re, handler] of repliesDoor) {
       const hit = m === request.method && re.exec(path);
@@ -228,7 +235,20 @@ export async function hermesDoor(request, env, path) {
     }
     fail(404, "Not found");
   }
-  if (!(await keyOk(request, env))) fail(401, "Unauthorized");
+  // BUS-28: the dedicated Hampton Hermes (routes/hermes-hampton.js): 404 while its switch is off, before any key is looked at.
+  if (path.startsWith("/hampton/")) {
+    if (!archiveRefreshReady(env)) fail(404, "Not found");
+    const key = env.HERMES_HAMPTON_KEY;
+    if (!key || [env.HERMES_KEY, env.HERMES_MAIL_KEY, env.HERMES_MARKET_KEY, env.HERMES_REPLY_KEY].includes(key) ||
+        !(await keyOk(request, env, key))) fail(401, "Unauthorized");
+    await setting(env, "hermes_hampton_seen", { at: now() }, "hermes").run();
+    for (const [m, re, handler] of hamptonDoor) {
+      const hit = m === request.method && re.exec(path);
+      if (hit) return await handler({ request, env, params: hit.slice(1) });
+    }
+    fail(404, "Not found");
+  }
+  if (hamptonKeys(env).includes(env.HERMES_KEY) || !(await keyOk(request, env))) fail(401, "Unauthorized");
   await setting(env, "hermes", { at: now() }, "hermes").run(); // H12: when Hermes last asked
   for (const [m, re, handler] of DOOR) {
     const hit = m === request.method && re.exec(path);

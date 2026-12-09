@@ -1,4 +1,4 @@
-import { evaluate } from "../matching.js";
+import { evaluate, archiveRefreshReady } from "../matching.js";
 import { areaPreferenceRank, petPolicy } from "../requirements.js";
 import { CRITERIA, hasAnswer, hasHouseholdPets, parsePriorities } from "../../site/requirements.js";
 // Reviewing a match (B6), the keyboard review queue (spec §5 Review) and "Recalculate all" (B12).
@@ -50,9 +50,10 @@ export const MATCHES_SQL = `SELECT ${CARD} FROM matches m JOIN listings l ON l.i
 // confirmationOf (EST-16): the confirmed availability in force for a listing, if any; matchCards supplies it.
 // enquiriesOf (AGE-03): the enquiries a match joined; absent while AGE-03 is off.
 // journeyOf (EST-14): the match's journey; absent while EST-14 is off.
-export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, journeyOf) => {
+// BUS-28: gate is {housingGate} as the recompute reads it, so a card shows what was stored.
+export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, journeyOf, gate) => {
   const {eval_applicant,eval_listing,area_preference_rank,decision_current,clarification:asked,...card} = m;
-  const a = JSON.parse(eval_applicant), listing = JSON.parse(eval_listing), r = evaluate(a,listing);
+  const a = JSON.parse(eval_applicant), listing = JSON.parse(eval_listing), r = evaluate(a,listing,gate);
   card.ranking_version=a.match_ranking_version;
   card.listing=JSON.parse(card.listing);
   // EST-13: the candidate's four states, each from its own facts; the clarification still standing, if any.
@@ -80,7 +81,7 @@ export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, jour
   // EST-13: whether the listing is still offered is its availability, never its evaluation. A listing that left the
   // offer keeps its order (rank) and says how it meets the requirements.
   const requirements_status = r.requirements_status !== 'excluded' ? r.requirements_status
-    : evaluate(a,{...listing,archived_at:null,availability:null}).requirements_status;
+    : evaluate(a,{...listing,archived_at:null,availability:null},gate).requirements_status;
   return {...card, ...(petsRefused ? {pets_refused:true} : {}), score:card.score, checks:current ? r.checks : legacyChecks(),
     requirements_status, requirements_rank:r.requirements_rank, ...states(requirements_status),
     ...(refresh ? {requirements_refresh_needed:true} : {})};
@@ -91,7 +92,7 @@ export async function matchCards(env, rows) {
   const [confirmationOf, enquiriesOf, journeyOf] = await Promise.all([confirmationReader(env, rows.map(row => JSON.parse(row.listing).id)),
     enquiryReader(env, rows.map(row => row.id)), journeyReader(env, rows.map(row => row.id))]);
   const note = { ...acceptEmailNote(env), ...acceptAgencyNote(env) }; // AGE-16, AGE-17
-  return rows.map(row => ({ ...matchCard(row, confirmationOf, enquiriesOf, journeyOf), ...note }));
+  return rows.map(row => ({ ...matchCard(row, confirmationOf, enquiriesOf, journeyOf, { housingGate: archiveRefreshReady(env) }), ...note }));
 }
 
 // BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
@@ -247,7 +248,7 @@ async function clarification({ request, env, admin, params: [id] }) {
     ${LISTING_VERSION} AS listing_version FROM matches m JOIN listings l ON l.id = m.listing_id
     JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ?`).bind(Number(id)).first();
   const own = ({ listing_id, archived_at, stage, search_state, search_version, listing_version, ...row }) => row;
-  const card = row => matchCard(own(row));
+  const card = row => matchCard(own(row), undefined, undefined, undefined, { housingGate: archiveRefreshReady(env) });
   const m = await read();
   if (!m) fail(404, "Match not found");
   if (m.archived_at) fail(409, "Restore this search to review its matches");

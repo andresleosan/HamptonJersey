@@ -18,6 +18,7 @@ import { enquiries } from "./consultations.js";
 import { AVAILABLE, IN_FORCE } from "./match-pages.js";
 import { activeSql } from "./applicants.js";
 import { CARD, ENQUIRY_GATES, matchCard } from "./routes/matches.js";
+import { archiveRefreshReady } from "./matching.js"; // BUS-28: the card reads the housing gate as the recompute does
 import { ON_WEBSITE, BLOCKED, objected, price, why, shownOnWebsite } from "./accept-email.js";
 import { matchReasons } from "./match-reasons.js";
 import { reviewReady, snapshotOf, suitablePhotos, APPROVED_SNAPSHOT, recordSend } from "./private-presentations.js";
@@ -158,7 +159,7 @@ async function presentOne(env, id, admin) {
   const row = await env.DB.prepare(`SELECT ${CARD}, m.listing_id, lower(trim(c.email)) AS email, ${objected(env, "a.contact_id")} AS objected
     FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id JOIN contacts c ON c.id = a.contact_id WHERE m.id = ?`).bind(id).first();
   if (!row) return;
-  const card = matchCard(row), m = { id, applicant_id: row.applicant_id, listing_id: row.listing_id, title: card.listing.title };
+  const card = matchCard(row, undefined, undefined, undefined, { housingGate: archiveRefreshReady(env) }), m = { id, applicant_id: row.applicant_id, listing_id: row.listing_id, title: card.listing.title };
   const to = emailAddress(row.email), hash = to ? await sha256(to) : "";
   const suppressed = to && await env.DB.prepare("SELECT 1 FROM email_suppressions WHERE address_hash = ?").bind(hash).first();
   const reason = !["meets", "pending"].includes(card.requirements_status) ? "The app does not email this home by itself, as it does not meet the search: decide whether to send it to the client yourself. "
