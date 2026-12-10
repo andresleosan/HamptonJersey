@@ -15,7 +15,7 @@ import { activeSql } from "./applicants.js";
 import { logEvent, resolveNotices } from "./events.js";
 import { taskStatements } from "./notification-tasks.js";
 import { welcomeReady, welcomeClaimSql, WELCOME } from "./applicant-welcome-check.js";
-import { approvalsPass } from "./applicant-approve.js";
+import { approvalsPass, defaultPerson } from "./applicant-approve.js";
 
 const SINCE = "applicant_welcome_since", CHECKED = "applicant.welcome_checked", WATCH = 3 * 86400e3;
 // Over applicants a: a search in the welcome's scope that the clock has not checked yet. Never NULL: before the switch
@@ -100,7 +100,8 @@ export async function welcomeSettlePass(env, t = Date.now()) {
   const ts = new Date(t).toISOString(), check = welcomeClaimSql(env, t);
   await env.DB.prepare(`UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE status = 'queued' AND template = '${WELCOME}'
     AND NOT ${check}`).bind(ts).run();
-  const { results } = await env.DB.prepare(`SELECT entity_id FROM outbound WHERE template = '${WELCOME}' AND status = 'accepted'
+  const { results } = await env.DB.prepare(`SELECT entity_id, (SELECT assigned_to FROM applicants a WHERE a.id = CAST(outbound.entity_id AS INTEGER)) AS assigned_to
+    FROM outbound WHERE template = '${WELCOME}' AND status = 'accepted'
     AND claimed_at >= ? AND EXISTS (SELECT 1 FROM applicants a WHERE a.id = CAST(outbound.entity_id AS INTEGER) AND a.stage = 'new')
     ORDER BY id LIMIT 50`).bind(new Date(t - WATCH).toISOString()).all();
   // NOT-12: an approval made while a welcome was on its way lands now that it has gone or will not go, in the approver's
@@ -109,10 +110,17 @@ export async function welcomeSettlePass(env, t = Date.now()) {
   // fails, that move still runs.
   try { await approvalsPass(env, welcomeWaitingSql(env)); }
   catch { console.error("Applicant approval pass failed"); }
-  for (const { entity_id: id } of results) await env.DB.batch([
-    env.DB.prepare("UPDATE applicants SET stage = 'searching', updated_at = ?, updated_by = 'automation' WHERE id = ? AND stage = 'new'")
-      .bind(now(), Number(id)),
-    ...logEvent(env, { actor: "automation", entity_type: "applicant", entity_id: id, type: "applicant.stage_changed",
-      data: { before: { stage: "new" }, after: { stage: "searching" }, reason: "welcome_sent" } }, null, { ifInserted: true }),
-    resolveNotices(env, { entity_type: "applicant", entity_id: id, category: "new_applicant" }, "automation")]);
+  // NOT-12 (Luis, 10-dic): as Approve does, the move also gives a search nobody has to the default person. The UPDATE
+  // wants the owner as read: someone who took it meanwhile keeps it, and the move is retried next tick.
+  const person = results.length ? (await defaultPerson(env))?.email ?? null : null;
+  for (const { entity_id: id, assigned_to: was } of results) {
+    const owner = was ?? person, given = owner !== was;
+    await env.DB.batch([
+      env.DB.prepare("UPDATE applicants SET stage = 'searching', assigned_to = ?, updated_at = ?, updated_by = 'automation' WHERE id = ? AND stage = 'new' AND assigned_to IS ?")
+        .bind(owner, now(), Number(id), was),
+      ...logEvent(env, { actor: "automation", entity_type: "applicant", entity_id: id, type: "applicant.stage_changed",
+        data: { before: { stage: "new", ...(given && { assigned_to: null }) }, after: { stage: "searching", ...(given && { assigned_to: owner }) },
+          reason: "welcome_sent" } }, null, { ifInserted: true }),
+      resolveNotices(env, { entity_type: "applicant", entity_id: id, category: "new_applicant" }, "automation")]);
+  }
 }

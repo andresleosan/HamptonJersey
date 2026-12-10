@@ -37,7 +37,7 @@ export async function saveDefaultPerson(env, body, admin) {
   return { email, revision: body.revision + 1 };
 }
 // The person a search goes to: { email, label }, null when none is set or they are no longer a panel user.
-const defaultPerson = env => env.DB.prepare(`SELECT ad.email, COALESCE(ad.name, ad.email) AS label FROM app_settings s
+export const defaultPerson = env => env.DB.prepare(`SELECT ad.email, COALESCE(ad.name, ad.email) AS label FROM app_settings s
   JOIN admins ad ON ad.email = json_extract(s.value, '$.email') WHERE s.key = '${DEFAULT_PERSON}'`).first();
 
 // The statements that take search a ({ id, contact_id, assigned_to }, read as New) to Searching in actor's name, as a

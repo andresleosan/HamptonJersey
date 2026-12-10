@@ -299,6 +299,55 @@ test("approving while the welcome waits in the queue does not cancel it either",
   assert.deepEqual(moves(env, a.id), [{ actor: ADMIN, data: { before: { stage: "new" }, after: { stage: "searching" } } }]);
 });
 
+// NOT-12 (Luis, 10-dic): the welcome's own move from New to Searching gives the search to the default person, as Approve does.
+const accepted = async (env, a) => { await welcomePass(env); await sent(env); await welcomeSettlePass(env); return moves(env, a.id); };
+
+test("a welcome Gmail took moves the search to Searching and gives it to the default person, in one logged move", async () => {
+  const env = await welcoming(), a = registered(env, { at: later() });
+  assert.deepEqual(await accepted(env, a), [{ actor: "automation", data: { before: { stage: "new", assigned_to: null },
+    after: { stage: "searching", assigned_to: OTHER }, reason: "welcome_sent" } }]);
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, search(env, a.id).updated_by], ["searching", OTHER, "automation"]);
+  await welcomeSettlePass(env);
+  assert.equal(moves(env, a.id).length, 1);
+});
+
+test("without a default person, or with one who lost their access, the welcome moves the search and nobody gets it", async () => {
+  const env = await welcoming({ person: false }), a = registered(env, { at: later() });
+  assert.deepEqual(await accepted(env, a), [{ actor: "automation", data: { before: { stage: "new" }, after: { stage: "searching" }, reason: "welcome_sent" } }]);
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to], ["searching", null]);
+  const gone = await welcoming(), b = registered(gone, { at: later() });
+  run(gone, "DELETE FROM admins WHERE email = ?", OTHER);
+  assert.deepEqual((await accepted(gone, b))[0].data.after, { stage: "searching" });
+  assert.deepEqual([search(gone, b.id).stage, search(gone, b.id).assigned_to], ["searching", null]);
+});
+
+test("a search a person took meanwhile is never given to the default person", async () => {
+  const env = await welcoming(), a = registered(env, { at: later() }), prepare = env.DB.prepare.bind(env.DB);
+  await welcomePass(env);
+  await sent(env);
+  let late = true;
+  // The person takes it just after the clock read it as nobody's, before its move is written.
+  env.DB.prepare = sql => {
+    const st = prepare(sql);
+    if (sql.includes("status = 'accepted'") && sql.includes("LIMIT 50")) { const all = st.bind; st.bind = (...x) => { const b = all(...x), q = b.all;
+      b.all = async () => { const r = await q(); if (late) { late = false; run(env, "UPDATE applicants SET assigned_to = ? WHERE id = ?", ADMIN, a.id); } return r; };
+      return b; }; }
+    return st;
+  };
+  await welcomeSettlePass(env);
+  assert.equal(late, false);
+  await welcomeSettlePass(env); // next tick: it moves, and keeps their person
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to], ["searching", ADMIN]);
+  assert.deepEqual(moves(env, a.id).map(m => m.data.after), [{ stage: "searching" }]);
+});
+
+test("with the AUT-25 switch off the welcome does nothing and nobody gets the search", async () => {
+  const env = await team(), a = registered(env, { at: later() });
+  await welcomePass(env);
+  await welcomeSettlePass(env);
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).length, welcome(env, a.id)], ["new", null, 0, undefined]);
+});
+
 test("a welcome Gmail takes while the clock is settling does not cost the approval its person", async () => {
   const env = await welcoming(), a = registered(env, { at: later() });
   await welcomePass(env);
@@ -415,7 +464,7 @@ test("an approval that waited is applied once and never comes back", async () =>
   for (const x of [c, d]) assert.deepEqual([search(env, x.id).stage, search(env, x.id).assigned_to, moves(env, x.id).length], ["new", null, 0]);
 });
 
-test("a search the welcome does not cover, or already welcomed, is approved at once; one nobody approved gets no default person", async () => {
+test("a search the welcome does not cover, or already welcomed, is approved at once; one nobody approved gets the default person from the welcome's move", async () => {
   const env = await welcoming();
   // Registered before the welcome was switched on: the team welcomes them, nothing to wait for.
   const old = registered(env, { at: T0 });
@@ -431,12 +480,12 @@ test("a search the welcome does not cover, or already welcomed, is approved at o
   assert.deepEqual((await approve(env, a.notice)).data.approval, { waiting: false, person: "Fixture Colleague" });
   await welcomeSettlePass(env);
   assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).map(m => m.actor)], ["searching", OTHER, [ADMIN]]);
-  // Nobody clicked: AUT-25 moves the search as before, with nobody.
+  // Nobody clicked: AUT-25 moves the search itself and, since 10-dic, gives it to the default person.
   const b = registered(env, { at: later() });
   await welcomePass(env);
   await sent(env);
   await welcomeSettlePass(env);
-  assert.deepEqual([search(env, b.id).stage, search(env, b.id).assigned_to, moves(env, b.id).map(m => m.actor)], ["searching", null, ["automation"]]);
+  assert.deepEqual([search(env, b.id).stage, search(env, b.id).assigned_to, moves(env, b.id).map(m => m.actor)], ["searching", OTHER, ["automation"]]);
   assert.equal(events(env, b.id, "task.approve").length, 0);
 });
 
