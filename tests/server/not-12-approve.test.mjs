@@ -336,9 +336,21 @@ test("a search a person took meanwhile is never given to the default person", as
   };
   await welcomeSettlePass(env);
   assert.equal(late, false);
+  assert.deepEqual([search(env, a.id).stage, stored(env, a.notice).resolved_at], ["new", null], "skipped: the notice stays open too");
   await welcomeSettlePass(env); // next tick: it moves, and keeps their person
+  assert.ok(stored(env, a.notice).resolved_at);
   assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to], ["searching", ADMIN]);
   assert.deepEqual(moves(env, a.id).map(m => m.data.after), [{ stage: "searching" }]);
+});
+
+test("an archived search the welcome was accepted for is neither moved nor given to the default person", async () => {
+  const env = await welcoming(), a = registered(env, { at: later() });
+  await welcomePass(env);
+  await sent(env);
+  run(env, "UPDATE applicants SET archived_at = ? WHERE id = ?", T0, a.id);
+  await welcomeSettlePass(env);
+  assert.deepEqual([search(env, a.id).stage, search(env, a.id).assigned_to, moves(env, a.id).length, stored(env, a.notice).resolved_at],
+    ["new", null, 0, null]);
 });
 
 test("with the AUT-25 switch off the welcome does nothing and nobody gets the search", async () => {

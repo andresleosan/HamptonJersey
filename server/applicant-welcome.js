@@ -111,16 +111,18 @@ export async function welcomeSettlePass(env, t = Date.now()) {
   try { await approvalsPass(env, welcomeWaitingSql(env)); }
   catch { console.error("Applicant approval pass failed"); }
   // NOT-12 (Luis, 10-dic): as Approve does, the move also gives a search nobody has to the default person. The UPDATE
-  // wants the owner as read: someone who took it meanwhile keeps it, and the move is retried next tick.
+  // wants the owner as read: someone who took it meanwhile keeps it, and the move (with its notice) is retried next tick; an archived or
+  // paused search is left as it is, as in Approve.
   const person = results.length ? (await defaultPerson(env))?.email ?? null : null;
   for (const { entity_id: id, assigned_to: was } of results) {
     const owner = was ?? person, given = owner !== was;
     await env.DB.batch([
-      env.DB.prepare("UPDATE applicants SET stage = 'searching', assigned_to = ?, updated_at = ?, updated_by = 'automation' WHERE id = ? AND stage = 'new' AND assigned_to IS ?")
+      env.DB.prepare(`UPDATE applicants AS a SET stage = 'searching', assigned_to = ?, updated_at = ?, updated_by = 'automation'
+        WHERE a.id = ? AND a.stage = 'new' AND a.assigned_to IS ? AND ${activeSql("a")}`)
         .bind(owner, now(), Number(id), was),
       ...logEvent(env, { actor: "automation", entity_type: "applicant", entity_id: id, type: "applicant.stage_changed",
         data: { before: { stage: "new", ...(given && { assigned_to: null }) }, after: { stage: "searching", ...(given && { assigned_to: owner }) },
           reason: "welcome_sent" } }, null, { ifInserted: true }),
-      resolveNotices(env, { entity_type: "applicant", entity_id: id, category: "new_applicant" }, "automation")]);
+      resolveNotices(env, { entity_type: "applicant", entity_id: id, category: "new_applicant" }, "automation", { ifLogged: true })]);
   }
 }
