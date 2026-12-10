@@ -487,10 +487,10 @@ async function secondSearch(env, of) {
   return b;
 }
 // A grant someone else (or an earlier call) made for the match, sent and in force; `by` is who made it.
-const presented = (env, matchId, applicantId, { by = ADMIN, sent = true, revoked = false } = {}) => {
-  const g = Number(run(env, `INSERT INTO presentation_grants (applicant_id, token_hash, created_at, created_by, sent_at, sent_by, revoked_at, revoked_by)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?)`, applicantId, createHash("sha256").update(`fixture-${crypto.randomUUID()}`).digest("hex"), iso(Date.now()), by,
-    sent ? iso(Date.now()) : null, sent ? by : null, revoked ? iso(Date.now()) : null, revoked ? by : null).lastInsertRowid);
+const presented = (env, matchId, applicantId, { by = ADMIN, sent = true, revoked = false, expires = null } = {}) => {
+  const g = Number(run(env, `INSERT INTO presentation_grants (applicant_id, token_hash, created_at, created_by, sent_at, sent_by, revoked_at, revoked_by, expires_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`, applicantId, createHash("sha256").update(`fixture-${crypto.randomUUID()}`).digest("hex"), iso(Date.now()), by,
+    sent ? iso(Date.now()) : null, sent ? by : null, revoked ? iso(Date.now()) : null, revoked ? by : null, expires).lastInsertRowid);
   run(env, "INSERT INTO presentation_options (grant_id, match_id, listing_id, position) VALUES (?, ?, ?, 0)", g, matchId, HOME);
   return g;
 };
@@ -504,6 +504,15 @@ test("a home a person already presented to the client gets no second link from t
   presented(env2, matchOf(env2, a2).id, a2, { revoked: true });
   await answered(env2);
   assert.deepEqual([links(env2).length, grants(env2).length], [1, 2]);
+});
+
+test("AGE-12: a presentation past its 90 days no more stands in the way than a revoked one, by a person or by the app; one in force still does", async t => {
+  for (const [by, expires, links_] of [[ADMIN, "2020-01-01T00:00:00.000Z", 1], ["automation", "2020-01-01T00:00:00.000Z", 1], [ADMIN, "2999-01-01T00:00:00.000Z", 0]]) {
+    const env = world(), { a } = await asked(env, t);
+    presented(env, matchOf(env, a).id, a, { by, expires });
+    await answered(env);
+    assert.deepEqual([links(env).length, grants(env).length], [links_, links_ + 1], `${by} ${expires}`);
+  }
 });
 
 test("one contact with two searches that accepted the same home is emailed one link, not two", async t => {

@@ -41,10 +41,12 @@ const since = key => `m.reviewed_at >= (SELECT json_extract(value, '$.at') FROM 
 const ELIGIBLE = `${since(SINCE.link)} AND ${FRESH_SQL} AND ${AVAILABLE}`;
 // A presentation made by this feature is the one of its own grant. A revoked one no longer stands in the way.
 const OWN_GRANT = "FROM presentation_options o JOIN presentation_grants g ON g.id = o.grant_id WHERE o.match_id = m.id AND g.created_by = 'automation'";
-// The home is already presented to its client: a link of anyone's that was sent and is not revoked (the shape of EST-04's
+// AGE-12: a link past its 90 days is as gone as a revoked one (the same test as VALID of server/presentation-access.js; the clock is SQL's, so no bind).
+const UNEXPIRED = "(g.expires_at IS NULL OR g.expires_at > strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))";
+// The home is already presented to its client: a link of anyone's that was sent and is not revoked or expired (the shape of EST-04's
 // "waiting for the client", server/match-pages.js), or one of this feature's still being made. Over matches m.
 const PRESENTED = `EXISTS (SELECT 1 FROM presentation_options o JOIN presentation_grants g ON g.id = o.grant_id WHERE o.match_id = m.id
-  AND g.revoked_at IS NULL AND (g.sent_at IS NOT NULL OR g.created_by = 'automation'))`;
+  AND g.revoked_at IS NULL AND ${UNEXPIRED} AND (g.sent_at IS NOT NULL OR g.created_by = 'automation'))`;
 // Another match of this address (its hash, as an SQL expression) and this listing whose link email is queued, leaving or left and
 // not yet settled, over matches m: a contact with two searches that accepted one home is emailed one link. strict: any queued
 // email stands in the way (when one is queued); else only the one of a lower id does, so two queued never refuse each other.
@@ -203,7 +205,7 @@ async function presentOne(env, id, admin) {
         SELECT ?, ?, '${LINK_EMAIL}', ?, 1, ?, ?, ?, ?, 'queued', ?, ?, ?, ?, ? WHERE ${live} AND EXISTS (SELECT 1 FROM matches m JOIN listings l ON l.id = m.listing_id
           JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ? AND m.agency_email_ref IS NULL AND NOT ${OTHER_LINK("?", true)}
             AND NOT EXISTS (SELECT 1 FROM presentation_options o JOIN presentation_grants g ON g.id = o.grant_id WHERE o.match_id = m.id AND g.id <> ?
-              AND g.revoked_at IS NULL AND g.sent_at IS NOT NULL AND g.created_by <> 'automation') AND ${ELIGIBLE}) ON CONFLICT (dedupe_key) DO NOTHING`)
+              AND g.revoked_at IS NULL AND ${UNEXPIRED} AND g.sent_at IS NOT NULL AND g.created_by <> 'automation') AND ${ELIGIBLE}) ON CONFLICT (dedupe_key) DO NOTHING`)
         .bind(ref, dedupe, String(row.applicant_id), to, hash, subject, text, row.reviewed_by, row.reviewed_at, due, ts, ts, grantId, id, hash, grantId),
       env.DB.prepare("UPDATE matches SET agency_email_ref = ? WHERE id = ? AND agency_email_ref IS NULL AND EXISTS (SELECT 1 FROM outbound WHERE ref = ? AND status = 'queued')").bind(ref, id, ref),
       env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'match.agency_link_queued', ?
