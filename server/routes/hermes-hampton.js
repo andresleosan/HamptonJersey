@@ -8,14 +8,15 @@ import { listingBatch, listingClock } from '../listing-events.js';
 import { afterSave, recomputeForListing } from '../match-store.js';
 import { housingCategoryFromText } from '../housing-category-text.js';
 import { inspectUploadImage } from '../upload-image.js';
+import { activeSql } from '../applicants.js';
 import { allowedChannels, listingUrls, normaliseUrl, urlAllowed } from '../archive-refresh.js';
 
 const BY = 'hermes:hampton';
 const ID = 'HE-[A-Z]\\d{3,}';
 const STATES = ['listed', 'let', 'sold', 'withdrawn', 'gone', 'unreadable'];
-const CANDIDATE = ['for_sale', 'to_let', 'lease'];
-const OPEN = [...CANDIDATE, 'under_offer', 'not_stated']; // availabilities a page check may close; a finer one stays
+const REACTIVABLE = "('for_sale', 'to_let')"; // what an archived listing was when it was queued; any other availability is a person's
 const ITEMS = 20, RECHECK_MS = 20 * 3600e3, PHOTOS_MAX = 30, MAX_BYTES = 10 * 1024 * 1024, PAGE = 50, PAGES = 10;
+const FORM_MAX = 2 * MAX_BYTES + 1024 * 1024; // two images and their form fields: a larger request is refused unread
 // V16 as the panel's archive keeps it: an open offer or a sale in progress keeps a listing out of the archive.
 const BUSY = `(EXISTS (SELECT 1 FROM offers WHERE listing_id = listings.id AND status IN ('pending', 'countered'))
   OR EXISTS (SELECT 1 FROM sales WHERE listing_id = listings.id AND status = 'in_progress'))`;
@@ -24,38 +25,44 @@ const paused = async env => !!(await env.DB.prepare(`SELECT 1 FROM notifications
   AND resolved_at IS NULL LIMIT 1`).first());
 
 // ---- next: the listings to read ------------------------------------------------------------------------------------------
-const NEXT = `l.id AS listing_id, l.title, l.location, l.road_name, l.parish, l.operation, l.description,
+const bareSql = x => `CASE WHEN lower(${x}) LIKE 'www.%' THEN substr(lower(${x}), 5) ELSE lower(${x}) END`;
+// ?1: 20 hours ago, ?2: now. The reviewed channels' hosts (as the market sweep reads them); the path is checked in JS.
+const REVIEWED_HOSTS = `SELECT ${bareSql('h.value')} FROM market_sources s, json_each(s.allowed_hosts) h WHERE s.access_status = 'allowed'
+  AND s.method = 'http' AND s.reviewed_at <= ?2 AND s.review_due_at > ?2`;
+const NEXT = `l.id AS listing_id, l.title, l.location, l.road_name, l.parish, l.operation,
   NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND m.kind = 'photo') AS photos_missing`;
 const GROUPS = [
-  // 1. Queued and never checked, oldest queue first; one Hermes read of a page that could not be read comes back after 20 hours.
-  ['check', `SELECT ${NEXT} FROM listings l JOIN (SELECT listing_id, MIN(queued_at) AS first FROM bus28_queue GROUP BY listing_id) q
-      ON q.listing_id = l.id LEFT JOIN bus28_checks c ON c.listing_id = l.id
-    WHERE l.archived_at IS NOT NULL AND (c.listing_id IS NULL OR (c.state = 'unreadable' AND c.reactivated_at IS NULL AND c.checked_at <= ?1))
-    ORDER BY q.first, l.id`],
+  // 1. Queued for a search that is still active, archived as it was queued, and never checked or reactivated, oldest queue first;
+  // a page that could not be read comes back after 20 hours. The URL and host were kept when it was queued.
+  ['check', `SELECT ${NEXT}, q.url FROM listings l JOIN (SELECT q.listing_id, MIN(q.queued_at) AS first, MIN(q.url) AS url
+      FROM bus28_queue q JOIN applicants a ON a.id = q.applicant_id WHERE ${activeSql('a')} AND q.host IN (${REVIEWED_HOSTS})
+      GROUP BY q.listing_id) q ON q.listing_id = l.id LEFT JOIN bus28_checks c ON c.listing_id = l.id
+    WHERE l.archived_at IS NOT NULL AND l.availability IN ${REACTIVABLE} AND (c.listing_id IS NULL
+      OR (c.state = 'unreadable' AND c.reactivated_at IS NULL AND c.checked_at <= ?1)) ORDER BY q.first, l.id`],
   // 2. Reactivated by Hermes, still active, last checked more than 20 hours ago (an unreadable one waits the same).
-  ['recheck', `SELECT ${NEXT} FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
-    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at <= ?1 ORDER BY c.checked_at, l.id`],
-  // 3. Reactivated and still without a photo.
-  ['photos', `SELECT ${NEXT} FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
-    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at > ?1
+  ['recheck', `SELECT ${NEXT}, c.url FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
+    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at <= ?1 AND ?2 IS NOT NULL ORDER BY c.checked_at, l.id`],
+  // 3. Reactivated and still without a photo, handed out for it once every 20 hours.
+  ['photos', `SELECT ${NEXT}, c.url FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
+    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at > ?1 AND ?2 IS NOT NULL
+      AND (c.photos_served_at IS NULL OR c.photos_served_at <= ?1)
       AND NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND m.kind = 'photo') ORDER BY c.checked_at, l.id`],
 ];
 
 async function next({ env }) {
   if (await paused(env)) return json({ paused: true, items: [] });
-  const cutoff = new Date(Date.now() - RECHECK_MS).toISOString(), channels = await allowedChannels(env), items = [];
+  const ts = now(), cutoff = new Date(Date.now() - RECHECK_MS).toISOString(), channels = await allowedChannels(env, ts), items = [];
   for (const [due, sql] of GROUPS) {
     // Pages of candidates until the group is read out: one whose page is no longer on a reviewed channel is left out.
     for (let page = 0; page < PAGES && items.length < ITEMS; page++) {
-      const { results } = await env.DB.prepare(`${sql} LIMIT ${PAGE} OFFSET ?2`).bind(cutoff, page * PAGE).all();
-      const urls = await listingUrls(env, results.map(r => ({ id: r.listing_id, description: r.description })));
-      for (const { description, ...r } of results) {
-        const url = urls.get(r.listing_id);
-        if (items.length < ITEMS && url && urlAllowed(url, channels)) items.push({ ...r, photos_missing: !!r.photos_missing, url, due });
-      }
+      const { results } = await env.DB.prepare(`${sql} LIMIT ${PAGE} OFFSET ${page * PAGE}`).bind(cutoff, ts).all();
+      for (const r of results) if (items.length < ITEMS && urlAllowed(r.url, channels)) items.push({ ...r, photos_missing: !!r.photos_missing, due });
       if (results.length < PAGE) break;
     }
   }
+  const served = items.filter(i => i.due === 'photos').map(i => i.listing_id);
+  if (served.length) await env.DB.prepare('UPDATE bus28_checks SET photos_served_at = ? WHERE listing_id IN (SELECT value FROM json_each(?))')
+    .bind(ts, JSON.stringify(served)).run();
   return json({ paused: false, items });
 }
 
@@ -68,10 +75,15 @@ async function handedOut(env, id) {
         WHERE q.listing_id = l.id)) AS handed FROM listings l LEFT JOIN bus28_checks c ON c.listing_id = l.id WHERE l.id = ?`).bind(id).first();
   return l?.handed ? l : fail(404, 'Not found');
 }
-// The listing's own page URL; the one Hermes sends must be it, and the page must still be on a reviewed channel.
-async function pageUrl(env, l, sent) {
+// The listing's own page URL, which must still be on a reviewed channel (else the listing is no longer Hermes's to touch).
+async function ownPage(env, l) {
   const own = (await listingUrls(env, [l])).get(l.id);
   if (!own || !urlAllowed(own, await allowedChannels(env))) fail(404, 'Not found');
+  return own;
+}
+// ... and the one Hermes sends must be it.
+async function pageUrl(env, l, sent) {
+  const own = await ownPage(env, l);
   if (typeof sent !== 'string' || sent.length > 2048 || normaliseUrl(sent)?.key !== normaliseUrl(own).key) fail(400, 'url is not this listing\'s page');
   return own;
 }
@@ -84,10 +96,11 @@ const recordAfter = (env, id, url, state, ts, reactivated) => env.DB.prepare(`IN
     reactivated_at) SELECT ?, ?, ?, ?, ${reactivated ? 'updated_at' : 'NULL'} FROM listings WHERE id = ? AND changes() > 0
   ON CONFLICT (listing_id) DO UPDATE SET url = excluded.url, state = excluded.state, checked_at = excluded.checked_at,
     reactivated_at = excluded.reactivated_at`).bind(id, url, state, ts, id);
-// What a listing becomes when its page says it is gone: a rental let, a sale sold; anything else, or a mismatch, withdrawn.
+// What a Hermes-reactivated listing becomes when its page says it is gone: a rental let, a sale sold; anything else, or a mismatch, withdrawn.
 const closedAs = (operation, state) => (operation === 'rent' && state === 'let' ? 'let' : operation === 'sale' && state === 'sold' ? 'sold' : 'withdrawn');
 
 async function check({ request, env, params: [id] }) {
+  if (await paused(env)) fail(409, 'Paused');
   const b = await readJson(request);
   if (!b || typeof b !== 'object' || !STATES.includes(b.state)) fail(400, `Send url and a state: ${STATES.join(', ')}`);
   const l = await handedOut(env, id), url = await pageUrl(env, l, b.url), ts = now();
@@ -95,16 +108,19 @@ async function check({ request, env, params: [id] }) {
   const record = () => env.DB.prepare(RECORD).bind(id, url, b.state, ts).run();
   const stale = () => fail(409, 'The listing changed meanwhile. Check it again.');
 
-  if (b.state === 'listed' && l.archived_at) {
+  // Reactivated only once, and only as it was queued: archived, for sale or to let. Whatever else it is now (a closed
+  // availability, a person's archive after Hermes's reactivation) is a person's decision, and a page only records.
+  if (b.state === 'listed' && l.archived_at && ['for_sale', 'to_let'].includes(l.availability) && !l.reactivated_at) {
     // The page still lists it: active again (never published). One UPDATE and one revision, so the listing's updated_at is
-    // the moment recorded as Hermes's, and a later edit by a person shows as another. The fixed rule may fill the category.
-    const hit = l.housing_category == null ? housingCategoryFromText([l.title, l.summary, l.description].filter(Boolean).join('\n')) : null;
-    // A listing Hermes closed earlier is open again on the page's word.
-    const availability = CANDIDATE.includes(l.availability) ? l.availability : l.operation === 'rent' ? 'to_let' : l.operation === 'sale' ? 'for_sale' : l.availability;
+    // the moment recorded as Hermes's, and a later edit by a person shows as another. The fixed rule may fill the category,
+    // unless Hermes's own proposal for it is open: then a person decides.
+    const proposed = l.housing_category == null && await env.DB.prepare(`SELECT 1 FROM notifications WHERE task_key = ?
+      AND resolved_at IS NULL`).bind(`bus28:category:${id}`).first();
+    const hit = l.housing_category == null && !proposed ? housingCategoryFromText([l.title, l.summary, l.description].filter(Boolean).join('\n')) : null;
     const [res] = await listingBatch(env, id, { actor: BY, source: 'recalculate', action: 'restored' }, [
-      env.DB.prepare(`UPDATE listings SET archived_at = NULL, matchable = 1, published = 0, availability = ?${hit ? ', housing_category = ?' : ''},
-        updated_at = ${listingClock}, updated_by = ? WHERE id = ? AND updated_at = ? AND archived_at IS NOT NULL`)
-        .bind(availability, ...(hit ? [hit.category] : []), ts, BY, id, l.updated_at),
+      env.DB.prepare(`UPDATE listings SET archived_at = NULL, matchable = 1, published = 0${hit ? ', housing_category = ?' : ''},
+        updated_at = ${listingClock}, updated_by = ? WHERE id = ? AND updated_at = ? AND archived_at IS NOT NULL
+        AND availability IN ${REACTIVABLE}`).bind(...(hit ? [hit.category] : []), ts, BY, id, l.updated_at),
       recordAfter(env, id, url, b.state, ts, true),
       ...(hit ? [env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'listing', ?,
         'listing.housing_category_rule', json_object('version', 1, 'fields', json('[]'), 'category', ?, 'phrase', ?, 'url', ?)
@@ -113,28 +129,27 @@ async function check({ request, env, params: [id] }) {
     if (!res.meta.changes) stale();
     Object.assign(result, { reactivated: true, housing_category: hit?.category ?? null });
     await afterSave(recomputeForListing, env, id, 'system');
-  } else if (['listed', 'unreadable'].includes(b.state)) {
-    await record(); // still listed on an active listing, or a page that could not be read: only the check
-  } else if (l.archived_at) {
-    // Still in the archive: its availability follows the page, unless a person already gave it a finer one.
-    if (OPEN.includes(l.availability)) await listingBatch(env, id, { actor: BY, source: 'recalculate', action: 'availability_changed' }, [
-      env.DB.prepare(`UPDATE listings SET availability = ?, updated_at = ${listingClock}, updated_by = ? WHERE id = ? AND updated_at = ?
-        AND archived_at IS NOT NULL`).bind(closedAs(l.operation, b.state), ts, BY, id, l.updated_at)]);
-    await record();
+  } else if (['listed', 'unreadable'].includes(b.state) || l.archived_at) {
+    await record(); // still listed, or a page that could not be read, or a listing Hermes never reactivated: only the check
   } else if (l.reactivated_at && l.reactivated_at === l.updated_at && l.published === 0) {
-    // Active, reactivated by Hermes and untouched since (updated_at is still the moment it was reactivated): back to the archive.
+    // Active, reactivated by Hermes and untouched since: back to the archive. updated_at alone does not show every touch (Still
+    // available writes confirmed_at, the star its rank, and neither moves it), so the write also needs no confirmation after
+    // the reactivation and no listing event of a person after it. The offer and sale guard is the panel's.
     const [res] = await listingBatch(env, id, { actor: BY, source: 'recalculate', action: 'archived' }, [
       env.DB.prepare(`UPDATE listings SET archived_at = ?, matchable = 0, published = 0, availability = ?, updated_at = ${listingClock},
-        updated_by = ? WHERE id = ? AND updated_at = ? AND archived_at IS NULL AND published = 0 AND NOT ${BUSY}`)
-        .bind(ts, closedAs(l.operation, b.state), ts, BY, id, l.updated_at),
+        updated_by = ? WHERE id = ? AND updated_at = ? AND archived_at IS NULL AND published = 0 AND NOT ${BUSY}
+        AND (confirmed_at IS NULL OR confirmed_at < ?) AND NOT EXISTS (SELECT 1 FROM events e WHERE e.entity_type = 'listing'
+          AND e.entity_id = listings.id AND e.at > ? AND e.actor NOT IN ('system', 'hermes:hampton'))`)
+        .bind(ts, closedAs(l.operation, b.state), ts, BY, id, l.updated_at, l.reactivated_at, l.reactivated_at),
       recordAfter(env, id, url, b.state, ts, false)]);
     if (res.meta.changes) { result.archived = true; await afterSave(recomputeForListing, env, id, 'system'); } else await record();
-  } else await record(); // a person has touched it, or it was never Hermes's: only the check
+  } else await record(); // a person has touched it: only the check
   return json(result);
 }
 
 // ---- category -------------------------------------------------------------------------------------------------------------------
 async function category({ request, env, params: [id] }) {
+  if (await paused(env)) fail(409, 'Paused');
   const b = await readJson(request), phrase = typeof b?.phrase === 'string' ? b.phrase.trim() : '';
   if (!['qualified', 'registered'].includes(b?.category) || !phrase || phrase.length > 300) fail(400, 'Send category (qualified or registered), a phrase of 1 to 300 characters and url');
   const l = await handedOut(env, id), url = await pageUrl(env, l, b.url), key = `bus28:category:${id}`;
@@ -164,53 +179,64 @@ const hex = buffer => [...new Uint8Array(buffer)].map(x => x.toString(16).padSta
 const RIGHTS = 'agency_web_version_to_confirm';
 
 async function photos({ request, env, params: [id] }) {
+  if (await paused(env)) fail(409, 'Paused');
+  if (Number(request.headers.get('content-length')) > FORM_MAX) fail(413, 'The photo is larger than 10 MB'); // before reading the form
   let form;
   try { form = await request.formData(); } catch { fail(400, 'Invalid form'); }
   const file = form.get('file'), thumb = form.get('thumb'), source = form.get('source_url');
   if (!(file instanceof File) || !(thumb instanceof File)) fail(400, 'Photo missing');
   const from = typeof source === 'string' && source.length <= 2048 ? normaliseUrl(source) : null;
   if (!from) fail(400, 'Send source_url, the http(s) address of the photo');
-  await handedOut(env, id);
+  await ownPage(env, await handedOut(env, id)); // handed out, and its page still on a reviewed channel
   if (file.size > MAX_BYTES || thumb.size > MAX_BYTES) fail(413, 'The photo is larger than 10 MB');
   const [buf, tbuf] = await Promise.all([file.arrayBuffer(), thumb.arrayBuffer()]);
   const image = inspectUploadImage(buf), thumbnail = inspectUploadImage(tbuf, { thumbnail: true });
   const sha = hex(await crypto.subtle.digest('SHA-256', buf)), key = `external/bus28/${id}/${sha}.${image.extension}`;
   const tkey = `thumbs/external/bus28/${id}/${sha}.${thumbnail.extension}`;
+  const existing = () => env.DB.prepare('SELECT id FROM media WHERE listing_id = ? AND r2_key = ?').bind(id, key).first();
   // The same photo again is the same file: answered with the row it already has.
-  const same = await env.DB.prepare('SELECT id FROM media WHERE listing_id = ? AND r2_key = ?').bind(id, key).first();
+  const same = await existing();
   if (same) return json({ media_id: same.id, duplicate: true });
-  const { n } = await env.DB.prepare('SELECT COUNT(*) AS n FROM media WHERE listing_id = ? AND created_by = ?').bind(id, BY).first();
-  if (n >= PHOTOS_MAX) fail(409, `At most ${PHOTOS_MAX} photos for a listing`);
   const mid = 'U' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   await env.MEDIA.put(key, buf, { httpMetadata: { contentType: image.contentType } });
   await env.MEDIA.put(tkey, tbuf, { httpMetadata: { contentType: thumbnail.contentType } });
+  // The duplicate test and the cap are part of the INSERT, so two uploads at once cannot make two rows or pass 30 together.
+  let made;
   try {
-    await env.DB.prepare(`INSERT INTO media (id, listing_id, r2_key, thumb_key, origin, kind, public, position, content_type, width, height,
-        bytes, source_url, provider, rights_status, created_at, created_by) VALUES (?, ?, ?, ?, 'external', 'photo', 0,
-        (SELECT COALESCE(MAX(position), -1) + 1 FROM media WHERE listing_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?)`)
-      .bind(mid, id, key, tkey, id, image.contentType, image.width, image.height, file.size, source.trim(), from.host, RIGHTS, now(), BY).run();
+    made = await env.DB.prepare(`INSERT INTO media (id, listing_id, r2_key, thumb_key, origin, kind, public, position, content_type, width, height,
+        bytes, source_url, provider, rights_status, created_at, created_by) SELECT ?, ?, ?, ?, 'external', 'photo', 0,
+        (SELECT COALESCE(MAX(position), -1) + 1 FROM media WHERE listing_id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?
+      WHERE NOT EXISTS (SELECT 1 FROM media WHERE listing_id = ? AND r2_key = ?)
+        AND (SELECT COUNT(*) FROM media WHERE listing_id = ? AND created_by = ?) < ${PHOTOS_MAX}`)
+      .bind(mid, id, key, tkey, id, image.contentType, image.width, image.height, file.size, source.trim(), from.host, RIGHTS, now(), BY,
+        id, key, id, BY).run();
   } catch (e) {
     await env.MEDIA.delete([key, tkey]); // no orphan files when the row cannot be written
     throw e;
   }
-  return json({ media_id: mid, duplicate: false }, 201);
+  if (made.meta.changes) return json({ media_id: mid, duplicate: false }, 201);
+  const twin = await existing(); // an upload of the same file got there first: its row stands, and so do the files
+  if (twin) return json({ media_id: twin.id, duplicate: true });
+  await env.MEDIA.delete([key, tkey]);
+  fail(409, `At most ${PHOTOS_MAX} photos for a listing`);
 }
 
 // ---- pause ----------------------------------------------------------------------------------------------------------------------
 // One open task while paused; a person's Done on it is the only way back. Its key repeats nothing (task_key is unique), so
-// a later pause opens a new task. The event belongs to the collection 'hermes-hampton' (routes/notification-query.js).
+// a later pause opens a new task. The event belongs to the collection 'hermes-hampton' (server/notification-query.js). Both
+// inserts wait for there being no open pause task, so two pauses at once open one.
 async function pause({ request, env }) {
   const reason = (await readJson(request))?.reason;
   if (typeof reason !== 'string' || !reason.trim() || reason.trim().length > 200) fail(400, 'Send reason, up to 200 characters');
   if (await paused(env)) return json({ paused: true });
-  const ts = now();
-  await env.DB.batch([
-    env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) VALUES (?, ?, 'collection', 'hermes-hampton',
-      'hermes_hampton.paused', json_object('reason', ?))`).bind(ts, BY, reason.trim()),
+  const ts = now(), open = "NOT EXISTS (SELECT 1 FROM notifications WHERE task_key GLOB 'bus28:pause:*' AND resolved_at IS NULL)";
+  const [event] = await env.DB.batch([
+    env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'collection', 'hermes-hampton',
+      'hermes_hampton.paused', json_object('reason', ?) WHERE ${open}`).bind(ts, BY, reason.trim()),
     env.DB.prepare(`INSERT INTO notifications (event_id, category, title, task_reason, action_required, created_at, task_key)
-      SELECT e.id, 'task', ?, ?, 1, e.at, 'bus28:pause:' || e.id FROM events e WHERE e.id = last_insert_rowid()`)
+      SELECT e.id, 'task', ?, ?, 1, e.at, 'bus28:pause:' || e.id FROM events e WHERE e.id = last_insert_rowid() AND changes() > 0`)
       .bind(`Hampton Hermes paused: ${reason.trim()}`, 'Hermes stopped asking for work and cannot start again by itself. Press Done on this task to let it work again.')]);
-  return json({ paused: true }, 201);
+  return json({ paused: true }, event.meta.changes ? 201 : 200);
 }
 
 export const hamptonDoor = [

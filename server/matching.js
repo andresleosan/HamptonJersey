@@ -58,7 +58,7 @@ const ENTITLED = ["permanent_entitled", "entitled"];
 const NOT_ENTITLED = ["licensed", "licensed_lease_only", "entitled_work_only", "standard"]; // no first-time buyer scheme
 const QUALIFIED_NEEDS = "Qualified: not open to Entitled for Work Only or Registered status";
 const NO_CATEGORY = ["unknown", "Housing category not given"];
-// BUS-28: with its switch on (housingGate), those NO_CATEGORY cells become a failed must-have: a listing whose category nobody
+// BUS-28: with its switch on (housingGate), those NO_CATEGORY cells (and the no-tenure sale cells of the same two statuses) become a failed must-have: a listing whose category nobody
 // has decided is not offered to Entitled for Work Only or Registered status. The same cells, so no second copy of the tables.
 const GATED_NO_CATEGORY = ["fails", "Housing category to confirm: not offered to Entitled for Work Only or Registered status"];
 export const archiveRefreshReady = env => env?.BUS28_ARCHIVE_REFRESH_READY === "1";
@@ -112,7 +112,9 @@ function housing(a, l, gate) {
     const row = a.operation === "rent" ? RENT[category ?? "none"]
       : BUY[l.tenure_type == null ? "noTenure" : l.tenure_type !== "share_transfer" ? "court" : `share_${category ?? "none"}`];
     base = row[s] ?? row.other;
-    if (gate && base === NO_CATEGORY) base = GATED_NO_CATEGORY;
+    // An unknown tenure may be a share transfer, whose cell is the category's: gated like it while the category is missing.
+    if (gate && (base === NO_CATEGORY || (category == null && row === BUY.noTenure && (s === "entitled_work_only" || s === "standard"))))
+      base = GATED_NO_CATEGORY;
   }
   const extra = restricted(a, restriction);
   if (extra === MEETS) return { result: base[0], evidence: base[1] };

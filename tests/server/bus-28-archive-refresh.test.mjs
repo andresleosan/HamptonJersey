@@ -52,6 +52,14 @@ const search = (env, over = {}) => {
   return Number(run(env, `INSERT INTO applicants (${Object.keys(cols).join(', ')}) VALUES (${Object.keys(cols).map(() => '?').join(', ')})`,
     ...Object.values(cols)).lastInsertRowid);
 };
+// The pass crosses one search a tick: this runs it until every residential search has been crossed.
+const cross = async env => {
+  for (let i = 0; i < 12; i++) {
+    await archiveRefreshPass(env);
+    if (!n(env, "SELECT COUNT(*) AS n FROM applicants a WHERE a.search_category = 'residential' AND NOT EXISTS (SELECT 1 FROM bus28_applicants b WHERE b.applicant_id = a.id)")) break;
+  }
+};
+const queue = (env, who, id, at = T0) => run(env, 'INSERT INTO bus28_queue (applicant_id, listing_id, queued_at, url, host) VALUES (?, ?, ?, ?, ?)', who, id, at, page(id), HOST.replace(/^www\./, ''));
 const queued = env => rows(env, 'SELECT applicant_id, listing_id FROM bus28_queue ORDER BY applicant_id, listing_id');
 const next = async env => ok(await door(env, 'GET', '/next'));
 const check = (env, id, state, url = page(id)) => door(env, 'POST', `/listings/${id}/check`, { body: { url, state } });
@@ -133,33 +141,63 @@ test('the clock pass queues the archived listings that fit a new search: reviewe
   assert.equal(queued(env).length, 3);
 });
 
-test('the pass takes 5 new searches a tick, newest first; a search with no fit is still crossed once; a source out of date reads none', async () => {
+test('the pass crosses one new search a tick, newest first; a search with no fit is still crossed once; no reviewed channel crosses none', async () => {
   const env = world();
-  const ids = Array.from({ length: 7 }, () => search(env));
+  const ids = Array.from({ length: 3 }, () => search(env));
   search(env, { search_category: 'commercial', operation: 'rent' }); // not a residential search
   archived(env);
+  const crossed = () => rows(env, 'SELECT applicant_id FROM bus28_applicants ORDER BY applicant_id').map(r => r.applicant_id);
+  assert.equal((await archiveRefreshPass(env)).searches, 1);
+  assert.deepEqual(crossed(), [ids[2]]);
   await archiveRefreshPass(env);
-  assert.deepEqual(rows(env, 'SELECT applicant_id FROM bus28_applicants ORDER BY applicant_id').map(r => r.applicant_id), ids.slice(2));
+  assert.deepEqual(crossed(), [ids[1], ids[2]]);
   await archiveRefreshPass(env);
-  assert.deepEqual(rows(env, 'SELECT applicant_id FROM bus28_applicants ORDER BY applicant_id').map(r => r.applicant_id), ids);
-  // A search that nothing fits (and a channel whose review has lapsed) still gets its row, with no listing.
+  assert.deepEqual(crossed(), ids);
+  assert.deepEqual(await archiveRefreshPass(env), { searches: 0, queued: 0, resolved: 0 });
+  // A search that nothing fits still gets its row, with no listing.
   const late = world(), lapsed = search(late, { budget_max: 500 });
   archived(late);
   await archiveRefreshPass(late);
   assert.deepEqual({ ...one(late, 'SELECT applicant_id, listings FROM bus28_applicants') }, { applicant_id: lapsed, listings: 0 });
+  // No channel usable now (its review has lapsed): the tick does nothing, and the search is not marked crossed.
   const old = world();
   edit(old, "review_due_at = '2000-06-01T00:00:00.000Z'");
   archived(old); search(old);
-  await archiveRefreshPass(old);
+  assert.deepEqual(await archiveRefreshPass(old), { searches: 0, queued: 0, resolved: 0 });
   assert.equal(n(old, 'SELECT COUNT(*) AS n FROM bus28_queue'), 0);
-  assert.equal(n(old, 'SELECT COUNT(*) AS n FROM bus28_applicants'), 1);
+  assert.equal(n(old, 'SELECT COUNT(*) AS n FROM bus28_applicants'), 0);
+  edit(old, "review_due_at = '2999-01-01T00:00:00.000Z'");
+  await archiveRefreshPass(old);
+  assert.equal(n(old, 'SELECT COUNT(*) AS n FROM bus28_queue'), 1);
+});
+
+test('a search that cannot be evaluated is logged and recorded with no listing, so it never blocks the pass', async t => {
+  const env = world();
+  archived(env);
+  const good = search(env), bad = search(env, { parishes_wanted: 'not json' }); // newest first: the bad one goes first
+  const log = t.mock.method(console, 'error', () => {});
+  await archiveRefreshPass(env);
+  assert.deepEqual({ ...one(env, 'SELECT applicant_id, listings FROM bus28_applicants') }, { applicant_id: bad, listings: 0 });
+  assert.ok(log.mock.callCount() >= 1);
+  await archiveRefreshPass(env);
+  assert.deepEqual(rows(env, 'SELECT applicant_id, listings FROM bus28_applicants ORDER BY applicant_id'), [{ applicant_id: good, listings: 1 }, { applicant_id: bad, listings: 0 }]);
+});
+
+test('listings a page check found let, sold, withdrawn or gone are not queued again; an unreadable one is', async () => {
+  const env = world();
+  const [let_, gone, unread, fresh] = [archived(env), archived(env), archived(env), archived(env)];
+  for (const [l, state] of [[let_, 'let'], [gone, 'gone'], [unread, 'unreadable']])
+    run(env, 'INSERT INTO bus28_checks (listing_id, url, state, checked_at) VALUES (?, ?, ?, ?)', l.id, page(l.id), state, T0);
+  search(env);
+  await cross(env);
+  assert.deepEqual(queued(env).map(q => q.listing_id), [unread.id, fresh.id].sort());
 });
 
 test('at most 20 are queued, the best fit first (the matcher\'s own order)', async () => {
   const env = world();
   const homes = Array.from({ length: 23 }, (_, i) => archived(env, { rent: i < 3 ? 1000 : 1800 })); // 3 below the price band score 12 less
   search(env, { budget_max: 2000 });
-  await archiveRefreshPass(env);
+  await cross(env);
   const q = queued(env).map(r => r.listing_id);
   assert.equal(q.length, 20);
   for (const low of homes.slice(0, 3)) assert.ok(!q.includes(low.id), `${low.id} (below the price band) comes last`);
@@ -170,7 +208,7 @@ test('a listing with no category is queued so Hermes can propose one; the pass n
   const bare = archived(env, { housing_category: null });
   search(env, { housing_status: 'entitled_work_only' });
   const before = listing(env, bare.id);
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.deepEqual(queued(env).map(q => q.listing_id), [bare.id]);
   assert.deepEqual(listing(env, bare.id), before);
 });
@@ -179,7 +217,7 @@ test('next: hands out the queue with no applicant data, each listing once, and o
   const env = world();
   const first = archived(env), second = archived(env), third = archived(env);
   const a = search(env), b = search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   // The listing queued for both searches is one item; the oldest queue goes first.
   run(env, 'UPDATE bus28_queue SET queued_at = ? WHERE listing_id = ?', '2026-10-01T00:00:00.000Z', third.id);
   const { paused, items } = await next(env);
@@ -204,7 +242,7 @@ test('a listing whose host is not allowed is never served, however it got into t
   const env = world();
   const stray = archived(env, { description: 'x\nOriginal listing https://stray.example.test/properties/s1' });
   const a = search(env);
-  run(env, 'INSERT INTO bus28_queue (applicant_id, listing_id, queued_at) VALUES (?, ?, ?)', a, stray.id, T0);
+  run(env, 'INSERT INTO bus28_queue (applicant_id, listing_id, queued_at, url, host) VALUES (?, ?, ?, ?, ?)', a, stray.id, T0, 'https://stray.example.test/properties/s1', 'stray.example.test');
   assert.deepEqual((await next(env)).items, []);
   assert.equal((await check(env, stray.id, 'listed', 'https://stray.example.test/properties/s1')).status, 404);
   assert.equal(listing(env, stray.id).archived_at, T0);
@@ -219,7 +257,7 @@ test('a listing whose host is not allowed is never served, however it got into t
 test('check listed: reactivates the archived listing unpublished, the matcher crosses it, and the history records it', async () => {
   const env = world();
   const home = archived(env), a = search(env), b = search(env, { budget_max: 1000 });
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.deepEqual(matchesOf(env), []);
   const r = ok(await check(env, home.id, 'listed'));
   assert.deepEqual(r, { state: 'listed', reactivated: true, archived: false, housing_category: null });
@@ -252,7 +290,7 @@ test('check let / sold / withdrawn / gone: Hermes\'s untouched reactivation goes
   const flat = archived(env), house = archived(env, { operation: 'sale', availability: 'for_sale', rent: null, sale_price: 400000, bedrooms: 3 });
   const w = archived(env), g = archived(env), edited = archived(env);
   search(env, { operation: 'rent' }); search(env, { operation: 'buy', budget_max: 500000 });
-  await archiveRefreshPass(env);
+  await cross(env);
   for (const l of [flat, house, w, g, edited]) ok(await check(env, l.id, 'listed'));
   assert.equal(matchesOf(env).length, 5);
   // let on a rental, sold on a sale; a mismatch (sold on a rental) and the others are withdrawn.
@@ -283,8 +321,8 @@ test('check on a listing a person published or a sale in progress is only record
   const env = world();
   const live = archived(env), busy = archived(env), shut = archived(env), finer = archived(env, { availability: 'under_offer' });
   const who = search(env);
-  await archiveRefreshPass(env);
-  run(env, 'INSERT INTO bus28_queue (applicant_id, listing_id, queued_at) VALUES (?, ?, ?)', who, finer.id, T0); // under offer: queued by hand
+  await cross(env);
+  queue(env, who, finer.id); // under offer: queued by hand
   ok(await check(env, live.id, 'listed')); ok(await check(env, busy.id, 'listed'));
   // Published by a person afterwards: updated_at moves (the panel's own write), so Hermes does not archive it.
   run(env, "UPDATE listings SET published = 1, updated_at = '2999-01-01T00:00:00.000Z' WHERE id = ?", live.id);
@@ -296,22 +334,152 @@ test('check on a listing a person published or a sale in progress is only record
   assert.equal(ok(await check(env, busy.id, 'let')).archived, false);
   assert.equal(listing(env, busy.id).archived_at, null);
   assert.equal(one(env, 'SELECT state FROM bus28_checks WHERE listing_id = ?', busy.id).state, 'let');
-  // Still archived: its availability follows the page (an under-offer one too); a finer value a person gave stays.
-  assert.equal(ok(await check(env, shut.id, 'let')).archived, false);
-  assert.equal(listing(env, shut.id).availability, 'let');
-  ok(await check(env, finer.id, 'withdrawn'));
-  assert.equal(listing(env, finer.id).availability, 'withdrawn');
-  run(env, "UPDATE listings SET availability = 'sold' WHERE id = ?", shut.id);
-  ok(await check(env, shut.id, 'gone'));
-  assert.equal(listing(env, shut.id).availability, 'sold');
-  assert.deepEqual(rows(env, "SELECT type FROM events WHERE entity_type = 'listing' AND entity_id = ? ORDER BY id", shut.id).map(e => e.type), ['listing.availability_changed']);
+  // Still archived and never reactivated by Hermes: only the check is recorded; the availability is a person's.
+  for (const l of [shut, finer]) {
+    const before = listing(env, l.id);
+    assert.equal(ok(await check(env, l.id, 'let')).archived, false);
+    assert.deepEqual(listing(env, l.id), before);
+    assert.equal(one(env, 'SELECT state FROM bus28_checks WHERE listing_id = ?', l.id).state, 'let');
+    assert.deepEqual(rows(env, "SELECT type FROM events WHERE entity_type = 'listing' AND entity_id = ?", l.id), []);
+  }
+});
+
+test('a listing that is not for sale or to let when it is checked, or that Hermes reactivated once already, is never reactivated: listed is only recorded', async () => {
+  const env = world();
+  const under = archived(env, { availability: 'under_offer' }), again = archived(env);
+  const who = search(env);
+  await cross(env);
+  queue(env, who, under.id);
+  const r = ok(await check(env, under.id, 'listed'));
+  assert.equal(r.reactivated, false);
+  assert.deepEqual([listing(env, under.id).archived_at, listing(env, under.id).availability], [T0, 'under_offer']);
+  assert.equal(one(env, 'SELECT state FROM bus28_checks WHERE listing_id = ?', under.id).state, 'listed');
+  // Reactivated, then archived by a person: the page saying listed again does not undo their decision.
+  ok(await check(env, again.id, 'listed'));
+  run(env, "UPDATE listings SET archived_at = ?, matchable = 0, updated_at = '2999-01-01T00:00:00.000Z' WHERE id = ?", T0, again.id);
+  assert.equal(ok(await check(env, again.id, 'listed')).reactivated, false);
+  assert.equal(listing(env, again.id).archived_at, T0);
+});
+
+test('next: a search that is no longer active hands out nothing for its queue', async () => {
+  const env = world();
+  const home = archived(env), two = archived(env);
+  const a = search(env), b = search(env);
+  await cross(env);
+  assert.equal((await next(env)).items.length, 2);
+  run(env, 'UPDATE applicants SET archived_at = ? WHERE id = ?', T0, a);
+  assert.equal((await next(env)).items.length, 2); // b still queues both
+  run(env, 'UPDATE applicants SET archived_at = ? WHERE id = ?', T0, b);
+  assert.deepEqual((await next(env)).items, []);
+  run(env, 'UPDATE applicants SET archived_at = NULL WHERE id = ?', b);
+  assert.deepEqual((await next(env)).items.map(i => i.listing_id).sort(), [home.id, two.id].sort());
+});
+
+test('next: 600 queued listings on an unreviewed host never stall the ones on a reviewed one', async () => {
+  const env = world();
+  const a = search(env), real = archived(env);
+  await cross(env);
+  for (let i = 0; i < 600; i++) {
+    const stray = archived(env, { description: 'x' });
+    run(env, 'INSERT INTO bus28_queue (applicant_id, listing_id, queued_at, url, host) VALUES (?, ?, ?, ?, ?)', a, stray.id,
+      '2020-01-01T00:00:00.000Z', `https://stray.example.test/p/${i}`, 'stray.example.test');
+  }
+  assert.deepEqual((await next(env)).items.map(i => i.listing_id), [real.id]);
+});
+
+test('next: the photos group is handed out once every 20 hours', async () => {
+  const env = world();
+  const home = archived(env);
+  search(env);
+  await cross(env);
+  ok(await check(env, home.id, 'listed'));
+  assert.deepEqual((await next(env)).items.map(i => i.due), ['photos']);
+  assert.deepEqual((await next(env)).items, []); // just served
+  run(env, 'UPDATE bus28_checks SET photos_served_at = ?', new Date(Date.now() - 21 * 3600e3).toISOString());
+  assert.deepEqual((await next(env)).items.map(i => i.due), ['photos']);
+});
+
+test('archiving a reactivated listing needs no later confirmation, star or person\'s listing event; otherwise it is only recorded', async () => {
+  const env = world();
+  const [confirmed, starred, edited, clean] = [archived(env), archived(env), archived(env), archived(env)];
+  search(env);
+  await cross(env);
+  const cookie = await adminCookie();
+  for (const l of [confirmed, starred, edited, clean]) ok(await check(env, l.id, 'listed'));
+  const same = id => listing(env, id).updated_at === one(env, 'SELECT reactivated_at FROM bus28_checks WHERE listing_id = ?', id).reactivated_at;
+  // Still available (the panel's own route) and the star write a person's event and leave updated_at where it was.
+  ok(await call(env, 'POST', `/admin/listings/${confirmed.id}/confirm`, { cookie, body: {} }));
+  ok(await call(env, 'PUT', `/admin/listings/${starred.id}/featured`, { cookie, body: { featured: true } }));
+  assert.ok(same(confirmed.id) && same(starred.id));
+  for (const l of [confirmed, starred]) {
+    assert.equal(ok(await check(env, l.id, 'let')).archived, false, l.id);
+    assert.equal(listing(env, l.id).archived_at, null);
+    assert.equal(one(env, 'SELECT state FROM bus28_checks WHERE listing_id = ?', l.id).state, 'let');
+  }
+  // A confirmation older than the reactivation does not stop it.
+  run(env, "UPDATE listings SET confirmed_at = '2020-01-01T00:00:00.000Z' WHERE id = ?", clean.id);
+  assert.equal(ok(await check(env, clean.id, 'let')).archived, true);
+  // A person's listing edit after it does.
+  ok(await call(env, 'PUT', `/admin/listings/${edited.id}`, { cookie, body: { updated_at: listing(env, edited.id).updated_at, title: 'Changed' } }));
+  assert.equal(ok(await check(env, edited.id, 'let')).archived, false);
+});
+
+test('the rule is not applied at reactivation while Hermes\'s own proposal for that listing is open', async () => {
+  const env = world();
+  const home = archived(env, { housing_category: null, description: `Residential status: Qualified\nOriginal listing ${page('HE-R501')}`, id: 'HE-R501' });
+  search(env);
+  await cross(env);
+  ok(await door(env, 'POST', `/listings/${home.id}/category`, { body: { category: 'registered', phrase: 'Seen on the page', url: page(home.id) } }), 201);
+  assert.equal(ok(await check(env, home.id, 'listed')).housing_category, null);
+  assert.equal(listing(env, home.id).housing_category, null);
+  await archiveRefreshPass(env);
+  assert.equal(tasks(env, 'bus28:category:%')[0].resolved_at, null); // the clock did not close it because of the rule
+});
+
+test('paused: check, category and photos answer 409 and write nothing; a person\'s Done lets them work again', async () => {
+  const env = world();
+  const home = archived(env);
+  search(env);
+  await cross(env);
+  ok(await door(env, 'POST', '/pause', { body: { reason: 'Rate limit' } }), 201);
+  const before = rows(env, 'SELECT * FROM listings');
+  const calls = [() => check(env, home.id, 'listed'), () => door(env, 'POST', `/listings/${home.id}/category`, { body: { category: 'qualified', phrase: 'x', url: page(home.id) } }),
+    () => door(env, 'POST', `/listings/${home.id}/photos`, { form: photoForm() })];
+  for (const go of calls) { const r = await go(); assert.equal(r.status, 409, JSON.stringify(r.data)); assert.match(r.data.error, /Paused/); }
+  assert.deepEqual(rows(env, 'SELECT * FROM listings'), before);
+  for (const t of ['bus28_checks', 'media']) assert.equal(n(env, `SELECT COUNT(*) AS n FROM ${t}`), 0);
+  assert.equal(tasks(env, 'bus28:category:%').length, 0);
+  await done(env, tasks(env, 'bus28:pause%')[0].id);
+  ok(await check(env, home.id, 'listed'));
+});
+
+test('photos: the page must still be on a reviewed channel; a request over 21 MB is refused unread; two uploads at once make one row', async () => {
+  const env = world();
+  const home = archived(env);
+  search(env);
+  await cross(env);
+  assert.equal((await door(env, 'POST', `/listings/${home.id}/photos`, { form: photoForm() })).status, 201);
+  // Declared length over the limit: refused before the form is read.
+  const { handleApi } = await import('../../server/api.js');
+  const req = new Request(`https://hampton.test/api/hermes/hampton/listings/${home.id}/photos`, { method: 'POST',
+    headers: { authorization: `Bearer ${HAMPTON}`, 'content-length': String(22 * 1024 * 1024), 'content-type': 'multipart/form-data; boundary=x' }, body: 'x' });
+  assert.equal((await handleApi(req, env, ['hermes', 'hampton', 'listings', home.id, 'photos'], () => {})).status, 413);
+  // Two at once: one row.
+  const both = await Promise.all([1, 2].map(() => door(env, 'POST', `/listings/${home.id}/photos`, { form: photoForm('progressive.jpg') })));
+  assert.deepEqual(both.map(r => r.status).sort(), [200, 201]);
+  assert.equal(new Set(both.map(r => r.data.media_id)).size, 1);
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM media WHERE listing_id = ?', home.id), 2);
+  // The channel's review lapses: no more photos for it.
+  edit(env, "review_due_at = '2000-06-01T00:00:00.000Z'");
+  assert.equal((await door(env, 'POST', `/listings/${home.id}/photos`, { form: photoForm('rgb.png') })).status, 404);
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM media WHERE listing_id = ?', home.id), 2);
 });
 
 test('check: unreadable is only recorded and waits 20 hours; the url must be the listing\'s own; bad bodies and unknown listings are refused', async () => {
   const env = world();
   const home = archived(env), other = archived(env);
   search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.equal((await check(env, home.id, 'listed', page(other.id))).status, 400);
   assert.equal((await check(env, home.id, 'listed', 'https://evil.example.test/x')).status, 400);
   assert.equal((await check(env, home.id, 'listed', 'javascript:alert(1)')).status, 400);
@@ -338,7 +506,7 @@ test('the fixed rule fills the category on reactivation and the phrase is record
   const doubt = archived(env, { housing_category: null, description: `Qualified or Registered property\nOriginal listing ${page('HE-R202')}`, id: 'HE-R202' });
   const has = archived(env, { housing_category: 'registered', description: `Qualified accommodation\nOriginal listing ${page('HE-R203')}`, id: 'HE-R203' });
   search(env, { housing_status: 'standard' });
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.deepEqual(queued(env).map(q => q.listing_id), [clear.id, doubt.id, has.id]);
   assert.equal(ok(await check(env, clear.id, 'listed')).housing_category, 'qualified');
   assert.equal(listing(env, clear.id).housing_category, 'qualified');
@@ -359,7 +527,7 @@ test('category: a proposal opens one Inbox task with the phrase, never writes th
   const env = world();
   const home = archived(env, { housing_category: null });
   search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   const body = { category: 'qualified', phrase: 'Suitable for Qualified applicants only', url: page(home.id) };
   for (const bad of [{ ...body, category: 'standard' }, { ...body, phrase: '' }, { ...body, phrase: 'x'.repeat(301) }, { ...body, url: 'https://evil.example.test/x' }])
     assert.ok([400, 404].includes((await door(env, 'POST', `/listings/${home.id}/category`, { body: bad })).status));
@@ -377,7 +545,7 @@ test('category: a proposal opens one Inbox task with the phrase, never writes th
   assert.equal((await door(env, 'POST', `/listings/${home.id}/category`, { body })).status, 409);
   assert.equal(tasks(env, 'bus28:category:%').length, 1);
   // The pass leaves it open while the listing has no category; a person setting it closes the task by its source.
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.equal(tasks(env, 'bus28:category:%')[0].resolved_at, null);
   const cookie = await adminCookie();
   ok(await call(env, 'PUT', `/admin/listings/${home.id}`, { cookie, body: { updated_at: listing(env, home.id).updated_at, housing_category: 'qualified' } }));
@@ -389,12 +557,12 @@ test('category: a proposal opens one Inbox task with the phrase, never writes th
   assert.equal((await door(env, 'POST', `/listings/${home.id}/category`, { body })).status, 409);
   const dismissed = archived(env, { housing_category: null });
   search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   ok(await door(env, 'POST', `/listings/${dismissed.id}/category`, { body: { ...body, url: page(dismissed.id) } }), 201);
   await done(env, tasks(env, `bus28:category:${dismissed.id}`)[0].id);
   assert.equal((await door(env, 'POST', `/listings/${dismissed.id}/category`, { body: { ...body, url: page(dismissed.id) } })).status, 409);
   assert.equal(listing(env, dismissed.id).housing_category, null);
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.equal(tasks(env, `bus28:category:${dismissed.id}`)[0].closed_by_source, 0); // a person's Done stays theirs
 });
 
@@ -411,7 +579,7 @@ test('photos: private external rows keyed by the file\'s SHA-256, the same photo
   const env = world();
   const home = archived(env), stranger = archived(env);
   search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   stranger.id && run(env, 'DELETE FROM bus28_queue WHERE listing_id = ?', stranger.id);
   const r = ok(await door(env, 'POST', `/listings/${home.id}/photos`, { form: photoForm() }), 201);
   assert.equal(r.duplicate, false);
@@ -449,7 +617,7 @@ test('next: a reactivated listing with no photo comes back for photos, then not 
   const env = world();
   const home = archived(env);
   search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.equal((await next(env)).items[0].photos_missing, true);
   ok(await check(env, home.id, 'listed'));
   assert.deepEqual((await next(env)).items.map(i => [i.listing_id, i.due, i.photos_missing]), [[home.id, 'photos', true]]);
@@ -460,7 +628,7 @@ test('next: a reactivated listing with no photo comes back for photos, then not 
 test('pause: next stops, Hermes cannot resume, a person\'s Done lets it work again, and a later pause opens a new task', async () => {
   const env = world();
   archived(env); search(env);
-  await archiveRefreshPass(env);
+  await cross(env);
   assert.equal((await next(env)).items.length, 1);
   assert.equal((await door(env, 'POST', '/pause', { body: {} })).status, 400);
   assert.equal((await door(env, 'POST', '/pause', { body: { reason: 'x'.repeat(201) } })).status, 400);
@@ -510,7 +678,8 @@ test('simulated end to end: queued for a new search, handed out, listed reactiva
   const env = world();
   const home = archived(env, { housing_category: null, description: `A flat. Registered property.\nOriginal listing ${page('HE-R401')}`, id: 'HE-R401' });
   const entitledWork = search(env, { housing_status: 'entitled_work_only' }), registered = search(env, { housing_status: 'standard' });
-  await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: Date.now() }, env, { waitUntil() {} }); // the clock does the pass
+  for (let i = 0; i < 2; i++) // the clock does the pass, one search a tick
+    await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: Date.now() + i }, env, { waitUntil() {} });
   assert.deepEqual(queued(env).map(q => q.applicant_id), [entitledWork, registered].map(Number).sort((x, y) => x - y));
   const { items } = await next(env);
   assert.deepEqual(items.map(i => i.listing_id), [home.id]); // one item for two searches
@@ -524,4 +693,12 @@ test('simulated end to end: queued for a new search, handed out, listed reactiva
   assert.equal(ok(await check(env, home.id, 'let')).archived, true);
   assert.deepEqual(matchesOf(env), []);
   assert.equal(listing(env, home.id).availability, 'let');
+});
+
+test('two pauses at once open one task and one event', async () => {
+  const env = world();
+  const both = await Promise.all([1, 2].map(i => door(env, 'POST', '/pause', { body: { reason: `Reason ${i}` } })));
+  assert.deepEqual(both.map(r => r.status).sort(), [200, 201]);
+  assert.equal(tasks(env, 'bus28:pause%').length, 1);
+  assert.equal(n(env, "SELECT COUNT(*) AS n FROM events WHERE type = 'hermes_hampton.paused'"), 1);
 });

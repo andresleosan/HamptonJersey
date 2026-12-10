@@ -12,8 +12,7 @@ test('explicit labels give their category and the phrase they stand in', () => {
     ['HOUSING CATEGORY: registered', 'registered'], ['Residential category: Qualified', 'qualified'],
     ['A bright flat. Qualified accommodation.', 'qualified'], ['Registered property in St Helier', 'registered'],
     ['Suitable as a Registered dwelling', 'registered'], ['Qualified unit, two bedrooms', 'qualified'],
-    ['Registered status only', 'registered'], ['Two bedrooms (Qualified)', 'qualified'], ['Garden flat (registered)', 'registered'],
-    ['Lovely house\nQualified\nNear the beach', 'qualified'], ['Lovely house\n  - Registered.  \nNear the beach', 'registered'],
+    ['Two bedrooms (Qualified)', 'qualified'], ['Garden flat (registered)', 'registered'],
   ]) assert.equal(cat(text), want, text);
   const hit = housingCategoryFromText('Sea views.\nResidential status: Qualified\nAvailable now.');
   assert.deepEqual(hit, { category: 'qualified', phrase: 'Residential status: Qualified' });
@@ -44,4 +43,22 @@ test('the phrase is trimmed to 200 characters around the hit', () => {
   const hit = housingCategoryFromText(long);
   assert.equal(hit.category, 'registered');
   assert.ok(hit.phrase.length <= 200 && /Registered accommodation/.test(hit.phrase), hit.phrase.length);
+});
+
+test('a negation, an exclusion or another trade in the sentence or the line before gives nothing for the whole text', () => {
+  for (const text of ['Not suitable for Registered status', 'No Registered status applicants', 'Registered status not accepted',
+    'This is not a Registered property', 'Not suitable for:\nRegistered', 'Previously tourism registered accommodation',
+    'Formerly a hotel\nQualified accommodation now.', 'Except Registered property', 'Excluding Registered dwelling',
+    'Never a Qualified unit', 'Unsuitable for Registered property', 'A former guest house, Registered property',
+    'Holiday lodging (Registered)', 'Not for tourists:\nResidential status: Qualified',
+    'Registered property. Qualified accommodation not available', 'Unqualified Qualified property'])
+    assert.equal(housingCategoryFromText(text), null, text);
+  // The word sits in a hit's own sentence only: a "no" two sentences away does not cancel it.
+  assert.equal(cat('No pets. Garden. Qualified accommodation'), 'qualified');
+  assert.equal(cat('Residential status: Qualified. No smoking'), 'qualified');
+});
+
+test('a bare word on a line, and "status" after the word, are not labels', () => {
+  for (const text of ['Lovely house\nQualified\nNear the beach', 'Registered status only', 'Qualified status applicants welcome'])
+    assert.equal(housingCategoryFromText(text), null, text);
 });

@@ -57,3 +57,20 @@ test('on: an applicant with no status is unchanged by the gate', () => {
   for (const [op, l] of [['rent', rentAt], ['buy', buyAt]])
     assert.deepEqual(evaluate(person(op, undefined), l, { housingGate: true }), evaluate(person(op, undefined), l));
 });
+
+test('on: with no tenure given either, the no-category sale is gated too (the tenure may be a share transfer); Royal Court sales stay', () => {
+  const noTenure = { ...buyAt, tenure_type: null };
+  for (const s of GATED) {
+    assert.deepEqual(housing(evaluate(person('buy', s), noTenure)), { key: 'housing', result: 'unknown', evidence: 'Tenure not given' }, s);
+    const r = evaluate(person('buy', s), noTenure, { housingGate: true });
+    assert.deepEqual(housing(r), { key: 'housing', result: 'fails', evidence: MESSAGE }, s);
+    assert.equal(r.pass, false);
+    // With a category given, the tenure cell is as before.
+    assert.deepEqual(evaluate(person('buy', s), { ...noTenure, housing_category: 'registered' }, { housingGate: true }),
+      evaluate(person('buy', s), { ...noTenure, housing_category: 'registered' }), s);
+  }
+  for (const s of ['licensed_lease_only', 'entitled', null])
+    assert.deepEqual(evaluate(person('buy', s), noTenure, { housingGate: true }), evaluate(person('buy', s), noTenure), String(s));
+  for (const s of GATED) for (const tenure_type of ['freehold', 'leasehold'])
+    assert.deepEqual(evaluate(person('buy', s), { ...buyAt, tenure_type }, { housingGate: true }), evaluate(person('buy', s), { ...buyAt, tenure_type }));
+});

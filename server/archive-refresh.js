@@ -10,7 +10,7 @@ import { evaluate, archiveRefreshReady } from './matching.js';
 import { areaPreferenceRank, compareRequirements } from './requirements.js';
 
 export { archiveRefreshReady };
-export const SEARCHES_PER_PASS = 5, LISTINGS_PER_SEARCH = 20, URL_CHUNK = 40;
+export const SEARCHES_PER_PASS = 1, LISTINGS_PER_SEARCH = 20, URL_CHUNK = 40;
 const bare = host => host.toLowerCase().replace(/^www\./, '');
 
 // { host, path, key } of an http(s) page URL, or null: no credentials, no port. key is what two URLs of one page share
@@ -70,16 +70,20 @@ export async function archiveRefreshPass(env, ts = now()) {
       task_actor = 'system', task_action = 'source_resolved' WHERE resolved_at IS NULL AND task_key GLOB 'bus28:category:*'
       AND EXISTS (SELECT 1 FROM listings l WHERE l.id = substr(notifications.task_key, 16) AND l.housing_category IS NOT NULL)`)
     .bind(ts).run()).meta.changes;
+  // No reviewed channel to read now: nothing is crossed this tick, and no search is marked crossed without a chance of a listing.
+  const channels = await allowedChannels(env, ts);
+  if (!channels.length) return out;
   const { results: searches } = await env.DB.prepare(`SELECT ${APPLICANT} WHERE ${activeSql('a')} AND a.search_category = 'residential'
     AND NOT EXISTS (SELECT 1 FROM bus28_applicants b WHERE b.applicant_id = a.id) ORDER BY a.id DESC LIMIT ?`).bind(SEARCHES_PER_PASS).all();
-  if (!searches.length) return out;
-  const channels = await allowedChannels(env, ts), archived = new Map(), usable = new Map();
+  const archived = new Map(), usable = new Map();
   for (const a of searches) {
     try {
       const op = operationFor(a);
+      // Not those a page check already found let, sold, withdrawn or gone.
       if (op && !archived.has(op)) archived.set(op, (await env.DB.prepare(`SELECT ${LISTING} FROM listings WHERE archived_at IS NOT NULL
         AND use = 'residential' AND availability IN ('for_sale', 'to_let') AND operation = ? AND (country IS NULL OR country = 'Jersey')
-        AND (currency IS NULL OR currency IN ('GBP', 'EUR'))`).bind(op).all()).results);
+        AND (currency IS NULL OR currency IN ('GBP', 'EUR')) AND id NOT IN (SELECT listing_id FROM bus28_checks
+          WHERE state IN ('let', 'sold', 'withdrawn', 'gone'))`).bind(op).all()).results);
       // As the matcher would see them live (archived_at null, which every current search needs to pass), with no must-have
       // failing, best fit first by the matcher's own order.
       const ranked = (archived.get(op) ?? []).flatMap(l => {
@@ -95,16 +99,21 @@ export async function archiveRefreshPass(env, ts = now()) {
           const { results } = await env.DB.prepare('SELECT id, description FROM listings WHERE id IN (SELECT value FROM json_each(?))')
             .bind(JSON.stringify(chunk.map(x => x.listing_id))).all();
           const urls = await listingUrls(env, results);
-          for (const x of chunk) usable.set(x.listing_id, urls.has(x.listing_id) && urlAllowed(urls.get(x.listing_id), channels));
+          for (const x of chunk) usable.set(x.listing_id, urls.has(x.listing_id) && urlAllowed(urls.get(x.listing_id), channels) ? urls.get(x.listing_id) : null);
         }
         for (const x of ranked.slice(i, i + URL_CHUNK)) if (usable.get(x.listing_id) && picked.length < LISTINGS_PER_SEARCH) picked.push(x.listing_id);
       }
-      await env.DB.batch([...picked.map(id => env.DB.prepare(`INSERT INTO bus28_queue (applicant_id, listing_id, queued_at)
-          VALUES (?, ?, ?) ON CONFLICT DO NOTHING`).bind(a.id, id, ts)),
+      await env.DB.batch([...picked.map(id => env.DB.prepare(`INSERT INTO bus28_queue (applicant_id, listing_id, queued_at, url, host)
+          VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`).bind(a.id, id, ts, usable.get(id), normaliseUrl(usable.get(id)).host)),
         env.DB.prepare('INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
           .bind(a.id, ts, picked.length)]);
       out.searches++; out.queued += picked.length;
-    } catch { console.error('Archive refresh not recorded for one search'); } // no person or listing in the logs
+    } catch {
+      // One search that cannot be evaluated never blocks the pass: it is recorded as crossed with no listing.
+      console.error('Archive refresh not recorded for one search'); // no person or listing in the logs
+      try { await env.DB.prepare('INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, 0) ON CONFLICT DO NOTHING').bind(a.id, ts).run(); }
+      catch { console.error('Archive refresh could not mark a search'); }
+    }
   }
   return out;
 }
