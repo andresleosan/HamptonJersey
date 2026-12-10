@@ -422,6 +422,21 @@ test('next: a search that is no longer active hands out nothing for its queue', 
   assert.deepEqual((await next(env)).items.map(i => i.listing_id).sort(), [home.id, two.id].sort());
 });
 
+test('the writes accept only what next could hand out: a listing queued only by a search no longer active is 404', async () => {
+  const env = world();
+  const home = archived(env), kept = archived(env);
+  const a = search(env);
+  await cross(env);
+  ok(await check(env, kept.id, 'listed')); // reactivated by Hermes: it stays Hermes's to recheck
+  run(env, 'UPDATE applicants SET archived_at = ? WHERE id = ?', T0, a);
+  assert.equal((await check(env, home.id, 'listed')).status, 404);
+  assert.equal((await door(env, 'POST', `/listings/${home.id}/category`, { body: { category: 'registered', phrase: 'Registered property', url: page(home.id) } })).status, 404);
+  assert.equal(listing(env, home.id).archived_at, T0);
+  ok(await check(env, kept.id, 'listed'));
+  run(env, 'UPDATE listings SET archived_at = ? WHERE id = ?', T0, kept.id); // a person archives it again
+  assert.equal((await check(env, kept.id, 'listed')).status, 404);
+});
+
 test('next: 600 queued listings on an unreviewed host never stall the ones on a reviewed one', async () => {
   const env = world();
   const a = search(env), real = archived(env);

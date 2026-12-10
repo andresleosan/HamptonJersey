@@ -67,12 +67,13 @@ async function next({ env }) {
 }
 
 // ---- what a handed-out listing is --------------------------------------------------------------------------------------------
-// Only a listing the queue or an earlier check names: Hermes never reaches any other. The same answer for a listing that does not
-// exist, so the door confirms nothing.
+// Only what next could hand out: a listing queued by a search still active, or one Hermes reactivated that is still active.
+// Hermes never reaches any other. The same answer for a listing that does not exist, so the door confirms nothing.
 async function handedOut(env, id) {
   const l = await env.DB.prepare(`SELECT l.id, l.title, l.summary, l.description, l.operation, l.availability, l.archived_at, l.published,
-      l.updated_at, l.housing_category, c.reactivated_at, (c.listing_id IS NOT NULL OR EXISTS (SELECT 1 FROM bus28_queue q
-        WHERE q.listing_id = l.id)) AS handed FROM listings l LEFT JOIN bus28_checks c ON c.listing_id = l.id WHERE l.id = ?`).bind(id).first();
+      l.updated_at, l.housing_category, c.reactivated_at, ((c.reactivated_at IS NOT NULL AND l.archived_at IS NULL) OR EXISTS (
+        SELECT 1 FROM bus28_queue q JOIN applicants a ON a.id = q.applicant_id WHERE q.listing_id = l.id AND ${activeSql('a')})) AS handed
+      FROM listings l LEFT JOIN bus28_checks c ON c.listing_id = l.id WHERE l.id = ?`).bind(id).first();
   return l?.handed ? l : fail(404, 'Not found');
 }
 // The page URLs a listing is known by: the one its text gives now, and those the door handed out (the queue's and the last
