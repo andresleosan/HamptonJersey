@@ -76,10 +76,11 @@ async function carried(env, outcome = "sent") {
 }
 const pass = async (env, ...a) => (await import("../../server/accept-email.js")).acceptEmailPass(env, ...a);
 
-test("the website and the clock carry the same AGE16_ACCEPT_EMAIL_READY, off until the owner switches it on", () => {
+// Luis switched it on on 10-dic-2026, as a service message.
+test("the website and the clock carry the same AGE16_ACCEPT_EMAIL_READY, as the owner left it", () => {
   const flag = file => readFileSync(new URL(`../../${file}`, import.meta.url), "utf8").match(/^AGE16_ACCEPT_EMAIL_READY = "(.*)"$/m)?.[1];
-  assert.equal(flag("wrangler.toml"), "0");
-  assert.equal(flag("jobs/wrangler.toml"), "0");
+  assert.equal(flag("wrangler.toml"), "1");
+  assert.equal(flag("jobs/wrangler.toml"), "1");
 });
 
 test("migration 0132 only adds empty columns and indexes to the matches already there", () => {

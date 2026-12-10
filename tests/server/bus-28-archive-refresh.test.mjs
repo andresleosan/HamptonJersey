@@ -330,6 +330,10 @@ test('check listed: reactivates the archived listing unpublished, the matcher cr
   assert.equal(ok(await check(env, home.id, 'listed')).reactivated, false);
   assert.deepEqual(listing(env, home.id), before);
   assert.deepEqual((await next(env)).items, []);
+  // Once a person edits it, a check could never archive it again: it is not handed out for a recheck any more.
+  run(env, "UPDATE listings SET updated_at = ?, updated_by = 'admin@example.test' WHERE id = ?", new Date().toISOString(), home.id);
+  run(env, "UPDATE bus28_checks SET checked_at = ?", new Date(Date.now() - 21 * 3600e3).toISOString());
+  assert.deepEqual((await next(env)).items, []);
 });
 
 test('check let / sold / withdrawn / gone: Hermes\'s untouched reactivation goes back to the archive; a person\'s edit is only recorded', async () => {
@@ -738,7 +742,7 @@ test('the housing gate: off by default a listing with no category is still found
 
 test('simulated end to end: queued for a new search, handed out, listed reactivates and the matcher crosses it, let archives it again', async () => {
   const env = world();
-  const home = archived(env, { housing_category: null, description: `A flat. Registered property.\nOriginal listing ${page('HE-R401')}`, id: 'HE-R401' });
+  const home = archived(env, { housing_category: null, description: `A flat.\nResidential status: Registered\nOriginal listing ${page('HE-R401')}`, id: 'HE-R401' });
   const entitledWork = search(env, { housing_status: 'entitled_work_only' }), registered = search(env, { housing_status: 'standard' });
   for (let i = 0; i < 2; i++) // the clock does the pass, one search a tick
     await worker.scheduled({ cron: '*/10 * * * *', scheduledTime: Date.now() + i }, env, { waitUntil() {} });
@@ -747,7 +751,7 @@ test('simulated end to end: queued for a new search, handed out, listed reactiva
   assert.deepEqual(items.map(i => i.listing_id), [home.id]); // one item for two searches
   assert.deepEqual(Object.keys(items[0]).sort(), KEYS);
   ok(await check(env, home.id, 'listed'));
-  assert.equal(listing(env, home.id).housing_category, 'registered'); // the fixed rule read «Registered property»
+  assert.equal(listing(env, home.id).housing_category, 'registered'); // the fixed rule read «Residential status: Registered»
   assert.equal(listing(env, home.id).published, 0);
   assert.deepEqual(matchesOf(env).map(m => m.applicant_id).sort((x, y) => x - y), [entitledWork, registered].sort((x, y) => x - y));
   const notice = rows(env, "SELECT title FROM notifications WHERE category = 'matched'");

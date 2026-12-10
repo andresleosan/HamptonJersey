@@ -28,7 +28,9 @@
     "26-nov-2026: privacy-requests + msg-01: 50/50 (prueba nueva: el plan de borrado lista facebook_messages solo si las hay).",
     "26-nov-2026: borrador de Hermes integrado (e5beceab, de 16fc46a9); msg-01-hermes-drafts 12/12; revisión independiente sin fallos confirmados (4 notas a MEJORAS). Decisión: sí de Luis 25-nov en CONTINUIDAD sustituye «tras PRE-32» de plan.md (PRE-32 hecha). Navegador: no recorrido (necesita el interruptor encendido).",
     "26-nov-2026: 0130 aplicada en producción sola (carpeta temporal; migrations list: nada pendiente; SELECT COUNT(*) FROM channel_reply_drafts = 0).",
-    "26-nov-2026: msg-01-hermes-drafts 13/13 (caduca tras respuesta humana no fallida; texto vaciado al cerrar)."
+    "26-nov-2026: msg-01-hermes-drafts 13/13 (caduca tras respuesta humana no fallida; texto vaciado al cerrar).",
+    "10-dic-2026, Luis en la sesión: el borrador puede salir de GPT o de un modelo local instalado en el VPS (tipo Qwen); DeepSeek no. La idea: que los mensajes de Facebook también se revisen y respondan desde el panel. El modelo local evita un tercero que trate los mensajes; GPT necesita su acuerdo de datos (PRE-13).",
+    "10-dic-2026, Luis en la sesión: se prueba primero el modelo local en el VPS (tipo Qwen; cabe en la memoria del VPS, velocidad sin medir), que no necesita acuerdo de datos con un tercero. Se instala cuando Meta (PRE-02) esté listo. El mismo criterio vale para las secciones Agent que traten datos personales."
   ],
   "assignedSlot": "hermes",
   "allocationStatus": "proposed",
@@ -56,5 +58,5 @@
     "meta-channel"
   ],
   "nextStep": "Plan de una página del borrador de Hermes en docs/roadmap/work/MSG-01/ y construirlo apagado; con los secretos de Luis, prueba real y META_SEND_READY.",
-  "actualizado": "2026-11-26"
+  "actualizado": "2026-12-10"
 }

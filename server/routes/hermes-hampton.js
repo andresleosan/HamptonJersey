@@ -39,9 +39,11 @@ const GROUPS = [
       GROUP BY q.listing_id) q ON q.listing_id = l.id LEFT JOIN bus28_checks c ON c.listing_id = l.id
     WHERE l.archived_at IS NOT NULL AND l.availability IN ${REACTIVABLE} AND (c.listing_id IS NULL
       OR (c.state = 'unreadable' AND c.reactivated_at IS NULL AND c.checked_at <= ?1)) ORDER BY q.first, l.id`],
-  // 2. Reactivated by Hermes, still active, last checked more than 20 hours ago (an unreadable one waits the same).
+  // 2. Reactivated by Hermes, still active and untouched since (unpublished, not edited: only then can a check archive it
+  // again), last checked more than 20 hours ago (an unreadable one waits the same).
   ['recheck', `SELECT ${NEXT}, c.url FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
-    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at <= ?1 AND ?2 IS NOT NULL ORDER BY c.checked_at, l.id`],
+    WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND l.published = 0 AND l.updated_at = c.reactivated_at
+      AND c.checked_at <= ?1 AND ?2 IS NOT NULL ORDER BY c.checked_at, l.id`],
   // 3. Reactivated and still without a photo, handed out for it once every 20 hours.
   ['photos', `SELECT ${NEXT}, c.url FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
     WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at > ?1 AND ?2 IS NOT NULL

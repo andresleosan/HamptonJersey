@@ -65,10 +65,11 @@ function search(env, { days = 90, email = `sap12-${++people}@example.test`, phon
   return Number(run(env, `INSERT INTO applicants (${cols.join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`, ...Object.values(a)).lastInsertRowid);
 }
 
-test("the website and the clock carry the same SAP12_NINETY_DAYS_READY, and it is off", () => {
+// Luis switched it on on 10-dic-2026.
+test("the website and the clock carry the same SAP12_NINETY_DAYS_READY, as the owner left it", () => {
   const flag = file => read(file).match(/^SAP12_NINETY_DAYS_READY = "(.*)"$/m)?.[1];
-  assert.equal(flag("wrangler.toml"), "0");
-  assert.equal(flag("jobs/wrangler.toml"), "0");
+  assert.equal(flag("wrangler.toml"), "1");
+  assert.equal(flag("jobs/wrangler.toml"), "1");
 });
 
 test("the email is one fixed text: it asks for one of three answers and holds nothing about the person or the search", () => {

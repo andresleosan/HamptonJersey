@@ -35,9 +35,10 @@ const tasks = env => all(env, `SELECT e.entity_type, e.entity_id, e.type, e.data
 const state = (env, id) => one(env, "SELECT state FROM retention_notices WHERE contact_id = ?", id)?.state;
 const send = (env, at) => dispatchEmail(env, () => at);
 
-test("both wrangler files carry the switch, off", () => {
+// Luis approved the text and switched it on on 10-dic-2026.
+test("both wrangler files carry the switch, as the owner left it", () => {
   const flag = f => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8").match(/^PRE12_RETENTION_NOTICE_READY = "(\d)"$/m)?.[1];
-  assert.equal(flag("wrangler.toml"), "0");
+  assert.equal(flag("wrangler.toml"), "1");
   assert.equal(flag("jobs/wrangler.toml"), flag("wrangler.toml"));
 });
 

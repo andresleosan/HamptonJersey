@@ -5,9 +5,9 @@
   "origen": "decisión de Luis",
   "fase": "F2",
   "estado": "parcial",
-  "responsable": "Luis",
-  "hecho": "Construida y apagada: AGE16_ACCEPT_EMAIL_READY vale \"0\" en los dos archivos de configuración. Encendida, aceptar una coincidencia de una casa publicada en la web (una, varias o desde Review) deja en cola un correo de texto al cliente, con 10 minutos para deshacer contados desde la última aceptación. Un correo por cliente y tanda, nunca vacío. Al reclamar el correo se decide cada casa otra vez: sigue aceptada, sigue en la web, dirección no suprimida, no enviada ya y sin incumplir un requisito obligatorio; la que incumple uno, o un cliente sin dirección utilizable, deja una tarea en el Inbox. Una casa enviada no se repite, tampoco en la alerta diaria (REG-15). Solo cuentan las aceptaciones posteriores a la primera vez que el interruptor se vio encendido. La frase junto a «Accept» solo cambia encendida. Migración 0132.",
-  "falta": "Construida, publicada y apagada, con su migración aplicada. Falta solo encenderla: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\". El envío real por Gmail no se ha probado.",
+  "responsable": "Hampton",
+  "hecho": "Encendida el 10-dic-2026 por decisión de Luis, como mensaje de servicio: AGE16_ACCEPT_EMAIL_READY vale \"1\" en los dos archivos de configuración. Aceptar una coincidencia de una casa publicada en la web (una, varias o desde Review) deja en cola un correo de texto al cliente, con 10 minutos para deshacer contados desde la última aceptación.",
+  "falta": "Solo el primer envío real: que el equipo pulse «Accept» en una coincidencia de una casa publicada en la web y comprobar que el correo sale por Gmail. Desde el 9-dic nadie ha pulsado «Accept» (comprobado el 10-dic, solo lectura).",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -19,7 +19,8 @@
     "npm run build y npm run check:release bien.",
     "Decisión (opción simple): «en la web» usa la regla del panel (publicada, no archivada, con foto pública); una casa oculta por PUB-16 o por la revisión de dirección iría igual. Anotado en MEJORAS.",
     "Revisión independiente (8-dic): nada grave. Arreglado antes de publicar: una casa que la web oculta (dirección en el texto público o cierre de PUB-16 sin resolver) ya no se envía (a801a6d1, readLive); las respuestas del cliente vuelven al panel por el hilo de Gmail (d4368c60). El resto, a MEJORAS.",
-    "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve."
+    "Verificado sobre el árbol final de la tanda (8-dic): npm test 3928/3928; build y check:release bien; navegador aislado a 1280 y 390 con salida 0: age17-accept-agency, age16-accept-email, bus25-matches-list, bus15-review, sap12-ninety-days, sap12-ninety-days-off, est14-match-journey, bus17-search-review y not12-approve.",
+    "10-dic-2026, decisión de Luis en la sesión: sale como mensaje de servicio, sin el permiso de PRE-10 (lo frena una objeción registrada), y se enciende. AGE16_ACCEPT_EMAIL_READY a \"1\" en wrangler.toml y jobs/wrangler.toml; la prueba de los dos archivos espera \"1\". Navegador aislado tests/age16-accept-email.e2e.cjs con salida 0 tras poner al día su frase esperada: desde el 9-dic la frase de Accept incluye la de la consulta a la agencia de AGE-17, y la prueba fallaba por eso."
   ],
   "modulo": "M08",
   "deps": [
@@ -44,7 +45,7 @@
     "outbound-policy",
     "matching-contract"
   ],
-  "nextStep": "Cuando Luis encienda: comprobar el primer envío real y cerrar.",
-  "actualizado": "2026-12-08",
-  "externalBlocker": "Luis: leer docs/roadmap/work/AGE-16/correo.md, decidir si sale como mensaje de servicio sin el permiso de PRE-10 (hoy solo lo frena una objeción registrada) y poner AGE16_ACCEPT_EMAIL_READY a \"1\"."
+  "nextStep": "Tras el primer «Accept» real de una casa publicada: comprobar que su correo sale por Gmail y cerrar.",
+  "actualizado": "2026-12-10",
+  "externalBlocker": "El equipo: pulsar «Accept» en una coincidencia de una casa publicada en la web."
 }

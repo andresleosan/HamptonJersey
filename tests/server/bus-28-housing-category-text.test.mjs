@@ -10,8 +10,7 @@ test('explicit labels give their category and the phrase they stand in', () => {
   for (const [text, want] of [
     ['Residential status: Qualified', 'qualified'], ['Housing status - Registered', 'registered'],
     ['HOUSING CATEGORY: registered', 'registered'], ['Residential category: Qualified', 'qualified'],
-    ['A bright flat. Qualified accommodation.', 'qualified'], ['Registered property in St Helier', 'registered'],
-    ['Suitable as a Registered dwelling', 'registered'], ['Qualified unit, two bedrooms', 'qualified'],
+    ['A bright flat. Qualified accommodation.', 'qualified'], ['Qualified unit, two bedrooms', 'qualified'],
     ['Two bedrooms (Qualified)', 'qualified'], ['Garden flat (registered)', 'registered'],
   ]) assert.equal(cat(text), want, text);
   const hit = housingCategoryFromText('Sea views.\nResidential status: Qualified\nAvailable now.');
@@ -39,10 +38,10 @@ test('a negation in front reverses the sense, so it gives nothing', () => {
 });
 
 test('the phrase is trimmed to 200 characters around the hit', () => {
-  const long = `${'word '.repeat(80)}Registered accommodation ${'more '.repeat(80)}`;
+  const long = `${'word '.repeat(80)}Qualified accommodation ${'more '.repeat(80)}`;
   const hit = housingCategoryFromText(long);
-  assert.equal(hit.category, 'registered');
-  assert.ok(hit.phrase.length <= 200 && /Registered accommodation/.test(hit.phrase), hit.phrase.length);
+  assert.equal(hit.category, 'qualified');
+  assert.ok(hit.phrase.length <= 200 && /Qualified accommodation/.test(hit.phrase), hit.phrase.length);
 });
 
 test('a negation, an exclusion or another trade in the sentence or the line before gives nothing for the whole text', () => {
@@ -83,7 +82,21 @@ test('third review: an Entitled/Licensed-only text, both category words, and an 
     'Qualified accommodation. Not for registered tenants', 'Registered property. Licensed or Entitled only'])
     assert.equal(housingCategoryFromText(text), null, text);
   for (const [text, want] of [['Residential status: Qualified', 'qualified'], ['Qualified accommodation.', 'qualified'],
-    ['Registered property in St Helier', 'registered'], ['Two bedrooms (Qualified)', 'qualified'], ['Housing category: Registered\nAvailable now', 'registered'],
-    ['Qualified accommodation, no pets', 'qualified'], ['Registered property with no onward chain', 'registered'],
+    ['Two bedrooms (Qualified)', 'qualified'], ['Housing category: Registered\nAvailable now', 'registered'],
+    ['Qualified accommodation, no pets', 'qualified'],
     ['Qualified accommodation. Entitled or Licensed buyers only', 'qualified']]) assert.equal(cat(text), want, text);
+});
+
+// Fourth review (10-dic): a wrong Registered offers a Qualified-only home to someone who cannot occupy it, so Registered is read
+// only from its explicit labels, and a text that contradicts the label gives nothing.
+test('fourth review: Registered only from "status: Registered" or "(Registered)" after a home; free text and contradictions give nothing', () => {
+  for (const text of ['Registered property in St Helier', 'Suitable as a Registered dwelling', 'Registered property with no onward chain',
+    'Spacious 3 bed house. Landlord is a registered property owner and lives abroad.',
+    'Registered property available only to Entitled or Licensed persons', 'Registered accommodation \u2013 unavailable',
+    'Residential status: Registered\n\nPlease note Registered status tenants cannot take this flat',
+    'Three bed flat (Registered). Available only to Entitled or Licensed persons.'])
+    assert.equal(housingCategoryFromText(text), null, text);
+  for (const [text, want] of [['Housing status - Registered', 'registered'], ['Garden flat (registered)', 'registered'],
+    ['Residential status: Registered\nAvailable now', 'registered'], ['Qualified property in St Helier', 'qualified']])
+    assert.equal(cat(text), want, text);
 });

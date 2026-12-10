@@ -1,5 +1,5 @@
 // Isolated local fixtures only: E2E_PRODUCTION_READONLY=0 E2E_SCRIPT=tests/sap12-ninety-days-off.e2e.cjs npm run test:e2e:isolated
-// SAP-12 switched off, as it is deployed: a search 100 days old shows nothing of the 90-day check on its page, its action
+// SAP-12 switched off (on in production since 10-dic-2026; Luis can turn it off): a search 100 days old shows nothing of the 90-day check on its page, its action
 // does not exist, and the clock's pass (run here, on the same local D1, through Wrangler's platform proxy) writes nothing.
 const assert=require('node:assert/strict');
 const {readFileSync,mkdirSync}=require('node:fs');
@@ -10,14 +10,14 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
 (async()=>{
  assert.equal(process.env.HAMPTON_E2E_ISOLATED,'1');assert.equal(process.env.E2E_PRODUCTION_READONLY,'0');
  const vars=parseEnv(readFileSync(process.env.E2E_VARS,'utf8')),{signSession,COOKIE}=await import('../server/auth.js');
- assert.equal(vars.SAP12_NINETY_DAYS_READY,undefined,'this run takes the switch from wrangler.toml');
+ assert.equal(vars.SAP12_NINETY_DAYS_READY,'0','this run switches it off for itself');
  const {ninetyDaysPass}=await import('../server/ninety-days.js');
  const {getPlatformProxy}=await import('wrangler');
  const proxy=await getPlatformProxy({configPath:'wrangler.toml',persist:{path:join(process.env.E2E_PERSIST,'v3')}});
- assert.equal(proxy.env.SAP12_NINETY_DAYS_READY,'0');
+ const env={...proxy.env,SAP12_NINETY_DAYS_READY:'0'};
  // The local D1 file is shared with the website's dev server: a tick that meets its lock is tried again, as the next tick would.
  // So is one whose connection to the proxy was closed while idle ("fetch failed"): every write of the pass is conditional.
- const pass=async()=>{for(let i=0;;i++)try{return await ninetyDaysPass(proxy.env);}
+ const pass=async()=>{for(let i=0;;i++)try{return await ninetyDaysPass(env);}
   catch(e){if(i>=5||!/SQLITE_BUSY|commit token|fetch failed/.test(String(e?.stack)))throw e;await new Promise(r=>setTimeout(r,500));}};
  const base=process.env.BASE.replace('127.0.0.1','localhost'),origin=new URL(base).origin,ADMIN='admin@example.test';
  const shots=process.env.E2E_SHOTS;if(shots)mkdirSync(shots,{recursive:true});

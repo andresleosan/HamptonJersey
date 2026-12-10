@@ -21,7 +21,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
  const lit=v=>v==null?'NULL':typeof v==='number'?String(v):`'${String(v).replaceAll("'","''")}'`;
  const insert=(table,row)=>`INSERT INTO ${table}(${Object.keys(row)}) VALUES(${Object.values(row).map(lit)});`;
  const SCOPE='Accepting approves a first availability enquiry about the property: no must-have is waived, no client details are shared and '
-  +'the search stays as it is. A home on the website is also emailed to the client 10 minutes later, unless the Accept is undone before then.';
+  +'the search stays as it is. A home on the website is also emailed to the client 10 minutes later, unless the Accept is undone before then.'
+  // AGE-17's agency enquiry, on since 9-dic-2026, adds its own sentence.
+  +' A home that is not on the website is also asked about by email to its agency straight away, in your name.';
  const QUEUED='Accepted home queued to email to the client',UNDONE='Email of an accepted home cancelled: Accept undone';
  const browser=await (process.env.HAMPTON_E2E_BROWSER==='webkit'?webkit:chromium).launch({executablePath:process.env.CHROME});
  try{

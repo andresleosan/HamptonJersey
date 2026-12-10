@@ -1,14 +1,17 @@
 // BUS-28: the fixed rule (no AI) that reads a housing category out of an advert's text, to fill the cases that are clear.
-// Only explicit labels count: "Residential status: Qualified", "Registered property" (also accommodation, dwelling, unit) and
-// "(Qualified)". Every hit is collected: exactly one category gives it with the phrase it stands in; two categories, none,
-// or any cue of negation, exclusion or another trade in a hit's sentence or the line before it ("Not suitable for ...",
-// "Previously tourism registered accommodation") give null for the whole text, so the doubtful ones stay for a person (or
-// Hermes's proposal). A bare word on a line, or "Registered status" alone, is not a label: it is too often an exclusion.
-// "qualified electrician", "VAT registered", "registered office" and "registered charity" match no pattern. Pure ESM.
+// Only explicit labels count: "Residential status: Qualified", "Qualified property" (also accommodation, dwelling, unit) and
+// "(Qualified)". Registered, the label that widens who is offered the home, only as "Residential status: Registered" or
+// "(Registered)" after a property noun: "registered property" in free text is too often something else ("a registered
+// property owner"). Every hit is collected: exactly one category gives it with the phrase it stands in; two categories,
+// none, or any cue of negation, exclusion or another trade in a hit's sentence or the line before it ("Not suitable for
+// ...", "Previously tourism registered accommodation") give null for the whole text, so the doubtful ones stay for a
+// person (or Hermes's proposal). A bare word on a line, or "Registered status" alone, is not a label: it is too often an
+// exclusion. "qualified electrician", "VAT registered", "registered office" and "registered charity" match no pattern.
+// Pure ESM.
 const WORD = '(qualified|registered)';
 const PATTERNS = [
   new RegExp(`\\b(?:residential|housing)\\s+(?:status|category)\\s*[:\\-\\u2013\\u2014]\\s*${WORD}\\b`, 'gi'),
-  new RegExp(`\\b${WORD}\\s+(?:accommodation|property|dwelling|unit)\\b`, 'gi'),
+  /\b(qualified)\s+(?:accommodation|property|dwelling|unit)\b/gi,
 ];
 // "(Qualified)" alone says too little ("engineer (qualified)"): it counts only after a property noun on its line.
 const PAREN = new RegExp(`\\(\\s*${WORD}\\s*\\)`, 'gi');
@@ -18,9 +21,9 @@ const TEMPLATE = /^(?:Internal market reference\.|Original listing[: \t]|Source[
 // Anywhere the word stands, whether a hit or not: a cue in the 6 words before it or 3 after it vetoes the whole text.
 const ANY = /\b(?:qualified|registered)\b/gi;
 const BEFORE = /\b(?:not|no|non|never|unsuitable|ineligible|except|excluding|exclude|previously|formerly|former|rent safe|visit jersey|tourism|tourist|hotel|guest ?house|lodging|holiday|advertised by|marketed by|courtesy of)\b/i;
-const AFTER = /\b(?:not|excluded|unsuitable|ineligible|lettings|ltd|limited|estates|agents|agency|management)\b/i; // also an agency's name
-// A text that says Entitled or Licensed "only" contradicts a Registered label; one that names both categories is doubtful.
-const ONLY = /\b(?:entitled|licensed)\b[^.\n]{0,40}\bonly\b/i;
+const AFTER = /\b(?:not|cannot|can't|unable|unavailable|excluded|unsuitable|ineligible|lettings|ltd|limited|estates|agents|agency|management)\b/i; // also an agency's name
+// A text that says Entitled or Licensed "only" (or "only to Entitled ...") contradicts a Registered label.
+const ONLY = /\b(?:entitled|licensed)\b[^.\n]{0,40}\bonly\b|\bonly\b[^.\n]{0,20}\b(?:entitled|licensed)\b/i;
 // "Qualified or Registered ...": the advert names both, so it is doubtful whichever label follows.
 const BOTH = /\b(?:qualified|registered)\s*(?:\/|,|&|or|and)\s*(?:qualified|registered)\b/gi;
 const NEGATED = /(?:^|[^a-z])(?:non|not|un|vat)[\s-]*$/i; // "Non-qualified", "not registered", "VAT registered property"
