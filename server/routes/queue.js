@@ -208,7 +208,7 @@ function checkProposal(b) {
   if (b.photos_folder != null && !text(b.photos_folder, 200)) fail(400, "photos_folder: a folder name");
   // Optional; only name and reason are kept (hasOwn: «constructor» is not a reason).
   const unread = b.unread ?? [];
-  if (!Array.isArray(unread) || unread.length > 50 || unread.some(u => !text(u?.name, 200) || !u.name || !Object.hasOwn(UNREAD, u.reason)))
+  if (!Array.isArray(unread) || unread.length > 50 || unread.some(u => !text(u?.name, 200) || !u.name || typeof u.reason !== "string" || !Object.hasOwn(UNREAD, u.reason)))
     fail(400, "unread: at most 50 documents, each a name (200 characters) and a known reason");
   return { property_txt: b.property_txt, sources: Object.fromEntries(Object.entries(sources)),
     conflicts: conflicts.map(c => ({ field: c.field, values: c.values.map(v => ({ value: v.value, document: v.document })) })),

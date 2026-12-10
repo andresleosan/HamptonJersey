@@ -115,7 +115,7 @@ test("PUB-21: an oversized or unknown unread list is refused with a 400 and noth
   const doc = { name: "a.pdf", reason: "no_text" };
   const bad = [Array.from({ length: 51 }, () => doc), [{ name: "x".repeat(201), reason: "no_text" }], [{ name: "", reason: "no_text" }],
     [{ name: "a.pdf", reason: "because" }], [{ name: "a.pdf" }], [{ name: 5, reason: "no_text" }], [null], "no_text", { 0: doc },
-    [{ name: "a.pdf", reason: "constructor" }]];
+    [{ name: "a.pdf", reason: "constructor" }], [{ name: "a.pdf", reason: ["no_text"] }]];
   for (const unread of bad) assert.equal((await hermes(env, "POST", "/hermes/imports/1/proposal", { ...PROPOSAL, unread })).status, 400, JSON.stringify(unread).slice(0, 60));
   assert.equal(row(env, 1).status, "working");
   assert.equal(row(env, 1).result, null);
