@@ -5,9 +5,9 @@
   "origen": "decisión de Luis",
   "fase": "F2",
   "estado": "parcial",
-  "responsable": "desarrollo",
+  "responsable": "Luis",
   "hecho": "El aviso de un solicitante nuevo de la web tiene el botón «Approve». Un clic pasa la búsqueda a Searching, la asigna a la persona por defecto si hay una elegida y cierra el aviso. Todo va en una sola operación y deja el mismo evento que un cambio manual de etapa y persona. Sin persona por defecto funciona igual y no asigna. Un segundo clic no hace nada. Quien no tiene sesión no puede aprobar, y una búsqueda archivada tampoco se aprueba. El Inbox tiene el ajuste «Default person», uno para todo el equipo, que se elige entre las personas con acceso al panel; vacío es válido. Los avisos abiertos sin asignar muestran a esa persona al leerlos; en la base no se reescribe nada. Si la bienvenida automática (AUT-25) aún está en camino, la aprobación espera: el aviso se cierra, el correo sale igual y después el reloj pasa la búsqueda a Searching a nombre de quien aprobó.",
-  "falta": "Decisión de Luis del 10-dic-2026: las búsquedas que la bienvenida automática (AUT-25) pasa sola a Searching, sin que nadie pulse «Approve», se asignan también a la persona por defecto, como con «Approve». Sin persona por defecto elegida no se asigna nada, como hoy.",
+  "falta": "Construido el 10-dic (la bienvenida automática asigna la búsqueda a la persona por defecto, con la misma comprobación que «Approve»). Falta: elegir la persona por defecto en Inbox › Default person (hoy no hay ninguna) y comprobar la primera asignación real de una bienvenida.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -26,7 +26,8 @@
     "8-dic-2026, tras la revisión independiente (commits d551a2ac, 6e6c3ed0 y b11c69d2): el paso del reloj que aplica las aprobaciones lee primero los clics pendientes por el índice del historial y solo para esas búsquedas pregunta por la bienvenida; sin aprobaciones pendientes no lee la cola de correo. Antes lo preguntaba de cada búsqueda en New en cada tic. La línea de tiempo de la ficha dice «Approved from the Inbox». tests/server/not-12-approve.test.mjs: 19 de 19, con tres pruebas nuevas que fijan qué lee el paso y el tope de 50 por tic; las dos primeras fallaron antes del cambio. tests/not12-approve.e2e.cjs pasa a 1280 y 390 con la etiqueta.",
     "Decisión pendiente de Luis, en COLA-LUIS: una búsqueda que la bienvenida pasa sola a Searching sigue sin asignar. Fuente: la revisión independiente la señala como pregunta de producto; se deja la opción más simple (skill avanzar, sección 4).",
     "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El reloj hampton-jobs se desplegó solo a los 43 segundos de publicar, antes que el panel, y su tic de las 06:20 UTC con el código nuevo terminó sin errores. GET /api/admin/inbox-default-person responde 401 sin sesión. En la base no hay persona por defecto elegida ni aprobaciones todavía. No comprobado en producción: un clic real en «Approve», porque escribe en datos reales.",
-    "10-dic-2026: Luis responde en la sesión a la pregunta abierta de COLA-LUIS (asignar o no las búsquedas que la bienvenida pasa sola a Searching): sí. La tarea vuelve a desarrollo para construirlo."
+    "10-dic-2026: Luis responde en la sesión a la pregunta abierta de COLA-LUIS (asignar o no las búsquedas que la bienvenida pasa sola a Searching): sí. La tarea vuelve a desarrollo para construirlo.",
+    "10-dic-2026: construido por un constructor (62f95607, en main ade28f13) y corregido tras la revisión independiente (7fa26906, en main 95a816a6): la asignación va en el mismo lote que el paso a Searching, con compare-and-set sobre assigned_to; nunca pisa a una persona; exige búsqueda activa; la tarea del Inbox solo se cierra si el paso ocurrió. not-12-approve 24/24, aut-25-applicant-welcome 10/10; npm test 3998/3998, build y check:release bien."
   ],
   "modulo": "M13",
   "deps": [],
@@ -41,7 +42,7 @@
     "inbox-ui",
     "applicants-schema"
   ],
-  "nextStep": "Construir la asignación en la bienvenida automática, con su prueba.",
+  "nextStep": "Luis elige la persona por defecto; desarrollo comprueba la primera bienvenida real asignada y cierra.",
   "actualizado": "2026-12-10",
-  "externalBlocker": ""
+  "externalBlocker": "Luis: elegir la persona por defecto en Inbox › Default person."
 }
