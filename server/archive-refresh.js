@@ -10,7 +10,7 @@ import { evaluate, archiveRefreshReady } from './matching.js';
 import { areaPreferenceRank, compareRequirements } from './requirements.js';
 
 export { archiveRefreshReady };
-export const SEARCHES_PER_PASS = 1, LISTINGS_PER_SEARCH = 20, URL_CHUNK = 40;
+export const RETRY_MS = 24 * 3600e3, SEARCHES_PER_PASS = 1, LISTINGS_PER_SEARCH = 20, URL_CHUNK = 40;
 const bare = host => host.toLowerCase().replace(/^www\./, '');
 
 // { host, path, key } of an http(s) page URL, or null: no credentials, no port. key is what two URLs of one page share
@@ -45,10 +45,11 @@ export async function listingUrls(env, rows) {
 }
 
 // The channels Hermes may read automatically: reviewed for it (allowed, http) with the review in date. Same test as the
-// market sweep's REVIEWED and review dates (server/market-daily-sweep.js).
-export async function allowedChannels(env, ts = now()) {
+// market sweep's REVIEWED and review dates (server/market-daily-sweep.js). dated = false leaves the dates out: the channels
+// that are allowed at all, which is where a listing may be queued; the door serves it only while the review is in date.
+export async function allowedChannels(env, ts = now(), dated = true) {
   const { results } = await env.DB.prepare(`SELECT allowed_hosts, allowed_paths FROM market_sources WHERE access_status = 'allowed'
-    AND method = 'http' AND reviewed_at <= ?1 AND review_due_at > ?1`).bind(ts).all();
+    AND method = 'http'${dated ? ' AND reviewed_at <= ?1 AND review_due_at > ?1' : ' AND ?1 IS NOT NULL'}`).bind(ts).all();
   return results.map(r => ({ hosts: JSON.parse(r.allowed_hosts).map(bare), paths: JSON.parse(r.allowed_paths) }));
 }
 // Whether the page is on a channel's host and under one of its paths ('/' is all of them).
@@ -71,10 +72,13 @@ export async function archiveRefreshPass(env, ts = now()) {
       AND EXISTS (SELECT 1 FROM listings l WHERE l.id = substr(notifications.task_key, 16) AND l.housing_category IS NOT NULL)`)
     .bind(ts).run()).meta.changes;
   // No reviewed channel to read now: nothing is crossed this tick, and no search is marked crossed without a chance of a listing.
-  const channels = await allowedChannels(env, ts);
-  if (!channels.length) return out;
+  if (!(await allowedChannels(env, ts)).length) return out;
+  // A listing is queued on any channel that is allowed, in or out of review: one queued during a lapse is served once the review
+  // is renewed. A search whose crossing failed (listings = -1) is tried again once its row is 24 hours old.
+  const channels = await allowedChannels(env, ts, false), retry = new Date(Date.parse(ts) - RETRY_MS).toISOString();
   const { results: searches } = await env.DB.prepare(`SELECT ${APPLICANT} WHERE ${activeSql('a')} AND a.search_category = 'residential'
-    AND NOT EXISTS (SELECT 1 FROM bus28_applicants b WHERE b.applicant_id = a.id) ORDER BY a.id DESC LIMIT ?`).bind(SEARCHES_PER_PASS).all();
+    AND NOT EXISTS (SELECT 1 FROM bus28_applicants b WHERE b.applicant_id = a.id AND (b.listings >= 0 OR b.queued_at > ?))
+    ORDER BY a.id DESC LIMIT ?`).bind(retry, SEARCHES_PER_PASS).all();
   const archived = new Map(), usable = new Map();
   for (const a of searches) {
     try {
@@ -105,13 +109,16 @@ export async function archiveRefreshPass(env, ts = now()) {
       }
       await env.DB.batch([...picked.map(id => env.DB.prepare(`INSERT INTO bus28_queue (applicant_id, listing_id, queued_at, url, host)
           VALUES (?, ?, ?, ?, ?) ON CONFLICT DO NOTHING`).bind(a.id, id, ts, usable.get(id), normaliseUrl(usable.get(id)).host)),
-        env.DB.prepare('INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, ?) ON CONFLICT DO NOTHING')
+        // A row of a failed crossing (-1) is replaced by the result; any other stands.
+        env.DB.prepare(`INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, ?) ON CONFLICT (applicant_id)
+          DO UPDATE SET queued_at = excluded.queued_at, listings = excluded.listings WHERE bus28_applicants.listings < 0`)
           .bind(a.id, ts, picked.length)]);
       out.searches++; out.queued += picked.length;
     } catch {
-      // One search that cannot be evaluated never blocks the pass: it is recorded as crossed with no listing.
+      // One search that cannot be crossed never blocks the pass: it is recorded as failed (-1), and tried again after 24 hours.
       console.error('Archive refresh not recorded for one search'); // no person or listing in the logs
-      try { await env.DB.prepare('INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, 0) ON CONFLICT DO NOTHING').bind(a.id, ts).run(); }
+      try { await env.DB.prepare(`INSERT INTO bus28_applicants (applicant_id, queued_at, listings) VALUES (?, ?, -1) ON CONFLICT (applicant_id)
+        DO UPDATE SET queued_at = excluded.queued_at WHERE bus28_applicants.listings < 0`).bind(a.id, ts).run(); }
       catch { console.error('Archive refresh could not mark a search'); }
     }
   }

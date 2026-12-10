@@ -54,11 +54,25 @@ test('a negation, an exclusion or another trade in the sentence or the line befo
     'Registered property. Qualified accommodation not available', 'Unqualified Qualified property'])
     assert.equal(housingCategoryFromText(text), null, text);
   // The word sits in a hit's own sentence only: a "no" two sentences away does not cancel it.
-  assert.equal(cat('No pets. Garden. Qualified accommodation'), 'qualified');
+  assert.equal(cat('No pets. Garden. Qualified accommodation'), null); // a "no" in the six words before the word vetoes the text
   assert.equal(cat('Residential status: Qualified. No smoking'), 'qualified');
 });
 
 test('a bare word on a line, and "status" after the word, are not labels', () => {
   for (const text of ['Lovely house\nQualified\nNear the beach', 'Registered status only', 'Qualified status applicants welcome'])
     assert.equal(housingCategoryFromText(text), null, text);
+});
+
+test('second review: lists of exclusions, other registers, agency names and a bare "(Registered)" give nothing', () => {
+  for (const text of ['Not suitable for:\n- Entitled for Work Only\n- (Registered)', 'Restrictions: Entitled or Licensed only\n\n(Registered)',
+    'Registered property, approx. 2 miles from town. Unavailable to anyone with no Registered status', 'Rent Safe registered property',
+    'Visit Jersey registered accommodation', 'Our engineer (qualified)', 'Internal market reference. Advertised by Registered Property Lettings. Source availability: to let.',
+    'Flat in town\nSource: https://agency.example.test/registered-property-lettings/1'])
+    assert.equal(housingCategoryFromText(text), null, text);
+  // The app's own lines are not the advert: a real label elsewhere still counts.
+  assert.equal(cat('Internal market reference. Advertised by Registered Property Lettings.\nResidential status: Qualified\nOriginal listing https://x.example.test/a'), 'qualified');
+  for (const [text, want] of [['Qualified accommodation, no pets', 'qualified'], ['Residential status: Qualified - no smokers', 'qualified'],
+    ['Two bedroom flat (Registered)', 'registered'], ['Garden house (qualified)', 'qualified']]) assert.equal(cat(text), want, text);
+  // A parenthesis with no property noun before it, or after a cue, is not a label.
+  for (const text of ['Fully insured (Qualified)', 'Not a flat (Registered)']) assert.equal(housingCategoryFromText(text), null, text);
 });

@@ -14,7 +14,8 @@ CREATE TABLE bus28_queue (
 ) WITHOUT ROWID;
 -- The door's lookup: the oldest queued listings, and whether one was handed out.
 CREATE INDEX bus28_queue_listing ON bus28_queue (listing_id);
--- The searches already crossed with the archive: each is crossed once, even when no listing fitted (listings = 0).
+-- The searches already crossed with the archive: each is crossed once, even when no listing fitted (listings = 0). A crossing that
+-- failed is recorded with listings = -1 and tried again after 24 hours.
 CREATE TABLE bus28_applicants (
   applicant_id INTEGER PRIMARY KEY REFERENCES applicants(id) ON DELETE CASCADE,
   queued_at TEXT NOT NULL,

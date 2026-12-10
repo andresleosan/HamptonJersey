@@ -75,17 +75,26 @@ async function handedOut(env, id) {
         WHERE q.listing_id = l.id)) AS handed FROM listings l LEFT JOIN bus28_checks c ON c.listing_id = l.id WHERE l.id = ?`).bind(id).first();
   return l?.handed ? l : fail(404, 'Not found');
 }
-// The listing's own page URL, which must still be on a reviewed channel (else the listing is no longer Hermes's to touch).
-async function ownPage(env, l) {
+// The page URLs a listing is known by: the one its text gives now, and those the door handed out (the queue's and the last
+// check's). A person's later correction of the "Original listing" line must not strand an item the door already handed out.
+async function pages(env, l) {
   const own = (await listingUrls(env, [l])).get(l.id);
-  if (!own || !urlAllowed(own, await allowedChannels(env))) fail(404, 'Not found');
-  return own;
+  const { results } = await env.DB.prepare(`SELECT url FROM bus28_queue WHERE listing_id = ? UNION SELECT url FROM bus28_checks
+    WHERE listing_id = ?`).bind(l.id, l.id).all();
+  return [...new Set([own, ...results.map(r => r.url)].filter(Boolean))];
 }
-// ... and the one Hermes sends must be it.
+// One of them must still be on a reviewed channel, or the listing is no longer Hermes's to touch.
+async function ownPage(env, l) {
+  const channels = await allowedChannels(env);
+  return (await pages(env, l)).find(u => urlAllowed(u, channels)) ?? fail(404, 'Not found');
+}
+// ... and the one Hermes sends must be one of them that is.
 async function pageUrl(env, l, sent) {
-  const own = await ownPage(env, l);
-  if (typeof sent !== 'string' || sent.length > 2048 || normaliseUrl(sent)?.key !== normaliseUrl(own).key) fail(400, 'url is not this listing\'s page');
-  return own;
+  const channels = await allowedChannels(env), known = (await pages(env, l)).filter(u => urlAllowed(u, channels));
+  if (!known.length) fail(404, 'Not found');
+  const hit = typeof sent === 'string' && sent.length <= 2048 ? normaliseUrl(sent) : null;
+  const own = hit && known.find(u => normaliseUrl(u).key === hit.key);
+  return own ?? fail(400, 'url is not this listing\'s page');
 }
 
 // ---- check ----------------------------------------------------------------------------------------------------------------------

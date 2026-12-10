@@ -71,7 +71,7 @@ const done = async (env, id) => {
   return ok(await call(env, 'PUT', `/admin/notification-tasks/${id}`, { cookie: await adminCookie(), body: { operation_id: crypto.randomUUID(), revision, action: 'done' } }));
 };
 // A change to a source bumps its policy version, as the table requires.
-const edit = (env, set) => run(env, `UPDATE market_sources SET ${set}, policy_version = policy_version + 1`);
+const edit = (env, set, where = '1') => run(env, `UPDATE market_sources SET ${set}, policy_version = policy_version + 1 WHERE ${where}`);
 const KEYS = ['listing_id', 'title', 'location', 'road_name', 'parish', 'operation', 'photos_missing', 'url', 'due'].sort();
 
 test('switched off (absent or "0"): the door answers 404 before any key, the pass reads nothing and the clock does not touch the archive', async () => {
@@ -171,16 +171,63 @@ test('the pass crosses one new search a tick, newest first; a search with no fit
   assert.equal(n(old, 'SELECT COUNT(*) AS n FROM bus28_queue'), 1);
 });
 
-test('a search that cannot be evaluated is logged and recorded with no listing, so it never blocks the pass', async t => {
+test('a search that cannot be crossed is logged and recorded as failed (-1), never blocks the pass, and is tried again after 24 hours', async t => {
   const env = world();
   archived(env);
   const good = search(env), bad = search(env, { parishes_wanted: 'not json' }); // newest first: the bad one goes first
   const log = t.mock.method(console, 'error', () => {});
   await archiveRefreshPass(env);
-  assert.deepEqual({ ...one(env, 'SELECT applicant_id, listings FROM bus28_applicants') }, { applicant_id: bad, listings: 0 });
+  assert.deepEqual({ ...one(env, 'SELECT applicant_id, listings FROM bus28_applicants') }, { applicant_id: bad, listings: -1 });
   assert.ok(log.mock.callCount() >= 1);
   await archiveRefreshPass(env);
-  assert.deepEqual(rows(env, 'SELECT applicant_id, listings FROM bus28_applicants ORDER BY applicant_id'), [{ applicant_id: good, listings: 1 }, { applicant_id: bad, listings: 0 }]);
+  assert.deepEqual(rows(env, 'SELECT applicant_id, listings FROM bus28_applicants ORDER BY applicant_id'), [{ applicant_id: good, listings: 1 }, { applicant_id: bad, listings: -1 }]);
+  // Less than 24 hours on, it is left alone; the failure was a temporary one, so after 24 hours it is crossed and its row replaced.
+  assert.deepEqual(await archiveRefreshPass(env), { searches: 0, queued: 0, resolved: 0 });
+  run(env, "UPDATE applicants SET parishes_wanted = NULL WHERE id = ?", bad);
+  run(env, 'UPDATE bus28_applicants SET queued_at = ? WHERE applicant_id = ?', new Date(Date.now() - 25 * 3600e3).toISOString(), bad);
+  assert.equal((await archiveRefreshPass(env)).searches, 1);
+  assert.deepEqual({ ...one(env, 'SELECT listings FROM bus28_applicants WHERE applicant_id = ?', bad) }, { listings: 1 });
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM bus28_queue WHERE applicant_id = ?', bad), 1);
+  // A crossing that worked is never redone.
+  run(env, 'UPDATE bus28_applicants SET queued_at = ?', '2000-01-01T00:00:00.000Z');
+  assert.deepEqual(await archiveRefreshPass(env), { searches: 0, queued: 0, resolved: 0 });
+});
+
+test('a listing on a channel whose review has lapsed is queued, and served only once the review is renewed', async () => {
+  const env = world();
+  source(env, 'agency-b', ['www.agency-b.example.test'], ['/properties'], { to: '2000-06-01T00:00:00.000Z' }); // lapsed
+  const onB = archived(env, { description: 'x\nOriginal listing https://www.agency-b.example.test/properties/b1' });
+  const onA = archived(env);
+  search(env);
+  await cross(env);
+  assert.deepEqual(queued(env).map(q => q.listing_id), [onA.id, onB.id].sort());
+  assert.deepEqual((await next(env)).items.map(i => i.listing_id), [onA.id]);
+  assert.equal((await check(env, onB.id, 'listed', 'https://www.agency-b.example.test/properties/b1')).status, 404);
+  edit(env, "review_due_at = '2999-01-01T00:00:00.000Z'", "source_ref = 'agency-b'");
+  assert.deepEqual((await next(env)).items.map(i => i.listing_id).sort(), [onA.id, onB.id].sort());
+  ok(await check(env, onB.id, 'listed', 'https://www.agency-b.example.test/properties/b1'));
+  // A channel that is not allowed at all (manual only) still queues nothing.
+  const env2 = world();
+  source(env2, 'agency-m', ['www.agency-m.example.test'], ['/'], { status: 'manual_only', method: 'manual' });
+  archived(env2, { description: 'x\nOriginal listing https://www.agency-m.example.test/p/1' });
+  search(env2);
+  await cross(env2);
+  assert.equal(n(env2, 'SELECT COUNT(*) AS n FROM bus28_queue'), 0);
+});
+
+test('check accepts the URL next handed out even after a person corrects the listing\'s own Original listing line', async () => {
+  const env = world();
+  const home = archived(env);
+  search(env);
+  await cross(env);
+  const handed = (await next(env)).items[0].url;
+  run(env, 'UPDATE listings SET description = ? WHERE id = ?', `Corrected.\nOriginal listing https://${HOST}/properties/corrected-page`, home.id);
+  assert.equal((await check(env, home.id, 'listed', 'https://evil.example.test/x')).status, 400);
+  assert.equal(ok(await check(env, home.id, 'listed', handed)).reactivated, true);
+  assert.equal(one(env, 'SELECT url FROM bus28_checks WHERE listing_id = ?', home.id).url, handed);
+  // The corrected page is accepted too, and a later check with the stored URL still is.
+  ok(await check(env, home.id, 'listed', `https://${HOST}/properties/corrected-page`));
+  ok(await check(env, home.id, 'listed', handed));
 });
 
 test('listings a page check found let, sold, withdrawn or gone are not queued again; an unreadable one is', async () => {
