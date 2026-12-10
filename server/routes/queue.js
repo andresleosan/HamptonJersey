@@ -3,7 +3,7 @@ import { listingAmount } from "../listing-pricing.js";
 import { json, fail, readJson, now } from "../http.js";
 import { folderIdFrom, folderInfo, walkFolder, photosIn, fileResponse, chooseEdited, insideRecords } from "../drive.js";
 import { setState, deleteListing, createListing } from "./listings.js";
-import { MAX_PHOTOS } from "../listing-import.js";
+import { MAX_PHOTOS, UNREAD } from "../listing-import.js";
 
 // PUB-21 (spec 2026-11-05): Properties Queue. The panel sends a Drive folder and a note; Hermes reads its documents
 // through its door (the three functions exported at the end) and leaves a proposal; a person creates the draft from it
@@ -206,9 +206,13 @@ function checkProposal(b) {
     || c.values.length > 5 || c.values.some(v => !text(v?.value, 500) || !text(v?.document, 200))))
     fail(400, "conflicts: at most 20, each a field and its values with their documents");
   if (b.photos_folder != null && !text(b.photos_folder, 200)) fail(400, "photos_folder: a folder name");
+  // Optional; only name and reason are kept (hasOwn: «constructor» is not a reason).
+  const unread = b.unread ?? [];
+  if (!Array.isArray(unread) || unread.length > 50 || unread.some(u => !text(u?.name, 200) || !u.name || !Object.hasOwn(UNREAD, u.reason)))
+    fail(400, "unread: at most 50 documents, each a name (200 characters) and a known reason");
   return { property_txt: b.property_txt, sources: Object.fromEntries(Object.entries(sources)),
     conflicts: conflicts.map(c => ({ field: c.field, values: c.values.map(v => ({ value: v.value, document: v.document })) })),
-    photos_folder: b.photos_folder ?? null };
+    photos_folder: b.photos_folder ?? null, ...(b.unread != null && { unread: unread.map(u => ({ name: u.name, reason: u.reason })) }) };
 }
 
 export async function importProposal({ request, env, params: [id] }) {

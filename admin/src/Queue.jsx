@@ -4,7 +4,7 @@ import { fmtDate, fmtAgo, OPERATION, priceText } from "./format.js";
 import { setUnsaved } from "./unsaved.js";
 import { createDraft } from "./createDraft.js";
 import PhotoQualitySuggestions from "./PhotoQualitySuggestions.jsx";
-import { readPropertyText, draftBody, labelFromName, kindsOf, pickCover, countryFor } from "../../server/listing-import.js";
+import { readPropertyText, draftBody, labelFromName, kindsOf, pickCover, countryFor, UNREAD } from "../../server/listing-import.js";
 
 // PUB-21 (spec 2026-11-05): Properties Queue. A Drive folder and a note go to Hermes; its proposal becomes a draft here
 // (the photos of the Edited folder, reduced in the browser like Add new property) and the editor approves it (D11).
@@ -173,6 +173,7 @@ function Proposal({ item, onClose }) {
       {r.conflicts?.length > 0 && <div className="warn" role="note"><p>The documents disagree:</p><ul>{r.conflicts.map(c => <li key={c.field}>
         {LABEL[c.field] ?? c.field}: <span className="meta">{c.values.map((v, i) => <span key={i}>{v.value} ({v.document})</span>)}</span></li>)}</ul></div>}
       {warnings.length > 0 && <div className="warn"><p>Check:</p><ul>{warnings.map(w => <li key={w}>{w}</li>)}</ul></div>}
+      {r.unread?.length > 0 && <div className="warn" role="note"><ul>{r.unread.map((u, i) => <li key={i}>Not read: {u.name} — {UNREAD[u.reason] ?? u.reason}</li>)}</ul></div>}
       <h2>Photos{r.photos_folder ? ` from "${r.photos_folder}"` : ""}</h2>
       {r.photos.length ? <ol className="queue-photos">{r.photos.map(p => <li key={p.id}>
         <label className="check"><input type="checkbox" checked={out.has(p.id)} onChange={() => toggle(p.id)}

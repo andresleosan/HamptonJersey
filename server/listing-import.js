@@ -236,6 +236,11 @@ export const legalFields = fields => Object.fromEntries(COMPLIANCE_FIELDS.filter
 // The folder (spec §3.3). Only the chosen folder's own files go up (Luis, decision 5): subfolders hold 360 photos, videos,
 // originals or documents. System files are ignored without a word.
 export const MAX_PHOTOS = 100, MAX_PHOTO = 40 * 1024 * 1024;
+// PUB-21: why the reader couldn't read a document (the codes it sends), as the panel says it. Only what the reader can
+// know: the app's own skips (private names, size) already come back as warnings. Never document text.
+export const UNREAD = { unsupported_type: "this kind of file can't be read", no_text: "no text in it (a scan or a picture?)",
+  could_not_open: "it couldn't be opened", download_failed: "it didn't download from Google Drive",
+  text_limit: "the other documents already filled what Hermes can read" };
 const MAX_TEXT = 100 * 1024;
 const hidden = n => n.startsWith(".") || /^(thumbs\.db|desktop\.ini|__macosx)$/i.test(n);
 const ext = n => (/\.([^.]+)$/.exec(n)?.[1] ?? "").toLowerCase();

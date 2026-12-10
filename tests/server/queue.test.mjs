@@ -93,6 +93,37 @@ test("Hermes's proposal: the Edited photos chosen by the app, warnings kept", as
   assert.deepEqual(JSON.parse(row(env, 2).result).photos.map(p => p.name), ["old.jpg"]);
 });
 
+test("PUB-21: the documents the reader couldn't read are stored with the proposal and reach the panel; none is as before", async t => {
+  const { env } = await setup(t);
+  const claim = async () => { await admin(env, "POST", "/admin/queue", { link: LINK }); await hermes(env, "POST", "/hermes/imports/next"); };
+  await claim();
+  const unread = [{ name: "Scans/lease.pdf", reason: "no_text" }, { name: "Floor plan.dwg", reason: "unsupported_type" }];
+  assert.equal((await hermes(env, "POST", "/hermes/imports/1/proposal", { ...PROPOSAL, unread })).status, 200);
+  assert.deepEqual(JSON.parse(row(env, 1).result).unread, unread);
+  const { data } = await admin(env, "GET", "/admin/queue");
+  assert.deepEqual(data.items.find(i => i.id === 1).result.unread, unread);
+  await claim(); // a proposal without the list behaves as today
+  assert.equal((await hermes(env, "POST", "/hermes/imports/2/proposal", PROPOSAL)).status, 200);
+  assert.equal(JSON.parse(row(env, 2).result).unread, undefined);
+  assert.equal((await hermes(env, "POST", "/hermes/imports/2/proposal", PROPOSAL)).status, 409, "already ready");
+});
+
+test("PUB-21: an oversized or unknown unread list is refused with a 400 and nothing is stored", async t => {
+  const { env } = await setup(t);
+  await admin(env, "POST", "/admin/queue", { link: LINK });
+  await hermes(env, "POST", "/hermes/imports/next");
+  const doc = { name: "a.pdf", reason: "no_text" };
+  const bad = [Array.from({ length: 51 }, () => doc), [{ name: "x".repeat(201), reason: "no_text" }], [{ name: "", reason: "no_text" }],
+    [{ name: "a.pdf", reason: "because" }], [{ name: "a.pdf" }], [{ name: 5, reason: "no_text" }], [null], "no_text", { 0: doc },
+    [{ name: "a.pdf", reason: "constructor" }]];
+  for (const unread of bad) assert.equal((await hermes(env, "POST", "/hermes/imports/1/proposal", { ...PROPOSAL, unread })).status, 400, JSON.stringify(unread).slice(0, 60));
+  assert.equal(row(env, 1).status, "working");
+  assert.equal(row(env, 1).result, null);
+  const fifty = Array.from({ length: 50 }, (_, i) => ({ name: "x".repeat(200), reason: "download_failed", i }));
+  assert.equal((await hermes(env, "POST", "/hermes/imports/1/proposal", { ...PROPOSAL, unread: fifty })).status, 200, "50 of 200 characters is the limit");
+  assert.deepEqual(JSON.parse(row(env, 1).result).unread[0], { name: "x".repeat(200), reason: "download_failed" }, "only name and reason are kept");
+});
+
 test("a claim not finished in 5 minutes is taken again; the third fails", async t => {
   const { env } = await setup(t);
   await admin(env, "POST", "/admin/queue", { link: LINK });
