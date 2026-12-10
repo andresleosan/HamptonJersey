@@ -441,3 +441,49 @@ test("with Hermes on but email sending off in Settings, no notice is queued and 
   await retentionNoticePass(env, AFTER);
   assert.deepEqual(tasks(env).map(x => [Number(x.entity_id), JSON.parse(x.data).reason]), [[c, "not_sent"]]);
 });
+
+// Review fixes: a reply to a Hermes-sent notice is read until the pass deletes, however many other emails went since.
+const crowd = (env, n) => { for (let i = 0; i < n; i++) insert(env, "outbound", { ref: `c${String(i).padStart(31, "0")}`, dedupe_key: `crowd${i}`,
+  template: "applicant_welcome", entity_id: String(i), version: 1, recipient: `x${i}@example.je`, recipient_hash: `h${i}`, subject: "S", text: "T",
+  status: "accepted", approved_by: "a", approved_at: T0, created_at: T0, updated_at: T0, message_id: `cm${i}`, gmail_thread_id: `ct${i}`,
+  claimed_at: "2026-10-27T09:00:00.000Z" }); };
+const carried = async (env, c) => {
+  await retentionNoticePass(env, NOTICE);
+  const { email } = await door(env, "/mail/outbound/next");
+  await door(env, `/mail/outbound/${email.ref}/result`, { token: email.token, outcome: "sent", message_id: `m${c}`, thread_id: `t${c}` });
+  await retentionNoticePass(env, "2026-10-26T09:10:00.000Z");
+};
+
+for (const [days, at] of [[10, "2026-11-05T10:00:00.000Z"], [31, "2026-11-26T08:00:00.000Z"]])
+  test(`with Hermes, the notice's thread is still read on day ${days}, after 60 other threaded emails, and a reply there keeps the contact`, async t => {
+    t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOTICE) });
+    const env = hermesWorld(), c = contact(env, "jane@example.je");
+    await carried(env, c);
+    crowd(env, 60);
+    t.mock.timers.tick(days * 86400e3);
+    const threads = (await door(env, "/mail/threads")).threads.map(x => x.id);
+    assert.ok(threads.includes(`t${c}`), threads.length);
+    assert.deepEqual(await door(env, "/mail/replies", { thread_id: `t${c}`, messages: [{ id: "g1", at,
+      from: "Jane <jane@example.je>", subject: "Re: Your details", text: "Please keep my details" }] }), { stored: 1 });
+    await retentionNoticePass(env, AFTER);
+    assert.equal(state(env, c), "replied");
+    assert.equal((await runRetention(env, AFTER)).contacts, 0);
+    assert.equal(exists(env, c), true);
+    // Answered, its thread is no longer asked for.
+    assert.ok(!(await door(env, "/mail/threads")).threads.some(x => x.id === `t${c}`));
+  });
+
+test("with Hermes, a notice Gmail took with no thread is unknown: the contact stays and its task opens", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOTICE) });
+  const env = hermesWorld(), c = contact(env, "jane@example.je");
+  await retentionNoticePass(env, NOTICE);
+  const { email } = await door(env, "/mail/outbound/next");
+  await door(env, `/mail/outbound/${email.ref}/result`, { token: email.token, outcome: "sent", message_id: "m1" });
+  assert.deepEqual(all(env, "SELECT status, message_id FROM outbound"), [{ status: "unknown", message_id: null }]);
+  await retentionNoticePass(env, "2026-10-26T09:10:00.000Z");
+  assert.equal(state(env, c), "unknown");
+  assert.equal((await runRetention(env, AFTER)).contacts, 0);
+  assert.equal(exists(env, c), true);
+  await retentionNoticePass(env, AFTER);
+  assert.deepEqual(tasks(env).map(x => JSON.parse(x.data).reason), ["unknown"]);
+});

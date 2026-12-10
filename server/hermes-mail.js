@@ -249,9 +249,15 @@ async function mailThreads({ env }) {
   if (!mailReady(env)) fail(404, "Not found");
   const { results } = await env.DB.prepare(`SELECT gmail_thread_id AS id, result_at AS after FROM mail_tasks
     WHERE status IN ('sent', 'drafted') AND gmail_thread_id IS NOT NULL AND result_at >= ?1
-    UNION SELECT gmail_thread_id, claimed_at FROM outbound WHERE ${OUT_THREAD} AND claimed_at >= ?1 ORDER BY after DESC LIMIT 50`)
-    .bind(new Date(Date.now() - WATCH_MS).toISOString()).all();
-  return json({ threads: results });
+    UNION SELECT gmail_thread_id, claimed_at FROM outbound WHERE ${OUT_THREAD} AND template <> 'retention_notice' AND claimed_at >= ?1
+    ORDER BY after DESC LIMIT 50`).bind(new Date(Date.now() - WATCH_MS).toISOString()).all();
+  // PRE-12: a reply keeps the contact until the pass deletes it, about a month after the notice: outside the 50 and the 30 days,
+  // a notice is read until its date plus a margin, or until it is answered (the pass marks it replied).
+  const notices = (await env.DB.prepare(`SELECT o.gmail_thread_id AS id, o.claimed_at AS after FROM outbound o
+    JOIN retention_notices n ON n.outbound_ref = o.ref WHERE o.template = 'retention_notice' AND o.status = 'accepted'
+    AND o.recipient IS NOT NULL AND o.gmail_thread_id IS NOT NULL AND n.state IN ('queued', 'accepted') AND n.delete_after >= ?
+    ORDER BY n.delete_after LIMIT 200`).bind(new Date(Date.now() - 5 * 86400e3).toISOString().slice(0, 10)).all().catch(() => ({ results: [] }))).results;
+  return json({ threads: [...results, ...notices] });
 }
 
 // A delivery failure, an automatic answer (RFC 3834 Auto-Submitted, Precedence, X-Autoreply), or a person. Headers are

@@ -20,6 +20,7 @@ export const NOTICES_PER_TICK = 50;
 const TEMPLATE = "retention_notice", VERSION = 1, APPROVAL = "PRE12_RETENTION_NOTICE_READY";
 const SUBJECT = "Your details with Hampton Estates will be deleted";
 const LONG = new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "long", year: "numeric" });
+// The text invites a fresh email to the address too: through Hermes only a reply in the notice's thread is read into the app, so a person checks the inbox before the date.
 const text = date => ["Hello,", "",
   "It has been some time since we last heard from you. As our privacy notice explains, we keep your details for 12 months from the last activity on your record.",
   "",

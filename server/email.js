@@ -272,6 +272,10 @@ export async function claimForHermes(env, enquiry) {
 // outcome: sent, failed (never sent again), retry (nothing left: queued again, as the clock's rate limits) or unknown.
 const HERMES_CODE = { failed: "E_DELIVERY_FAILED", retry: "E_RATE_LIMIT_EXCEEDED", unknown: null };
 export async function settleForHermes(env, ref, token, outcome, messageId, threadId) {
+  // PRE-12: a notice Gmail took with no thread cannot have its reply read, so it is not known to be answerable: unknown keeps
+  // the contact and opens its task, where accepted would let the pass delete.
+  if (outcome === "sent" && !threadId && (await env.DB.prepare("SELECT template FROM outbound WHERE ref = ?").bind(ref).first())?.template === "retention_notice")
+    [outcome, messageId] = ["unknown", null];
   const r = await settleHermes(env, ref, token, outcome, messageId);
   // Fase D: an enquiry, OFE-02's offer to a seller or a VIS-13 reminder Gmail took keeps its thread (once), so the
   // carrier reads the reply there (server/hermes-mail.js).
