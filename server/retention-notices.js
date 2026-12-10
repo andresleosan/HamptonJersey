@@ -3,12 +3,12 @@ import { jerseyToday } from "./viewings.js";
 import { logEvent } from "./events.js";
 import { EXEMPT, NOTICE_ANSWERED, OPEN_PRIVACY_REQUEST, noticeOutcomeStatements, expiringSql, noticeTable, privacyHolds, retentionNoticesReady,
   reviewTable, runningTenancyOn, tenancyNoticeHold } from "./retention.js";
-import { SITE, readEmailSettings, serviceReady } from "./email.js";
+import { SITE, hermesTransport, readEmailSettings, serviceReady } from "./email.js";
 
 // PRE-12 (Q05): the notice before the retention pass deletes a contact for 12 months without activity. In the contact's
 // 12th month (Expiring, with its holds) the clock queues one email per activity episode in the existing pipeline
-// (server/email.js), at most 50 a tick (and 20 sent a Jersey day, NOTICE_DAILY_LIMIT there), giving the date from which
-// the details may go: the end of the 12 months, and never less than a month away. The pass then deletes a contact with
+// (server/email.js, sent by Cloudflare or by Hermes's carrier), at most 50 a tick (and 20 sent a Jersey day,
+// NOTICE_DAILY_LIMIT there), giving the date from which the details may go: the end of the 12 months, and never less than a month away. The pass then deletes a contact with
 // an email only once that notice was accepted a month before, the date has come and nothing has answered it (NOTICE_KEPT
 // and NOTICE_GIVEN in retention.js). A failed, uncertain, unsent or answered notice keeps the contact and opens one Inbox
 // task; a person decides, and the task's Done authorises nothing. New activity ends the episode: its notice goes, and
@@ -62,8 +62,9 @@ export async function retentionNoticePass(env, ts) {
       WHERE ${runningTenancyOn(day)})`)] : []),
   ]);
   // Queued only while the email service can send: otherwise none is prepared, and the pass keeps the contact.
-  // Cloudflare's transport only: the notice asks for a reply, and only Cloudflare's inbound brings it back (AUT-17).
-  const ready = serviceReady(env) && typeof env.EMAIL?.send === "function" && (await readEmailSettings(env)).enabled;
+  // Either transport: Hermes's carrier sends it from Gmail and keeps its thread (THREADED in email.js), so the reply comes
+  // back linked to the notice's email (server/hermes-mail.js), which NOTICE_ANSWERED reads as Cloudflare's inbound does.
+  const ready = (hermesTransport(env) || (serviceReady(env) && typeof env.EMAIL?.send === "function")) && (await readEmailSettings(env)).enabled;
   if (ready) await prepare(env, ts, day, held, tenant);
   await openReviews(env, ts, day, ready, tenant, reviewed);
 }

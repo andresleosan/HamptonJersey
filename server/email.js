@@ -21,11 +21,12 @@ export const DAILY_LIMIT = 100;
 export const NOTICE_DAILY_LIMIT = 20;
 // SAP-12: the 90-day check's emails (five a clock tick) take at most this many of a Jersey day's sends, as the notices do.
 export const NINETY_DAILY_LIMIT = 20;
-// The templates whose Gmail thread is kept once Gmail took the email, so the carrier reads the reply there (server/hermes-mail.js):
+// The templates whose Gmail thread is kept once Gmail took the email, so the carrier reads the reply there (server/hermes-mail.js;
+// retention_notice: a reply keeps the contact, NOTICE_ANSWERED in server/retention.js):
 // one more is added here only (an SQL list).
 export const THREADED = ["enquiry", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "viewing_feedback", "viewing_cancelled_closed",
   "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears",
-  "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, NINETY].map(t => `'${t}'`).join(", ");
+  "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, NINETY, "retention_notice"].map(t => `'${t}'`).join(", ");
 export const SITE = "https://www.hamptonestatesjersey.com";
 const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Jersey", year: "numeric", month: "2-digit",
   day: "2-digit", hour: "2-digit", hourCycle: "h23" });
@@ -259,12 +260,10 @@ const outboundSubject = row => `${row.subject} [HE-OUT-${row.ref}]`;
 // AUT-17: the same queue for Hermes's mail carrier (server/hermes-mail.js), one email per call, sent verbatim.
 // enquiry: AGE-05's check (server/consultation-email.js), as the clock's. Gmail took it (messageId), refused it
 // (failed, never sent again) or it is not known (unknown, for a person to check).
-// Retention notices stay on Cloudflare: they ask for a reply, and only Cloudflare's inbound brings it back to the app.
 export async function claimForHermes(env, enquiry) {
   const ts = now();
   await expireOutbound(env, ts);
   for (const { id } of await candidates(env, ts, enquiry, 20)) {
-    if ((await env.DB.prepare("SELECT template FROM outbound WHERE id = ?").bind(id).first())?.template === "retention_notice") continue;
     const claimed = await claimOutbound(env, id, ts, enquiry);
     if (claimed) return { ref: claimed.row.ref, token: claimed.token, to: claimed.row.recipient, subject: outboundSubject(claimed.row), text: claimed.row.text };
   }

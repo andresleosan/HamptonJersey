@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { makeEnv, T0 } from "./helpers.mjs";
+import { makeEnv, call, T0 } from "./helpers.mjs";
 import { emailEnv } from "./email-helpers.mjs";
 import { dispatchEmail, emailPass, NOTICE_DAILY_LIMIT } from "../../server/email.js";
 import { sha256 } from "../../server/http.js";
@@ -376,4 +376,68 @@ test("with the tenancy link switch off the notice is as before", async () => {
   tenancyLink(env, c);
   await retentionNoticePass(env, NOTICE);
   assert.deepEqual(notices(env).map(n => n.entity_id), [String(c)]);
+});
+
+// With Hermes as the transport (production: EMAIL_SERVICE_READY false, HERMES_MAIL_READY 1) the notice goes out through the
+// approved queue, as SAP-12's 90-day email does, and a reply read from its Gmail thread answers it.
+const KEY = "pre12-mail-key-pre12-mail-key-0123456789";
+const hermesWorld = () => {
+  const env = Object.assign(makeEnv(), ON, { EMAIL_SERVICE_READY: "false", HERMES_MAIL_READY: "1",
+    HERMES_KEY: "pre12-door-key-pre12-door-key-0123456789", HERMES_MAIL_KEY: KEY });
+  env.DB.raw.prepare("INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES ('email', ?, ?, 'admin@example.test')")
+    .run(JSON.stringify({ enabled: true, summary: false, recipients: [], revision: 1, approved_by: "admin@example.test", approved_at: T0 }), T0);
+  return env;
+};
+const door = async (env, path, body) => { const r = await call(env, "POST", `/hermes${path}`, { body, bearer: KEY, origin: null });
+  assert.equal(r.status, 200, r.text); return r.data; };
+
+test("with Hermes as the transport the notice is queued, claimed by the carrier and its acceptance counts for the pass", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOTICE) });
+  const env = hermesWorld(), c = contact(env, "jane@example.je");
+  await retentionNoticePass(env, NOTICE);
+  assert.deepEqual(notices(env).map(n => [n.template, n.recipient, n.status, n.approved_by]),
+    [["retention_notice", "jane@example.je", "queued", "PRE12_RETENTION_NOTICE_READY"]]);
+  assert.deepEqual(tasks(env), []);
+  const { email } = await door(env, "/mail/outbound/next");
+  assert.deepEqual([email.to, email.text], ["jane@example.je", notices(env)[0].text]);
+  assert.ok(email.subject.includes("[HE-OUT-"));
+  await door(env, `/mail/outbound/${email.ref}/result`, { token: email.token, outcome: "sent", message_id: "m1", thread_id: "t1" });
+  assert.equal((await door(env, "/mail/outbound/next")).email, null);
+  assert.deepEqual(all(env, "SELECT status, gmail_thread_id FROM outbound"), [{ status: "accepted", gmail_thread_id: "t1" }]);
+  await retentionNoticePass(env, "2026-10-26T09:10:00.000Z");
+  assert.equal(state(env, c), "accepted");
+  assert.equal((await runRetention(env, BEFORE_MONTH)).contacts, 0, "a month since the send is not complete");
+  assert.equal((await runRetention(env, AFTER)).contacts, 1);
+  assert.equal(exists(env, c), false);
+});
+
+test("with Hermes, a reply recorded the way phase D records it answers the notice and keeps the contact", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse(NOTICE) });
+  const env = hermesWorld(), c = contact(env, "jane@example.je"), other = contact(env, "ann@example.je");
+  await retentionNoticePass(env, NOTICE);
+  for (const id of [c, other]) {
+    const { email } = await door(env, "/mail/outbound/next");
+    await door(env, `/mail/outbound/${email.ref}/result`, { token: email.token, outcome: "sent", message_id: `m${id}`, thread_id: `t${id}` });
+  }
+  assert.deepEqual((await door(env, "/mail/threads")).threads.map(x => x.id).sort(), [`t${c}`, `t${other}`].sort());
+  const reply = (id, from) => door(env, "/mail/replies", { thread_id: `t${id}`, messages: [{ id: `g${id}`, at: "2026-11-01T10:00:00.000Z",
+    from, subject: "Re: Your details", text: "Please keep my details" }] });
+  assert.deepEqual(await reply(c, "Jane <jane@example.je>"), { stored: 1 });
+  // From another address: only its link to the notice's email says what it answers.
+  assert.deepEqual(await reply(other, "Ann <ann.home@gmail.com>"), { stored: 1 });
+  await retentionNoticePass(env, "2026-10-26T09:10:00.000Z");
+  assert.deepEqual([state(env, c), state(env, other)], ["replied", "replied"]);
+  assert.equal((await runRetention(env, AFTER)).contacts, 0);
+  assert.deepEqual([exists(env, c), exists(env, other)], [true, true]);
+  assert.deepEqual(tasks(env).map(x => JSON.parse(x.data).reason), ["replied", "replied"]);
+});
+
+test("with Hermes on but email sending off in Settings, no notice is queued and the contact's task says not sent", async () => {
+  const env = hermesWorld();
+  env.DB.raw.prepare("UPDATE app_settings SET value = json_set(value, '$.enabled', json('false')) WHERE key = 'email'").run();
+  const c = contact(env, "jane@example.je");
+  await retentionNoticePass(env, NOTICE);
+  assert.deepEqual(notices(env), []);
+  await retentionNoticePass(env, AFTER);
+  assert.deepEqual(tasks(env).map(x => [Number(x.entity_id), JSON.parse(x.data).reason]), [[c, "not_sent"]]);
 });

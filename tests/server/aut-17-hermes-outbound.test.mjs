@@ -72,7 +72,7 @@ test("Email settings and the enquiry panel see Hermes as the sender while it pol
   assert.ok(row(env, "SELECT value FROM app_settings WHERE key = 'hermes_mail_seen'").value);
 });
 
-test("a late result settles an expired claim; a rate limit goes back to the queue; notices stay on Cloudflare", async t => {
+test("a late result settles an expired claim; a rate limit goes back to the queue; a retention notice is not claimed while its switch is off", async t => {
   at(t, TS);
   const env = world();
   await prepareSummary(env, TS);
@@ -91,7 +91,7 @@ test("a late result settles an expired claim; a rate limit goes back to the queu
   n.DB.raw.prepare(`INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status,
     approved_by, approved_at, created_at, updated_at) VALUES (?, 'k', 'retention_notice', '1', 1, 'p@example.test', 'h', 'S', 'T', 'queued', 'a', ?, ?, ?)`)
     .run("b".repeat(32), T0, T0, T0);
-  assert.equal(ok(await door(n, "outbound/next")).email, null, "a retention notice is never handed to Hermes");
+  assert.equal(ok(await door(n, "outbound/next")).email, null, "switched off, a retention notice is never handed to Hermes");
 });
 
 test("the panel says the carrier is ready only when the clock has Hermes on too", async () => {
