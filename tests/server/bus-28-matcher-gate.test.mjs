@@ -13,7 +13,8 @@ const person = (operation, housing_status, extra = {}) => ({ search_category: 'r
   budget_max: operation === 'rent' ? 2000 : 600000, ...extra });
 const housing = r => r.checks.find(c => c.key === 'housing');
 const MESSAGE = 'Housing category to confirm: not offered to Entitled for Work Only or Registered status';
-const GATED = ['entitled_work_only', 'standard'], OTHER = ['permanent_entitled', 'entitled', 'licensed', 'licensed_lease_only', 'not_sure', null];
+const GATED = ['entitled_work_only', 'standard'], OTHER = ['permanent_entitled', 'entitled', 'licensed', 'licensed_lease_only'];
+const UNKNOWN = ['not_sure', null, undefined], NO_STATUS = 'Housing category to confirm: not offered while the housing status is not given';
 
 test('off by default: the missing category is still "to confirm" for the two statuses', () => {
   for (const [op, l] of [['rent', rentAt], ['buy', buyAt]]) for (const s of GATED) {
@@ -44,7 +45,7 @@ test('on: the same with the requirement priorities of a current search', () => {
 test('on: other statuses, and listings with a category, are evaluated exactly as before', () => {
   for (const [op, l] of [['rent', rentAt], ['buy', buyAt]]) {
     for (const s of OTHER) assert.deepEqual(evaluate(person(op, s), l, { housingGate: true }), evaluate(person(op, s), l), `${op} ${s}`);
-    for (const category of ['qualified', 'registered']) for (const s of [...GATED, ...OTHER])
+    for (const category of ['qualified', 'registered']) for (const s of [...GATED, ...OTHER, ...UNKNOWN])
       assert.deepEqual(evaluate(person(op, s), { ...l, housing_category: category }, { housingGate: true }),
         evaluate(person(op, s), { ...l, housing_category: category }), `${op} ${s} ${category}`);
   }
@@ -53,9 +54,18 @@ test('on: other statuses, and listings with a category, are evaluated exactly as
   for (const s of GATED) assert.deepEqual(evaluate(person('buy', s), court, { housingGate: true }), evaluate(person('buy', s), court));
 });
 
-test('on: an applicant with no status is unchanged by the gate', () => {
-  for (const [op, l] of [['rent', rentAt], ['buy', buyAt]])
-    assert.deepEqual(evaluate(person(op, undefined), l, { housingGate: true }), evaluate(person(op, undefined), l));
+// Luis's decision 3 (9-dic): never offered to an applicant not known to be Qualified, so not while the status is not given.
+test('on: with no status given (none or not sure), a listing with no category is not offered either; off, as before', () => {
+  for (const [op, l] of [['rent', rentAt], ['buy', buyAt], ['buy', { ...buyAt, tenure_type: null }]])
+    for (const s of UNKNOWN) {
+      assert.equal(housing(evaluate(person(op, s), l)), undefined, `${op} ${s} off: nothing to check`);
+      const r = evaluate(person(op, s), l, { housingGate: true });
+      assert.deepEqual(housing(r), { key: 'housing', result: 'fails', evidence: NO_STATUS }, `${op} ${s}`);
+      assert.equal(r.pass, false);
+    }
+  // A Royal Court sale is decided by the buyer's status, not by the category: the gate leaves it alone.
+  for (const tenure_type of ['freehold', 'leasehold']) for (const s of UNKNOWN)
+    assert.deepEqual(evaluate(person('buy', s), { ...buyAt, tenure_type }, { housingGate: true }), evaluate(person('buy', s), { ...buyAt, tenure_type }));
 });
 
 test('on: with no tenure given either, the no-category sale is gated too (the tenure may be a share transfer); Royal Court sales stay', () => {
@@ -69,7 +79,7 @@ test('on: with no tenure given either, the no-category sale is gated too (the te
     assert.deepEqual(evaluate(person('buy', s), { ...noTenure, housing_category: 'registered' }, { housingGate: true }),
       evaluate(person('buy', s), { ...noTenure, housing_category: 'registered' }), s);
   }
-  for (const s of ['licensed_lease_only', 'entitled', null])
+  for (const s of ['licensed_lease_only', 'entitled'])
     assert.deepEqual(evaluate(person('buy', s), noTenure, { housingGate: true }), evaluate(person('buy', s), noTenure), String(s));
   for (const s of GATED) for (const tenure_type of ['freehold', 'leasehold'])
     assert.deepEqual(evaluate(person('buy', s), { ...buyAt, tenure_type }, { housingGate: true }), evaluate(person('buy', s), { ...buyAt, tenure_type }));

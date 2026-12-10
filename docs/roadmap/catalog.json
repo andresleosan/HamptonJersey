@@ -6867,7 +6867,7 @@
       "preferredSlot": "codex-desktop",
       "priority": 285,
       "kind": "development",
-      "enabled": false,
+      "enabled": true,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
@@ -9128,7 +9128,7 @@
       "preferredSlot": "vscode",
       "priority": 130,
       "kind": "development",
-      "enabled": false,
+      "enabled": true,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
@@ -11575,9 +11575,9 @@
       "origen": "plan",
       "fase": "F2",
       "estado": "parcial",
-      "responsable": "Luis",
+      "responsable": "desarrollo",
       "hecho": "15-nov (rama avanzar-age12, apagado): enlace privado por cliente con las casas elegidas por el equipo entre sus matches aprobados, todavía ofrecidos y con disponibilidad confirmada (server/presentation-access.js, migración aditiva 0086_presentation_access.sql, interruptor AGE12_PRESENTATIONS_READY). Token de 256 bits en el fragmento de la URL, solo su SHA-256 en D1, latente hasta que una persona registra el envío («I have sent it»), válido hasta revocación (expires_at null) y canje POST a cookie __Host-hp HttpOnly/Secure/SameSite=Strict de 7 días firmada con HMAC y renovable con el mismo enlace; cada lectura vuelve a comprobar el enlace, así que revocar bloquea las lecturas futuras. Página site/presentation.html sin terceros ni almacenamiento, no-store/noindex/no-referrer; el cliente ve solo sus casas y las fotos aptas de files() de AGE-10, comprobadas en R2 (etag y tamaño) al servirlas por /api/presentation/photos, nunca /media. Responde una vez por casa con POST explícito (interested, request_viewing, not_for_me, call_me, nota opcional ≤500): escribe su fila, un evento y una tarea del Inbox; no cambia matches, criterios, disponibilidad ni visitas. Tarjeta «Private presentation» en la ficha del aplicante para crear, copiar, marcar enviado y revocar. EST-04: filtro «Waiting for client» e In process incluyen casas enviadas sin respuesta.",
-      "falta": "Solo la prueba real en producción, que escribe datos reales: crear un enlace, marcar «I have sent it», responder desde la página y revocarlo (Luis). Encendida por decisión de Luis el 16-nov-2026 (ba7d1e3). Traído de VIS-14 (16-nov): ofrecer en la presentación privada la reserva de plaza de un open viewing (VIS-17). Relacionado (lo construye VIS-17 más adelante con interruptor propio de Luis; no bloquea AGE-12): que el cliente responda a una propuesta de visita multiparte y deje su feedback desde un acceso de audiencia viewing que reutilice este mecanismo de token y cookie; hoy VIS-17 registra todas las respuestas a mano desde el panel. Traído de AUT-17 (25-nov, venía de AGE-11): enviar por correo el enlace privado de una presentación aprobada y registrar el envío (POST /admin/presentations/:id/sent, con la aprobación vigente del snapshot) solo tras el acuse de Gmail; hoy lo envía una persona y pulsa «I have sent it».",
+      "falta": "Caducidad (decisión de Luis del 10-dic-2026): los enlaces privados nuevos valen 90 días desde que se envían, también los automáticos de AGE-17; los ya creados no cambian (no se había enviado ninguno). Después, solo la prueba real en producción, que escribe datos reales: crear un enlace, marcar «I have sent it», responder desde la página y revocarlo (Luis). Encendida por decisión de Luis el 16-nov-2026 (ba7d1e3). Traído de VIS-14 (16-nov): ofrecer en la presentación privada la reserva de plaza de un open viewing (VIS-17). Relacionado (lo construye VIS-17 más adelante con interruptor propio de Luis; no bloquea AGE-12): que el cliente responda a una propuesta de visita multiparte y deje su feedback desde un acceso de audiencia viewing que reutilice este mecanismo de token y cookie; hoy VIS-17 registra todas las respuestas a mano desde el panel. Traído de AUT-17 (25-nov, venía de AGE-11): enviar por correo el enlace privado de una presentación aprobada y registrar el envío (POST /admin/presentations/:id/sent, con la aprobación vigente del snapshot) solo tras el acuse de Gmail; hoy lo envía una persona y pulsa «I have sent it».",
       "bloqueo": "",
       "evidencia": [
         "server/routes/public.js:178-186",
@@ -11598,7 +11598,8 @@
         "Decisión: solo casas con disponibilidad confirmada (AVAILABLE de match-pages) · fuente: reconciliación M08 (match aprobado y disponibilidad vigente)",
         "Decisión: sin límite de peticiones propio porque la app no tiene mecanismo; el token de 256 bits impide adivinarlo · fuente: encargo del 15-nov; WAF a MEJORAS",
         "15-nov-2026: publicada apagada en f22faf9 (e1c18da, 081b1a2, 6981b56, endurecida en f22faf9); 0086 (dos tablas nuevas, aditiva) aplicada tras marcador Time Travel; npm test 2756/2756; tests/age12-private-presentation.e2e.cjs pasa a 1280 y 390; revisión independiente de seguridad sin graves (apagado: mismo SQL y respuestas; token de 256 bits en el fragmento con SHA-256 en D1, cookie __Host firmada con HMAC separada por dominio, sin enumeración, mismo origen, no-store/noindex/no-referrer, sin XSS, fotos solo aptas de AGE-10 con etag y tamaño); sus menores corregidos con pruebas (encendido sin 0086 igual que apagado, casas no ofrecidas ocultas, solo JPEG/PNG/WebP, moneda) y una prueba intermitente de cookie falsificada arreglada.",
-        "16-nov-2026: AGE12_PRESENTATIONS_READY=1 por decisión de Luis (ba7d1e3), desplegado; queda la prueba real (escribe en producción)."
+        "16-nov-2026: AGE12_PRESENTATIONS_READY=1 por decisión de Luis (ba7d1e3), desplegado; queda la prueba real (escribe en producción).",
+        "10-dic-2026: Luis decide en la sesión que los enlaces privados de presentación caduquen a los 90 días (antes: sin caducidad, alcance del 9-nov). En producción, solo lectura: aún no se ha creado ninguno."
       ],
       "modulo": "M08",
       "deps": [
@@ -11639,8 +11640,8 @@
         "private-presentation",
         "applicants-schema"
       ],
-      "nextStep": "Luis: hacer la prueba real (crear, marcar enviado, responder y revocar un enlace) y cerrar.",
-      "actualizado": "2026-11-25"
+      "nextStep": "Construir la caducidad de 90 días de los enlaces nuevos; después, la prueba real de Luis.",
+      "actualizado": "2026-12-10"
     },
     {
       "id": "AGE-13",
@@ -18946,10 +18947,10 @@
       "titulo": "Crear la propiedad desde una carpeta de Google Drive",
       "origen": "texto",
       "fase": "—",
-      "estado": "hecho",
+      "estado": "parcial",
       "responsable": "desarrollo",
       "hecho": "Pedido de Luis del 5-nov-2026, reglas con /grill-me. En producción desde el 5-nov-2026 (migración 0020): «Properties Queue» (botón en Listings, #/queue) recibe el link de la carpeta de una casa en Drive y una nota; la casa espera a Hermes, que pide a la app los documentos de esa carpeta (nunca «Records» ni las carpetas de fotos) y devuelve un property.txt, la descripción nueva, de qué documento sale cada dato y lo que se contradice. Las fotos salen solo de la subcarpeta «Edited»/«Editadas» y el título es el nombre de la carpeta. «Review» crea el borrador con las fotos reducidas y sin GPS; en el editor, «Approve and publish» lo publica si tiene título, venta o alquiler, precio, parroquia, una foto y descripción. Avisa si la carpeta ya se importó; Discard borra el borrador; las filas cerradas se borran a los 90 días. La app lee Drive con una cuenta de servicio de solo lectura y Hermes nunca tiene su clave. 25-nov-2026: cerrada por decisión de Luis («Añadir filtro y cerrar»). La importación desde Drive funciona en producción desde el 16-nov (PUB21_DRIVE_READY=1; 4 casas publicadas así y 5 propuestas esperando revisión en Properties Queue). Desde hoy, los archivos y subcarpetas cuyo nombre suena a documento personal o financiero (contrato, pasaporte, DNI, banco, nómina, referencias, impuestos, facturas; inglés y español) no se envían a Hermes; la propuesta solo dice cuántos se dejaron fuera, nunca sus nombres. 6-dic-2026 (decisión de Luis tras la reunión del 4-dic): las carpetas y los archivos cuyo nombre dice que es material interno o que no se anuncia («Internal Data (Don't Advertise)», «Internal data (not for advert)», «Datos internos», «No publicar») se tratan como «Records»: nunca se leen ni se envían a Hermes, la propuesta los nombra en «Folders not read» y una carpeta así pegada como enlace, o una que esté dentro, se rechaza.",
-      "falta": "",
+      "falta": "Decisión de Luis del 10-dic-2026: el panel avisa en Properties Queue de los documentos que el lector no pudo leer y por qué. Lado de la app: recibir y mostrar el motivo por documento. Lado del VPS: que el lector lo envíe; se instala con la fase 2 del Hermes de Hampton.",
       "bloqueo": "",
       "evidencia": [
         "server/drive.js",
@@ -18966,7 +18967,8 @@
         "server/routes/queue.js (driveImportReady), tests/server/queue.test.mjs (13/13), docs/automations/folder_import.md",
         "16-nov-2026: Luis pidió reactivarla; PUB21_DRIVE_READY=1 en wrangler.toml. VPS comprobado: custodio-cola y lector en marcha (3 propuestas enviadas antes de la pausa), GOOGLE_SERVICE_ACCOUNT presente en Pages.",
         "25-nov-2026: server/drive.js (isPrivate antes de Records: un nombre privado no aparece ni en «Folders not read»); tests/server/drive.test.mjs (nombres ficticios en inglés y español, subcarpeta privada nunca abierta, solo el número en el aviso). node --test drive, queue, automation-cards: 29/29; npm test 3568/3568. Revisión automática de seguridad: orden de los filtros corregido.",
-        "6-dic-2026: server/drive.js (isInternal junto a isRecords, en carpetas, archivos y carpetas padre), server/routes/queue.js (mensaje del rechazo), admin/src/Queue.jsx (texto del formulario); tests/server/drive.test.mjs y queue.test.mjs (la prueba falló antes del cambio: los documentos internos se leían y la carpeta se aceptaba). Decisión: instrucción de Luis en la sesión, con la regla de D7 (un documento dejado fuera solo cuesta renombrarlo). Revisión automática de seguridad del mismo día: los tres filtros de nombres (Records, interno y documento personal) leen ahora el nombre por palabras, sin acentos, con «camelCase» separado y con guiones o guiones bajos como espacios, para que «Not_for_advert» o «InternalData» tampoco se lean (prueba fallida antes del cambio)."
+        "6-dic-2026: server/drive.js (isInternal junto a isRecords, en carpetas, archivos y carpetas padre), server/routes/queue.js (mensaje del rechazo), admin/src/Queue.jsx (texto del formulario); tests/server/drive.test.mjs y queue.test.mjs (la prueba falló antes del cambio: los documentos internos se leían y la carpeta se aceptaba). Decisión: instrucción de Luis en la sesión, con la regla de D7 (un documento dejado fuera solo cuesta renombrarlo). Revisión automática de seguridad del mismo día: los tres filtros de nombres (Records, interno y documento personal) leen ahora el nombre por palabras, sin acentos, con «camelCase» separado y con guiones o guiones bajos como espacios, para que «Not_for_advert» o «InternalData» tampoco se lean (prueba fallida antes del cambio).",
+        "10-dic-2026: Luis responde en la sesión a la pregunta abierta de COLA-LUIS (avisar de los documentos que el lector no pudo leer): sí. La tarea vuelve a desarrollo."
       ],
       "assignedSlot": "codex-desktop",
       "allocationStatus": "proposed",
@@ -18994,8 +18996,8 @@
         "hermes-gateway",
         "listing-editor"
       ],
-      "nextStep": "El equipo revisa las 5 propuestas que esperan en Properties Queue. Mejoras abiertas en MEJORAS.md.",
-      "actualizado": "2026-12-06"
+      "nextStep": "Construir la parte de la app y preparar el cambio del lector.",
+      "actualizado": "2026-12-10"
     },
     {
       "id": "PUB-22",
@@ -21674,10 +21676,10 @@
       "titulo": "Aprobar un solicitante nuevo desde el Inbox, con persona por defecto",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "hecho",
+      "estado": "parcial",
       "responsable": "desarrollo",
       "hecho": "El aviso de un solicitante nuevo de la web tiene el botón «Approve». Un clic pasa la búsqueda a Searching, la asigna a la persona por defecto si hay una elegida y cierra el aviso. Todo va en una sola operación y deja el mismo evento que un cambio manual de etapa y persona. Sin persona por defecto funciona igual y no asigna. Un segundo clic no hace nada. Quien no tiene sesión no puede aprobar, y una búsqueda archivada tampoco se aprueba. El Inbox tiene el ajuste «Default person», uno para todo el equipo, que se elige entre las personas con acceso al panel; vacío es válido. Los avisos abiertos sin asignar muestran a esa persona al leerlos; en la base no se reescribe nada. Si la bienvenida automática (AUT-25) aún está en camino, la aprobación espera: el aviso se cierra, el correo sale igual y después el reloj pasa la búsqueda a Searching a nombre de quien aprobó.",
-      "falta": "",
+      "falta": "Decisión de Luis del 10-dic-2026: las búsquedas que la bienvenida automática (AUT-25) pasa sola a Searching, sin que nadie pulse «Approve», se asignan también a la persona por defecto, como con «Approve». Sin persona por defecto elegida no se asigna nada, como hoy.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -21695,7 +21697,8 @@
         "Límites conocidos. Una aprobación que espera necesita el reloj en marcha. Tarda como mucho lo que la bienvenida: 24 horas en cola con el envío en pausa, o 5 minutos y un tic si el envío se queda a medias (server/email.js). Mientras espera, la ficha sigue en New y sin persona. Si el paso del reloj que aplica las aprobaciones fallara, AUT-25 movería la búsqueda sin asignarla.",
         "8-dic-2026, tras la revisión independiente (commits d551a2ac, 6e6c3ed0 y b11c69d2): el paso del reloj que aplica las aprobaciones lee primero los clics pendientes por el índice del historial y solo para esas búsquedas pregunta por la bienvenida; sin aprobaciones pendientes no lee la cola de correo. Antes lo preguntaba de cada búsqueda en New en cada tic. La línea de tiempo de la ficha dice «Approved from the Inbox». tests/server/not-12-approve.test.mjs: 19 de 19, con tres pruebas nuevas que fijan qué lee el paso y el tope de 50 por tic; las dos primeras fallaron antes del cambio. tests/not12-approve.e2e.cjs pasa a 1280 y 390 con la etiqueta.",
         "Decisión pendiente de Luis, en COLA-LUIS: una búsqueda que la bienvenida pasa sola a Searching sigue sin asignar. Fuente: la revisión independiente la señala como pregunta de producto; se deja la opción más simple (skill avanzar, sección 4).",
-        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El reloj hampton-jobs se desplegó solo a los 43 segundos de publicar, antes que el panel, y su tic de las 06:20 UTC con el código nuevo terminó sin errores. GET /api/admin/inbox-default-person responde 401 sin sesión. En la base no hay persona por defecto elegida ni aprobaciones todavía. No comprobado en producción: un clic real en «Approve», porque escribe en datos reales."
+        "Cierre 8-dic-2026: publicada en b9c854a5. Sobre las cuatro tareas del lote juntas: npm test 3788 de 3788, npm run build y check:release correctos, y los recorridos de navegador del lote en verde a 1280 y 390. Revisión independiente del lote: ningún fallo grave; lo que deja para más adelante está en docs/roadmap/MEJORAS.md. Producción, solo con lecturas: el panel desplegado es la misma compilación que se probó (mismos archivos y la misma hoja de estilos). El reloj hampton-jobs se desplegó solo a los 43 segundos de publicar, antes que el panel, y su tic de las 06:20 UTC con el código nuevo terminó sin errores. GET /api/admin/inbox-default-person responde 401 sin sesión. En la base no hay persona por defecto elegida ni aprobaciones todavía. No comprobado en producción: un clic real en «Approve», porque escribe en datos reales.",
+        "10-dic-2026: Luis responde en la sesión a la pregunta abierta de COLA-LUIS (asignar o no las búsquedas que la bienvenida pasa sola a Searching): sí. La tarea vuelve a desarrollo para construirlo."
       ],
       "modulo": "M13",
       "deps": [],
@@ -21710,8 +21713,8 @@
         "inbox-ui",
         "applicants-schema"
       ],
-      "nextStep": "Hecha. Luis elige la persona por defecto en Inbox › Default person y decide si la bienvenida automática también asigna (COLA-LUIS).",
-      "actualizado": "2026-12-08",
+      "nextStep": "Construir la asignación en la bienvenida automática, con su prueba.",
+      "actualizado": "2026-12-10",
       "externalBlocker": ""
     },
     {
@@ -22057,7 +22060,7 @@
         "Decisiones (fuente: opción más simple y reversible, skill sección 4): 20 fichas por búsqueda y una búsqueda por pasada; la pausa y las propuestas como tareas del Inbox, sin pantalla nueva; la compuerta también en ventas sin tenencia conocida; el interruptor queda apagado, como manda la fase 1 del plan de la conexión.",
         "Migración 0134 aplicada en producción el 10-dic-2026 (marcador de Time Travel previo guardado en privado): migrations list sin pendientes; las tres tablas y el índice existen y están vacíos.",
         "10-dic-2026, tras publicar: una revisión automática de seguridad señaló que check, category y photos aceptaban fichas en la cola de búsquedas ya inactivas, que next no entrega. Corregido: la puerta solo acepta lo que next podría entregar (una búsqueda activa en la cola, o una ficha que reactivó Hermes y sigue activa); prueba nueva, bus-28 49/49 y 182/182 en las pruebas que importan la puerta.",
-        "Revisión independiente (10-dic-2026), sobre toda la función desde c502a5d3: sin fallos graves en la puerta ni en la compuerta. Corregido: la regla de texto daba Registered con frases libres («a registered property owner», «Registered property available only to Entitled...»); ahora Registered solo sale de «Residential status: Registered» o de «(Registered)» tras un sustantivo de vivienda, y vetan también cannot, can't, unable, unavailable y «only to Entitled/Licensed» (prueba con los ejemplos del revisor). Corregido: una ficha reactivada que una persona ha publicado o editado ya no vuelve a Hermes para revisar. A MEJORAS: subida sin Content-Length, acceso que dura lo que dura la búsqueda, filtro previo del reloj y paginación por OFFSET. Medido en producción (solo lectura): 235 fichas archivadas candidatas de alquiler y 1.311 de venta; casi todas las búsquedas activas son de alquiler. Producto: la compuerta cubre Entitled for Work Only y Registered; con estatus desconocido el resultado sigue «unknown»."
+        "Revisión independiente (10-dic-2026), sobre toda la función desde c502a5d3: sin fallos graves en la puerta ni en la compuerta. Corregido: la regla de texto daba Registered con frases libres («a registered property owner», «Registered property available only to Entitled...»); ahora Registered solo sale de «Residential status: Registered» o de «(Registered)» tras un sustantivo de vivienda, y vetan también cannot, can't, unable, unavailable y «only to Entitled/Licensed» (prueba con los ejemplos del revisor). Corregido: una ficha reactivada que una persona ha publicado o editado ya no vuelve a Hermes para revisar. A MEJORAS: subida sin Content-Length, acceso que dura lo que dura la búsqueda, filtro previo del reloj y paginación por OFFSET. Medido en producción (solo lectura): 235 fichas archivadas candidatas de alquiler y 1.311 de venta; casi todas las búsquedas activas son de alquiler. La revisión vio además que, sin estatus de residencia (ninguno o «not sure»), una ficha sin categoría se daba por buena sin comprobar: contra la decisión 3 de Luis («nunca se ofrece a un aplicante que no sea Qualified»), así que la compuerta también las cubre en alquiler, share transfer y venta sin tenencia; en una venta ante el Royal Court decide el estatus y la compuerta no actúa (prueba en bus-28-matcher-gate)."
       ],
       "modulo": "M02",
       "deps": [],

@@ -4,10 +4,10 @@
   "titulo": "Crear la propiedad desde una carpeta de Google Drive",
   "origen": "texto",
   "fase": "—",
-  "estado": "hecho",
+  "estado": "parcial",
   "responsable": "desarrollo",
   "hecho": "Pedido de Luis del 5-nov-2026, reglas con /grill-me. En producción desde el 5-nov-2026 (migración 0020): «Properties Queue» (botón en Listings, #/queue) recibe el link de la carpeta de una casa en Drive y una nota; la casa espera a Hermes, que pide a la app los documentos de esa carpeta (nunca «Records» ni las carpetas de fotos) y devuelve un property.txt, la descripción nueva, de qué documento sale cada dato y lo que se contradice. Las fotos salen solo de la subcarpeta «Edited»/«Editadas» y el título es el nombre de la carpeta. «Review» crea el borrador con las fotos reducidas y sin GPS; en el editor, «Approve and publish» lo publica si tiene título, venta o alquiler, precio, parroquia, una foto y descripción. Avisa si la carpeta ya se importó; Discard borra el borrador; las filas cerradas se borran a los 90 días. La app lee Drive con una cuenta de servicio de solo lectura y Hermes nunca tiene su clave. 25-nov-2026: cerrada por decisión de Luis («Añadir filtro y cerrar»). La importación desde Drive funciona en producción desde el 16-nov (PUB21_DRIVE_READY=1; 4 casas publicadas así y 5 propuestas esperando revisión en Properties Queue). Desde hoy, los archivos y subcarpetas cuyo nombre suena a documento personal o financiero (contrato, pasaporte, DNI, banco, nómina, referencias, impuestos, facturas; inglés y español) no se envían a Hermes; la propuesta solo dice cuántos se dejaron fuera, nunca sus nombres. 6-dic-2026 (decisión de Luis tras la reunión del 4-dic): las carpetas y los archivos cuyo nombre dice que es material interno o que no se anuncia («Internal Data (Don't Advertise)», «Internal data (not for advert)», «Datos internos», «No publicar») se tratan como «Records»: nunca se leen ni se envían a Hermes, la propuesta los nombra en «Folders not read» y una carpeta así pegada como enlace, o una que esté dentro, se rechaza.",
-  "falta": "",
+  "falta": "Decisión de Luis del 10-dic-2026: el panel avisa en Properties Queue de los documentos que el lector no pudo leer y por qué. Lado de la app: recibir y mostrar el motivo por documento. Lado del VPS: que el lector lo envíe; se instala con la fase 2 del Hermes de Hampton.",
   "bloqueo": "",
   "evidencia": [
     "server/drive.js",
@@ -24,7 +24,8 @@
     "server/routes/queue.js (driveImportReady), tests/server/queue.test.mjs (13/13), docs/automations/folder_import.md",
     "16-nov-2026: Luis pidió reactivarla; PUB21_DRIVE_READY=1 en wrangler.toml. VPS comprobado: custodio-cola y lector en marcha (3 propuestas enviadas antes de la pausa), GOOGLE_SERVICE_ACCOUNT presente en Pages.",
     "25-nov-2026: server/drive.js (isPrivate antes de Records: un nombre privado no aparece ni en «Folders not read»); tests/server/drive.test.mjs (nombres ficticios en inglés y español, subcarpeta privada nunca abierta, solo el número en el aviso). node --test drive, queue, automation-cards: 29/29; npm test 3568/3568. Revisión automática de seguridad: orden de los filtros corregido.",
-    "6-dic-2026: server/drive.js (isInternal junto a isRecords, en carpetas, archivos y carpetas padre), server/routes/queue.js (mensaje del rechazo), admin/src/Queue.jsx (texto del formulario); tests/server/drive.test.mjs y queue.test.mjs (la prueba falló antes del cambio: los documentos internos se leían y la carpeta se aceptaba). Decisión: instrucción de Luis en la sesión, con la regla de D7 (un documento dejado fuera solo cuesta renombrarlo). Revisión automática de seguridad del mismo día: los tres filtros de nombres (Records, interno y documento personal) leen ahora el nombre por palabras, sin acentos, con «camelCase» separado y con guiones o guiones bajos como espacios, para que «Not_for_advert» o «InternalData» tampoco se lean (prueba fallida antes del cambio)."
+    "6-dic-2026: server/drive.js (isInternal junto a isRecords, en carpetas, archivos y carpetas padre), server/routes/queue.js (mensaje del rechazo), admin/src/Queue.jsx (texto del formulario); tests/server/drive.test.mjs y queue.test.mjs (la prueba falló antes del cambio: los documentos internos se leían y la carpeta se aceptaba). Decisión: instrucción de Luis en la sesión, con la regla de D7 (un documento dejado fuera solo cuesta renombrarlo). Revisión automática de seguridad del mismo día: los tres filtros de nombres (Records, interno y documento personal) leen ahora el nombre por palabras, sin acentos, con «camelCase» separado y con guiones o guiones bajos como espacios, para que «Not_for_advert» o «InternalData» tampoco se lean (prueba fallida antes del cambio).",
+    "10-dic-2026: Luis responde en la sesión a la pregunta abierta de COLA-LUIS (avisar de los documentos que el lector no pudo leer): sí. La tarea vuelve a desarrollo."
   ],
   "assignedSlot": "codex-desktop",
   "allocationStatus": "proposed",
@@ -52,6 +53,6 @@
     "hermes-gateway",
     "listing-editor"
   ],
-  "nextStep": "El equipo revisa las 5 propuestas que esperan en Properties Queue. Mejoras abiertas en MEJORAS.md.",
-  "actualizado": "2026-12-06"
+  "nextStep": "Construir la parte de la app y preparar el cambio del lector.",
+  "actualizado": "2026-12-10"
 }

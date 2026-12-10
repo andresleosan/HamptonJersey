@@ -6867,7 +6867,7 @@
       "preferredSlot": "codex-desktop",
       "priority": 285,
       "kind": "development",
-      "enabled": false,
+      "enabled": true,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
@@ -9128,7 +9128,7 @@
       "preferredSlot": "vscode",
       "priority": 130,
       "kind": "development",
-      "enabled": false,
+      "enabled": true,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [

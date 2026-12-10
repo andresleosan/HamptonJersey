@@ -61,6 +61,10 @@ const NO_CATEGORY = ["unknown", "Housing category not given"];
 // BUS-28: with its switch on (housingGate), those NO_CATEGORY cells (and the no-tenure sale cells of the same two statuses) become a failed must-have: a listing whose category nobody
 // has decided is not offered to Entitled for Work Only or Registered status. The same cells, so no second copy of the tables.
 const GATED_NO_CATEGORY = ["fails", "Housing category to confirm: not offered to Entitled for Work Only or Registered status"];
+// Luis's decision 3 (9-dic): such a listing is never offered to an applicant not known to be Qualified, so with the gate on
+// it is not offered either while the applicant's status is not given (none, or not sure). Where the category has a cell:
+// a let, a share transfer, or a sale whose tenure is not given (it may be one); a Royal Court sale is decided by status.
+const GATED_NO_STATUS = ["fails", "Housing category to confirm: not offered while the housing status is not given"];
 export const archiveRefreshReady = env => env?.BUS28_ARCHIVE_REFRESH_READY === "1";
 const NO_TENURE = ["unknown", "Tenure not given"];
 const JOINTLY = ["unknown", "Buys only jointly with an Entitled or fully Licensed partner"];
@@ -102,7 +106,9 @@ function housing(a, l, gate) {
   // A first-time buyer scheme concerns purchases only.
   const restriction = l.restriction === "first_time_buyer" && a.operation === "rent" ? null : l.restriction;
   let base;
-  if (s == null || s === "not_sure") {
+  if ((s == null || s === "not_sure") && gate && category == null
+    && (a.operation === "rent" || l.tenure_type == null || l.tenure_type === "share_transfer")) base = GATED_NO_STATUS;
+  else if (s == null || s === "not_sure") {
     // A Registered home is open to every status, not a purchase before the Royal Court (Registered status cannot
     // buy): there the category says nothing without the buyer's status.
     const open = category === "registered" && a.operation !== "rent" && l.tenure_type !== "share_transfer" ? null : category;
