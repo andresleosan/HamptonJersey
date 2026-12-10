@@ -134,3 +134,33 @@ test("refuses half an Access configuration", () => {
     }
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
+
+// BUS-28 phase 2: the Hampton Hermes's custodian forwards its photo forms (two images of up to 10 MB) with their boundary.
+test("a POST that is a form keeps its boundary; anything else still goes as JSON", async () => {
+  const p = await start();
+  try {
+    const form = new FormData();
+    form.append("source_url", "https://agency.example/p/1");
+    form.append("file", new Blob([Buffer.from([0xff, 0xd8, 0xff])], { type: "image/jpeg" }), "a.jpg");
+    assert.equal((await fetch(`${p.base}/api/hermes/hampton/listings/HE-R001/photos`, { method: "POST", body: form })).status, 201);
+    assert.match(p.seen[0].headers["content-type"], /^multipart\/form-data; ?boundary=/);
+    assert.match(p.seen[0].body, /name="source_url"\r\n\r\nhttps:\/\/agency\.example\/p\/1/);
+    for (const type of ["text/plain", "multipart/form-data", "multipart/form-data; boundary=\"q\"", "multipart/mixed; boundary=x"])
+      await fetch(`${p.base}/api/hermes/pause`, { method: "POST", body: "{}", headers: { "content-type": type } });
+    assert.deepEqual(p.seen.slice(1).map(s => s.headers["content-type"]), Array(4).fill("application/json"));
+  } finally { p.close(); }
+});
+
+test("a custodian given a larger limit takes a body up to it, and only up to it", { timeout: 5000 }, async () => {
+  const seen = [];
+  const server = makeServer({ origin: "https://app.example", key: KEY, maxBody: 300000,
+    fetchFn: async (url, init) => { seen.push(init.body.length); return new Response("{}", { status: 201 }); } });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    assert.equal((await fetch(`${base}/api/hermes/hampton/pause`, { method: "POST", body: "x".repeat(200000) })).status, 201);
+    assert.equal((await fetch(`${base}/api/hermes/hampton/pause`, { method: "POST", body: "x".repeat(300001) })).status, 413);
+    assert.deepEqual(seen, [200000]);
+  } finally { server.close(); }
+});
