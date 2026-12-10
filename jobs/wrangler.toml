@@ -125,6 +125,11 @@ AGE17_AGENCY_ENQUIRY_READY = "1"
 # counts as its review, and the client is emailed its private link a few minutes later (migration 0133). Sends messages:
 # only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
 AGE17_CLIENT_LINK_EMAIL_READY = "0"
+# BUS-28: the dedicated Hampton Hermes's door (/hermes/hampton/, its own key HERMES_HAMPTON_KEY), the clock's queue of archived
+# listings that fit each active search, the page checks that bring a listing back unpublished or archive it again, and the
+# matcher's gate: a listing with no housing category is not offered to Entitled for Work Only or Registered status (migration
+# 0134). Sends nothing. Off: the door answers 404 and matching is as before. Must match the other wrangler.toml.
+BUS28_ARCHIVE_REFRESH_READY = "0"
 # PRE-14: weekly encrypted backup write gate (migration 0094). Off until every writer in docs/roadmap/work/PRE-14/writer-coverage.md is covered; keep equal in the other wrangler.toml.
 BACKUP_READY = "0"
 # PRE-10: marketing objection per purpose and channel in the panel, and the consent check of every promotional email right before it is sent (migration 0096, applied 16-nov-2026). Sends nothing; keep equal in the other wrangler.toml.

@@ -306,3 +306,5 @@ Formato: `- [CÓDIGO] qué mejorar · por qué · fecha`.
 - [AGE-17] Un correo de enlace cancelado (p. ej. por cambio de configuración de correo) revoca el enlace sin abrir tarea · revisión 8-dic · 2026-12-08
 - [AGE-17] El texto fechado de la regla de revisión (presentationReviewRule) no se muestra en ninguna pantalla · revisión 8-dic · 2026-12-08
 - [AGE-17] El enlace privado queda en el texto del correo en cola (visible en Email) hasta que la retención lo purga · constructor 8-dic · 2026-12-08
+- [BUS-28] Mostrar en el historial de la ficha la frase de la regla fija y la propuesta de Hermes (hoy salen como «Property event recorded · Details unavailable»): añadir sus dos tipos en server/listing-history.js y su texto en admin/src/ListingHistory.jsx · transparencia para el equipo; revisión independiente · 10-dic-2026
+- [BUS-28] Las casas del inventario de mercado (BUS-01) sin categoría de vivienda siguen «por confirmar» para Entitled for Work Only y Registered: aplicarles la misma compuerta cuando vuelva la lectura del mercado (BUS-09, BUS-27) · coherencia con la decisión 3 del plan de la conexión · 10-dic-2026

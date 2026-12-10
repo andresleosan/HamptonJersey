@@ -85,6 +85,11 @@ AGE17_AGENCY_ENQUIRY_READY = "1"
 # counts as its review, and the client is emailed its private link a few minutes later (migration 0133). Sends messages:
 # only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
 AGE17_CLIENT_LINK_EMAIL_READY = "0"
+# BUS-28: the dedicated Hampton Hermes's door (/hermes/hampton/, its own key HERMES_HAMPTON_KEY), the clock's queue of archived
+# listings that fit each active search, the page checks that bring a listing back unpublished or archive it again, and the
+# matcher's gate: a listing with no housing category is not offered to Entitled for Work Only or Registered status (migration
+# 0134). Sends nothing. Off: the door answers 404 and matching is as before. Must match the other wrangler.toml.
+BUS28_ARCHIVE_REFRESH_READY = "0"
 # PUB-10: the public «Sell or let» form receives owners' requests (migration 0118). Also needs the app_settings row
 # owner_enquiries = {"enabled":true,"privacy_version":...} of the published owners' notice (PRE-09, JOIC of PRE-03).
 # Collects personal data from the public: switched on 25-nov-2026 by decision of Luis (12 months retention, notice 2026-11-25).

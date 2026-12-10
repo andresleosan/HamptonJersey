@@ -22035,14 +22035,19 @@
       "titulo": "Hermes de Hampton · fase 1 en la app: fichas archivadas por revisar, su puerta y la categoría de vivienda",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
-      "responsable": "desarrollo",
-      "hecho": "",
-      "falta": "Todo, según docs/roadmap/work/BUS-28/plan.md. Construir apagado.",
+      "estado": "parcial",
+      "responsable": "Luis",
+      "hecho": "10-dic-2026: construida, revisada y publicada apagada, con la migración 0134 aplicada. La app ya tiene la cola de fichas archivadas que encajan con cada búsqueda, la puerta /hermes/hampton/ con su propia llave, la reactivación sin publicar y el regreso al archivo con sus salvaguardas, la regla fija de la categoría de vivienda (estricta: ante la duda no rellena), las propuestas de Hermes como tareas del Inbox, las fotos privadas, la pausa y la compuerta del matcher.",
+      "falta": "Fase 2 del Hermes de Hampton: su contenedor en el VPS con el programa de páginas y fotos, y la llave HERMES_HAMPTON_KEY como secreto (32 caracteres o más, distinta de las demás llaves). Después: encender BUS28_ARCHIVE_REFRESH_READY en los dos wrangler, pulsar «Recalculate all» en Review para que la compuerta se aplique también a los matches guardados, y comprobar el recorrido real con el primer encargo de Hermes. El programa tiene que quitar los metadatos de las fotos (inspectUploadImage rechaza EXIF, XMP e ICC) y mandar miniaturas de 640 px como máximo.",
       "bloqueo": "",
       "evidencia": [
         "Decisión de Luis del 9-dic-2026: docs/roadmap/work/agent/plan-conexion-hermes.md (decisiones 1 a 11 y fase 1 del apartado 5). Ese plan dice que la ficha se crea al empezar la construcción.",
-        "Plan de construcción: docs/roadmap/work/BUS-28/plan.md (10-dic-2026)."
+        "Plan de construcción: docs/roadmap/work/BUS-28/plan.md (10-dic-2026).",
+        "Construida por un subagente en .worktrees/build-BUS-28 (9dbd8286, 97cff795, 9f151fc8, eb6c91fd) e integrada en main como c502a5d3, d2758edf, 9e024e65 y 1d7fffbb.",
+        "Revisión independiente del diff (10-dic): un fallo grave (la regla fija escribía registered a partir de frases negativas, como «Not suitable for Registered status») y varios importantes (reactivar una ficha que una persona retiró, archivar una marcada «Still available», gastar búsquedas sin canales revisados), todos corregidos y comprobados otra vez con las mismas reproducciones; las sondas finales de la regla dan null en todos los casos negados, de turismo, de nombres de agencia y contradictorios. Fuera de alcance, en MEJORAS: ver la frase en el historial y la compuerta para las casas del mercado.",
+        "Pruebas: node --test tests/server/bus-28-*.test.mjs 48/48; npm test 3977/3977 y 29/29 de Python; npm run build y npm run check:release correctos.",
+        "Decisiones (fuente: opción más simple y reversible, skill sección 4): 20 fichas por búsqueda y una búsqueda por pasada; la pausa y las propuestas como tareas del Inbox, sin pantalla nueva; la compuerta también en ventas sin tenencia conocida; el interruptor queda apagado, como manda la fase 1 del plan de la conexión.",
+        "Migración 0134 aplicada en producción el 10-dic-2026 (marcador de Time Travel previo guardado en privado): migrations list sin pendientes; las tres tablas y el índice existen y están vacíos."
       ],
       "modulo": "M02",
       "deps": [],
@@ -22060,9 +22065,9 @@
         "media-pipeline",
         "jobs-clock"
       ],
-      "nextStep": "Construir en .worktrees/build-BUS-28 según el plan, con el interruptor apagado.",
+      "nextStep": "Luis da el sí a la fase 2 (contenedor del Hermes de Hampton en el VPS) y crea la llave; desarrollo escribe el programa de la fase 2 y enciende BUS-28.",
       "actualizado": "2026-12-10",
-      "externalBlocker": ""
+      "externalBlocker": "Fase 2 del Hermes de Hampton en el VPS (contenedor, programa y llave HERMES_HAMPTON_KEY): necesita el sí de Luis."
     }
   ]
 }
