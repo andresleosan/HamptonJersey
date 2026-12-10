@@ -17,8 +17,10 @@ const NOUN = /\b(?:flat|apartment|house|cottage|bungalow|maisonette|studio|penth
 const TEMPLATE = /^(?:Internal market reference\.|Original listing[: \t]|Source[: \t]).*$/gmi;
 // Anywhere the word stands, whether a hit or not: a cue in the 6 words before it or 3 after it vetoes the whole text.
 const ANY = /\b(?:qualified|registered)\b/gi;
-const BEFORE = /\b(?:not|no|non|never|unsuitable|ineligible|except|excluding|exclude|previously|formerly|former|rent safe|visit jersey|tourism|tourist|hotel|guest ?house|lodging|holiday)\b/i;
-const AFTER = /\b(?:not|excluded|unsuitable|ineligible)\b/i;
+const BEFORE = /\b(?:not|no|non|never|unsuitable|ineligible|except|excluding|exclude|previously|formerly|former|rent safe|visit jersey|tourism|tourist|hotel|guest ?house|lodging|holiday|advertised by|marketed by|courtesy of)\b/i;
+const AFTER = /\b(?:not|excluded|unsuitable|ineligible|lettings|ltd|limited|estates|agents|agency|management)\b/i; // also an agency's name
+// A text that says Entitled or Licensed "only" contradicts a Registered label; one that names both categories is doubtful.
+const ONLY = /\b(?:entitled|licensed)\b[^.\n]{0,40}\bonly\b/i;
 // "Qualified or Registered ...": the advert names both, so it is doubtful whichever label follows.
 const BOTH = /\b(?:qualified|registered)\s*(?:\/|,|&|or|and)\s*(?:qualified|registered)\b/gi;
 const NEGATED = /(?:^|[^a-z])(?:non|not|un|vat)[\s-]*$/i; // "Non-qualified", "not registered", "VAT registered property"
@@ -35,6 +37,7 @@ export function housingCategoryFromText(raw) {
     const after = (text.slice(m.index + m[0].length, stop).match(/[A-Za-z']+/g) ?? []).slice(0, 3).join(' ');
     if (BEFORE.test(before) || AFTER.test(after)) return null;
   }
+  if (/\bqualified\b/i.test(text) && /\bregistered\b/i.test(text)) return null;
   const hits = [];
   for (const m of text.matchAll(PAREN)) {
     const start = text.lastIndexOf('\n', m.index - 1) + 1;
@@ -47,6 +50,7 @@ export function housingCategoryFromText(raw) {
   }
   for (const m of text.matchAll(BOTH)) hits.push({ category: 'qualified', at: m.index, to: m.index }, { category: 'registered', at: m.index, to: m.index });
   if (new Set(hits.map(h => h.category)).size !== 1) return null;
+  if (hits[0].category === 'registered' && ONLY.test(text)) return null;
   for (const { at, to: hitEnd } of hits) {
     const start = text.lastIndexOf('\n', at - 1) + 1, end = text.indexOf('\n', at), stop = end < 0 ? text.length : end;
     let from = at, to = at;

@@ -76,3 +76,14 @@ test('second review: lists of exclusions, other registers, agency names and a ba
   // A parenthesis with no property noun before it, or after a cue, is not a label.
   for (const text of ['Fully insured (Qualified)', 'Not a flat (Registered)']) assert.equal(housingCategoryFromText(text), null, text);
 });
+
+test('third review: an Entitled/Licensed-only text, both category words, and an agency named by hand give nothing', () => {
+  for (const text of ['Sorry - Entitled & Licensed only!\nRegistered accommodation seekers please see our other homes',
+    'Advertised by Registered Property Lettings Ltd.', 'Marketed by Registered Property Estates', 'Courtesy of Smith Lettings, Registered property',
+    'Qualified accommodation. Not for registered tenants', 'Registered property. Licensed or Entitled only'])
+    assert.equal(housingCategoryFromText(text), null, text);
+  for (const [text, want] of [['Residential status: Qualified', 'qualified'], ['Qualified accommodation.', 'qualified'],
+    ['Registered property in St Helier', 'registered'], ['Two bedrooms (Qualified)', 'qualified'], ['Housing category: Registered\nAvailable now', 'registered'],
+    ['Qualified accommodation, no pets', 'qualified'], ['Registered property with no onward chain', 'registered'],
+    ['Qualified accommodation. Entitled or Licensed buyers only', 'qualified']]) assert.equal(cat(text), want, text);
+});
