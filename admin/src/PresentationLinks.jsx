@@ -10,7 +10,7 @@ import { shortlistStart } from "./quick-actions.js";
 // (AGE12_PRESENTATIONS_READY and migration 0086). Nothing here sends anything or books a viewing.
 const ANSWER = { interested: "Interested", request_viewing: "Would like to view it", not_for_me: "Not for me", call_me: "Asked for a call" };
 const state = g => g.revoked_at ? ["attention", "Revoked", `Revoked by ${g.revoked_by}, ${fmtDate(g.revoked_at)}.`]
-  : g.sent_at ? ["positive", "Working", `Sent by ${g.sent_by}, ${fmtDate(g.sent_at)}.`] : ["neutral", "Not sent yet", "The link does not work until you record sending it."];
+  : g.sent_at ? ["positive", "Working", `Sent by ${g.sent_by}, ${fmtDate(g.sent_at)}.${g.expires_at ? ` Valid until ${fmtDate(g.expires_at)}.` : ""}`] : ["neutral", "Not sent yet", "The link does not work until you record sending it."];
 
 function NewLink({ link }) {
   const box = useRef(null), [said, setSaid] = useState("");

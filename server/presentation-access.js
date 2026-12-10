@@ -3,7 +3,7 @@
 // The team picks the homes (matches approved now, still offered and confirmed available: AVAILABLE of match-pages) and
 // copies the link; sending it is the team's own (AGE-11 and AUT-17 will send it by email). The link is 256 random bits
 // in the URL's fragment, kept only as its SHA-256, dormant until a person records having sent it, and valid until a
-// person revokes it (expires_at NULL: Luis, scope of 9-nov). Redeeming it (a POST) gives a 7-day session cookie, renewed
+// person revokes it or 90 days after it is sent (expiresAt; NULL only for links sent before that, 10-dec). Redeeming it (a POST) gives a 7-day session cookie, renewed
 // by redeeming the same link again; every read checks the link again, so a revocation blocks every later read.
 // Photos are only the suitable files of AGE-10's files(), checked in storage when served; never the public /media.
 // An answer writes only its own row, an event and one Inbox task: it changes no match, criterion, availability or
@@ -14,7 +14,7 @@ import { files } from "./private-media.js";
 import { capturesReady } from "./property-captures.js";
 import { taskStatements } from "./notification-tasks.js";
 import { AVAILABLE } from "./match-pages.js";
-import { reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt }
+import { reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
   from "./private-presentations.js";
 
 const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
@@ -144,7 +144,7 @@ async function respond({ request, env, grant }) {
 // The panel: this search's links (newest first) with their homes and answers, and the homes that can be presented now.
 async function view(env, applicantId) {
   const [grants, homes, presentable] = (await env.DB.batch([
-    env.DB.prepare(`SELECT id, created_at, created_by, sent_at, sent_by, revoked_at, revoked_by FROM presentation_grants
+    env.DB.prepare(`SELECT id, created_at, created_by, sent_at, sent_by, expires_at, revoked_at, revoked_by FROM presentation_grants
       WHERE applicant_id = ? ORDER BY id DESC LIMIT 20`).bind(applicantId),
     env.DB.prepare(`SELECT o.grant_id, o.match_id, o.listing_id, l.title, o.choice, o.reason, o.answered_at FROM presentation_options o
       JOIN presentation_grants g ON g.id = o.grant_id LEFT JOIN listings l ON l.id = o.listing_id WHERE g.applicant_id = ? ORDER BY o.grant_id, o.position`)
@@ -188,10 +188,10 @@ async function create({ request, env, admin, params: [id] }) {
 // AGE-11 on: sent only while the latest approval is of the snapshot as it stands (sendGate; 409 otherwise).
 async function mark({ env, admin, params: [id, action] }) {
   const gate = action === "sent" ? await sendGate(env, Number(id)) : null;
-  const ts = now(), sql = action === "sent" ? "sent_at = ?, sent_by = ? WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL"
+  const ts = now(), sql = action === "sent" ? "sent_at = ?, sent_by = ?, expires_at = ? WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL"
     : "revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL";
   const update = env.DB.prepare(`UPDATE presentation_grants SET ${sql}${gate ? APPROVED_SNAPSHOT : ""}`)
-    .bind(ts, admin, Number(id), ...(gate ? [gate] : []));
+    .bind(ts, admin, ...(action === "sent" ? [expiresAt(ts)] : []), Number(id), ...(gate ? [gate] : []));
   // AGE-11: in the same batch, the approval it was sent under (server/private-presentations.js).
   const r = gate ? (await env.DB.batch([update, recordSend(env, Number(id), gate)]))[0] : await update.run();
   const g = await env.DB.prepare("SELECT applicant_id FROM presentation_grants WHERE id = ?").bind(Number(id)).first();

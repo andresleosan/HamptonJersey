@@ -121,6 +121,8 @@ export async function sendGate(env, grantId) {
 // home of the link is still approved, offered and confirmed available. (Photos in storage are checked by sendGate.)
 const LATEST_IS = `SELECT r.id FROM presentation_reviews r WHERE r.grant_id = ? AND r.snapshot_hash = ?
   AND r.version = (SELECT MAX(version) FROM presentation_reviews WHERE grant_id = r.grant_id)`;
+// AGE-12 (owner's decision of 10 Dec 2026): a private link stops working 90 days after it was sent; grants sent before keep NULL.
+export const expiresAt = sentAt => new Date(Date.parse(sentAt) + 90 * 86400e3).toISOString();
 export const APPROVED_SNAPSHOT = ` AND EXISTS (${LATEST_IS.replace("r.grant_id = ?", "r.grant_id = presentation_grants.id")})
   AND NOT EXISTS (SELECT 1 FROM presentation_options o JOIN matches m ON m.id = o.match_id JOIN listings l ON l.id = m.listing_id
     JOIN applicants a ON a.id = m.applicant_id WHERE o.grant_id = presentation_grants.id AND COALESCE((${AVAILABLE}), 0) = 0)`;

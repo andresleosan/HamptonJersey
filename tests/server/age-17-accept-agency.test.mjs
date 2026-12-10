@@ -317,6 +317,7 @@ test("the agency answers it is available: the presentation is made, the Accept i
   const [g, ...otherGrants] = grants(env);
   assert.deepEqual([otherGrants.length, g.token_hash, g.created_by, g.sent_by, g.revoked_at], [0, createHash("sha256").update(token).digest("hex"), "automation", "automation", null]);
   assert.ok(g.sent_at);
+  assert.equal(g.expires_at, iso(Date.parse(g.sent_at) + 90 * 86400e3), "AGE-12: the link expires 90 days after it is sent");
   assert.deepEqual(rows(env, "SELECT match_id, listing_id FROM presentation_options"), [{ match_id: m.id, listing_id: HOME }]);
   // AGE-11: the approval is the Accept's, by the person who accepted, of the snapshot as it stands, and the link was sent under it.
   const r = row(env, "SELECT * FROM presentation_reviews");

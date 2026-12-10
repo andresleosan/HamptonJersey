@@ -21,7 +21,7 @@ import { CARD, ENQUIRY_GATES, matchCard } from "./routes/matches.js";
 import { archiveRefreshReady } from "./matching.js"; // BUS-28: the card reads the housing gate as the recompute does
 import { ON_WEBSITE, BLOCKED, objected, price, why, shownOnWebsite } from "./accept-email.js";
 import { matchReasons } from "./match-reasons.js";
-import { reviewReady, snapshotOf, suitablePhotos, APPROVED_SNAPSHOT, recordSend } from "./private-presentations.js";
+import { reviewReady, snapshotOf, suitablePhotos, APPROVED_SNAPSHOT, recordSend, expiresAt } from "./private-presentations.js";
 import { capturesReady } from "./property-captures.js";
 import { presentationReviewRule } from "./operation-policy.js";
 import { UNDO_MINUTES } from "./accept-email-check.js";
@@ -195,8 +195,8 @@ async function presentOne(env, id, admin) {
         env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'applicant.presentation_approved',
           json_object('version', 1, 'grant_id', ?, 'review_version', 1, 'homes', 1, 'by', 'accept') WHERE changes() = 1`)
           .bind(ts, row.reviewed_by, String(row.applicant_id), grantId)] : []),
-      env.DB.prepare(`UPDATE presentation_grants SET sent_at = ?, sent_by = 'automation' WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL${review ? APPROVED_SNAPSHOT : ""}`)
-        .bind(ts, grantId, ...(review ? [snap.snapshot_hash] : [])),
+      env.DB.prepare(`UPDATE presentation_grants SET sent_at = ?, sent_by = 'automation', expires_at = ? WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL${review ? APPROVED_SNAPSHOT : ""}`)
+        .bind(ts, expiresAt(ts), grantId, ...(review ? [snap.snapshot_hash] : [])),
       ...(review ? [recordSend(env, grantId, snap.snapshot_hash)] : []),
       env.DB.prepare(`INSERT INTO outbound (ref, dedupe_key, template, entity_id, version, recipient, recipient_hash, subject, text, status, approved_by,
           approved_at, next_attempt_at, created_at, updated_at)

@@ -68,6 +68,7 @@ async function session(env, token) {
   return r.headers.get("set-cookie").split(";")[0];
 }
 const as = (env, cookie, method, path, body) => call(env, method, path, { body, cookie });
+const DAY = 86400e3, iso = ms => new Date(ms).toISOString();
 
 test("switched off, or before migration 0086, the panel says so and every client route answers 404", async () => {
   for (const [ready, schema] of [[false, undefined], [true, { through: 85 }]]) {
@@ -242,4 +243,41 @@ test("only JPEG, PNG and WebP photos are served, never SVG", async () => {
     env.MEDIA.store.set("uploads/P1.png", { body: PNG, type });
     assert.equal((await as(env, cookie, "GET", `/presentation/photos/${asset("P1")}`)).status, status, type);
   }
+});
+
+// Owner's decision of 10 Dec: a link expires 90 days after it is sent. NULL stays only for grants sent before it.
+test("recording a link as sent sets its expiry to exactly 90 days later; an unsent link has none", async () => {
+  const { env, a } = await world();
+  const g = ok(await create(env, a, [matchOf(env, a, HOME)]), 201);
+  assert.equal(rows(env, "SELECT expires_at FROM presentation_grants")[0].expires_at, null);
+  ok(await req(env, "POST", `/admin/presentations/${g.id}/sent`, {}));
+  const [s] = rows(env, "SELECT sent_at, expires_at FROM presentation_grants");
+  assert.equal(s.expires_at, iso(Date.parse(s.sent_at) + 90 * DAY));
+  assert.equal(ok(await req(env, "GET", `/admin/applicants/${a}/presentations`)).grants[0].expires_at, s.expires_at); // the panel shows it
+});
+
+test("a link still redeems at day 89, then behaves exactly like a revoked one, and its session cookie stops at expiry", async t => {
+  const { env, a, b } = await world();
+  t.mock.timers.enable({ apis: ["Date"], now: Date.now() });
+  const tick = ms => t.mock.timers.tick(ms);
+  const g = await sentLink(env, a), token = tokenOf(g.link), early = await session(env, token), t0 = Date.now();
+  const revoked = await sentLink(env, b);
+  ok(await req(env, "POST", `/admin/presentations/${revoked.id}/revoke`, {}));
+  tick(89 * DAY);
+  assert.equal((await as(env, early, "GET", "/presentation/options")).status, 404); // the 7-day cookie lapsed long before
+  const cookie = await session(env, token); // redeems at day 89
+  assert.equal((await as(env, cookie, "GET", "/presentation/options")).status, 200);
+  assert.match((await redeem(env, token)).headers.get("set-cookie"), /Max-Age=86400$/); // never past the expiry
+  tick(DAY - 1);
+  assert.equal((await as(env, cookie, "GET", "/presentation/options")).status, 200);
+  tick(2);
+  assert.ok(Date.now() > t0 + 90 * DAY);
+  const same = async (x, y) => { assert.deepEqual([x.status, x.text], [y.status, y.text]); };
+  const gone = await redeem(env, token);
+  assert.deepEqual([gone.status, gone.data.error], [404, GONE]);
+  await same(gone, await redeem(env, tokenOf(revoked.link)));
+  await same(gone, await redeem(env, "A".repeat(43)));
+  for (const [method, path, body] of [["GET", "/presentation/options"], ["POST", "/presentation/respond", { match_id: matchOf(env, a, HOME), choice: "interested" }]])
+    assert.equal((await as(env, cookie, method, path, body)).status, 404);
+  await same(await as(env, cookie, "GET", "/presentation/options"), await call(env, "GET", "/presentation/options"));
 });
