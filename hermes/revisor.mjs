@@ -384,6 +384,9 @@ if (import.meta.url === pathToFileURL(process.argv[1] ?? "").href) {
     finally { busy = false; }
   };
   log(`started; Telegram ${bot ? "on" : "off"}`);
-  tick(true);
+  // Luis learns it is running from the bot itself (held until 08:00 at night, like every count).
+  const hello = bot ? tell({ bot, chats, state, text: "Hermes de Hampton en marcha: reviso las fichas archivadas que encajan con las búsquedas "
+    + "activas. Órdenes: /estado, /ya (revisar ahora) y /pausa <motivo>." }).catch(() => log("hello not sent")) : Promise.resolve();
+  hello.finally(() => tick(true)); // one at a time: the first round starts after the hello
   setInterval(tick, POLL_MS);
 }
