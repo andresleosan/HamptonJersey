@@ -220,9 +220,9 @@ test('the email switch: off, the method is refused as before and nothing is queu
   assert.equal((await sendCopy(env, cookie, request)).status, 404);
 });
 
-test('both wrangler files carry the switch, off by default', () => {
+test("both wrangler files carry the switch, equal: on since Luis's decision of 11-dic-2026 (off in code by default)", () => {
   for (const f of ['wrangler.toml', 'jobs/wrangler.toml'])
-    assert.match(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), /^PRE12_COPY_EMAIL_READY = "0"$/m, f);
+    assert.match(readFileSync(new URL(`../../${f}`, import.meta.url), 'utf8'), /^PRE12_COPY_EMAIL_READY = "1"$/m, f);
 });
 
 test('the request page says whether the email method is available, and why not', async () => {

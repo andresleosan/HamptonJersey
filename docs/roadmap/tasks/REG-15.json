@@ -6,8 +6,8 @@
   "fase": "F0",
   "estado": "parcial",
   "responsable": "Luis",
-  "hecho": "Construido apagado (REG15_ALERTS_READY=0 en los dos wrangler.toml). Un visitante deja email y criterios con consentimiento explícito; confirma con doble opt-in; queda como contacto con el permiso PRE-10 property_alerts por email. El reloj cruza las casas nuevas o cambiadas con el mismo motor (evaluate) y deja un correo al día en la cola existente; cada alerta lleva baja. Migración 0107 escrita, sin aplicar. 11-dic-2026: el aviso de privacidad (#/privacy, «Last updated 11 December 2026») ya explica las alertas en condicional: qué se guarda, para qué, doble confirmación, borrado del pendiente a los 7 días, una alerta al día por búsqueda, baja inmediata con nota de oposición, y conservación (se borran con el registro; solo alertas: 12 meses sin actividad; confirmar cuenta como actividad, las alertas enviadas no).",
-  "falta": "Actualización 21-nov (PRE-23): el correo de la app sale y entra por Hermes con el Gmail de siempre de Hampton (AUT-17). Donde esta ficha dice EMAIL_SERVICE_READY, enlace send_email o Cloudflare Email, léase «canal de correo de Hermes operativo» (AUT-17); la aprobación humana y el interruptor propio de esta tarea no cambian. Decisión de Luis de abrir un formulario público que recoge emails y envía alertas (incluye su aprobación permanente de las dos plantillas en app_settings.saved_searches). AUT-17 activo (EMAIL_SERVICE_READY). Que el aviso de privacidad (PRE-09) mencione estas alertas y su versión se escriba en app_settings.saved_searches. Antes de encender (revisión independiente 16-nov, menores): decidir si recibir alertas cuenta como actividad para la retención de 12 meses.",
+  "hecho": "Construido apagado (REG15_ALERTS_READY=0 en los dos wrangler.toml). Un visitante deja email y criterios con consentimiento explícito; confirma con doble opt-in; queda como contacto con el permiso PRE-10 property_alerts por email. El reloj cruza las casas nuevas o cambiadas con el mismo motor (evaluate) y deja un correo al día en la cola existente; cada alerta lleva baja. Migración 0107 escrita, sin aplicar. 11-dic-2026: el aviso de privacidad (#/privacy, «Last updated 11 December 2026») ya explica las alertas en condicional: qué se guarda, para qué, doble confirmación, borrado del pendiente a los 7 días, una alerta al día por búsqueda, baja inmediata con nota de oposición, y conservación (se borran con el registro; solo alertas: 12 meses sin actividad; confirmar cuenta como actividad, las alertas enviadas no). ENCENDIDO el 11-dic-2026 por decisión de Luis: fila app_settings.saved_searches (versión del aviso 2026-12-11 y su aprobación permanente de las dos plantillas fijas) y REG15_ALERTS_READY=\"1\" en los dos wrangler.toml; owner_enquiries alineada a 2026-12-11.",
+  "falta": "La prueba real, con un correo de Luis: alta desde la web («Email me new homes»), confirmar desde el correo y darse de baja desde el enlace. Con ella se cierra. Ya resuelto: el aviso menciona las alertas (11-dic), el canal de correo de Hermes está operativo (AUT-17), recibir alertas no cuenta como actividad y confirmar sí (11-dic).",
   "bloqueo": "",
   "evidencia": [
     "docs/roadmap/2026-10-23-arquitectura-hampton-app.md:222",
@@ -28,7 +28,8 @@
     "16-nov: la copia de acceso de PRE-12 incluye las alertas confirmadas (criterios y fechas, nunca los tokens) solo cuando existen.",
     "16-nov: migración 0107 aplicada en producción (aditiva, marcador Time Travel previo en el relevo privado), sin encender el interruptor.",
     "10-dic-2026, decisión de Luis en la sesión: preparar el encendido. Desarrollo pone al día el aviso de privacidad (PRE-09) con las alertas; Luis revisa el texto y, con su sí, se escribe app_settings.saved_searches con esa versión y se enciende REG15_ALERTS_READY en los dos wrangler. Decisión de desarrollo, reversible: recibir alertas no cuenta como actividad para la conservación de 12 meses; sí cuentan darse de alta, confirmar, cambiar la búsqueda o responder.",
-    "11-dic-2026: aviso puesto al día en site/apply.js renderPrivacy (lista de datos, finalidad, base legal, apartado «Property alerts», derecho de oposición). Versión propuesta para app_settings: \"2026-12-11\" (mismo patrón que owner_enquiries \"2026-11-25\", PUB-10). Confirmar reinicia last_activity_at: el permiso PRE-10 lo hace al concederse (server/communication-preferences.js:95) y, si ya estaba concedido (segunda búsqueda), confirm lo hace él mismo (arreglado tras la revisión independiente del 11-dic, que no encontró nada grave); ningún proceso automático mueve la actividad (server/retention.js:23). El aviso dice además que el correo de confirmación se conserva como los demás correos de la app (precisión de la misma revisión)."
+    "11-dic-2026: aviso puesto al día en site/apply.js renderPrivacy (lista de datos, finalidad, base legal, apartado «Property alerts», derecho de oposición). Versión propuesta para app_settings: \"2026-12-11\" (mismo patrón que owner_enquiries \"2026-11-25\", PUB-10). Confirmar reinicia last_activity_at: el permiso PRE-10 lo hace al concederse (server/communication-preferences.js:95) y, si ya estaba concedido (segunda búsqueda), confirm lo hace él mismo (arreglado tras la revisión independiente del 11-dic, que no encontró nada grave); ningún proceso automático mueve la actividad (server/retention.js:23). El aviso dice además que el correo de confirmación se conserva como los demás correos de la app (precisión de la misma revisión).",
+    "11-dic-2026: sí de Luis en la sesión a las tres partes (formulario público, aprobación permanente de las dos plantillas y texto del aviso). Marcador Time Travel previo en el relevo privado. Filas escritas y leídas de vuelta: saved_searches enabled 1, versión 2026-12-11, aprobación y fecha presentes (la aprobación lleva una etiqueta de la sesión, no una dirección); owner_enquiries 2026-12-11. Verificación con el interruptor encendido: npm test 4013/4013, build y check:release salida 0."
   ],
   "assignedSlot": "vps",
   "allocationStatus": "proposed",
@@ -43,13 +44,13 @@
       "scope": "partial"
     }
   ],
-  "externalBlocker": "Luis: decidir abrir el formulario público «Email me new homes» (recoge emails), aprobar de forma permanente los dos correos fijos (la confirmación y la alerta diaria, textos en server/saved-searches.js) y dar por bueno el apartado «Property alerts» del aviso de privacidad (11-dic).",
+  "externalBlocker": "Luis: la prueba real con un correo suyo (alta en la web, confirmar desde el correo y darse de baja).",
   "resources": [
     "matching-contract",
     "email-pipeline",
     "marketing-preferences",
     "public-forms"
   ],
-  "nextStep": "Con el sí de Luis: fila app_settings.saved_searches {enabled, privacy_version \"2026-12-11\", approved_by, approved_at}, owner_enquiries a la misma versión, y REG15_ALERTS_READY=\"1\" en los dos wrangler.toml; después la prueba real (alta, confirmación y baja).",
+  "nextStep": "Guiar a Luis paso a paso en la prueba real (alta, confirmar, baja) y comprobar en el panel el contacto, su permiso y la baja.",
   "actualizado": "2026-12-11"
 }

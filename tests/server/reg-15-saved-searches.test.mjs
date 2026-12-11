@@ -57,10 +57,10 @@ test("switched off, nothing is reachable, the clock skips it and the config answ
   await worker.scheduled({ cron: "*/10 * * * *", scheduledTime: Date.now() }, { DB: older.DB, REG15_ALERTS_READY: "0" }, { waitUntil() {} });
 });
 
-test("both wrangler files carry the switch, off and equal", () => {
+test("both wrangler files carry the switch, equal: on since Luis's decision of 11-dic-2026", () => {
   const flag = f => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8").match(/^REG15_ALERTS_READY = "(\d)"$/m)?.[1];
-  assert.equal(flag("wrangler.toml"), "0");
-  assert.equal(flag("jobs/wrangler.toml"), "0");
+  assert.equal(flag("wrangler.toml"), "1");
+  assert.equal(flag("jobs/wrangler.toml"), "1");
 });
 
 test("on but without the form's settings row, the form is closed", async () => {

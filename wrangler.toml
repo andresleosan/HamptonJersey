@@ -170,8 +170,8 @@ PRE12_REQUESTS_READY = "1"
 # request page (method approved_email), once, through the approved queue that Hermes's carrier sends from Hampton's Gmail;
 # the clock writes the result back as a delivery and never closes the request. No migration (needs 0101, 0120 and
 # HERMES_MAIL_READY). Sends messages: only Luis switches it on, in both wrangler.toml files at once. Must match the other
-# wrangler.toml.
-PRE12_COPY_EMAIL_READY = "0"
+# wrangler.toml. Switched on by Luis on 11-dic-2026.
+PRE12_COPY_EMAIL_READY = "1"
 # PRE-12: a team member confirms one by one which viewing requests matched only by email or phone belong to a privacy
 # request's contact; only those enter the copy (migration 0111). Migration 0111 applied 16-nov-2026. Sends nothing.
 PRE12_VIEWING_REVIEW_READY = "1"
@@ -247,7 +247,8 @@ AUT23_RENTAL_EMAILS_READY = "1"
 HERMES_MARKET_READY = "1"
 HERMES_MARKET_SOURCES = "src-gaudin-co,src-keys-properties,src-finders-keepers"
 # REG-15: «Save this search» for website visitors and a daily email of new homes through the email pipeline (migration 0107; needs PRE10_PURPOSE_READY). Collects emails from the public and sends: only Luis switches it on. Must match the other wrangler.toml.
-REG15_ALERTS_READY = "0"
+# Switched on by Luis on 11-dic-2026 (notice version 2026-12-11 in app_settings.saved_searches).
+REG15_ALERTS_READY = "1"
 # ANA-04: anonymous daily counts of the website's search filters and Insights' Search trends, with their 90-day retention (migration 0108). Switched on 17-nov-2026 by Luis (0108 applied; privacy notice updated).
 ANA04_SEARCH_STATS_READY = "1"
 # MSG-01 / PRE-08: messages to Hampton's Facebook page arrive through Meta's signed webhook (/api/meta/webhook) and show in
