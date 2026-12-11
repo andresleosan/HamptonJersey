@@ -9462,6 +9462,34 @@
       "acceptance": [
         "Con el interruptor encendido y encargos simulados: una ficha archivada que encaja con un aplicante nuevo entra en la cola; la puerta propia del Hermes de Hampton la entrega sin ningún dato del aplicante; al informar «sigue anunciada» la ficha vuelve a estar activa, sin publicar, y el matcher la cruza; al informar «alquilada», «vendida», «retirada» o «desaparecida» vuelve al archivo si la reactivó Hermes. Una ficha sin categoría de vivienda no se ofrece a los estatus Entitled for Work Only ni Registered. La regla fija rellena solo los casos claros; Hermes solo propone y una persona confirma. Su llave no abre otras puertas ni otras llaves abren la suya. Apagado, todo responde 404 y nada cambia."
       ]
+    },
+    {
+      "id": "AGE-18",
+      "parentTaskId": "AGE-18",
+      "title": "Contacto de quien anuncia cada ficha: correo y teléfonos leídos de nuevo de su anuncio",
+      "preferredSlot": "hermes",
+      "priority": 351,
+      "kind": "development",
+      "enabled": true,
+      "reviewRequired": true,
+      "dependencies": [],
+      "resources": [
+        {
+          "key": "advertiser-directory",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/tasks/AGE-18.json",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/work/AGE-18/",
+          "mode": "write"
+        }
+      ],
+      "acceptance": [
+        "Cada casa con match abierto tiene, en Advertisers, quien la anuncia con al menos un correo o un teléfono leídos de su anuncio o de la web de esa agencia (con la URL y la fecha de lectura), o queda marcada como «sin contacto encontrado» con el motivo. Después, el resto de fichas archivadas por tandas, primero las agencias con más fichas. Solo fuentes permitidas (BUS-19). De una agencia, su contacto de oficina; de un particular, solo el contacto que publica en su anuncio. Nada de eso entra en el repositorio ni en la web pública, y AGE-14 puede suprimirlo."
+      ]
     }
   ]
 }

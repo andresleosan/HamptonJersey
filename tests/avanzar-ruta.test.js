@@ -51,3 +51,9 @@ test('ruta follows the master plan: components do not block, later-phase tasks a
   assert.deepEqual(r.aplazadas.map(x => x.id), ['LAT-01']);
   assert.equal(r.ahora.length + r.despues.length + r.masAdelante.length + r.luis.length + r.aplazadas.length, 11);
 });
+
+test('a card with prioridad «alta» goes first in its block, whatever it unblocks', async () => {
+  const {ruta} = await import('../scripts/avanzar-ruta.mjs');
+  const r = ruta({tasks: [task('AAA-01', 'parcial'), task('BBB-01', 'pendiente', ['AAA-01']), task('ZZZ-01', 'pendiente', [], {prioridad: 'alta'})]});
+  assert.deepEqual(r.ahora.map(x => x.id), ['ZZZ-01', 'AAA-01']);
+});

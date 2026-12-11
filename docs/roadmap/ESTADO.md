@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+11-dic-2026 · **AGE-18 nueva (petición de Luis, prioridad alta):** volver a leer de cada anuncio el correo y los teléfonos de quien lo publica (agencia o particular), para que el staff pueda llamar justo después del match. Hoy ninguna casa con match tiene teléfono. La ruta la pone la primera de las construibles (nuevo campo `prioridad: "alta"`). 177 de 225 → 177 de 226.
+
 11-dic-2026 · **Menú del panel por categorías (petición de Luis):** de 12 botones sueltos a 7: Inbox · Messages ▾ · Clients ▾ · Properties ▾ · Sales & rentals ▾ · Insights · Settings ▾. Cada categoría suma en su botón los avisos de sus páginas, y Settings se separa en mini-secciones (Team, Automation, Properties, Legal & privacy). En el móvil la barra pasa a tres filas. Progreso 177 de 225 → 177 de 225.
 
 11-dic-2026 · **El Hermes de Hampton ya trabaja:** Luis instaló en el VPS, paso a paso, el revisor que comprueba en la web de cada agencia las fichas archivadas que encajan con las búsquedas activas; las que siguen anunciadas vuelven activas sin publicar, con fotos privadas, y Luis recibe las cifras por Telegram. La puerta está encendida (BUS-28); falta «Recalculate all» en Review y el primer recorrido real. BUS-27 vuelve a desarrollo para la fase 3 (la lectura del mercado en ese Hermes). Progreso 177 de 225 → 177 de 225.

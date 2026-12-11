@@ -40,10 +40,11 @@ export function ruta(catalog) {
     const own = new Set([t.id, ...(t.dependencies || []).map(d => d.id)]);
     // Menciona tareas abiertas que no son dependencias suyas: suele esperar a consumidores (cierre por aceptación propia).
     const consumidores = [...new Set(text.match(CODE) || [])].filter(id => !own.has(id) && isOpen(id));
-    return {id: t.id, estado: t.estado, responsable: t.responsable, titulo: t.titulo, desbloquea: unlocks(t.id),
+    return {id: t.id, alta: t.prioridad === 'alta', estado: t.estado, responsable: t.responsable, titulo: t.titulo, desbloquea: unlocks(t.id),
       espera: deps, comprobar, apagada: APAGADA.test(text), consumidores, externo: t.externalBlocker || t.bloqueo || ''};
   };
-  const rank = (a, b) => b.desbloquea - a.desbloquea || (a.estado === 'parcial' ? 0 : 1) - (b.estado === 'parcial' ? 0 : 1) || a.id.localeCompare(b.id);
+  // prioridad «alta» en la ficha: decisión de Luis de adelantarla a todo lo demás de su bloque.
+  const rank = (a, b) => b.alta - a.alta || b.desbloquea - a.desbloquea || (a.estado === 'parcial' ? 0 : 1) - (b.estado === 'parcial' ? 0 : 1) || a.id.localeCompare(b.id);
 
   const rows = open.filter(t => !later(t)).map(row);
   const dev = rows.filter(r => DEV.has(r.responsable));

@@ -7,7 +7,7 @@
     "sha": "36c4c2b746b3421b37fb5d59826772c6814c096f",
     "checkedAt": "2026-11-08",
     "path": "docs/roadmap/checklist-hampton-app.html",
-    "itemCount": 266
+    "itemCount": 267
   },
   "liveCoordination": false,
   "policy": "Reparto histórico del antiguo coordinador, no reserva ni exclusión vigente. El candado protege solo la copia de cada taller: acordar un turno único antes de editar recursos compartidos, integrar o publicar. Verificar dependencias técnicas y exigir revisión y sí para el SHA final.",
@@ -32,13 +32,13 @@
       "name": "Lista 2",
       "area": "Fuentes, agencias, integraciones y automatizaciones",
       "capacity": 2,
-      "count": 73,
-      "openCount": 21,
+      "count": 74,
+      "openCount": 22,
       "states": {
         "replanteado": 8,
         "hecho": 41,
         "parcial": 13,
-        "pendiente": 4,
+        "pendiente": 5,
         "descartado": 3,
         "bloqueado": 4
       }
@@ -12705,6 +12705,46 @@
       "nextStep": "Luis pulsa «Recalculate all» en Review; desarrollo comprueba el primer recorrido real (tic, revisor, ficha reactivada, fotos, Telegram) y la cierra.",
       "actualizado": "2026-12-11",
       "externalBlocker": "Luis: pulsar «Recalculate all» en Review."
+    },
+    {
+      "id": "AGE-18",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "Contacto de quien anuncia cada ficha: correo y teléfonos leídos de nuevo de su anuncio",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "prioridad": "alta",
+      "hecho": "",
+      "falta": "Todo. Lectura de producción del 11-dic-2026: de las 44 casas con match abierto, 11 tienen anunciante en Advertisers, 11 tienen correo y ninguna tiene teléfono; el directorio tiene 7 anunciantes y ninguno con teléfono. Ni la importación del 8-oct ni el lector del mercado (BUS-09) guardan el contacto de quien anuncia. Plan: docs/roadmap/work/AGE-18/plan.md.",
+      "bloqueo": "",
+      "evidencia": [
+        "11-dic-2026: decisión de Luis: «añadir una nueva tarea para hacer un nuevo scraping para obtener esos datos de cada propiedad que faltan, de las más prioritarias; si alguna ficha no tiene agencia, solo necesitamos los datos de contacto como correo y/o números de teléfono existentes». Motivo: por ahora el staff confirma la disponibilidad llamando a mano justo después del match.",
+        "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@»."
+      ],
+      "modulo": "M06",
+      "deps": [],
+      "criterio_aceptacion": "Cada casa con match abierto tiene, en Advertisers, quien la anuncia con al menos un correo o un teléfono leídos de su anuncio o de la web de esa agencia (con la URL y la fecha de lectura), o queda marcada como «sin contacto encontrado» con el motivo. Después, el resto de fichas archivadas por tandas, primero las agencias con más fichas. Solo fuentes permitidas (BUS-19). De una agencia, su contacto de oficina; de un particular, solo el contacto que publica en su anuncio. Nada de eso entra en el repositorio ni en la web pública, y AGE-14 puede suprimirlo.",
+      "assignedSlot": "hermes",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "BUS-27",
+          "scope": "component:hermes-market-reader",
+          "consumer_component": "contact-reader",
+          "requires": "integrated",
+          "basis": "La lectura desde la app falla en producción (diagnóstico de BUS-27); se lee desde el Hermes de Hampton. Se comprueba al tomar la tarea."
+        }
+      ],
+      "resources": [
+        "advertiser-directory",
+        "sources-directory"
+      ],
+      "nextStep": "Paso 1 del plan: para las 44 casas con match abierto, de dónde sale cada una (agencia de sus fotos, research_sources, observación del mercado) y qué página se puede leer para su contacto.",
+      "actualizado": "2026-12-11",
+      "externalBlocker": ""
     }
   ]
 }
