@@ -124,6 +124,16 @@ test("a page still listed: reported, the listing comes back, its stated category
   assert.equal(calls.model.length, 0, "a plain page never goes to the model");
 });
 
+test("as in production, with no fetchFn given: the page and its photos both come through the global fetch", async () => {
+  const url = "https://agency.test/p/9", img = "https://agency.test/i/9.jpg";
+  const { calls, deps } = world({ pages: { [url]: page({ extra: ld("InStock") + '<meta property="og:image" content="/i/9.jpg">' }), [img]: JPEG } });
+  const { fetchFn, ...production } = deps, real = globalThis.fetch;
+  globalThis.fetch = fetchFn;
+  try { assert.deepEqual(Object.values(await reviewOne(item("HE-R009", url), production)).slice(0, 5), ["listed", true, false, 1, false]); }
+  finally { globalThis.fetch = real; }
+  assert.deepEqual(calls.fetch, [url, img]);
+});
+
 test("a doubtful page goes to the model; a let page brings no photos and proposes nothing", async () => {
   const url = "https://agency.test/p/2";
   const { calls, deps } = world({ pages: { [url]: page({ body: "Residential status: Qualified" }) },
@@ -206,7 +216,7 @@ test("from 21:00 to 08:00 in Jersey the counts wait, and go out with the next me
   assert.deepEqual(state.held, []);
 });
 
-test("a page that redirects home is gone; a page over 3 MB or that does not answer is unreadable", async () => {
+test("a page that redirects home is flagged (the rules make it unreadable); a page over 3 MB or that does not answer is unreadable", async () => {
   const home = new Response("<html></html>", { status: 200 });
   Object.defineProperty(home, "url", { value: "https://agency.test/" });
   assert.equal((await fetchPage("https://agency.test/p/9", { fetchFn: async () => home })).redirectedHome, true);

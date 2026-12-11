@@ -262,7 +262,8 @@ export function saveState(dir, state) {
 const hostOf = url => { try { return new URL(url).hostname.replace(/^www\./, ""); } catch { return ""; } };
 
 export async function reviewOne(item, deps) {
-  const { door, fetchFn, model, photos = vipsPair, log = () => {}, wait = ms => new Promise(r => setTimeout(r, ms)) } = deps;
+  // fetchFn defaults to the global fetch, as fetchPage's does: the round never passes one (11-dic-2026, photos were all skipped).
+  const { door, fetchFn = fetch, model, photos = vipsPair, log = () => {}, wait = ms => new Promise(r => setTimeout(r, ms)) } = deps;
   const out = { state: null, back: false, closed: false, photos: 0, proposal: false, doubtful: false };
   const page = await fetchPage(item.url, { fetchFn });
   const operation = item.operation === "rent" ? "rent" : "sale";
