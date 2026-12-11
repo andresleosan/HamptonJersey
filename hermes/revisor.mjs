@@ -189,18 +189,37 @@ async function readBody(r, max) {
   for await (const c of r.body ?? []) { if ((size += c.length) > max) throw new Error("too large"); chunks.push(c); }
   return Buffer.concat(chunks.map(c => Buffer.from(c)));
 }
+// Only https on a named host is ever asked: never an IP literal (the custodian, squid, a private address) or localhost, so
+// every page and photo goes through squid, which lets the reviewer reach only its allowed sites (11-dic-2026: a page could
+// name a photo at the custodian, which holds the door's key). Redirects are followed by hand, each target checked first.
+export const outside = url => {
+  let u; try { u = new URL(url); } catch { return false; }
+  const h = u.hostname.toLowerCase();
+  return u.protocol === "https:" && !!h && h !== "localhost" && !h.endsWith(".localhost") && !/^[\d.]+$/.test(h) && !h.startsWith("[");
+};
+async function get(url, fetchFn, init) {
+  for (let hop = 0; hop <= 5; hop++) {
+    if (!outside(url)) throw new Error("address not allowed");
+    const r = await fetchFn(url, { ...init, redirect: "manual" });
+    const to = r.status >= 300 && r.status < 400 ? r.headers.get("location") : null;
+    if (!to) return { r, url };
+    r.body?.cancel?.();
+    url = new URL(to, url).href;
+  }
+  throw new Error("too many redirects");
+}
 export async function fetchPage(url, { fetchFn = fetch } = {}) {
-  let r;
-  try { r = await fetchFn(url, { redirect: "follow", headers: { "user-agent": UA, accept: "text/html,*/*;q=0.5" }, signal: AbortSignal.timeout(20_000) }); }
+  let r, finalUrl;
+  try { ({ r, url: finalUrl } = await get(url, fetchFn, { headers: { "user-agent": UA, accept: "text/html,*/*;q=0.5" }, signal: AbortSignal.timeout(20_000) })); }
   catch { return { status: 0, html: "", finalUrl: url }; }
-  const finalUrl = r.url || url, path = (() => { try { return new URL(finalUrl).pathname; } catch { return "/"; } })();
+  const path = (() => { try { return new URL(finalUrl).pathname; } catch { return "/"; } })();
   const redirectedHome = finalUrl !== url && (path === "/" || path === "");
   if (r.status !== 200) { r.body?.cancel?.(); return { status: r.status, html: "", finalUrl, redirectedHome }; }
   try { return { status: 200, html: (await readBody(r, MAX_PAGE)).toString("utf8"), finalUrl, redirectedHome }; }
   catch { return { status: 0, html: "", finalUrl }; }
 }
 async function fetchPhoto(url, fetchFn) {
-  const r = await fetchFn(url, { redirect: "follow", headers: { "user-agent": UA, accept: "image/*" }, signal: AbortSignal.timeout(30_000) });
+  const { r } = await get(url, fetchFn, { headers: { "user-agent": UA, accept: "image/*" }, signal: AbortSignal.timeout(30_000) });
   if (r.status !== 200 || !/^image\/(jpeg|png|webp)\b/i.test(r.headers.get("content-type") ?? "")) { r.body?.cancel?.(); throw new Error(`photo ${r.status}`); }
   return readBody(r, MAX_PHOTO);
 }

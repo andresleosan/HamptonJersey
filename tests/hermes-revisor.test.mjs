@@ -6,7 +6,7 @@ import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { ruleState, statedCategory, photoUrls, checkAnswer, prompt, pageText, headline, reviewOne, round, orders, tell, quiet,
-  loadState, saveState, vipsPair, fetchPage } from "../hermes/revisor.mjs";
+  loadState, saveState, vipsPair, fetchPage, outside } from "../hermes/revisor.mjs";
 
 const ld = availability => `<script type="application/ld+json">{"@type":"Product","offers":{"availability":"https://schema.org/${availability}"}}</script>`;
 const page = ({ title = "2 bed flat, St Helier", h1 = title, badge = "", body = "A bright flat near town.", extra = "" } = {}) =>
@@ -134,6 +134,28 @@ test("as in production, with no fetchFn given: the page and its photos both come
   assert.deepEqual(calls.fetch, [url, img]);
 });
 
+test("only https on a named host is ever asked: never an IP (the custodian, squid), localhost or plain http", async () => {
+  for (const u of ["http://agency.test/p/1", "https://172.16.50.20:8790/api/hermes/hampton/next", "http://172.16.50.20:8790/api/hermes/hampton/next",
+    "https://2886742548/x", "https://[::1]/x", "https://localhost/x", "https://a.localhost/x", "ftp://agency.test/x", "not a url"])
+    assert.equal(outside(u), false, u);
+  assert.equal(outside("https://www.agency.test/p/1?x=1"), true);
+  // A redirect to the custodian is never followed, and the page counts as unreadable.
+  const asked = [];
+  const to = location => new Response("", { status: 302, headers: { location } });
+  const r = await fetchPage("https://agency.test/p/1", { fetchFn: async url => (asked.push(url), to("http://172.16.50.20:8790/api/hermes/hampton/next")) });
+  assert.deepEqual([r.status, asked], [0, ["https://agency.test/p/1"]]);
+  // Nor are endless redirects.
+  assert.equal((await fetchPage("https://agency.test/p/1", { fetchFn: async url => to(`${url}x`) })).status, 0);
+});
+
+test("a photo named at an internal address is never asked for", async () => {
+  const url = "https://agency.test/p/10";
+  const { calls, deps } = world({ pages: { [url]: page({ extra: ld("InStock") + '<meta property="og:image" content="http://172.16.50.20:8790/api/hermes/hampton/next">' }) } });
+  const o = await reviewOne(item("HE-R010", url), deps);
+  assert.deepEqual([o.state, o.photos], ["listed", 0]);
+  assert.deepEqual(calls.fetch, [url]);
+});
+
 test("a doubtful page goes to the model; a let page brings no photos and proposes nothing", async () => {
   const url = "https://agency.test/p/2";
   const { calls, deps } = world({ pages: { [url]: page({ body: "Residential status: Qualified" }) },
@@ -218,8 +240,10 @@ test("from 21:00 to 08:00 in Jersey the counts wait, and go out with the next me
 
 test("a page that redirects home is flagged (the rules make it unreadable); a page over 3 MB or that does not answer is unreadable", async () => {
   const home = new Response("<html></html>", { status: 200 });
-  Object.defineProperty(home, "url", { value: "https://agency.test/" });
-  assert.equal((await fetchPage("https://agency.test/p/9", { fetchFn: async () => home })).redirectedHome, true);
+  const moved = new Response("", { status: 301, headers: { location: "/" } });
+  const hops = [];
+  const r = await fetchPage("https://agency.test/p/9", { fetchFn: async url => (hops.push(url), url.endsWith("/p/9") ? moved : home) });
+  assert.deepEqual([r.redirectedHome, r.finalUrl, hops], [true, "https://agency.test/", ["https://agency.test/p/9", "https://agency.test/"]]);
   assert.equal((await fetchPage("https://agency.test/p/9", { fetchFn: async () => new Response("x".repeat(3 * 1024 * 1024 + 1)) })).status, 0);
   assert.equal((await fetchPage("https://agency.test/p/9", { fetchFn: async () => { throw new Error("proxy refused"); } })).status, 0);
 });
