@@ -13,15 +13,15 @@ test('all checklist points retain every field and exactly one owner, with determ
   const allocation = JSON.parse(fs.readFileSync(path.join(root, 'docs/roadmap/reparto-equipo.json')));
   const catalog = api.catalogFromAllocation(allocation);
   assert.deepEqual(shared.validateCatalog(catalog), []);
-  assert.equal(catalog.tasks.length, 267);
-  assert.equal(catalog.units.length, 267);
+  assert.equal(catalog.tasks.length, 268);
+  assert.equal(catalog.units.length, 268);
   for (const item of allocation.items) {
     const task = catalog.tasks.find(t => t.id === item.id);
     assert.deepEqual(task, item);
     assert.ok(catalog.units.some(u => u.parentTaskId === task.id));
   }
   assert.deepEqual(catalog, api.catalogFromAllocation(allocation));
-  assert.deepEqual(catalog.slots.map(s => catalog.tasks.filter(t => t.assignedSlot === s.id).length), [62,74,66,65]);
+  assert.deepEqual(catalog.slots.map(s => catalog.tasks.filter(t => t.assignedSlot === s.id).length), [62,74,67,65]);
 });
 test('rejects missing allocation, duplicate IDs, dangling dependencies, cycles and uncovered tasks', () => {
   const make = () => api.catalogFromAllocation(JSON.parse(fs.readFileSync(path.join(root, 'docs/roadmap/reparto-equipo.json'))));

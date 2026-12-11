@@ -9490,6 +9490,38 @@
       "acceptance": [
         "Cada casa con match abierto tiene, en Advertisers, quien la anuncia con al menos un correo o un teléfono leídos de su anuncio o de la web de esa agencia (con la URL y la fecha de lectura), o queda marcada como «sin contacto encontrado» con el motivo. Después, el resto de fichas archivadas por tandas, primero las agencias con más fichas. Solo fuentes permitidas (BUS-19). De una agencia, su contacto de oficina; de un particular, solo el contacto que publica en su anuncio. Nada de eso entra en el repositorio ni en la web pública, y AGE-14 puede suprimirlo."
       ]
+    },
+    {
+      "id": "AGE-19",
+      "parentTaskId": "AGE-19",
+      "title": "Estado manual del match tras la llamada a la agencia, hasta «Deal agreed» con su formulario de venta o alquiler",
+      "preferredSlot": "vscode",
+      "priority": 352,
+      "kind": "development",
+      "enabled": true,
+      "reviewRequired": true,
+      "dependencies": [],
+      "resources": [
+        {
+          "key": "match-ui",
+          "mode": "write"
+        },
+        {
+          "key": "sales-rentals",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/tasks/AGE-19.json",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/work/AGE-19/",
+          "mode": "write"
+        }
+      ],
+      "acceptance": [
+        "En cada tarjeta de match (Review, Matches del aplicante y Matched applicants de la casa), el equipo ve el contacto de quien anuncia la casa (lo que deja AGE-18) y elige uno de los cinco estados; el cambio queda con quién y cuándo, y se puede corregir. Un match aceptado empieza en «Need to contact the agency». «Not interested» y «Property not available anymore» lo cierran; «Property not available anymore» además registra la casa como no disponible (canal phone). «Deal agreed» abre el formulario: en una compra crea la venta con precio, comisión y comisión compartida; en un alquiler crea el alquiler y su inquilino con renta, depósito, fechas, propietario, tipo de gestión y porcentaje de comisión. Al guardarlo, el match queda cerrado como acuerdo y la búsqueda pasa a Agreed. Sin el formulario completo no se guarda «Deal agreed». No envía nada a nadie. Comprobado en navegador a 1280 y 390."
+      ]
     }
   ],
   "tasks": [
@@ -22162,6 +22194,52 @@
         "sources-directory"
       ],
       "nextStep": "Paso 1 del plan: para las 44 casas con match abierto, de dónde sale cada una (agencia de sus fotos, research_sources, observación del mercado) y qué página se puede leer para su contacto.",
+      "actualizado": "2026-12-11",
+      "externalBlocker": ""
+    },
+    {
+      "id": "AGE-19",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "Estado manual del match tras la llamada a la agencia, hasta «Deal agreed» con su formulario de venta o alquiler",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "hecho": "",
+      "falta": "Todo. Plan: docs/roadmap/work/AGE-19/plan.md.",
+      "bloqueo": "",
+      "evidencia": [
+        "11-dic-2026: petición de Luis: interfaz para cambiar a mano el estado del match, en este orden: 1 Need to contact the agency · 2 Waiting for viewing arrangement · 3 Not interested · 4 Property not available anymore · 5 Deal agreed. «Deal agreed» es el último paso del match y abre un formulario según sea venta o alquiler, con las comisiones y todos los datos para administrar la casa si se alquila.",
+        "11-dic-2026: piezas que ya existen y se reutilizan: sales (fee y shared_fee, migración 0012), rentals con landlords, tenancies y fee_percent (0013, ADM-01), y la trayectoria del match de EST-14 (0116)."
+      ],
+      "modulo": "M06",
+      "deps": [],
+      "criterio_aceptacion": "En cada tarjeta de match (Review, Matches del aplicante y Matched applicants de la casa), el equipo ve el contacto de quien anuncia la casa (lo que deja AGE-18) y elige uno de los cinco estados; el cambio queda con quién y cuándo, y se puede corregir. Un match aceptado empieza en «Need to contact the agency». «Not interested» y «Property not available anymore» lo cierran; «Property not available anymore» además registra la casa como no disponible (canal phone). «Deal agreed» abre el formulario: en una compra crea la venta con precio, comisión y comisión compartida; en un alquiler crea el alquiler y su inquilino con renta, depósito, fechas, propietario, tipo de gestión y porcentaje de comisión. Al guardarlo, el match queda cerrado como acuerdo y la búsqueda pasa a Agreed. Sin el formulario completo no se guarda «Deal agreed». No envía nada a nadie. Comprobado en navegador a 1280 y 390.",
+      "assignedSlot": "vscode",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "AGE-18",
+          "scope": "component:advertiser-contacts",
+          "consumer_component": "match-card-contact",
+          "requires": "integrated",
+          "basis": "La tarjeta muestra lo que haya en Advertisers; sin AGE-18 se ve «sin contacto» y el resto funciona."
+        },
+        {
+          "id": "EST-14",
+          "scope": "component:match-journey",
+          "consumer_component": "manual-match-status",
+          "requires": "integrated",
+          "basis": "Se comprueba al tomar la tarea cómo encaja con la trayectoria del match ya publicada."
+        }
+      ],
+      "resources": [
+        "match-ui",
+        "sales-rentals"
+      ],
+      "nextStep": "Paso 1 del plan: leer cómo guardan hoy el estado del match, la trayectoria de EST-14, Sales y Rentals, y decidir dónde vive el estado manual.",
       "actualizado": "2026-12-11",
       "externalBlocker": ""
     }

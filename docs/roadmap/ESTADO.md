@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+11-dic-2026 · **AGE-19 nueva (petición de Luis):** estado manual del match tras llamar a la agencia (Need to contact the agency · Waiting for viewing arrangement · Not interested · Property not available anymore · Deal agreed); «Deal agreed» abre el formulario de venta o alquiler con comisiones y datos de gestión. 177 de 226 → 177 de 227.
+
 11-dic-2026 · **AGE-18 nueva (petición de Luis, prioridad alta):** volver a leer de cada anuncio el correo y los teléfonos de quien lo publica (agencia o particular), para que el staff pueda llamar justo después del match. Hoy ninguna casa con match tiene teléfono. La ruta la pone la primera de las construibles (nuevo campo `prioridad: "alta"`). 177 de 225 → 177 de 226.
 
 11-dic-2026 · **Menú del panel por categorías (petición de Luis):** de 12 botones sueltos a 7: Inbox · Messages ▾ · Clients ▾ · Properties ▾ · Sales & rentals ▾ · Insights · Settings ▾. Cada categoría suma en su botón los avisos de sus páginas, y Settings se separa en mini-secciones (Team, Automation, Properties, Legal & privacy). En el móvil la barra pasa a tres filas. Progreso 177 de 225 → 177 de 225.
