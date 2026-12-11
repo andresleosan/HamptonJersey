@@ -142,11 +142,19 @@ test("the link page changes nothing; Confirm creates the contact with the PRE-10
 
 test("an existing contact with that email is reused; an expired confirmation does nothing and the clock deletes it", async () => {
   const env = world();
+  const LAST_YEAR = "2025-12-01T00:00:00.000Z";
   const id = Number(env.DB.raw.prepare(`INSERT INTO contacts (name,email,last_activity_at,created_at,updated_at)
-    VALUES ('Synthetic applicant',?,?,?,?)`).run(EMAIL, LATER, LATER, LATER).lastInsertRowid);
+    VALUES ('Synthetic applicant',?,?,?,?)`).run(EMAIL, LAST_YEAR, LAST_YEAR, LAST_YEAR).lastInsertRowid);
   await confirmed(env);
   assert.equal(one(env, "SELECT contact_id FROM saved_searches").contact_id, id);
   assert.equal(one(env, "SELECT COUNT(*) n FROM contacts").n, 1);
+  // Confirming is the person's own activity: the 12 months of retention start again (the alerts sent never do), also for a
+  // second search, when the permission was already granted and setting it again writes nothing.
+  assert.equal(one(env, "SELECT last_activity_at FROM contacts WHERE id = ?", id).last_activity_at, new Date(NOW).toISOString());
+  env.DB.raw.prepare("UPDATE contacts SET last_activity_at = ? WHERE id = ?").run(LAST_YEAR, id);
+  await confirmed(env, { bedrooms_min: 3 });
+  assert.equal(one(env, "SELECT COUNT(*) n FROM saved_searches WHERE status = 'active' AND contact_id = ?", id).n, 2);
+  assert.equal(one(env, "SELECT last_activity_at FROM contacts WHERE id = ?", id).last_activity_at, new Date(NOW).toISOString());
 
   const old = world();
   await call(old, "POST", "/saved-searches", { body: form() });

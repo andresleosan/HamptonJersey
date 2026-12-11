@@ -16,7 +16,8 @@ const page = ({ title = "2 bed flat, St Helier", h1 = title, badge = "", body = 
 test("fixed rules: gone, unreadable and the page's own availability, by operation", () => {
   assert.equal(ruleState({ status: 404, html: "", operation: "sale" }), "gone");
   assert.equal(ruleState({ status: 410, html: "", operation: "rent" }), "gone");
-  assert.equal(ruleState({ status: 200, html: page(), operation: "sale", redirectedHome: true }), "gone");
+  // A redirect to the home page may be the site's own trouble, a block or a moved page: not proof the home is gone.
+  assert.equal(ruleState({ status: 200, html: page(), operation: "sale", redirectedHome: true }), "unreadable");
   for (const status of [0, 403, 429, 500]) assert.equal(ruleState({ status, html: "", operation: "sale" }), "unreadable", String(status));
   assert.equal(ruleState({ status: 200, html: page({ extra: ld("SoldOut") }), operation: "sale" }), "sold");
   assert.equal(ruleState({ status: 200, html: page({ extra: ld("SoldOut") }), operation: "rent" }), "let");
@@ -25,13 +26,29 @@ test("fixed rules: gone, unreadable and the page's own availability, by operatio
   assert.equal(ruleState({ status: 200, html: page({ extra: ld("SoldOut"), badge: "SSTC", body: "1 bedroom flat for sale" }), operation: "sale" }), "sold");
 });
 
-test("fixed rules: labels count only in the title, heading and badges, never in menus or footers", () => {
+test("fixed rules: labels decide only in the title, main heading and og:title, never in menus or footers", () => {
   assert.equal(ruleState({ status: 200, html: page({ extra: ld("InStock") }), operation: "rent" }), "listed"); // nav and footer say Sold/Let agreed
-  assert.equal(ruleState({ status: 200, html: page({ badge: "Let Agreed" }), operation: "rent" }), "let");
-  assert.equal(ruleState({ status: 200, html: page({ badge: "Sold STC" }), operation: "sale" }), "sold");
+  assert.equal(ruleState({ status: 200, html: page({ title: "Let Agreed - 2 bed flat" }), operation: "rent" }), "let");
+  assert.equal(ruleState({ status: 200, html: page({ title: "2 bed flat", h1: "2 bed flat - Sold STC" }), operation: "sale" }), "sold");
+  const og = `<meta property="og:title" content="Under offer: 3 bed house">`;
+  assert.equal(ruleState({ status: 200, html: page({ extra: og }), operation: "sale" }), "sold");
   assert.equal(ruleState({ status: 200, html: page({ title: "Withdrawn - 3 bed house" }), operation: "sale" }), "withdrawn");
-  assert.match(headline(page({ badge: "Under Offer" })), /Under Offer/);
+  assert.equal(ruleState({ status: 200, html: page({ title: "Let Agreed", badge: "Let Agreed" }), operation: "rent" }), "let"); // a badge that agrees
+  assert.doesNotMatch(headline(page({ badge: "Under Offer" })), /Under Offer/);
   assert.doesNotMatch(headline(page()), /Recently sold/);
+  assert.equal(headline("<title>2 Vent d&#x27;&Eacute;t&#233;</title>"), "2 Vent d'&Eacute;té"); // decimal and hex entities
+});
+
+test("a badge found by its class never decides alone: carousels of other homes use the same classes, so the model reads it", () => {
+  assert.equal(ruleState({ status: 200, html: page({ badge: "Let Agreed" }), operation: "rent" }), null);
+  assert.equal(ruleState({ status: 200, html: page({ badge: "Sold STC" }), operation: "sale" }), null);
+  assert.equal(ruleState({ status: 200, html: page({ badge: "Withdrawn" }), operation: "sale" }), null);
+  assert.equal(ruleState({ status: 200, html: page({ title: "Sold STC - flat", badge: "Withdrawn" }), operation: "sale" }), null);
+  // With the page's own data closed, a badge may only agree with it: another one goes to the model.
+  assert.equal(ruleState({ status: 200, html: page({ extra: ld("SoldOut"), badge: "Withdrawn" }), operation: "sale" }), null);
+  assert.equal(ruleState({ status: 200, html: page({ extra: ld("SoldOut"), badge: "Let Agreed" }), operation: "rent" }), "let");
+  // Never "listed" past a badge: the page's own data says available but a badge says sold.
+  assert.equal(ruleState({ status: 200, html: page({ extra: ld("InStock"), badge: "Sold" }), operation: "sale" }), null);
 });
 
 test("what the rules cannot tell goes to the model: no signal, a contradiction or a label of the other trade", () => {

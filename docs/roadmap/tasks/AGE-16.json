@@ -7,7 +7,7 @@
   "estado": "parcial",
   "responsable": "Hampton",
   "hecho": "Encendida el 10-dic-2026 por decisión de Luis, como mensaje de servicio: AGE16_ACCEPT_EMAIL_READY vale \"1\" en los dos archivos de configuración. Aceptar una coincidencia de una casa publicada en la web (una, varias o desde Review) deja en cola un correo de texto al cliente, con 10 minutos para deshacer contados desde la última aceptación.",
-  "falta": "Solo el primer envío real: que el equipo pulse «Accept» en una coincidencia de una casa publicada en la web y comprobar que el correo sale por Gmail. Desde el 9-dic nadie ha pulsado «Accept» (comprobado el 10-dic, solo lectura).",
+  "falta": "Solo el primer envío real: que el equipo pulse «Accept» en una coincidencia de una casa publicada en la web y comprobar que el correo sale por Gmail.",
   "bloqueo": "",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",

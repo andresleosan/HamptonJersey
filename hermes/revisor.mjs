@@ -29,7 +29,8 @@ const PANEL = "https://www.hamptonestatesjersey.com/admin/#/review";
 
 // ---- Reading a page --------------------------------------------------------------------------------------------------------
 const decode = s => s.replace(/&nbsp;/gi, " ").replace(/&amp;/gi, "&").replace(/&lt;/gi, "<").replace(/&gt;/gi, ">")
-  .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d{1,6});/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff)));
+  .replace(/&quot;/gi, '"').replace(/&#39;|&apos;/gi, "'").replace(/&#(\d{1,6});/g, (_, n) => String.fromCodePoint(Math.min(+n, 0x10ffff)))
+  .replace(/&#x([0-9a-f]{1,6});/gi, (_, n) => String.fromCodePoint(Math.min(parseInt(n, 16), 0x10ffff)));
 const squash = s => s.replace(/\s+/g, " ").trim();
 // The text a person reads: no scripts, styles, comments or tags.
 export const pageText = html => squash(decode(String(html)
@@ -45,29 +46,36 @@ export function availability(html) {
 }
 const OPEN = ["InStock", "InStoreOnly", "OnlineOnly", "LimitedAvailability", "PreOrder", "PreSale", "BackOrder"];
 
-// Where an agency writes a property's state: the title, the main heading and its badges or labels. Not the whole page: menus
-// and footers say "Sold" and "Let" about other homes.
+// Where an agency writes a property's state for certain: the page title, its main heading and og:title. Not the whole page:
+// menus and footers say "Sold" and "Let" about other homes.
 export function headline(html) {
   const h = String(html), parts = [];
   for (const re of [/<title[^>]*>([\s\S]*?)<\/title>/gi, /<h1\b[^>]*>([\s\S]*?)<\/h1>/gi,
-    /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']*)["']/gi,
-    /<(?:span|div|p|strong|em|b|li|a)\b[^>]*class=["'][^"']*\b(?:status|badge|label|flag|ribbon|sticker|banner|tag)[^"']*["'][^>]*>([\s\S]{0,300}?)<\//gi])
+    /<meta[^>]+property=["']og:title["'][^>]*content=["']([^"']*)["']/gi])
     for (const m of h.matchAll(re)) parts.push(pageText(m[1]));
   return squash(parts.join(" | ")).slice(0, 4000);
 }
+// Badges and labels found by their class: carousels of other homes use the same classes, so a badge never decides alone.
+const badges = html => squash([...String(html).matchAll(
+  /<(?:span|div|p|strong|em|b|li|a)\b[^>]*class=["'][^"']*\b(?:status|badge|label|flag|ribbon|sticker|banner|tag)[^"']*["'][^>]*>([\s\S]{0,300}?)<\//gi)]
+  .map(m => pageText(m[1])).join(" | ")).slice(0, 4000);
 const SOLD = /\b(?:sold(?:\s+(?:stc|subject\s+to\s+contract))?|sstc|sale\s+agreed|under\s+offer)\b/i;
 const LET = /\b(?:let\s+(?:agreed|stc|subject\s+to\s+contract)|let\s+by\s+\w+|now\s+let)\b/i;
 const OFF = /\b(?:withdrawn|no\s+longer\s+(?:available|on\s+the\s+market)|off\s+the\s+market|property\s+(?:not\s+found|unavailable))\b/i;
+const marksOf = text => [SOLD.test(text) && "sold", LET.test(text) && "let", OFF.test(text) && "withdrawn"].filter(Boolean);
 
 // What the page says by the fixed rules, or null when only reading it can tell (the model's job). operation: 'sale' or 'rent'.
+// A redirect to the home page is unreadable, not gone: it may be the site's own trouble, a block or a moved page.
 export function ruleState({ status, html, operation, redirectedHome = false }) {
-  if (status === 404 || status === 410 || redirectedHome) return "gone";
-  if (status !== 200) return "unreadable";
-  const avail = availability(html), head = headline(html), closed = operation === "rent" ? "let" : "sold";
-  const soldMark = SOLD.test(head), letMark = LET.test(head), offMark = OFF.test(head);
-  const marks = [soldMark && "sold", letMark && "let", offMark && "withdrawn"].filter(Boolean);
+  if (status === 404 || status === 410) return "gone";
+  if (status !== 200 || redirectedHome) return "unreadable";
+  const avail = availability(html), closed = operation === "rent" ? "let" : "sold";
+  const marks = marksOf(headline(html)), badge = marksOf(badges(html));
   const open = avail.some(a => OPEN.includes(a)), shut = avail.some(a => !OPEN.includes(a));
   if (open && shut) return null; // the page contradicts itself
+  // A badge never decides alone: one the heading does not say goes to the model, unless it only agrees with closed data.
+  if (badge.some(m => !marks.includes(m) && !(shut && m === closed))) return null;
+  // The page's own data closes it: the heading only says how, and a label of the other trade alone is doubtful.
   if (shut) return marks.length && !marks.includes(closed) && !marks.includes("withdrawn") ? null : marks.includes("withdrawn") ? "withdrawn" : closed;
   if (marks.length === 1 && (marks[0] === closed || marks[0] === "withdrawn") && !open) return marks[0];
   if (open && !marks.length) return "listed";

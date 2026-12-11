@@ -159,6 +159,10 @@ async function confirm({ request, env }) {
       data: { saved_search_id: s.id, operation } },
     { category: "new_applicant", title: `Property alerts confirmed · ${label(OPTIONS.operation, operation)}`, action_required: false },
     { ifInserted: true }),
+    // Confirming is the person's own activity (retention), also when the permission was already granted and setting it
+    // again wrote nothing; only if this confirmation was the one recorded.
+    env.DB.prepare(`UPDATE contacts SET last_activity_at = ? WHERE id = ? AND EXISTS (SELECT 1 FROM saved_searches
+      WHERE id = ? AND status = 'active' AND confirmed_at = ?)`).bind(ts, contact.id, s.id, ts),
   ]);
   return page("Property alerts confirmed", "Thank you. We will email you when a new home matches your search.");
 }

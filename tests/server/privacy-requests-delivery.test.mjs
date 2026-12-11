@@ -458,3 +458,19 @@ test('a queued email the claim would no longer take is taken out by the clock, s
   assert.equal(again.status, 200, again.text);
   assert.equal(emails(env)[1].recipient, 'new-address@example.test');
 });
+
+test('switched off after use: a queued email is taken back unsent, and a result Gmail already gave is still recorded', async () => {
+  const cookie = await adminCookie();
+  const env = mailing(), { request } = await ready(env, cookie);
+  assert.equal((await sendCopy(env, cookie, request)).status, 200);
+  env[SWITCH] = '0';
+  await privacyCopyEmailPass(env);
+  assert.equal(emails(env)[0].status, 'cancelled');
+  assert.deepEqual(rows(env), []);
+  const env2 = mailing(), r2 = (await ready(env2, cookie)).request;
+  await sendCopy(env2, cookie, r2);
+  await carrier(env2);
+  env2[SWITCH] = '0';
+  await privacyCopyEmailPass(env2);
+  assert.deepEqual(rows(env2).map(x => [x.method, x.result]), [['approved_email', 'accepted']]);
+});

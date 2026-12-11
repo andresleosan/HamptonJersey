@@ -298,8 +298,9 @@ test('a co-listed listing is enquired about only through AGE-03', () => {
   // AGE-16's email of accepted homes goes only to the search's own client (its contact's address), never to an advertiser.
   // AGE-17's email of a private link goes only to the search's own client (its contact's address), never to an advertiser.
   // SAP-12's 90-day email goes only to the own contact of an active search, never to an advertiser.
+  // PRE-12's reviewed privacy copy goes only to the request's linked contact's own address, approved by a person, never to an advertiser.
   assert.deepEqual(code.filter(([, s]) => /INSERT INTO outbound/i.test(s)).map(([f]) => f).sort(),
-    ['server/accept-agency.js', 'server/accept-email.js', 'server/applicant-welcome.js', 'server/consultations.js', 'server/email.js', 'server/ninety-days.js', 'server/offer-emails.js', 'server/rental-emails.js', 'server/rental-step-emails.js', 'server/retention-notices.js',
+    ['server/accept-agency.js', 'server/accept-email.js', 'server/applicant-welcome.js', 'server/consultations.js', 'server/email.js', 'server/ninety-days.js', 'server/offer-emails.js', 'server/privacy-copy-emails.js', 'server/rental-emails.js', 'server/rental-step-emails.js', 'server/retention-notices.js',
       'server/saved-searches.js', 'server/statement-emails.js', 'server/viewing-emails.js', 'server/viewing-reminders.js', 'server/weekly-insights-email.js']);
   assert.deepEqual(code.filter(([, s]) => /advertisers/.test(s) && /\.contacts\b|\$\.contacts/.test(s)).map(([f]) => f).sort(),
     // AUT-17 (Luis, 21-nov-2026): Hermes writes the enquiry and the viewing proposal to the advertiser from Gmail.

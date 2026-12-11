@@ -240,6 +240,20 @@ test('listings a page check found let, sold, withdrawn or gone are not queued ag
   assert.deepEqual(queued(env).map(q => q.listing_id), [unread.id, fresh.id].sort());
 });
 
+test('a closed verdict is terminal: once a page says let, sold, withdrawn or gone, a later check of that queued listing is 404 and changes nothing', async () => {
+  const env = world();
+  const homes = [archived(env), archived(env), archived(env), archived(env)], states = ['let', 'sold', 'withdrawn', 'gone'];
+  search(env);
+  await cross(env);
+  for (const [i, l] of homes.entries()) {
+    ok(await check(env, l.id, states[i]));
+    const before = listing(env, l.id);
+    assert.equal((await check(env, l.id, 'listed')).status, 404); // never reactivated by a second reading
+    assert.deepEqual(listing(env, l.id), before);
+    assert.equal(one(env, 'SELECT state FROM bus28_checks WHERE listing_id = ?', l.id).state, states[i]);
+  }
+});
+
 test('at most 20 are queued, the best fit first (the matcher\'s own order)', async () => {
   const env = world();
   const homes = Array.from({ length: 23 }, (_, i) => archived(env, { rent: i < 3 ? 1000 : 1800 })); // 3 below the price band score 12 less

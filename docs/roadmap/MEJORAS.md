@@ -319,3 +319,4 @@ Formato: `- [CÓDIGO] qué mejorar · por qué · fecha`.
 - [NOT-12] El paso a Searching de la bienvenida automática no toca contacts.last_activity_at ni la marca de AUT-18, a diferencia de «Approve» · decidir si debe; revisión independiente · 10-dic-2026
 - [PRE-12] Un correo nuevo (no una respuesta en el hilo) a la dirección de contacto del aviso no se enlaza con el aviso: la pasada no lo ve · enlazar por remitente o tarea manual; revisión independiente · 10-dic-2026
 - [BUS-28] El revisor no está en verificar.sh de hampton-hermes · añadir sus comprobaciones (contenedores, red, squid, sesión de Codex) · 10-dic-2026
+- [PRE-12] Registrar en privacy_request_audit el momento en que se pone en cola el correo de la copia (hoy solo queda outbound.approved_by, 90 días, y la fila de entrega cuando hay resultado; el CHECK de 0101 no admite esa acción, haría falta una migración) · trazabilidad de quién envió · revisión independiente 11-dic · 11-dic-2026

@@ -393,7 +393,8 @@ function Handover({ r, deliveries, team, copyEmail, onSaved, onEmailed, reload }
   </div>;
 }
 
-// Emails the reviewed copy to the contact's current address, from Hampton's Gmail, once. The address is not shown or chosen here.
+// Emails the reviewed copy to the contact's current address, from Hampton's Gmail, once. The address is the one in the copy's
+// contact details, which the reviewer read (a change of it changes the copy); it is not chosen here.
 function EmailCopy({ r, info, onSaved, reload }) {
   const a = useChange("pe", `/admin/privacy-requests/${r.id}/delivery`, "POST", onSaved);
   return <div><h3 id="h-pe">Email the copy</h3>
@@ -401,7 +402,7 @@ function EmailCopy({ r, info, onSaved, reload }) {
     {info.email?.status === "unknown" && <p className="muted">The app does not send it again by itself. Check Gmail's Sent folder, and record a handover if it left.</p>}
     {info.available
       ? <form noValidate aria-labelledby="h-pe" onSubmit={e => { e.preventDefault(); a.send({ revision: r.revision, method: "approved_email" }); }}>
-        <p className="muted">Sends the reviewed copy, as text, to the contact's current email address. It cannot be recalled, and sending does not close the request.</p>
+        <p className="muted">Sends the reviewed copy, as text, to the email address in its contact details. It cannot be recalled, and sending does not close the request.</p>
         {a.error("method")}
         <div className="inline"><button className="btn" disabled={a.busy}>{a.busy ? "Queueing…" : "Email the copy"}</button></div>
         <Failure msg={a.msg} reload={reload} focus={a.said} /></form>

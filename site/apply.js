@@ -498,7 +498,7 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
 export function renderPrivacy(root) {
   root.innerHTML = `<section class="block"><div class="wrap legal">
     <h1>Privacy notice</h1>
-    <p class="muted">Last updated 25 November 2026.</p>
+    <p class="muted">Last updated 11 December 2026.</p>
     <p>This notice explains how Hampton Estates uses the personal details you give us, for example when you register
       your search or ask for a viewing, and the rights you have under the Data Protection (Jersey) Law 2018.</p>
 
@@ -522,6 +522,8 @@ export function renderPrivacy(root) {
         gives us for your account.</li>
       <li>If you ask us to sell, let or value your property: your name, telephone number and email address, the
         property's address, whether you want to sell or let it and whether you asked for a valuation.</li>
+      <li>If you ask us to email you new homes: your email address, the search you save (to rent or to buy, the highest
+        price, the fewest bedrooms, parishes and types of home) and when you confirmed it.</li>
     </ul>
 
     <h2>Why we use it</h2>
@@ -533,12 +535,13 @@ export function renderPrivacy(root) {
       <li>To show on a property's page how many people are interested in it: a number only, from 2 people, never your
         name or details.</li>
       <li>To send you news about homes and the Jersey market, only if you ticked the box for it.</li>
+      <li>To email you new homes that match a search you saved, only once you have confirmed it and until you stop it.</li>
     </ul>
 
     <h2>Our legal basis</h2>
     <p>We use your details to take the steps you ask us to take before you rent or buy a property or acquire a business, and because we have a
       legitimate interest in keeping an accurate record of our dealings with you and in showing, without naming anyone,
-      how much interest a property has. We send you news only with your
+      how much interest a property has. We send you news and property alerts only with your
       consent, which you can withdraw at any time.</p>
 
     <h2>Who else handles it</h2>
@@ -570,6 +573,17 @@ export function renderPrivacy(root) {
       rules require.</p>
     <p>A request to sell, let or value your property is deleted 12 months after its last activity: when you sent it or
       when our team last updated it.</p>
+
+    <h2>Property alerts</h2>
+    <p>If you ask us to email you new homes, we first send you an email with a link to confirm it. Until you confirm, we
+      send you nothing else, and after 7 days we delete the request; the confirmation email itself is kept like our app's
+      other emails (see "Email sent to the app"). Once you confirm, your email
+      address is kept with your record with us, as when you register your search, and we send you at most one email a day
+      for each saved search, with the new or changed homes that match it. Every alert has a link to stop them: when you use
+      it, we stop straight away, delete your saved searches and keep a note that you do not want alerts. Your saved
+      searches are deleted with your record, which we keep as explained in "How long we keep it"; if you only asked for
+      alerts, we delete it after 12 months without activity on it. Confirming a search counts as activity; the alerts we
+      send do not.</p>
 
     <h2>Web chat</h2>
     <p>A person from Hampton Estates reads and answers every message; the chat does not reply automatically. We use what
@@ -619,7 +633,8 @@ export function renderPrivacy(root) {
       <li>Access: ask for a copy of the details we hold about you.</li>
       <li>Rectification: have wrong or incomplete details corrected.</li>
       <li>Erasure: have your details deleted.</li>
-      <li>Objection to marketing (Article 36): tell us to stop sending you news at any time, and we stop straight away.</li>
+      <li>Objection to marketing (Article 36): tell us to stop sending you news or property alerts at any time, and we stop
+        straight away.</li>
       <li>Withdrawing consent: this does not affect what we did with your consent before.</li>
     </ul>
     <p>You can also complain to the Jersey Office of the Information Commissioner at

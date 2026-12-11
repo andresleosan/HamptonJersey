@@ -94,13 +94,13 @@ export async function queueCopyEmail(env, r, built, admin, revision) {
   }
 }
 
-// The clock's part, after the email pass (server/jobs.js), only with the switch on. Written back once per email and result:
-// Gmail took it (accepted), refused it (failed) or it is not known (unknown; a later result is another row). The request
-// is open or closed as the team left it, and its revision moves while it is open so a page loaded earlier reloads. A queued
-// email the claim would no longer take, or older than a day, is taken out unsent so the team can queue again. Safety does
-// not rest on this pass: the claim asks the same check itself. ponytail: 50 a pass.
+// The clock's part, after the email pass (server/jobs.js), switched on or off, as ADM-10's: once migrations 0101 and 0120
+// exist. Written back once per email and result: Gmail took it (accepted), refused it (failed) or it is not known (unknown;
+// a later result is another row). The request is open or closed as the team left it, and its revision moves while it is
+// open so a page loaded earlier reloads. A queued email the claim would no longer take, older than a day, or left when the
+// switch was turned off, is taken out unsent so the team can queue again. Safety does not rest on this pass: the claim asks
+// the same check itself. ponytail: 50 a pass.
 export async function privacyCopyEmailPass(env) {
-  if (!copyEmailReady(env)) return;
   try {
     const has = name => env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?").bind(name).first();
     if (!(await has("privacy_requests")) || !(await has("privacy_request_deliveries"))) return;
@@ -112,7 +112,7 @@ export async function privacyCopyEmailPass(env) {
       try {
         const ts = now();
         if (e.status === "queued") {
-          if (e.expired || !e.claimable) await env.DB.prepare("UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE ref = ? AND status = 'queued'").bind(ts, e.ref).run();
+          if (e.expired || !e.claimable || !copyEmailReady(env)) await env.DB.prepare("UPDATE outbound SET status = 'cancelled', updated_at = ? WHERE ref = ? AND status = 'queued'").bind(ts, e.ref).run();
           continue;
         }
         const id = e.entity_id.slice(0, 36), once = "NOT EXISTS (SELECT 1 FROM privacy_request_deliveries WHERE evidence_ref = ? AND result = ?)";

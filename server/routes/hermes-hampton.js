@@ -70,11 +70,13 @@ async function next({ env }) {
 
 // ---- what a handed-out listing is --------------------------------------------------------------------------------------------
 // Only what next could hand out: a listing queued by a search still active, or one Hermes reactivated that is still active.
-// Hermes never reaches any other. The same answer for a listing that does not exist, so the door confirms nothing.
+// Hermes never reaches any other. The same answer for a listing that does not exist, so the door confirms nothing. A closed
+// verdict is terminal: a queued listing whose page was found let, sold, withdrawn or gone is no longer Hermes's to read.
 async function handedOut(env, id) {
   const l = await env.DB.prepare(`SELECT l.id, l.title, l.summary, l.description, l.operation, l.availability, l.archived_at, l.published,
-      l.updated_at, l.housing_category, c.reactivated_at, ((c.reactivated_at IS NOT NULL AND l.archived_at IS NULL) OR EXISTS (
-        SELECT 1 FROM bus28_queue q JOIN applicants a ON a.id = q.applicant_id WHERE q.listing_id = l.id AND ${activeSql('a')})) AS handed
+      l.updated_at, l.housing_category, c.reactivated_at, ((c.reactivated_at IS NOT NULL AND l.archived_at IS NULL) OR (
+        COALESCE(c.state, '') NOT IN ('let', 'sold', 'withdrawn', 'gone') AND EXISTS (
+        SELECT 1 FROM bus28_queue q JOIN applicants a ON a.id = q.applicant_id WHERE q.listing_id = l.id AND ${activeSql('a')}))) AS handed
       FROM listings l LEFT JOIN bus28_checks c ON c.listing_id = l.id WHERE l.id = ?`).bind(id).first();
   return l?.handed ? l : fail(404, 'Not found');
 }
