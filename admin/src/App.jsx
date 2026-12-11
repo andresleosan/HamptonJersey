@@ -58,15 +58,14 @@ function useHash(pending, onBlocked) {
   return hash;
 }
 
-// R17: the setup pages, used rarely, in a menu at the end of the sections. Escape or a click elsewhere closes it; Escape
-// and choosing a page give the focus back to its button, which is marked while one of its pages is open.
-// AUT-01: stalled, how many automations have stopped, is counted on the button and on Automations.
-const SETTINGS = [["availability", "Availability"], ["tours", "3D tours"], ["users", "Users"], ["automations", "Automations"]];
-const stoppedCount = n => n > 0 && <span className="count">{n}<span className="sr"> stopped</span></span>;
-// ADM-17: Legal terms joins the menu when the counts say its switch is on (legal); PRE-12's Privacy requests the same (privacy).
-function SettingsMenu({ current, stalled, legal, privacy }) {
+// R17, regrouped on 11-dic-2026 (Luis): the sections in menus by area, with Inbox and Insights at hand. A menu opens on its
+// button; Escape or a click elsewhere closes it; Escape and choosing a page give the focus back to its button, which is
+// marked while one of its pages is open and carries the sum its caller gives (badge). A long menu (Settings) is split
+// into titled groups. Each item: [hash key, label, ...badges as [count, screen-reader word, title?]].
+const Count = ([n, sr, title]) => n > 0 && <span key={sr} className="count" title={title}>{n}<span className="sr"> {sr}</span></span>;
+function NavMenu({ id, label, current, groups, badge, className = "" }) {
   const [open, setOpen] = useState(false), box = useRef(null), button = useRef(null);
-  const pages = [...SETTINGS, ...(legal ? [["legal", "Legal terms"]] : []), ...(privacy !== undefined ? [["privacy", "Privacy requests"]] : [])];
+  const keys = groups.flatMap(g => g.items.map(([k]) => k));
   useEffect(() => {
     if (!open) return;
     const away = e => { if (!box.current.contains(e.target)) setOpen(false); };
@@ -76,14 +75,24 @@ function SettingsMenu({ current, stalled, legal, privacy }) {
     return () => { removeEventListener("pointerdown", away); removeEventListener("keydown", key); };
   }, [open]);
   useEffect(() => setOpen(false), [current]); // another page, however it was reached, closes it
-  return <div className="settings" ref={box} onBlur={e => { if (e.relatedTarget && !box.current.contains(e.relatedTarget)) setOpen(false); }}>
-    <button ref={button} type="button" aria-expanded={open} aria-controls="settings-menu"
-      aria-current={pages.some(([k]) => k === current) ? "true" : undefined} onClick={() => setOpen(o => !o)}>Settings{stoppedCount(stalled)}</button>
-    <div id="settings-menu" className="menu" hidden={!open}>{pages.map(([k, t]) => <a key={k} href={`#/${k}`}
-      aria-current={current === k ? "page" : undefined} onClick={() => { setOpen(false); button.current.focus(); }}>{t}{k === "automations" && stoppedCount(stalled)}{k === "privacy" && privacy > 0
-      && <span className="count">{privacy}<span className="sr"> open</span></span>}</a>)}</div>
+  return <div className={`navmenu ${className}`.trim()} ref={box} onBlur={e => { if (e.relatedTarget && !box.current.contains(e.relatedTarget)) setOpen(false); }}>
+    <button ref={button} type="button" aria-expanded={open} aria-controls={id}
+      aria-current={keys.includes(current) ? "true" : undefined} onClick={() => setOpen(o => !o)}>{label}{badge && Count(badge)}</button>
+    <div id={id} className="menu" hidden={!open}>{groups.map(g => <div key={g.title ?? id} role={g.title ? "group" : undefined} aria-label={g.title}>
+      {g.title && <span className="menu-head" aria-hidden="true">{g.title}</span>}
+      {g.items.map(([k, t, ...badges]) => <a key={k} href={`#/${k}`} aria-current={current === k ? "page" : undefined}
+        onClick={() => { setOpen(false); button.current.focus(); }}>{t}{badges.map(Count)}</a>)}</div>)}</div>
   </div>;
 }
+// ADM-17: Legal terms joins Settings when the counts say its switch is on (legal); PRE-12's Privacy requests the same (privacy).
+// AUT-01: stalled, how many automations have stopped, is counted on Settings and on Automations.
+const settingsGroups = ({ stalled, legal, privacy }) => [
+  { title: "Team", items: [["users", "Users"]] },
+  { title: "Automation", items: [["automations", "Automations", [stalled, "stopped"]]] },
+  { title: "Properties", items: [["availability", "Availability"], ["tours", "3D tours"]] },
+  { title: "Legal & privacy", items: [...(legal ? [["legal", "Legal terms"]] : []),
+    ...(privacy !== undefined ? [["privacy", "Privacy requests", [privacy, "open"]]] : [])] },
+].filter(g => g.items.length);
 
 export default function App() {
   const [advertiserSession] = useState(createAdvertiserSession);
@@ -183,23 +192,20 @@ export default function App() {
       <nav aria-label="Sections">
         <a href="#/" aria-current={current === "" ? "page" : undefined}>Inbox{counts.action > 0
           && <span className="count">{counts.action}<span className="sr"> need action</span></span>}</a>
-        <a href="#/messages" aria-current={current === "messages" ? "page" : undefined}>Messages{waiting > 0
-          && <span className="count">{waiting}<span className="sr"> waiting</span></span>}</a>
-        <a href="#/email" aria-current={current === "email" ? "page" : undefined}>Email</a>
-        <a href="#/applicants" aria-current={current === "applicants" ? "page" : undefined}>Applicants{counts.expiring > 0
-          && <span className="count" title={`${counts.expiring} expiring`}>{counts.expiring}<span className="sr"> expiring</span></span>}{counts.retention_review > 0
-          && <span className="count" title={`${counts.retention_review} contacts need retention review`}>{counts.retention_review}<span className="sr"> retention review</span></span>}</a>
-        <a href="#/review" aria-current={current === "review" ? "page" : undefined}>Review</a>
-        <a href="#/channels" aria-current={current === "channels" ? "page" : undefined}>Channels</a>
-        <a href="#/listings" aria-current={current === "listings" ? "page" : undefined}>Listings{counts.to_confirm > 0
-          && <span className="count">{counts.to_confirm}<span className="sr"> to confirm</span></span>}</a>
-        <a href="#/viewings" aria-current={current === "viewings" ? "page" : undefined}>Viewings</a>
-        <a href="#/sales" aria-current={current === "sales" ? "page" : undefined}>Sales{counts.sales > 0
-          && <span className="count">{counts.sales}<span className="sr"> overdue or waiting</span></span>}</a>
-        <a href="#/rentals" aria-current={current === "rentals" ? "page" : undefined}>Rentals{counts.rentals > 0
-          && <span className="count">{counts.rentals}<span className="sr"> to do</span></span>}</a>
+        <NavMenu id="messages-menu" label="Messages" current={current} badge={[waiting, "waiting"]}
+          groups={[{ items: [["messages", "Messages", [waiting, "waiting"]], ["email", "Email"]] }]} />
+        <NavMenu id="clients-menu" label="Clients" current={current}
+          badge={[(counts.expiring ?? 0) + (counts.retention_review ?? 0), "need attention"]}
+          groups={[{ items: [["applicants", "Applicants", [counts.expiring, "expiring", `${counts.expiring} expiring`],
+            [counts.retention_review, "retention review", `${counts.retention_review} contacts need retention review`]],
+            ["review", "Review"], ["viewings", "Viewings"]] }]} />
+        <NavMenu id="properties-menu" label="Properties" current={current} badge={[counts.to_confirm, "to confirm"]}
+          groups={[{ items: [["listings", "Listings", [counts.to_confirm, "to confirm"]], ["channels", "Channels"]] }]} />
+        <NavMenu id="deals-menu" label="Sales & rentals" current={current} badge={[(counts.sales ?? 0) + (counts.rentals ?? 0), "to do"]}
+          groups={[{ items: [["sales", "Sales", [counts.sales, "overdue or waiting"]], ["rentals", "Rentals", [counts.rentals, "to do"]]] }]} />
         <a href="#/insights" aria-current={current === "insights" ? "page" : undefined}>Insights</a>
-        <SettingsMenu current={current} stalled={counts.stalled} legal={counts.legal} privacy={counts.privacy} />
+        <NavMenu id="settings-menu" className="settings" label="Settings" current={current} badge={[counts.stalled, "stopped"]}
+          groups={settingsGroups(counts)} />
       </nav>
       <a href="/" className="home">View website</a>
       <span className="who">{me}</span>

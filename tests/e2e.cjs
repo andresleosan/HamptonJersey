@@ -709,12 +709,13 @@ async function admin(browser) {
   assert.equal(await unmetRegion.getAttribute("tabindex"), "0", "the demand table can be scrolled by keyboard");
   assert.equal(await unmetRegion.getAttribute("role"), "region");
   assert.equal(await unmetRegion.getAttribute("aria-label"), "Top unmet requests");
-  await page.waitForSelector('header.bar a[href="#/rentals"] .count');
+  await page.waitForSelector('header.bar a[href="#/rentals"] .count', { state: "attached" });
   await page.evaluate(() => document.fonts.ready);
-  const bar = await page.$$eval("header.bar > :not(.who), header.bar nav > a, header.bar nav button", es => es.map(e => [e.textContent, Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2)]));
+  const bar = await page.$$eval("header.bar > :not(.who), header.bar nav > a, header.bar nav .navmenu > button", es => es.map(e => [e.textContent, Math.round(e.getBoundingClientRect().top + e.offsetHeight / 2)]));
   const at = t => bar.findIndex(([x]) => x.startsWith(t));
-  assert.ok(at("Sales") === at("Viewings") + 1 && at("Rentals") === at("Sales") + 1 && at("Insights") === at("Rentals") + 1,
-    "Rentals comes between Sales and Insights");
+  // 11-dic-2026: the sections by area (Luis): Inbox, then the menus, Insights and Settings last.
+  assert.ok(at("Messages") === at("Inbox") + 1 && at("Clients") === at("Messages") + 1 && at("Properties") === at("Clients") + 1
+    && at("Sales & rentals") === at("Properties") + 1 && at("Insights") === at("Sales & rentals") + 1, "the sections by area");
   assert.ok(at("Settings") === at("Insights") + 1, "Settings ends the sections");
   assert.ok(Math.max(...bar.map(([, y]) => y)) - Math.min(...bar.map(([, y]) => y)) < 8, "the bar stays on one line at 1280px");
   await page.unroute(COUNTS);
@@ -1673,7 +1674,7 @@ async function rentals(page, phone, noSideScroll) {
   assert.equal(await settings.getAttribute("aria-expanded"), "true");
   assert.equal(await settings.getAttribute("aria-controls"), "settings-menu");
   await page.keyboard.press("Tab");
-  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Availability", "Tab goes into the menu");
+  assert.equal(await page.evaluate(() => document.activeElement.textContent), "Users", "Tab goes into the menu (Team comes first)");
   await page.keyboard.press("Escape");
   assert.ok(await menu.isHidden(), "Escape closes the menu");
   assert.ok(await settings.evaluate(b => b === document.activeElement), "the focus goes back to Settings");
@@ -2217,6 +2218,7 @@ async function advertiserDirectory(browser) {
   await page.getByRole('button', { name: 'Add advertiser' }).click();
   assert.equal(warned, true); assert.equal(await reason.inputValue(), longReason);
   warned = false; page.once('dialog', d => { warned = true; return d.dismiss(); });
+  await page.getByRole("button", {name: "Properties"}).click(); // Listings sits in Properties (11-dic)
   await page.locator('header a[href="#/listings"]').click();
   assert.equal(warned, true); assert.equal(await reason.inputValue(), longReason);
   await page.getByRole('button', { name: 'Record reason' }).click();

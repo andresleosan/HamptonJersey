@@ -178,6 +178,7 @@ const request=(page,path,method='GET',body)=>page.evaluate(async({path,method,bo
     await page.getByRole('button',{name:'Save task details',exact:true}).click();
     await page.getByRole('button',{name:'Retry same change',exact:true}).waitFor();
     assert.equal(await page.getByRole('combobox',{name:'Assigned to',exact:true}).isDisabled(),true);
+    await page.getByRole('navigation',{name:'Sections'}).getByRole('button',{name:'Clients'}).click(); // Viewings sits in Clients (11-dic)
     await page.getByRole('navigation',{name:'Sections'}).getByRole('link',{name:'Viewings',exact:true}).click();
     await page.getByRole('alert').filter({hasText:'Confirm the pending task result'}).waitFor();
     await page.getByRole('heading',{name:'Inbox',exact:true}).waitFor();

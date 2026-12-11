@@ -90,14 +90,17 @@ const { chromium } = require(process.env.PW || 'playwright-core');
 
       // The menu: Channels where Advertisers was.
       await page.goto(base + 'admin/#/');
+      // 11-dic-2026: Channels sits in the Properties menu, after Listings (Luis's regrouping of the sections).
       const nav = page.getByRole('navigation', { name: 'Sections' }), entry = nav.getByRole('link', { name: 'Channels', exact: true });
+      await nav.getByRole('button', { name: 'Properties' }).click();
       await entry.waitFor();
-      assert.equal(await nav.getByRole('link', { name: 'Advertisers' }).count(), 0, 'Advertisers left the menu');
-      assert.deepEqual(await nav.locator('a').evaluateAll(links => { const names = links.map(a => a.firstChild.textContent), at = names.indexOf('Channels');
-        return [names[at - 1], names[at + 1]]; }), ['Review', 'Listings'], 'Channels is where Advertisers was');
+      assert.equal(await nav.locator('a[href="#/advertisers"]').count(), 0, 'Advertisers left the menu');
+      assert.deepEqual(await nav.locator('#properties-menu a').evaluateAll(links => links.map(a => a.firstChild.textContent)),
+        ['Listings', 'Channels'], 'Channels is in Properties, after Listings');
       await entry.click();
       await page.getByRole('heading', { name: 'Channels', exact: true, level: 1 }).waitFor();
-      assert.equal(await entry.getAttribute('aria-current'), 'page');
+      assert.equal(await nav.locator('a[href="#/channels"]').getAttribute('aria-current'), 'page'); // in the closed menu
+      assert.equal(await nav.getByRole('button', { name: 'Properties' }).getAttribute('aria-current'), 'true', 'Properties is marked on Channels');
 
       // Every agency with its channels: the last full read, what it gave and, when not read, why.
       const table = page.locator('table.channels'), agency = name => table.locator('tbody').filter({ hasText: name });
@@ -165,10 +168,11 @@ const { chromium } = require(process.env.PW || 'playwright-core');
       assert.equal(await page.getByLabel('Photo permission notes').inputValue(), 'Made-up permission note');
       assert.equal(await page.getByLabel('Email', { exact: true }).inputValue(), 'office@norvandry-estates.example.test');
       assert.equal(await page.getByLabel('Number', { exact: true }).inputValue(), '00000 000000');
-      assert.equal(await entry.getAttribute('aria-current'), 'page', 'the directory is part of Channels in the menu');
+      assert.equal(await nav.locator('a[href="#/channels"]').getAttribute('aria-current'), 'page', 'the directory is part of Channels in the menu');
       await fits('advertiser record');
       if (shots) await page.screenshot({ path: join(shots, `bus26-advertiser-${width}.png`), fullPage: true });
       // An agency not in the directory yet, and the whole directory, lead to it too; its old address still works.
+      await nav.getByRole('button', { name: 'Properties' }).click();
       await entry.click();
       await table.waitFor();
       assert.equal(await agency('Tivvenmoor Rooms').getByRole('link', { name: 'Add contacts' }).getAttribute('href'), '#/advertisers');

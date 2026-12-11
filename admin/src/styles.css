@@ -407,17 +407,19 @@ dialog.sheet::backdrop{background:rgba(20,20,20,.55)}
   .seg[role=tablist] button{flex:none;padding:7px 9px}}
 /* F5-A. R17: the Settings menu in the bar, a pill like the section links with a caret (drawn, so it isn't read out). On
    phones the bar wraps and the menu opens under its button from the left edge of the nav, inside the screen. */
-.bar .settings{position:relative}
-.bar .settings>button{all:unset;cursor:pointer;padding:6px 8px;border-radius:999px;transition:background .2s}
-.bar .settings>button:hover,.bar .settings>button[aria-expanded=true]{background:rgba(255,255,255,.1)} .bar .settings>button:focus-visible{outline:2px solid var(--bronze)}
-.bar .settings>button::after{content:"";display:inline-block;margin-left:6px;vertical-align:2px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
-.bar .settings>button[aria-current]{background:#fff;color:var(--ink)}
-.bar .settings .menu{position:absolute;right:0;top:calc(100% + 8px);min-width:180px;display:grid;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:0 12px 32px rgba(20,20,20,.14);animation:rise .18s var(--ease) both}
-.bar .settings .menu[hidden]{display:none}
-@media(min-width:1100px) and (max-width:1535px){.bar{gap:6px}.bar nav{font-size:12px;gap:0}.bar nav>a,.bar .settings>button{padding-inline:5px}}
-.bar .settings .menu a{color:var(--ink);padding:9px 12px;border-radius:8px}
-.bar .settings .menu a:hover,.bar .settings .menu a[aria-current=page]{background:var(--mist)} .bar .settings .menu a[aria-current=page]{font-weight:600}
-@media (max-width:760px){.bar nav{position:relative}.bar .settings{position:static}.bar .settings .menu{left:0;right:auto}}
+.bar .navmenu{position:relative}
+.bar .navmenu>button{all:unset;cursor:pointer;padding:6px 8px;border-radius:999px;white-space:nowrap;transition:background .2s}
+.bar .navmenu>button:hover,.bar .navmenu>button[aria-expanded=true]{background:rgba(255,255,255,.1)} .bar .navmenu>button:focus-visible{outline:2px solid var(--bronze)}
+.bar .navmenu>button::after{content:"";display:inline-block;margin-left:6px;vertical-align:2px;border:4px solid transparent;border-top-color:currentColor;border-bottom:0}
+.bar .navmenu>button[aria-current]{background:#fff;color:var(--ink)}
+.bar .navmenu .menu{position:absolute;right:0;top:calc(100% + 8px);min-width:180px;display:grid;padding:4px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-sm);box-shadow:0 12px 32px rgba(20,20,20,.14);animation:rise .18s var(--ease) both}
+.bar .navmenu .menu[hidden]{display:none}
+@media(min-width:1100px) and (max-width:1535px){.bar{gap:6px}.bar nav{font-size:12px;gap:0}.bar nav>a,.bar .navmenu>button{padding-inline:5px}}
+.bar .navmenu .menu a{color:var(--ink);padding:9px 12px;border-radius:8px}
+.bar .navmenu .menu a:hover,.bar .navmenu .menu a[aria-current=page]{background:var(--mist)} .bar .navmenu .menu a[aria-current=page]{font-weight:600}
+.bar .navmenu .menu>div{display:grid} .bar .navmenu .menu>div+div{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
+.bar .navmenu .menu-head{padding:8px 12px 2px;color:var(--stone);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+@media (max-width:760px){.bar nav{position:relative}.bar .navmenu{position:static}.bar .navmenu .menu{left:0;right:auto}}
 /* Rentals: the to-do blocks, compact when empty, and the property list (dimmed while a search reloads). */
 .rentals .block{margin-top:24px} .rentals .todo-title{margin:24px 0 0} .rentals h3{font-size:16px;margin:0 0 8px}
 .rentals .block>p{margin:0 0 8px} .rentals .filters{margin:0 0 4px} .rentals .filters .check{min-height:42px}
