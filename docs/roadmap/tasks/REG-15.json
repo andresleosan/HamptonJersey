@@ -43,7 +43,7 @@
       "scope": "partial"
     }
   ],
-  "externalBlocker": "Luis: revisar el apartado «Property alerts» del aviso de privacidad (11-dic) y dar el sí para escribir su versión y encender REG15_ALERTS_READY.",
+  "externalBlocker": "Luis: decidir abrir el formulario público «Email me new homes» (recoge emails), aprobar de forma permanente los dos correos fijos (la confirmación y la alerta diaria, textos en server/saved-searches.js) y dar por bueno el apartado «Property alerts» del aviso de privacidad (11-dic).",
   "resources": [
     "matching-contract",
     "email-pipeline",
