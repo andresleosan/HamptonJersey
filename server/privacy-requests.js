@@ -3,6 +3,8 @@ import { NO_SALE, HAS_OPEN_OFFER, HAS_OPEN_SEARCH, OPEN_PRIVACY_REQUEST, tenancy
 import { tenanciesFor, linkedTenancies, tenancyItems, setTenancyLink } from "./tenancy-contact-links.js";
 import { jerseyToday } from "./viewings.js";
 import { normalizePhone } from "./applicants.js";
+import { copyEmailReady } from "./privacy-copy-email-check.js";
+import { queueCopyEmail, copyEmailInfo } from "./privacy-copy-emails.js";
 
 // PRE-12: the team's register of privacy requests received by email, phone, letter or in person (migration 0101).
 // A person records each one, links the contact, checks the identity and reviews the copy before handing it over.
@@ -275,7 +277,10 @@ async function detail({ env, params: [id] }) {
     erasure: r.kind === "erasure" && r.contact_id != null ? await erasurePlan(env, r.contact_id, kept) : null,
     ...(viewingReviewReady(env) && COPY_KINDS.includes(r.kind) && r.contact_id != null ? { viewings: await viewingsToReview(env, r) } : {}),
     ...(tenancyLinkReady(env) && r.contact_id != null ? { tenancies: await tenanciesFor(env, r.contact_id) } : {}),
-    ...(COPY_KINDS.includes(r.kind) && await deliveryTable(env) ? { deliveries: await deliveries(env, r.id) } : {}) });
+    ...(COPY_KINDS.includes(r.kind) && await deliveryTable(env) ? { deliveries: await deliveries(env, r.id) } : {}),
+    // PRE-12 (PRE12_COPY_EMAIL_READY): whether the reviewed copy can be emailed now, why not, and the email's state.
+    ...(copyEmailReady(env) && COPY_KINDS.includes(r.kind) && await deliveryTable(env)
+      ? { copy_email: await copyEmailInfo(env, r, () => buildCopy(env, r)) } : {}) });
 }
 
 // The copy for an access or portability request: explicit fields of the records linked to the contact by id, read in one
@@ -471,24 +476,33 @@ async function download({ request, env, params: [id] }) {
 }
 
 // PRE-12 (spec 2026-11-08, POST /delivery): with migration 0120, a team member records that the reviewed copy was handed
-// over outside the app (by hand, by post or from the team's own email): what shows it and the result. Only
-// manual_handoff: sending from the app (approved_email) waits for AUT-17. It sends nothing and never closes the request
-// (unknown is not received). The copy must still be the one reviewed: rebuilt and compared just before the write, which itself requires the same review (copy_hash). The evidence
-// stays in its own row: the audit, events and logs never carry it. Before 0120, nothing is mounted (404) or listed.
+// over outside the app (by hand, by post or from the team's own email): what shows it and the result. It sends nothing and
+// never closes the request (unknown is not received). The copy must still be the one reviewed: rebuilt and compared just
+// before the write, which itself requires the same review (copy_hash). The evidence stays in its own row: the audit,
+// events and logs never carry it. Before 0120, nothing is mounted (404) or listed. With PRE12_COPY_EMAIL_READY, method
+// approved_email instead queues the reviewed copy as one email to the contact's current address, from the same checks
+// (server/privacy-copy-emails.js); its result is written back by the clock once known. Without the switch, that method is
+// refused as any other that is not a handover.
 const DELIVERY_RESULTS = ["accepted", "unknown", "failed"];
 const deliveryTable = env => hasTable(env, "privacy_request_deliveries");
 async function deliver({ request, env, admin, params: [id] }) {
   if (!(await deliveryTable(env))) fail(404, "Not found");
   const b = await readJson(request), r = await current(env, id), errors = {};
-  if (b?.method !== "manual_handoff") errors.method = "Only a handover made outside the app can be recorded";
-  if (!DELIVERY_RESULTS.includes(b?.result)) errors.result = "Choose the result of the handover";
-  if (!text(b?.evidence_ref, 200)) errors.evidence_ref = "Say what shows the handover, in up to 200 characters";
+  const emailing = b?.method === "approved_email" && copyEmailReady(env);
+  if (!emailing && b?.method !== "manual_handoff") errors.method = "Only a handover made outside the app can be recorded";
+  if (!emailing && !DELIVERY_RESULTS.includes(b?.result)) errors.result = "Choose the result of the handover";
+  if (!emailing && !text(b?.evidence_ref, 200)) errors.evidence_ref = "Say what shows the handover, in up to 200 characters";
   if (Object.keys(errors).length) return bad(errors);
   if (!Number.isSafeInteger(b.revision)) fail(400, "Reload the request first");
   if (!COPY_KINDS.includes(r.kind)) fail(400, "Only access and portability requests have a copy");
   if (r.state !== "open") fail(409, CLOSED);
   if (!r.copy_hash) fail(409, "Review the copy before recording its handover.");
-  if ((await buildCopy(env, r)).sha256 !== r.copy_hash) fail(409, "The data changed after the review. Review the copy again.");
+  const built = await buildCopy(env, r);
+  if (built.sha256 !== r.copy_hash) fail(409, "The data changed after the review. Review the copy again.");
+  if (emailing) {
+    await queueCopyEmail(env, r, built, admin, b.revision);
+    return json({ request: output(await load(env, id)) });
+  }
   const ts = now();
   const [u] = await env.DB.batch([
     env.DB.prepare(`UPDATE privacy_requests SET revision = revision + 1, updated_by = ?, updated_at = ?

@@ -6,7 +6,8 @@ import { useFieldErrors } from "./Sales.jsx";
 import { jerseyToday } from "../../server/viewings.js";
 
 // PRE-12 (#/privacy, with its switch): privacy requests the team records by hand, from an email, a call, a letter or a
-// visit. A person links the contact, checks the identity and reviews the copy. Nothing here deletes or sends anything.
+// visit. A person links the contact, checks the identity and reviews the copy. Nothing here deletes anything, and nothing
+// is sent unless the email method is available (PRE12_COPY_EMAIL_READY): then a person emails the reviewed copy.
 const KINDS = { access: "Access", rectification: "Rectification", erasure: "Erasure", objection: "Objection", portability: "Portability" };
 const VIAS = { email: "Email", phone: "Phone", letter: "Letter", in_person: "In person" };
 const METHODS = { photo_id: "Photo ID seen", details_on_record: "Confirmed through the details on our record",
@@ -19,10 +20,15 @@ const HOLDS = { sale: "Has a sale, in any state: kept.", open_offer: "Has an ope
 const REMOVE = { contact: "Contact record", searches: "Searches", offers: "Offers", matches: "Matches",
   marketing_preferences: "Marketing preferences", rental_applications: "Rental applications" };
 const ACTIONS = { created: "Recorded", updated: "Details changed", contact_linked: "Contact linked", identity_verified: "Identity checked",
-  copy_viewed: "Copy opened", copy_reviewed: "Copy reviewed", closed: "Closed", handover_recorded: "Handover recorded" };
+  copy_viewed: "Copy opened", copy_reviewed: "Copy reviewed", closed: "Closed", handover_recorded: "Handover recorded",
+  email_result: "Email result recorded, approved" };
 const COPY_KINDS = ["access", "portability"];
 // A handover made outside the app (migration 0120). Sent but not confirmed is never shown as received.
 const HANDOVER = { accepted: "Handed over: the person has it", unknown: "Sent, receipt not confirmed", failed: "Not handed over" };
+// The reviewed copy emailed from the app, and the result the clock wrote back once it was known.
+const EMAILED = { accepted: "Emailed: Gmail took it", unknown: "Emailed, receipt not confirmed", failed: "Email not sent" };
+const EMAIL_STATE = { queued: "Email queued: it goes with the mail carrier's next run", sending: "Email being sent",
+  accepted: "Email sent: Gmail took it", unknown: "Email sent, receipt not confirmed", failed: "Email not sent", cancelled: "Email taken back, not sent" };
 const nameOf = (team, email) => team.find(t => t.email === email)?.name || email;
 const Status = ({ r }) => r.state === "closed" ? <span className="badge closed">Closed · {RESULTS[r.result]}</span>
   : <span className="badge attention">Open</span>;
@@ -144,13 +150,15 @@ function Detail({ id }) {
     {COPY_KINDS.includes(r.kind) && <Copy key={`p${r.revision}-${d.viewings?.filter(v => v.confirmed).map(v => v.id).join(".")}-${
       d.tenancies?.filter(t => t.link?.current).map(t => t.id).join(".")}`}
       r={r} team={team} onSaved={done("Copy marked as reviewed.")} reload={load} />}
-    {d.deliveries && <Handover key={`h${r.revision}`} r={r} deliveries={d.deliveries} team={team}
-      onSaved={done("Handover recorded. The request stays open until you close it.")} reload={load} />}
+    {d.deliveries && <Handover key={`h${r.revision}`} r={r} deliveries={d.deliveries} team={team} copyEmail={d.copy_email}
+      onSaved={done("Handover recorded. The request stays open until you close it.")}
+      onEmailed={done("Email queued. The request stays open until you close it.")} reload={load} />}
     {open ? <Close key={`x${r.revision}`} r={r} onSaved={done("Request closed.")} reload={load} />
       : <div className="card"><h2>Result</h2><p>{RESULTS[r.result]}, recorded by {nameOf(team, r.closed_by)} on {fmtDate(r.closed_at)}.</p>
         {r.result_note && <p>{r.result_note}</p>}</div>}
     <div className="card"><h2>History</h2><ul>{[...d.audit.map(a => ({ ...a, key: a.id })),
-      ...(d.deliveries ?? []).map(x => ({ key: `d${x.id}`, at: x.at, action: "handover_recorded", actor: x.actor }))]
+      ...(d.deliveries ?? []).map(x => ({ key: `d${x.id}`, at: x.at, actor: x.actor,
+        action: x.method === "approved_email" ? "email_result" : "handover_recorded" }))]
       .sort((a, b) => a.at.localeCompare(b.at))
       .map(a => <li key={a.key}>{fmtDate(a.at)} · {ACTIONS[a.action]} by {nameOf(team, a.actor)}</li>)}</ul></div>
   </section>;
@@ -353,19 +361,23 @@ function Copy({ r, team, onSaved, reload }) {
 
 // Recorded by a person after handing the reviewed copy over by hand, by post or from the team's own email. Nothing is
 // sent from here and the request stays open.
-function Handover({ r, deliveries, team, onSaved, reload }) {
+function Handover({ r, deliveries, team, copyEmail, onSaved, onEmailed, reload }) {
   const [result, setResult] = useState(""), [evidence, setEvidence] = useState("");
   const a = useChange("ph", `/admin/privacy-requests/${r.id}/delivery`, "POST", onSaved);
   return <div className="card"><h2 id="h-ph">Handover of the copy</h2>
-    {deliveries.length > 0 && <ul aria-label="Handovers recorded">{deliveries.map(x => <li key={x.id}>
+    {deliveries.length > 0 && <ul aria-label="Handovers recorded">{deliveries.map(x => x.method === "approved_email"
+      ? <li key={x.id}><span className={x.result === "accepted" ? "badge positive" : "badge attention"}>{EMAILED[x.result]}</span> Approved by{" "}
+        {nameOf(team, x.actor)}, result on {fmtDate(x.at)}: email {x.evidence_ref}{x.copy_hash !== r.copy_review?.sha256 && " (an earlier version of the copy)"}</li>
+      : <li key={x.id}>
       <span className={x.result === "accepted" ? "badge positive" : "badge attention"}>{HANDOVER[x.result]}</span> Recorded by{" "}
       {nameOf(team, x.actor)} on {fmtDate(x.at)}: {x.evidence_ref}{x.copy_hash !== r.copy_review?.sha256 && " (an earlier version of the copy)"}</li>)}</ul>}
+    {copyEmail && r.state === "open" && r.copy_review && <EmailCopy r={r} info={copyEmail} onSaved={onEmailed} reload={reload} />}
     {r.state !== "open" ? deliveries.length === 0 && <p className="muted">No handover recorded.</p>
       : !r.copy_review ? <p className="muted">Review the copy first. A handover can be recorded only for the reviewed copy.</p>
       : <form noValidate aria-labelledby="h-ph" onSubmit={e => { e.preventDefault();
         a.send({ revision: r.revision, method: "manual_handoff", result, evidence_ref: evidence }); }}>
-        <p className="muted">Record a handover you made outside the app: by hand, by post or from the team's own email. Nothing is sent from
-          here, and recording it does not close the request.</p>
+        <p className="muted">Record a handover you made outside the app: by hand, by post or from the team's own email. {copyEmail
+          ? "Recording it sends nothing" : "Nothing is sent from here"}, and recording it does not close the request.</p>
         <fieldset className="choices-set"><legend>Result</legend>
           <div className="choices">{Object.entries(HANDOVER).map(([k, t]) => <label key={k} className="check">
             <input type="radio" name="ph-result" value={k} checked={result === k} onChange={() => setResult(k)}
@@ -378,6 +390,22 @@ function Handover({ r, deliveries, team, onSaved, reload }) {
         {a.error("method")}
         <div className="inline"><button className="btn" disabled={a.busy}>{a.busy ? "Saving…" : "Record handover"}</button></div>
         <Failure msg={a.msg} reload={reload} focus={a.said} /></form>}
+  </div>;
+}
+
+// Emails the reviewed copy to the contact's current address, from Hampton's Gmail, once. The address is not shown or chosen here.
+function EmailCopy({ r, info, onSaved, reload }) {
+  const a = useChange("pe", `/admin/privacy-requests/${r.id}/delivery`, "POST", onSaved);
+  return <div><h3 id="h-pe">Email the copy</h3>
+    {info.email && <p><span className={info.email.status === "accepted" ? "badge positive" : "badge attention"}>{EMAIL_STATE[info.email.status]}</span></p>}
+    {info.email?.status === "unknown" && <p className="muted">The app does not send it again by itself. Check Gmail's Sent folder, and record a handover if it left.</p>}
+    {info.available
+      ? <form noValidate aria-labelledby="h-pe" onSubmit={e => { e.preventDefault(); a.send({ revision: r.revision, method: "approved_email" }); }}>
+        <p className="muted">Sends the reviewed copy, as text, to the contact's current email address. It cannot be recalled, and sending does not close the request.</p>
+        {a.error("method")}
+        <div className="inline"><button className="btn" disabled={a.busy}>{a.busy ? "Queueing…" : "Email the copy"}</button></div>
+        <Failure msg={a.msg} reload={reload} focus={a.said} /></form>
+      : info.reason && <p className="muted">The copy cannot be emailed now: {info.reason}</p>}
   </div>;
 }
 
