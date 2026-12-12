@@ -22205,12 +22205,14 @@
       "fase": "F2",
       "estado": "pendiente",
       "responsable": "desarrollo",
+      "prioridad": "alta",
       "hecho": "",
       "falta": "Todo. Plan: docs/roadmap/work/AGE-19/plan.md.",
       "bloqueo": "",
       "evidencia": [
         "11-dic-2026: petición de Luis: interfaz para cambiar a mano el estado del match, en este orden: 1 Need to contact the agency · 2 Waiting for viewing arrangement · 3 Not interested · 4 Property not available anymore · 5 Deal agreed. «Deal agreed» es el último paso del match y abre un formulario según sea venta o alquiler, con las comisiones y todos los datos para administrar la casa si se alquila.",
-        "11-dic-2026: piezas que ya existen y se reutilizan: sales (fee y shared_fee, migración 0012), rentals con landlords, tenancies y fee_percent (0013, ADM-01), y la trayectoria del match de EST-14 (0116)."
+        "11-dic-2026: piezas que ya existen y se reutilizan: sales (fee y shared_fee, migración 0012), rentals con landlords, tenancies y fee_percent (0013, ADM-01), y la trayectoria del match de EST-14 (0116).",
+        "12-dic-2026: Luis la marca como prioridad alta, justo después de AGE-18."
       ],
       "modulo": "M06",
       "deps": [],
@@ -22240,7 +22242,7 @@
         "sales-rentals"
       ],
       "nextStep": "Paso 1 del plan: leer cómo guardan hoy el estado del match, la trayectoria de EST-14, Sales y Rentals, y decidir dónde vive el estado manual.",
-      "actualizado": "2026-12-11",
+      "actualizado": "2026-12-12",
       "externalBlocker": ""
     }
   ]
