@@ -22207,16 +22207,17 @@
       "titulo": "Estado manual del match tras la llamada a la agencia, hasta «Deal agreed» con su formulario de venta o alquiler",
       "origen": "decisión de Luis",
       "fase": "F2",
-      "estado": "pendiente",
+      "estado": "parcial",
       "responsable": "desarrollo",
       "prioridad": "alta",
-      "hecho": "",
-      "falta": "Todo. Plan: docs/roadmap/work/AGE-19/plan.md.",
+      "hecho": "15-dic-2026: paso 1 del plan hecho. Decisiones en docs/roadmap/work/AGE-19/decisiones.md (dónde vive el estado, qué hace cada uno, correcciones y acuerdo de venta o alquiler).",
+      "falta": "Construir según decisiones.md: migración 0135 y estados, contacto de la agencia en la tarjeta, acuerdo de venta, acuerdo de alquiler, panel, recorrido en navegador y revisión independiente; después aplicar 0135 y encender AGE19_MATCH_STATUS_READY.",
       "bloqueo": "",
       "evidencia": [
         "11-dic-2026: petición de Luis: interfaz para cambiar a mano el estado del match, en este orden: 1 Need to contact the agency · 2 Waiting for viewing arrangement · 3 Not interested · 4 Property not available anymore · 5 Deal agreed. «Deal agreed» es el último paso del match y abre un formulario según sea venta o alquiler, con las comisiones y todos los datos para administrar la casa si se alquila.",
         "11-dic-2026: piezas que ya existen y se reutilizan: sales (fee y shared_fee, migración 0012), rentals con landlords, tenancies y fee_percent (0013, ADM-01), y la trayectoria del match de EST-14 (0116).",
-        "12-dic-2026: Luis la marca como prioridad alta, justo después de AGE-18."
+        "12-dic-2026: Luis la marca como prioridad alta, justo después de AGE-18.",
+        "15-dic-2026: decisión (fuente: plan, código publicado y revisión independiente del diseño): el estado vive en columnas nuevas de matches (0135, aditiva) y no en matches.status, cuyo CHECK exigiría reconstruir la tabla; cerrar (Not interested, Not available) es rechazar, para que ningún lector lo trate como aceptado vivo; Not interested escribe el mismo paso de EST-14 (una sola fuente); Deal agreed no se deshace con un acuerdo vivo. Reparto con el agente del PC de Luis (decisión de Luis): AGE-18 es suyo; AGE-19, de esta sesión."
       ],
       "modulo": "M06",
       "deps": [],
@@ -22245,8 +22246,8 @@
         "match-ui",
         "sales-rentals"
       ],
-      "nextStep": "Paso 1 del plan: leer cómo guardan hoy el estado del match, la trayectoria de EST-14, Sales y Rentals, y decidir dónde vive el estado manual.",
-      "actualizado": "2026-12-12",
+      "nextStep": "Orden 1 de decisiones.md: migración 0135, PUT /admin/matches/:id/call, contacto en la tarjeta y bloqueo del Undo con acuerdo vivo.",
+      "actualizado": "2026-12-15",
       "externalBlocker": ""
     }
   ]
