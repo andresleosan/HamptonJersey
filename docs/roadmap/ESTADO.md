@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+15-dic-2026 · **REG-15, prueba real de las alertas:** Luis se apuntó desde la web y le llegó el correo de confirmación, pero el botón «Confirm» daba «Cross-origin request blocked»: la página no dejaba al navegador decir de qué web venía el envío. Arreglado (6e3e0e07) sin dejar salir el enlace del correo; la alerta quedó confirmada en producción. Queda la baja desde la primera alerta. 177 de 227 → 177 de 227.
+
 11-dic-2026 · **AGE-19 nueva (petición de Luis):** estado manual del match tras llamar a la agencia (Need to contact the agency · Waiting for viewing arrangement · Not interested · Property not available anymore · Deal agreed); «Deal agreed» abre el formulario de venta o alquiler con comisiones y datos de gestión. 177 de 226 → 177 de 227.
 
 11-dic-2026 · **AGE-18 nueva (petición de Luis, prioridad alta):** volver a leer de cada anuncio el correo y los teléfonos de quien lo publica (agencia o particular), para que el staff pueda llamar justo después del match. Hoy ninguna casa con match tiene teléfono. La ruta la pone la primera de las construibles (nuevo campo `prioridad: "alta"`). 177 de 225 → 177 de 226.
