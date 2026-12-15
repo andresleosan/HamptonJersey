@@ -47,11 +47,11 @@ export const CONFIRMED = { not_confirmed: ["neutral", "Not confirmed"], confirme
 // onEnquiry(match): AGE-03, after the shared enquiry of this match was prepared, joined, changed or recorded as sent.
 // bookViewing: SAP-09's Book viewing of this house for the search (a Viewings link), when the record offers it.
 // onJourney(body): EST-14, records what the client said about this home (match.journey, absent while EST-14 is off).
-// onCall(text): AGE-19, the call status or its deal was saved (match.call, absent while AGE-19 is off); tenantName prefills a let.
+// onCall(text): AGE-19, the call status or its deal was saved (match.call, absent while AGE-19 is off); tenant (the client as New tenancy's fields) prefills a let.
 // BUS-25: the counts and the line of why come from the match's own checks (server/match-reasons.js). onToggle makes the
 // card a row of the Matches list: while open is false it shows only the home, its price and bedrooms, the counts and
 // the line, and Details opens the rest in place. select: that row's tick for the batch, shown open or closed.
-export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJourney, onCall, tenantName, busy, disabled = null, shortcuts = false,
+export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJourney, onCall, tenant, busy, disabled = null, shortcuts = false,
   rejecting: shown, onRejecting, children, legacy = false, bookViewing, open, onToggle, select }) {
   const l = match.listing, title = l.title;
   const states = match.states, asked = match.clarification, outdated = states.decision === "approved_outdated";
@@ -153,7 +153,7 @@ export default function MatchCard({ match, onReview, onClarify, onEnquiry, onJou
         {bookViewing && <a className="btn ghost sm quick" href={bookViewing}>Book viewing<span className="sr"> of {title}</span></a>}
       </div>
       {match.journey && <MatchJourney match={match} onRecord={onJourney} disabled={disabled} busy={busy} />}
-      {match.call && onCall && <MatchCall match={match} onChanged={onCall} tenantName={tenantName} disabled={disabled} busy={busy} />}
+      {match.call && onCall && <MatchCall match={match} onChanged={onCall} tenant={tenant} disabled={disabled} busy={busy} />}
       {enquiring && enquiry !== undefined && <MatchEnquiry match={match} onChange={onEnquiry} />}
       {rejecting && match.status === "found" && <div className="inline reasons" role="group" aria-label={`Why reject ${title}?`}
         onKeyDown={e => { if (e.key === "Escape") { e.preventDefault(); cancel(); } }}>

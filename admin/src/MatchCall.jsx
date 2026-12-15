@@ -12,7 +12,7 @@ const NewTenancy = lazy(() => import("./RentalDialogs.jsx").then(m => ({ default
 export const CALL = { contact_agency: "Need to contact the agency", awaiting_viewing: "Waiting for viewing arrangement",
   not_interested: "Not interested", not_available: "Property not available anymore", deal_agreed: "Deal agreed" };
 const GONE = [["sold", "Sold"], ["let", "Let"], ["under_offer", "Under offer"], ["withdrawn", "Withdrawn"], ["other", "Other"]];
-const REASON = Object.fromEntries([...REJECT_REASONS, ...GONE]);
+export const REASON = Object.fromEntries([...REJECT_REASONS, ...GONE]);
 const number = v => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[£,\s]/g, "")));
 const tel = n => `tel:${n.replace(/[^\d+]/g, "")}`;
 
@@ -26,7 +26,7 @@ function Contacts({ list }) {
 }
 
 // onChanged(text): the match was saved; the list reloads (a closed match moves to Rejected).
-export default function MatchCall({ match, disabled, busy, onChanged, tenantName }) {
+export default function MatchCall({ match, disabled, busy, onChanged, tenant }) {
   const c = match.call, title = match.listing.title, by = c.changed_by ? ` · ${c.changed_by}, ${fmtDate(c.changed_at)}` : "";
   const [to, setTo] = useState(c.status), [reason, setReason] = useState(""), [note, setNote] = useState("");
   const [err, setErr] = useState(null), [saving, setSaving] = useState(false), [dealing, setDealing] = useState(false);
@@ -63,17 +63,17 @@ export default function MatchCall({ match, disabled, busy, onChanged, tenantName
       {err && <p role="alert" className="err">{err}</p>}
     </form>}
     <p className="muted">{c.changed_by ? `Last changed${by}` : "Accepted, not called yet."}</p>
-    {dealing && <DealDialog match={match} tenantName={tenantName} onClose={() => setDealing(false)}
+    {dealing && <DealDialog match={match} tenant={tenant} onClose={() => setDealing(false)}
       onDone={text => { setDealing(false); onChanged(text); }} />}
   </section>;
 }
 
 // Deal agreed: a sale (Sales: the offer at the agreed price, accepted) or a let (Rentals: the managed property, chosen or
 // added as Rentals adds one, then New tenancy itself, with its checks, saving the deal).
-function DealDialog({ match, tenantName, onClose, onDone }) {
+function DealDialog({ match, tenant, onClose, onDone }) {
   const l = match.listing;
   return <Modal title={`Deal agreed · ${l.title}`} onClose={onClose}>
-    {l.operation === "rent" ? <LetDeal match={match} tenantName={tenantName} onClose={onClose} onDone={onDone} />
+    {l.operation === "rent" ? <LetDeal match={match} tenant={tenant} onClose={onClose} onDone={onDone} />
       : <SaleDeal match={match} onClose={onClose} onDone={onDone} />}</Modal>;
 }
 
@@ -107,7 +107,7 @@ function SaleDeal({ match, onClose, onDone }) {
 
 // First the managed property (one of the landlord's, or a new one with a new or existing landlord, added as Rentals adds
 // them), then New tenancy on it: its fields, P22's collect date and ADM-20's checks are Rentals' own.
-function LetDeal({ match, tenantName, onClose, onDone }) {
+function LetDeal({ match, tenant, onClose, onDone }) {
   const l = match.listing, ll = useFieldErrors("deal-landlord"), rr = useFieldErrors("deal-property");
   const [f, setF] = useState({ landlord: "", rental: "new", name: "", email: "", phone: "", address: l.title ?? "",
     parish: OPTIONS.parishes.some(([v]) => v === l.parish) ? l.parish : "", service: "", fee_percent: "" });
@@ -145,7 +145,7 @@ function LetDeal({ match, tenantName, onClose, onDone }) {
     setBusy(false);
   };
   if (chosen) return <Suspense fallback={<p className="muted" role="status">Loading the tenancy form…</p>}><NewTenancy rental={chosen.rental} law={chosen.law} button="Save the deal" onClose={onClose} onDirty={() => {}}
-    initial={{ tenant_name: tenantName ?? "", rent: l.rent_period === "month" && l.rent ? l.rent : null }}
+    initial={{ ...tenant, rent: l.rent_period === "month" && l.rent ? l.rent : null }}
     lead={<p className="muted">Property: {chosen.rental.address}, {chosen.rental.parish}{chosen.rental.landlord_name && ` · Landlord: ${chosen.rental.landlord_name}`}.
       Saving records the tenancy in Rentals, marks the listing Let agreed and moves the search to Agreed.</p>}
     send={body => api(`/admin/matches/${match.id}/deal`, { method: "POST", body: { from: match.call.status, rental_id: chosen.rental.id, tenancy: body } })}

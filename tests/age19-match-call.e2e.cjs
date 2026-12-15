@@ -32,13 +32,14 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
      published:0,matchable:1,specs:'[]',created_at:T,updated_at:T,updated_by:'fixture',...o});
    d1(home(sale,`AGE19 ${width} sale home`,{operation:'sale',availability:'for_sale',sale_price:790000})
     +lets.map((id,i)=>home(id,`AGE19 ${width} let home ${i+1}`,{operation:'rent',availability:'to_let',rent:1800,rent_period:'month'})).join('')
-    +names.map((name,i)=>insert('contacts',{name,email:`age19-${i}-${width}@example.test`,last_activity_at:T,created_at:T,updated_at:T})).join('')
+    +names.map((name,i)=>insert('contacts',{name,email:`age19-${i}-${width}@example.test`,phone:`+44770090${width}${i}`,last_activity_at:T,created_at:T,updated_at:T})).join('')
     +insert('advertisers',{name:`AGE19 Agency ${width}`,kind:'agency',activity_on:'2026-11-14',created_at:T,updated_at:T,updated_by:ADMIN,
       details:JSON.stringify({contacts:[{name:'Lettings',email:'lettings@agency.example',phones:[{label:'Office',number:'01534 000 000'}]}],
         channels:[],source_ids:[],listing_ids:[sale],commission:'',photo_permission:''})}));
    const contact=name=>d1(`SELECT id FROM contacts WHERE name=${value(name)}`)[0].id;
    d1(insert('applicants',{contact_id:contact(names[0]),stage:'searching',source:'phone',operation:'buy',budget_max:1000000,created_at:T,updated_at:T})
-    +insert('applicants',{contact_id:contact(names[1]),stage:'searching',source:'phone',operation:'rent',budget_max:2500,created_at:T,updated_at:T}));
+    +insert('applicants',{contact_id:contact(names[1]),stage:'searching',source:'phone',operation:'rent',budget_max:2500,move_in_date:'2026-12-01',
+      created_at:T,updated_at:T}));
    const [buyer,renter]=names.map(name=>d1(`SELECT id FROM applicants WHERE contact_id=${contact(name)}`)[0].id);
    const match=(a,l)=>insert('matches',{applicant_id:a,listing_id:l,score:80,checks:'[]',status:'shortlisted',reviewed_by:ADMIN,reviewed_at:T,created_at:T,updated_at:T});
    d1(match(buyer,sale)+lets.map(l=>match(renter,l)).join(''));
@@ -56,6 +57,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     if(await details.getAttribute('aria-expanded')!=='true')await details.click();return card;};
    const open=async title=>{const card=await unfold(title);await card.locator('section.match-call').waitFor();return card;};
    const wide=()=>page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1);
+   const queued=d1('SELECT COUNT(*) n FROM outbound')[0].n;
 
    // The buyer: the agency's phone to call, Waiting for viewing arrangement, then the sale.
    await page.goto(base+`admin/#/applicants/${buyer}/matches`);
@@ -117,6 +119,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Then New tenancy itself, prefilled from the match.
    await dialog.getByText(new RegExp(`^Property: AGE19 ${width} let home 2, St Saviour · Landlord: AGE19 Landlord ${width}`)).waitFor();
    assert.equal(await dialog.getByLabel("Tenant's name").inputValue(),names[1]);
+   assert.equal(await dialog.getByLabel('Email (optional)').inputValue(),`age19-1-${width}@example.test`);
+   assert.equal(await dialog.getByLabel('Phone (optional)').inputValue(),`+44770090${width}1`);
+   assert.equal(await dialog.getByLabel('Start date').inputValue(),'2026-12-01','the move-in date the client gave');
    assert.equal(await dialog.getByLabel('Rent (£ pcm)').inputValue(),'1,800');
    await dialog.getByRole('radio',{name:'Periodic'}).check();
    const label=dialog.getByRole('radio',{name:'2025 law'});if(await label.count())await label.check();
@@ -135,7 +140,15 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await (await unfold(`AGE19 ${width} let home 1`)).getByText(/After the call: Not interested · Price/).waitFor();
    assert.ok(await wide(),`no sideways scroll at ${width}`);
    if(shots)await page.screenshot({path:join(shots,`age19-matches-${width}.png`),fullPage:true});
-   assert.equal(d1("SELECT COUNT(*) n FROM outbound WHERE template LIKE '%deal%' OR template LIKE '%call%'")[0].n,0,'nothing is sent');
+   // The renter's Timeline names each step of the call in words.
+   await page.goto(base+`admin/#/applicants/${renter}/timeline`);
+   const timeline=page.locator('ol.timeline');
+   await timeline.getByText('Agency call: Not interested',{exact:true}).waitFor();
+   await timeline.getByText('Agency call: Deal agreed',{exact:true}).waitFor();
+   await timeline.getByText('Listing marked Let agreed',{exact:true}).waitFor();
+   assert.equal(await timeline.getByText(/^(match|listing)\.[a-z_]+$/).count(),0,'no event shown by its code');
+   if(shots)await timeline.screenshot({path:join(shots,`age19-timeline-${width}.png`)});
+   assert.equal(d1('SELECT COUNT(*) n FROM outbound')[0].n,queued,'nothing is queued to send');
    assert.deepEqual(refused,['POST /api/admin/matches/N/deal 400','POST /api/admin/landlords 400']);
    await page.close();
   }

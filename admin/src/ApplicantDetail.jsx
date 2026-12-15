@@ -9,6 +9,7 @@ import { setUnsaved } from "./unsaved.js";
 import { OPTIONS, normalizePhone, isActive, offeredStages } from "../../server/applicants.js";
 import ApplicantFields, { toForm, toBody } from "./ApplicantFields.jsx";
 import { REASON_LABEL } from "./MatchCard.jsx";
+import { CALL, REASON as CALL_REASON } from "./MatchCall.jsx";
 import { OfferBadge, REASON, Received, money } from "./Sales.jsx";
 import { SALE_STATUS } from "./SaleDetail.jsx";
 import { milestoneLabel } from "../../server/sales.js";
@@ -631,7 +632,8 @@ export default function ApplicantDetail({ id, tab, onChange }) {
         <span className="muted"> · {searchScope(data.search_run)}</span></p>}
       {data.search_review && <SearchReview review={data.search_review} />}
       {data.widen && <Widen alternatives={data.widen} applicant={a} dirty={dirty} onUse={applyWiden} />}
-      <ApplicantMatches applicantId={id} applicant={a} clientName={c.name} counts={data.matchCounts} onChange={refreshMatches} onBusy={setReviewing} />
+      <ApplicantMatches applicantId={id} applicant={a} tenant={{ tenant_name: c.name, tenant_email: c.email, tenant_phone: c.phone,
+        start_on: /^\d{4}-\d{2}-\d{2}$/.test(a.move_in_date ?? "") ? a.move_in_date : null }} counts={data.matchCounts} onChange={refreshMatches} onBusy={setReviewing} />
       <PresentationLinks applicantId={id} start={shortlistAsked} visible={cur === "matches"} onEnabled={setPresenting} />
     </div>
     {hasOffers && <div role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden={cur !== "offers"} tabIndex={0}>
@@ -840,7 +842,7 @@ function reviewed(e, matches) {
 const NEUTRAL_STEP = { passing: "Passing contract or completion", settled: "Seller paid and duties settled" };
 // V11: an event of an offer or sale (its data carries offer_id) names its listing, then any conditions, reason or note.
 function ofOffer(e, offers) {
-  const d = e.data, title = offers?.find(o => o.listing_id === d.listing_id)?.listing_title ?? d.listing_id;
+  const d = e.data, title = offers?.find(o => o.listing_id === d.listing_id)?.listing_title ?? e.listing_title ?? d.listing_id;
   const h = e.type === "offer.recorded" ? `Offer recorded: ${money(d.amount)} on ${title}`
     : e.type === "listing.availability_changed" ? `Listing marked ${AVAILABILITY[d.after.availability] ?? d.after.availability}`
     : e.type === "sale.milestone" ? `Step updated: ${NEUTRAL_STEP[d.key] ?? milestoneLabel(d.key)}` : EVENT[e.type] ?? e.type;
@@ -849,7 +851,11 @@ function ofOffer(e, offers) {
 const headline = (e, matches, offers) => (e.type === "match.reviewed" ? reviewed(e, matches)
   // EST-13: a clarification enquiry approved or withdrawn; it shortlists nothing.
   : e.type === "match.clarification" ? [`Clarification ${e.data?.approved ? "approved" : "withdrawn"}`, e.listing_title ?? e.data?.listing_id]
-  : e.data?.offer_id != null ? ofOffer(e, offers)
+  // AGE-19: where an accepted match stands after the agency call, with the home and the reason given.
+  : e.type === "match.call_status_changed" ? [`Agency call: ${CALL[e.data?.to] ?? e.data?.to}`,
+    [e.listing_title ?? e.data?.listing_id, CALL_REASON[e.data?.reason]].filter(Boolean)]
+  // AGE-19: a let agreed from a match moves the listing with no offer behind it.
+  : e.data?.offer_id != null || e.type === "listing.availability_changed" ? ofOffer(e, offers)
   : e.type === "applicant.matched" && e.data?.new != null ? [`${e.data.new} new ${e.data.new === 1 ? "match" : "matches"} found`]
   : e.type === "applicant.team_ready_cleared" && CLEARED[e.data?.reason] ? [`${EVENT[e.type]}: ${CLEARED[e.data.reason]}`]
   : [EVENT[e.type] ?? e.type]);

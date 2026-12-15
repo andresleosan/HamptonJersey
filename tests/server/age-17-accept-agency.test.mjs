@@ -819,3 +819,24 @@ test("docs/roadmap/work/AGE-17/correo.md is what the templates write now", async
   if (process.env.AGE17_WRITE_CORREO === "1") writeFileSync(file, doc);
   assert.equal(readFileSync(file, "utf8"), doc);
 });
+
+test("AGE-19: a match the call closes before the carrier takes its enquiry: the enquiry is never claimed or sent", async t => {
+  const env = world({ link: false });
+  Object.assign(env, { AGE19_MATCH_STATUS_READY: "1", HERMES_MAIL_READY: "1" });
+  clock(t);
+  // As in production: Hermes carries the mail, its carrier asked the door just now and the clock's last tick knew it.
+  for (const [key, value] of [["email_worker", { at: iso(Date.now()), ready: true, hermes: true }], ["hermes_mail_seen", { at: iso(Date.now()) }]])
+    run(env, `INSERT INTO app_settings (key, value, updated_at, updated_by) VALUES (?, ?, ?, 'system')
+      ON CONFLICT (key) DO UPDATE SET value = excluded.value`, key, JSON.stringify(value), T0);
+  home(env);
+  await agency(env);
+  const a = await client(env);
+  await accept(env, a);
+  assert.deepEqual([enquiries(env).map(c => c.status), outbound(env, "enquiry").map(o => o.status)], [["queued"], ["queued"]]);
+  ok(await req(env, "PUT", `/admin/matches/${matchOf(env, a).id}/call`, { status: "not_interested", from: null, reason: "price" }));
+  assert.equal(await claimForHermes(env, "0"), null, "the carrier is given nothing");
+  await tick(env);
+  // The clock takes the email back and the enquiry returns to manual sending.
+  assert.deepEqual([enquiries(env).map(c => c.status), outbound(env, "enquiry").map(o => o.status), env.sent.length],
+    [["manual_pending"], ["cancelled"], 0]);
+});

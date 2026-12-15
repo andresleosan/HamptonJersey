@@ -104,6 +104,7 @@ test("the two open states switch both ways with who and when; a stale card, a ma
   const env = world(), id = home(env, "HE-S001"), a = await client(env);
   assert.equal((await setCall(env, a, id, { status: "awaiting_viewing", from: null })).status, 409, "a proposed match is accepted first");
   await accept(env, a, id);
+  const revision = () => row(env, "SELECT matches_revision r FROM applicants WHERE id = ?", a).r, before = revision();
   assert.equal((await setCall(env, a, id, { status: "awaiting_viewing", from: null })).status, 200);
   t.mock.timers.tick(MIN);
   assert.equal((await setCall(env, a, id, { status: "contact_agency", from: null })).status, 409, "the card was stale");
@@ -113,6 +114,7 @@ test("the two open states switch both ways with who and when; a stale card, a ma
     "2026-10-08T09:01:00.000Z"]);
   assert.deepEqual(history(env, a, "match.call_status_changed").map(e => [e.actor, e.from, e.to]),
     [[ADMIN, "contact_agency", "awaiting_viewing"], [OTHER, "awaiting_viewing", "contact_agency"]]);
+  assert.equal(revision(), before, "an open state leaves the search's matches as they were: a colleague's Review is not stale");
   assert.equal((await setCall(env, a, id, { status: "deal_agreed", from: "contact_agency" })).status, 400, "a deal is recorded with its form");
   assert.equal((await setCall(env, a, id, { status: "contact_agency", from: "contact_agency" })).status, 200, "the same state again is a no-op");
   assert.equal(history(env, a, "match.call_status_changed").length, 2);

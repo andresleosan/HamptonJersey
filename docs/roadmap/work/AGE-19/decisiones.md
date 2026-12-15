@@ -41,15 +41,16 @@ revisión independiente del diseño antes de construir.
   9 hitos, deja la casa en under offer y al comprador en Agreed. Las comisiones (fee, agencia y comisión compartida) y el
   estado del match van en el mismo batch de la aceptación. Antes de escribir nada, se valida todo y se comprueba lo mismo
   que comprueba la aceptación.
-- **Alquiler:** se elige una propiedad gestionada o se crea con su propietario, nuevo o existente. Después, en un solo
-  batch:
+- **Alquiler:** se elige una propiedad gestionada o se crea con su propietario, nuevo o existente, como en Rentals (ese
+  paso la deja creada aunque luego no se guarde el acuerdo; al reintentar se elige de la lista). Después, con el
+  formulario New tenancy de Rentals y en un solo batch:
   - la casa pasa a let agreed;
   - se crea el inquilino con las sentencias de New tenancy;
   - se guarda su origen (ADM-06), y así EST-14 ya muestra «agreed»;
   - la búsqueda pasa a Agreed;
   - el match queda en Deal agreed.
 
-  Antes de crear nada se comprueba el match, para que un reintento no duplique propietario ni propiedad.
+  Antes de escribir el batch se comprueba el match y que la casa no tenga ya un inquilino de otra búsqueda.
 - No se envía ningún correo ni mensaje.
 
 ## Orden
