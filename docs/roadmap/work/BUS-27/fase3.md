@@ -19,8 +19,8 @@ Plan del 15-dic-2026. Ejecuta la fase 3 del [plan de la conexión](../agent/plan
 ## Decisiones (con su fuente)
 
 - **Sin modelo.** Los tres canales del piloto (`HERMES_MARKET_SOURCES`) tienen lector de código, y ese código funciona desde el VPS (diagnóstico del 8-dic). El modelo solo hará falta para canales sin lector, que serán otra tanda.
-- **El contrato estrecho del custodio.** La [regla de fichas archivadas](../../../fichas-archivadas.md) rige los paquetes de recuperación del archivo. La lectura nocturna mantiene el contrato de BUS-09 (23-nov): el custodio solo deja pasar lo que puede comprobar en la página.
-- **Una entrega por canal y día.** Cada canal se entrega una sola vez al día, con sus anuncios o con su fallo; después, el custodio ya no lo vuelve a ofrecer. Antes de entregar un fallo se intenta tres veces, el valor por defecto aceptado el 9-dic.
+- **El contrato estrecho del custodio.** La [regla de fichas archivadas](../../../fichas-archivadas.md) (26-nov y 3-dic) también nombra a los lectores. Aquí se aplica a los paquetes del archivo, no a la lectura nocturna, por dos fuentes posteriores a ella: el criterio de BUS-27 (8-dic: «nunca fotos ni datos de personas») y la decisión de Luis del 9-dic (los mismos lectores, en el Hermes dedicado). La lectura nocturna mantiene el contrato de BUS-09: el custodio solo deja pasar lo que puede comprobar en la página. Si Luis quiere fichas completas con fotos, es otra tanda.
+- **Una entrega por canal leído.** Un canal leído se entrega una sola vez al día. Antes de informar un fallo se intenta tres veces, el valor por defecto aceptado el 9-dic. La app vuelve a ofrecer un canal fallido en las rondas siguientes, hasta 3 fallos al día (`MAX_FAILURES`). Si el acceso se deniega, el canal queda bloqueado ese día.
 - **La llave se copia, no se cambia.** El custodio admite una sola llave de llamada. El lector lee una copia en un archivo de su propio usuario, así que no hace falta reiniciar el custodio. Hermes 2 conserva la suya hasta que Luis lo retire, tras las dos noches; entonces se cambia la llave. Fuente: la opción más simple y reversible, en el orden del paso 3 de «Cómo se acepta».
 - **Parroquia vacía si no es válida.** Si la parroquia no es una de las 12, se entrega vacía, para que el custodio no descarte el anuncio entero.
 
@@ -40,7 +40,18 @@ Plan del 15-dic-2026. Ejecuta la fase 3 del [plan de la conexión](../agent/plan
   - Keys: el mapa del sitio y el RSS, con 15 anuncios.
 - La primera pasada usó el código de antes del arreglo del precio literal y el custodio rechazó entero Gaudin alquiler (`price_not_on_page`). Es el caso que cubre la prueba de integración con `<abbr>pcm</abbr>`.
 - Una noche dura unas 3 h y media. Cada página de Gaudin pasa por una redirección a `www.`, y cada salto respeta el intervalo del canal. La ventana va de la 01:00 a las 20:00 de Jersey.
+- Cuadre de cada ficha con las páginas guardadas:
+  - Gaudin alquiler: 17 fichas; entran 15 y quedan fuera 2 «Let Agreed».
+  - Gaudin venta: 184 fichas; entran 149. Quedan fuera 11 «Sold», 22 «Under Offer» y 2 «0 bed Property» sin tipo en el enlace, probablemente locales. La página 16 no enlaza a otra.
+  - Keys: 15 de 15. Finders Keepers: 25 de 26 (uno comercial).
+  - Un sondeo de esa mañana había contado 3 fichas y ninguna página más en Gaudin venta. Estaba mal: la página 1 tiene 12 fichas y enlaza a la 2.
 - Límite conocido: Gaudin venta ocupa 16 de las 19 páginas que admite una entrega. Si crece por encima, el canal se informa como `invalid_response` y no entra nada de él. Queda en MEJORAS.
+
+## Puesta en marcha
+
+- Antes de arrancar, una prueba con el usuario, las IP y la llave del lector comprueba el custodio y squid, sin entregar nada. Está en el kit.
+- El lector arranca a partir de la 01:15 de Jersey, cuando la app ya abrió la pasada del día. Una pasada sigue abierta hasta la 01:00 del día siguiente: arrancado de día, el lector leería la de hoy. Una agencia podría entonces cambiar un anuncio entre la lectura y la comprobación del custodio, y el canal entero se descartaría.
+- Mientras Hermes 2 conserve la llave, cada noche se atribuye con el registro del propio lector, porque el del custodio no distingue quién entrega.
 
 ## Fuera de alcance
 
