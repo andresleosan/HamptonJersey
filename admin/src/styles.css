@@ -420,7 +420,7 @@ dialog.sheet::backdrop{background:rgba(20,20,20,.55)}
 .bar .navmenu .menu a{color:var(--ink);padding:9px 12px;border-radius:8px}
 .bar .navmenu .menu a:hover,.bar .navmenu .menu a[aria-current=page]{background:var(--mist)} .bar .navmenu .menu a[aria-current=page]{font-weight:600}
 .bar .navmenu .menu>div{display:grid} .bar .navmenu .menu>div+div{margin-top:4px;padding-top:4px;border-top:1px solid var(--line)}
-.bar .navmenu .menu-head{padding:8px 12px 2px;color:var(--stone);font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase}
+.bar .navmenu .menu-head{padding:8px 12px 2px;color:var(--stone);font-size:12px;font-weight:600}
 @media (max-width:760px){.bar nav{position:relative}.bar .navmenu{position:static}.bar .navmenu .menu{left:0;right:auto}}
 /* Rentals: the to-do blocks, compact when empty, and the property list (dimmed while a search reloads). */
 .rentals .block{margin-top:24px} .rentals .todo-title{margin:24px 0 0} .rentals h3{font-size:16px;margin:0 0 8px}
