@@ -252,6 +252,11 @@ fieldset.plain{border:0;padding:0;margin:0;min-width:0}
 /* EST-14: a match's journey history and what the client said */
 .journey-decline{display:grid;gap:8px;max-width:420px;margin-top:8px} .journey-decline p{margin:0}
 .journey-history{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:8px} .journey-history li{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+/* AGE-19: the agency call on an accepted match: its contact, where it stands and its deal */
+.match-call{border-top:1px solid var(--line);margin-top:12px;padding-top:12px;display:grid;gap:8px;min-width:0}
+.match-call h4{margin:0;font-size:14px} .match-call p{margin:0}
+.call-contacts{list-style:none;margin:0;padding:0;display:grid;gap:4px;overflow-wrap:anywhere}
+.call-form{display:grid;gap:8px;max-width:420px}
 /* AGE-03: an enquiry, on a match card and on the property */
 .enquiry{display:grid;gap:10px;min-width:0;margin-top:6px;padding-top:12px;border-top:1px solid var(--line)} .enquiry p,.enquiry .inline{margin:0}
 .enquiry .inline{align-items:center} .enquiry textarea{min-height:200px} .enquiry address{font-style:normal;overflow-wrap:anywhere}

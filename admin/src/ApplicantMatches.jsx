@@ -111,6 +111,9 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
   if(fresh&&fresh.applicant.matches_revision===a.matches_revision)await load(m.status,pages[m.status]?.stack);
   if(error)throw error;
  });
+ // AGE-19: the card saved where the match stands; closing moves it to Rejected and a deal moves the search, so all reload.
+ const called=(m,text)=>run(async()=>{setMsg({ok:true,text});focus.current=`match-${m.id}`;
+  const fresh=await onChange();if(fresh)await Promise.all(GROUPS.map(([s])=>load(s,pages[s]?.stack)));});
  const recalculate=()=>run(async()=>{
   await api(`/admin/applicants/${applicantId}/matches/recalculate`,{method:'POST'});
   focus.current='group-found';
@@ -135,7 +138,7 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
   {GROUPS.map(([status,title])=>{const p=pages[status],stack=p?.stack??[null],rows=p?.matches??[],total=p?.counts?.[status]??(only?0:counts?.[status])??0;
    const move=(to)=>{focus.current=`group-${status}`;load(status,to);};
    const list=matches=><ul className="match-list">{matches.map(m=><li key={m.id}><MatchCard match={m} legacy={p.rankingVersion===0}
-      busy={busy||p.loading} disabled={readOnly} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}
+      busy={busy||p.loading} disabled={readOnly} onCall={text=>called(m,text)} tenantName={a.name} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}
       open={opened.has(m.id)} onToggle={()=>setOpened(s=>{const n=new Set(s);if(!n.delete(m.id))n.add(m.id);return n;})}
       select={!readOnly&&status==='found'&&!failed(m)&&<label className="check"><input type="checkbox" checked={picked.has(m.id)} disabled={hasPetRefusal(m)}
        onChange={e=>setPicked(s=>{const n=new Set(s);if(e.target.checked)n.add(m.id);else n.delete(m.id);return n;})}/>Select<span className="sr"> {m.listing.title}</span></label>}/></li>)}</ul>;

@@ -100,7 +100,8 @@ async function setCall({ request, env, admin, params: [id] }) {
   if (m.archived_at) fail(409, "Restore this search to change its matches");
   if (!isActive(m)) fail(409, "Reopen this search to change its matches.");
   if (m.status !== "shortlisted") fail(409, m.status === "found" ? "Accept the match first." : STALE);
-  if ((m.call_status ?? null) !== v.from) fail(409, STALE);
+  // The card shows a match never called as "contact_agency": either word stands for it.
+  if ((m.call_status ?? "contact_agency") !== (v.from ?? "contact_agency")) fail(409, STALE);
   if (m.call_status === "deal_agreed" && m.live) fail(409, DEAL_LIVE);
   if (v.status === (m.call_status ?? "contact_agency")) return json({ match_id: m.id, status: m.status, call: v.status });
   const ts = now(), closing = CLOSING.includes(v.status), rejectReason = v.status === "not_interested" ? v.reason : closing ? "other" : null;

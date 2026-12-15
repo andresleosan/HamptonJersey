@@ -31,7 +31,7 @@ async function dealMatch(env, id, from) {
   if (!isActive(m)) fail(409, "Reopen this search to change its matches.");
   if (m.status !== "shortlisted") fail(409, m.status === "found" ? "Accept the match first." : STALE);
   if (m.call_status === "deal_agreed") fail(409, "This match already has its deal.");
-  if ((m.call_status ?? null) !== (from ?? null)) fail(409, STALE);
+  if ((m.call_status ?? "contact_agency") !== (from ?? "contact_agency")) fail(409, STALE);
   return m;
 }
 
