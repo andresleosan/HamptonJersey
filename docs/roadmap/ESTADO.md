@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+15-dic-2026 · **AGE-19 hecha:** en la tarjeta de un match aceptado está el contacto de quien anuncia la casa, para llamar, y dónde queda el match tras la llamada. «Not interested» y «Property not available anymore» lo cierran (la casa deja de proponerse a otras búsquedas); «Deal agreed» crea la venta en Sales o el inquilino en Rentals y pasa la búsqueda a Agreed. No envía nada. AGE-18 (los teléfonos) lo hace el agente del PC de Luis. 177 de 227 → 178 de 227.
+
 15-dic-2026 · **REG-15, prueba real de las alertas:** Luis se apuntó desde la web y le llegó el correo de confirmación, pero el botón «Confirm» daba «Cross-origin request blocked»: la página no dejaba al navegador decir de qué web venía el envío. Arreglado (6e3e0e07) sin dejar salir el enlace del correo; la alerta quedó confirmada en producción. Queda la baja desde la primera alerta. 177 de 227 → 177 de 227.
 
 11-dic-2026 · **AGE-19 nueva (petición de Luis):** estado manual del match tras llamar a la agencia (Need to contact the agency · Waiting for viewing arrangement · Not interested · Property not available anymore · Deal agreed); «Deal agreed» abre el formulario de venta o alquiler con comisiones y datos de gestión. 177 de 226 → 177 de 227.

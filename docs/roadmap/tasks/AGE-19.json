@@ -4,17 +4,22 @@
   "titulo": "Estado manual del match tras la llamada a la agencia, hasta «Deal agreed» con su formulario de venta o alquiler",
   "origen": "decisión de Luis",
   "fase": "F2",
-  "estado": "parcial",
+  "estado": "hecho",
   "responsable": "desarrollo",
   "prioridad": "alta",
-  "hecho": "15-dic-2026: paso 1 del plan hecho. Decisiones en docs/roadmap/work/AGE-19/decisiones.md (dónde vive el estado, qué hace cada uno, correcciones y acuerdo de venta o alquiler).",
-  "falta": "Construir según decisiones.md: migración 0135 y estados, contacto de la agencia en la tarjeta, acuerdo de venta, acuerdo de alquiler, panel, recorrido en navegador y revisión independiente; después aplicar 0135 y encender AGE19_MATCH_STATUS_READY.",
+  "hecho": "15-dic-2026: en producción. En la tarjeta de un match aceptado (pestaña Shortlisted del aplicante): el contacto de quien anuncia la casa (teléfonos para pulsar y correo, leídos de Advertisers, nunca de un anunciante suprimido) y dónde está el match tras la llamada: Need to contact the agency; Waiting for viewing arrangement; Not interested (cierra el match como rechazado con su motivo y anota el «no» del cliente en EST-14); Property not available anymore (lo cierra y confirma por teléfono que la casa no está, con su motivo: las demás búsquedas dejan de proponerla); Deal agreed: venta (oferta al precio acordado aceptada como en Sales, con comisiones; casa under offer y comprador en Agreed) o alquiler (propiedad gestionada elegida o añadida y el formulario New tenancy de Rentals con sus comprobaciones; casa Let agreed y búsqueda en Agreed). Un acuerdo vivo no se deshace y una casa no se alquila dos veces. No envía nada. Migración 0135 aplicada y AGE19_MATCH_STATUS_READY=1.",
+  "falta": "",
   "bloqueo": "",
   "evidencia": [
     "11-dic-2026: petición de Luis: interfaz para cambiar a mano el estado del match, en este orden: 1 Need to contact the agency · 2 Waiting for viewing arrangement · 3 Not interested · 4 Property not available anymore · 5 Deal agreed. «Deal agreed» es el último paso del match y abre un formulario según sea venta o alquiler, con las comisiones y todos los datos para administrar la casa si se alquila.",
     "11-dic-2026: piezas que ya existen y se reutilizan: sales (fee y shared_fee, migración 0012), rentals con landlords, tenancies y fee_percent (0013, ADM-01), y la trayectoria del match de EST-14 (0116).",
     "12-dic-2026: Luis la marca como prioridad alta, justo después de AGE-18.",
-    "15-dic-2026: decisión (fuente: plan, código publicado y revisión independiente del diseño): el estado vive en columnas nuevas de matches (0135, aditiva) y no en matches.status, cuyo CHECK exigiría reconstruir la tabla; cerrar (Not interested, Not available) es rechazar, para que ningún lector lo trate como aceptado vivo; Not interested escribe el mismo paso de EST-14 (una sola fuente); Deal agreed no se deshace con un acuerdo vivo. Reparto con el agente del PC de Luis (decisión de Luis): AGE-18 es suyo; AGE-19, de esta sesión."
+    "15-dic-2026: decisión (fuente: plan, código publicado y revisión independiente del diseño): el estado vive en columnas nuevas de matches (0135, aditiva) y no en matches.status, cuyo CHECK exigiría reconstruir la tabla; cerrar (Not interested, Not available) es rechazar, para que ningún lector lo trate como aceptado vivo; Not interested escribe el mismo paso de EST-14 (una sola fuente); Deal agreed no se deshace con un acuerdo vivo. Reparto con el agente del PC de Luis (decisión de Luis): AGE-18 es suyo; AGE-19, de esta sesión.",
+    "15-dic-2026: tests/server/age-19-match-call.test.mjs 12/12 (estados, cierres, contacto, acuerdo de venta y de alquiler, apagado sin consultas nuevas); npm test 4027/4027; npm run build y check:release salida 0.",
+    "15-dic-2026: E2E_PRODUCTION_READONLY=0 E2E_SCRIPT=tests/age19-match-call.e2e.cjs npm run test:e2e:isolated: PASS a 1280 y 390 (llamar, Waiting, Not interested → Rejected, venta con comisiones, alquiler con propietario nuevo y New tenancy; solo los dos 400 provocados).",
+    "15-dic-2026: revisión independiente del diff: «publicar tras arreglos»; arreglados los dos obligatorios (el alquiler pasa por New tenancy, con Collect rent from y la confirmación de ADM-20; nunca dos inquilinos vivos de la misma casa) y los menores (huérfanos, 409 en vez de 500, EST-15, Undo dentro del batch); dos opcionales a MEJORAS.",
+    "15-dic-2026: la copia de PRE-12 nombra las columnas nuevas en not_included (no se leen antes de 0135); match-call.js en la lista de BUS-07 de quien lee contactos de anunciantes.",
+    "15-dic-2026: migración 0135 aplicada en producción con marcador de Time Travel previo (en privado): migrations list sin pendientes, 4 columnas y el disparador presentes, 0 matches con estado."
   ],
   "modulo": "M06",
   "deps": [],
@@ -43,7 +48,7 @@
     "match-ui",
     "sales-rentals"
   ],
-  "nextStep": "Orden 1 de decisiones.md: migración 0135, PUT /admin/matches/:id/call, contacto en la tarjeta y bloqueo del Undo con acuerdo vivo.",
+  "nextStep": "Ninguno. Dos mejoras opcionales en MEJORAS.md.",
   "actualizado": "2026-12-15",
   "externalBlocker": ""
 }

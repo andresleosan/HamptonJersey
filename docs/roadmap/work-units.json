@@ -9498,7 +9498,7 @@
       "preferredSlot": "vscode",
       "priority": 352,
       "kind": "development",
-      "enabled": true,
+      "enabled": false,
       "reviewRequired": true,
       "dependencies": [],
       "resources": [
