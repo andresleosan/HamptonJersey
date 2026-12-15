@@ -1,22 +1,21 @@
 // AGE-19 (docs/roadmap/work/AGE-19/decisiones.md): «Deal agreed» records the deal an accepted match ends in, with the
 // logic the team already uses, and only then marks the match. A sale: the offer at the agreed price, accepted as Sales
 // accepts one (the sale with its nine milestones, the listing under offer, the buyer at Agreed), its fees and the match's
-// deal in that same batch. A let: a managed property (one there, or a new one with its landlord), then one batch with
-// the listing Let agreed, New tenancy's own statements, the tenancy's origin (ADM-06, which EST-14 reads as Agreed), the
-// applicant at Agreed and the match's deal. Everything is checked before anything is written. Sends nothing.
+// deal in that same batch. A let: on a managed property the team chose or added in Rentals first, one batch with the
+// listing Let agreed, New tenancy's own statements and checks (P22, ADM-20), the tenancy's origin (ADM-06, which EST-14
+// reads as Agreed), the applicant at Agreed and the match's deal; never a second live tenancy of the same home.
+// Everything is checked before anything is written. Sends nothing.
 import { json, fail, readJson, now } from "./http.js";
 import { isActive } from "./applicants.js";
 import { validateOffer, validateSale } from "./sales.js";
 import { recordOffer, acceptOffer, eligible, stageTo, availabilityTo } from "./routes/sales.js";
 import { callOn, liveDeal } from "./match-call.js";
-import { validateLandlord, validateRental, validateTenancy } from "./rentals.js";
-import { insertLandlord, insertRental, rentalEvent } from "./routes/rentals.js";
+import { rentalEvent } from "./routes/rentals.js";
 import { tenancyPlan } from "./routes/rent.js";
 import { originReady } from "./tenancy-origins.js";
 import { afterSave, recomputeForListing } from "./match-store.js";
 import { recomputeForApplicant } from "./search-state.js";
 import { storedMark } from "./applicant-ready.js";
-import { jerseyToday } from "./viewings.js";
 
 const STALE = "Someone changed this match meanwhile. Reload to see it.";
 const fieldErrors = errors => json({ error: "Please check the highlighted fields", fields: errors }, 400);
@@ -61,59 +60,46 @@ async function dealSale(env, admin, m, b) {
   // ponytail: two batches, as Sales has them (record, then accept); a race between them leaves an open offer, shown in Sales.
   const { offer: recorded } = await recordOffer(env, admin, { listing_id: m.listing_id, applicant_id: m.applicant_id, amount: offer.value.amount });
   const { fee = null, shared_agency = null, shared_fee = null } = fees.value;
-  const out = await acceptOffer(env, admin, recorded.id, (o, ctx) => [
-    env.DB.prepare("UPDATE sales SET fee = ?, shared_agency = ?, shared_fee = ? WHERE offer_id = ?").bind(fee, shared_agency, shared_fee, o.id),
-    ...dealStatements(env, admin, m, ctx.ts, { offer_id: o.id }),
-  ]);
+  let out;
+  try {
+    out = await acceptOffer(env, admin, recorded.id, (o, ctx) => [
+      env.DB.prepare("UPDATE sales SET fee = ?, shared_agency = ?, shared_fee = ? WHERE offer_id = ?").bind(fee, shared_agency, shared_fee, o.id),
+      ...dealStatements(env, admin, m, ctx.ts, { offer_id: o.id }),
+    ]);
+  } catch (e) {
+    const cur = await env.DB.prepare("SELECT status, call_status FROM matches WHERE id = ?").bind(m.id).first();
+    if (!cur || cur.status !== "shortlisted" || (cur.call_status ?? null) !== (m.call_status ?? null))
+      fail(409, `${STALE} The offer was recorded in Sales: withdraw it there if it is not needed.`);
+    throw e;
+  }
   return json({ match_id: m.id, call: "deal_agreed", sale_id: out.sale_id }, 201);
 }
 
-const prefixed = (p, errors) => Object.fromEntries(Object.entries(errors).map(([k, v]) => [`${p}.${k}`, v]));
 const asObj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+// SQL, binding the listing: a tenancy recorded from one of its matches is still running.
+const LET = `EXISTS (SELECT 1 FROM tenancy_origins o JOIN tenancies t ON t.id = o.tenancy_id WHERE o.listing_id = ?
+  AND (t.ended_on IS NULL OR t.ended_on > date('now')))`;
 
-// { rental_id } or { new_rental: { landlord_id | new_landlord: {...}, address, parish, service, fee_percent?, has_gas? } },
-// and tenancy: New tenancy's fields. Errors come back keyed landlord.*, rental.* and tenancy.*.
+// { rental_id, tenancy: New tenancy's fields }. Its errors come back as New tenancy's own.
 async function dealRent(env, admin, m, b) {
   if (!originReady(env)) fail(409, "A tenancy from a match needs tenancies from a Let agreed listing (ADM-06) switched on.");
   const [listing, applicant] = await Promise.all([env.DB.prepare("SELECT * FROM listings WHERE id = ?").bind(m.listing_id).first(),
     env.DB.prepare("SELECT * FROM applicants WHERE id = ?").bind(m.applicant_id).first()]);
   if (listing.archived_at || !["to_let", "let_agreed"].includes(listing.availability)) fail(400, "This listing is not to let");
-  const errors = {}, tenancy = asObj(b.tenancy), nr = asObj(b.new_rental);
-  let rental = null, newRental = null, newLandlord = null;
-  if (b.rental_id != null) {
-    rental = await env.DB.prepare("SELECT id, service, archived_at FROM rentals WHERE id = ?").bind(Number(b.rental_id) || 0).first();
-    if (!rental || rental.archived_at) errors["rental.rental_id"] = "Choose a managed property that is not archived";
-  } else {
-    if (nr.landlord_id == null) {
-      const l = validateLandlord(asObj(nr.new_landlord));
-      if (l.errors) Object.assign(errors, prefixed("landlord", l.errors)); else newLandlord = l.value;
-    }
-    // The landlord's id is checked when the property is added; a new one has none yet.
-    const r = validateRental({ landlord_id: nr.landlord_id ?? 1, address: nr.address, parish: nr.parish, service: nr.service,
-      fee_percent: nr.fee_percent, has_gas: nr.has_gas ?? null });
-    if (r.errors) Object.assign(errors, prefixed("rental", r.errors)); else newRental = r.value;
-  }
-  const tv = validateTenancy(tenancy);
-  if (tv.errors) Object.assign(errors, prefixed("tenancy", tv.errors));
-  // New tenancy's rule, asked before anything is added: full service from before this month says from when Hampton collects.
-  const service = rental?.service ?? newRental?.service;
-  if (!tv.errors && service === "full" && !tv.value.collect_from && tv.value.start_on < `${jerseyToday().slice(0, 8)}01`)
-    errors["tenancy.collect_from"] = "Say from when Hampton collects the rent";
-  if (Object.keys(errors).length) return fieldErrors(errors);
-  // The landlord and the property, when new. A failure after this answers rental_id, so the form saves again on it.
-  let rid = rental?.id;
-  if (rid == null) {
-    rid = await insertRental(env, admin, { ...newRental, landlord_id: nr.landlord_id ?? await insertLandlord(env, admin, newLandlord) });
-    if (rid == null) return fieldErrors({ "rental.landlord_id": "Choose a landlord that is not archived" });
-  }
-  const p = await tenancyPlan(env, admin, rid, tenancy);
-  if (p.errors) return json({ error: "Please check the highlighted fields", fields: prefixed("tenancy", p.errors), rental_id: rid }, 400);
+  if ((await env.DB.prepare(`SELECT ${LET} AS taken`).bind(listing.id).first()).taken)
+    fail(409, "This home is already let: its tenancy was recorded from another search.");
+  const rid = Number(b.rental_id);
+  if (!Number.isSafeInteger(rid) || rid < 1) return fieldErrors({ rental_id: "Choose the managed property" });
+  const p = await tenancyPlan(env, admin, rid, asObj(b.tenancy)); // 404 or 409 for the property; its fields otherwise
+  if (p.errors) return fieldErrors(p.errors);
   const ts = now(), ctx = { admin, ts, data: { listing_id: listing.id }, newest: {} }, NEW = "(SELECT MAX(id) FROM tenancies)";
   applicant.team_marked = !!(await storedMark(env, applicant.id)); // AUT-18, as Sales reads it
   const listingMove = availabilityTo(env, ctx, listing, "let_agreed", ["to_let"], applicant.id);
   const stageMove = stageTo(env, ctx, applicant, "agreed", ["new", "searching", "viewing", "offer", "paused", "lost"]);
   try {
     await env.DB.batch([
+      // Another search's tenancy of this home landed meanwhile: the NOT NULL of landlords.name fails the whole batch.
+      env.DB.prepare(`INSERT INTO landlords (name) SELECT NULL WHERE ${LET}`).bind(listing.id),
       ...listingMove,
       ...p.stmts,
       env.DB.prepare(`INSERT INTO tenancy_origins (tenancy_id, operation_id, rental_id, listing_id, applicant_id, listing_updated_at,
@@ -125,6 +111,8 @@ async function dealRent(env, admin, m, b) {
       ...dealStatements(env, admin, m, ts, { rental_id: rid }),
     ]);
   } catch (e) {
+    if ((await env.DB.prepare(`SELECT ${LET} AS taken`).bind(listing.id).first()).taken)
+      fail(409, "This home is already let: its tenancy was recorded from another search.");
     await p.recheck();
     const cur = await env.DB.prepare("SELECT status, call_status FROM matches WHERE id = ?").bind(m.id).first();
     if (!cur || cur.status !== "shortlisted" || (cur.call_status ?? null) !== (m.call_status ?? null)) fail(409, STALE);

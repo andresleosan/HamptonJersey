@@ -327,6 +327,11 @@ const NOT_INCLUDED = [
   { section: "matches", fields: ["reviewed_by"], reason: STAFF },
   { section: "matches", fields: ["client_email_ref", "client_emailed_at", "client_emailed_hash", "agency_email_ref"],
     reason: "Our record of the email that took a home to you; emails are reviewed separately." },
+  // AGE-19 (migration 0135): named here and never selected, so the copy reads the same before that migration.
+  { section: "matches", fields: ["call_status", "call_reason", "call_changed_at"],
+    reason: "Where each home you accepted stood after our team called its agency, and why it closed; the search's history, which "
+      + "records each change, is reviewed separately." },
+  { section: "matches", fields: ["call_changed_by"], reason: STAFF },
   { section: "marketing_preferences", fields: ["contact_id", "revision"], reason: "Internal record numbers; they hold no details." },
   { section: "marketing_preferences", fields: ["evidence_ref", "updated_by"],
     reason: "Our internal reference to where the answer was recorded, and who recorded it." },

@@ -15,7 +15,7 @@ import { notConfirmedUnavailable } from "../property-facts.js";
 import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
-import { callReader, callRoutes, undoBlocked, DEAL_LIVE } from "../match-call.js";
+import { callOn, callReader, callRoutes, liveDeal, undoBlocked, DEAL_LIVE } from "../match-call.js";
 import { acceptEmailReady, acceptEmailNote } from "../accept-email-check.js";
 import { agencyEnquiryReady, clientLinkReady, acceptAgencyNote } from "../accept-agency-check.js";
 
@@ -187,6 +187,9 @@ async function review({ request, env, admin, params: [id] }) {
     ? await import("../accept-agency.js") : null;
   const listingGuard = status === "shortlisted"
     ? "AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=matches.listing_id),0) = ?" : "";
+  // AGE-19: an Undo landing just after a deal is recorded fails the batch too, not only the check above.
+  const dealGuard = from === "shortlisted" && await callOn(env)
+    ? `AND NOT (matches.call_status = 'deal_agreed' AND ${liveDeal(env, "matches")})` : "";
   // Written only while the match is in its new status: a found match a recompute removed after our read is not reviewed
   // (hence the event's own INSERT, not logEvent's).
   const ifThere = "EXISTS (SELECT 1 FROM matches WHERE id = ? AND status = ?)";
@@ -196,7 +199,7 @@ async function review({ request, env, admin, params: [id] }) {
       // The status the client saw, checked inside the batch: a review landing after our read sets status to NULL, the
       // NOT NULL constraint fails and the whole batch rolls back.
       env.DB.prepare(`UPDATE matches SET status = CASE WHEN status = ? AND EXISTS (SELECT 1 FROM applicants a
-        WHERE a.id = matches.applicant_id AND a.updated_at = ? AND a.matches_revision = ? AND ${activeSql("a")}) ${listingGuard} THEN ? END, reject_reason = ?, reviewed_by = ?,
+        WHERE a.id = matches.applicant_id AND a.updated_at = ? AND a.matches_revision = ? AND ${activeSql("a")}) ${listingGuard} ${dealGuard} THEN ? END, reject_reason = ?, reviewed_by = ?,
         reviewed_at = ?, updated_at = ? WHERE id = ?`)
         .bind(from, m.applicant_updated_at, revision, ...(status === "shortlisted" ? [m.listing_revision] : []), status, reason, reviewed ? admin : null, reviewed ? ts : null, ts, m.id),
       // B13: the applicant's first review is kept, Undo included.
@@ -216,6 +219,7 @@ async function review({ request, env, admin, params: [id] }) {
     const a = await env.DB.prepare("SELECT search_state, archived_at, updated_at, matches_revision FROM applicants WHERE id = ?").bind(m.applicant_id).first();
     const cur = await env.DB.prepare("SELECT status FROM matches WHERE id = ?").bind(m.id).first();
     if (cur && cur.status !== from) fail(409, STALE);
+    if (dealGuard && await undoBlocked(env, m.id)) fail(409, DEAL_LIVE);
     if (!a || !isActive(a) || a.updated_at !== m.applicant_updated_at || a.matches_revision !== revision) fail(409, "The search changed. Reload to see it.");
     if (status === "shortlisted") {
       const listing = await env.DB.prepare("SELECT COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) AS version FROM listings WHERE id=?").bind(m.listing_id).first();

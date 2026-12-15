@@ -245,50 +245,64 @@ const letHome = (env, id) => home(env, id, { operation: "rent", availability: "t
 const renter = (env, over = {}) => client(env, { operation: "rent", budget_max: 2500, ...over });
 const TENANCY = { tenant_name: "Test Tenant", kind: "fixed", regime: "2025", start_on: "2026-11-01", end_on: "2027-10-31", rent: 2000,
   due_day: 1, deposit: 2000 };
+// The managed property, added in Rentals first as the panel does: its landlord, then the property.
+async function managed(env, service = "full") {
+  const { data: { landlord } } = await req(env, "POST", "/admin/landlords", { name: "Test Landlord", email: "landlord@example.test" });
+  const r = await req(env, "POST", "/admin/rentals", { landlord_id: landlord.id, address: "1 Fixture Road", parish: "St Saviour", service,
+    fee_percent: service === "full" ? 10 : null, has_gas: null });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  return r.data.rental.id;
+}
 
-test("a let: a new managed property with a new landlord, the tenancy from the match, the listing Let agreed, the search at Agreed", async t => {
+test("a let: the tenancy from the match on a managed property, the listing Let agreed, the search at Agreed", async t => {
   t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-08T09:00:00.000Z") });
   const env = world(), id = letHome(env, "HE-L001"), a = await renter(env), b = await renter(env);
   assert.ok(matchOf(env, b, id), "another search is proposed the home too");
   await accept(env, a, id);
-  const r = await deal(env, a, id, { from: null, new_rental: { new_landlord: { name: "Test Landlord", email: "landlord@example.test" },
-    address: "1 Fixture Road", parish: "St Saviour", service: "full", fee_percent: 10 }, tenancy: TENANCY });
+  const rid = await managed(env);
+  const r = await deal(env, a, id, { from: null, rental_id: rid, tenancy: TENANCY });
   assert.equal(r.status, 201, JSON.stringify(r.data));
-  const rental = row(env, "SELECT * FROM rentals WHERE id = ?", r.data.rental_id);
-  assert.deepEqual([rental.address, rental.service, rental.fee_percent, row(env, "SELECT name FROM landlords WHERE id = ?", rental.landlord_id).name],
-    ["1 Fixture Road", "full", 10, "Test Landlord"]);
   const tenancy = row(env, "SELECT * FROM tenancies WHERE id = ?", r.data.tenancy_id);
-  assert.deepEqual([tenancy.rental_id, tenancy.tenant_name, tenancy.rent, tenancy.deposit, tenancy.start_on, tenancy.ended_on],
-    [rental.id, "Test Tenant", 2000, 2000, "2026-11-01", null]);
+  assert.deepEqual([r.data.rental_id, tenancy.rental_id, tenancy.tenant_name, tenancy.rent, tenancy.deposit, tenancy.start_on, tenancy.ended_on],
+    [rid, rid, "Test Tenant", 2000, 2000, "2026-11-01", null]);
   assert.deepEqual(row(env, "SELECT rental_id, listing_id, applicant_id, created_by FROM tenancy_origins WHERE tenancy_id = ?", tenancy.id),
-    { rental_id: rental.id, listing_id: id, applicant_id: a, created_by: ADMIN });
+    { rental_id: rid, listing_id: id, applicant_id: a, created_by: ADMIN });
   assert.equal(row(env, "SELECT availability FROM listings WHERE id = ?", id).availability, "let_agreed");
   assert.equal(row(env, "SELECT stage FROM applicants WHERE id = ?", a).stage, "agreed");
   assert.equal(matchOf(env, b, id), undefined, "a home Let agreed is no longer proposed to others");
   const [card] = await cards(env, a);
   assert.deepEqual([card.call.status, card.journey.stage], ["deal_agreed", "agreed"]);
-  // Undo is refused while the tenancy runs.
-  assert.equal((await review(env, a, id, { status: "found", from: "shortlisted" })).status, 409);
+  assert.equal((await review(env, a, id, { status: "found", from: "shortlisted" })).status, 409, "Undo is refused while the tenancy runs");
 });
 
-test("a let is checked whole first: nothing is added with a missing field, and a property already there is used as it is", async () => {
-  const env = world(), id = letHome(env, "HE-L001"), a = await renter(env);
+test("a let adds nothing with a field missing, answers as New tenancy does, and never lets a home twice", async t => {
+  t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2026-10-08T09:00:00.000Z") });
+  const env = world(), id = letHome(env, "HE-L001"), a = await renter(env), b = await renter(env);
   await accept(env, a, id);
-  const counts = () => ["landlords", "rentals", "tenancies", "tenancy_origins"].map(n => row(env, `SELECT COUNT(*) n FROM ${n}`).n);
-  const before = counts();
-  let r = await deal(env, a, id, { from: null, new_rental: { new_landlord: {}, address: "", parish: "Nowhere", service: "full" },
-    tenancy: { ...TENANCY, rent: null, end_on: null } });
+  await accept(env, b, id);
+  const rid = await managed(env), other = await managed(env, "let_only");
+  const counts = () => ["tenancies", "tenancy_origins"].map(n => row(env, `SELECT COUNT(*) n FROM ${n}`).n);
+  let r = await deal(env, a, id, { from: null, tenancy: TENANCY });
+  assert.deepEqual([r.status, Object.keys(r.data.fields)], [400, ["rental_id"]]);
+  r = await deal(env, a, id, { from: null, rental_id: rid, tenancy: { ...TENANCY, rent: null, end_on: null } });
   assert.equal(r.status, 400);
-  assert.deepEqual(Object.keys(r.data.fields).sort(), ["landlord.name", "rental.address", "rental.fee_percent", "rental.parish", "tenancy.end_on",
-    "tenancy.rent"]);
-  assert.deepEqual(counts(), before, "nothing added");
-  // A managed property already there, let only, with an existing landlord.
-  const landlord = Number(run(env, "INSERT INTO landlords (name, created_at, created_by, updated_at, updated_by) VALUES ('Existing', ?, ?, ?, ?)",
-    T0, ADMIN, T0, ADMIN).lastInsertRowid);
-  const rid = Number(run(env, `INSERT INTO rentals (landlord_id, address, parish, service, created_at, created_by, updated_at, updated_by)
-    VALUES (?, '2 Fixture Road', 'St Helier', 'let_only', ?, ?, ?, ?)`, landlord, T0, ADMIN, T0, ADMIN).lastInsertRowid);
-  r = await deal(env, a, id, { from: null, rental_id: rid, tenancy: TENANCY });
-  assert.equal(r.status, 201, JSON.stringify(r.data));
-  assert.deepEqual([r.data.rental_id, row(env, "SELECT COUNT(*) n FROM rentals").n, row(env, "SELECT COUNT(*) n FROM landlords").n],
-    [rid, before[1] + 1, before[0] + 1]);
+  assert.deepEqual(Object.keys(r.data.fields).sort(), ["end_on", "rent"], "New tenancy's own field names");
+  // Full management from before this month asks from when Hampton collects (P22), as New tenancy does.
+  r = await deal(env, a, id, { from: null, rental_id: rid, tenancy: { ...TENANCY, start_on: "2026-01-01", end_on: "2026-12-31" } });
+  assert.deepEqual([r.status, Object.keys(r.data.fields)], [400, ["collect_from"]]);
+  assert.deepEqual(counts(), [0, 0], "nothing added");
+  assert.equal((await deal(env, a, id, { from: null, rental_id: rid, tenancy: TENANCY })).status, 201);
+  // The other search accepted the same home: its tenancy is refused while A's runs.
+  r = await deal(env, b, id, { from: null, rental_id: other, tenancy: TENANCY });
+  assert.deepEqual([r.status, r.data.error], [409, "This home is already let: its tenancy was recorded from another search."]);
+  assert.deepEqual(counts(), [1, 1]);
+  assert.equal(matchOf(env, b, id).call_status, null);
+});
+
+test("Property not available anymore needs EST-15 and EST-16 on: the reason is kept and the other searches stop", async () => {
+  const env = world({ ...ON, EST15_UNAVAILABILITY_READY: "0" }), id = home(env, "HE-S001"), a = await client(env);
+  await accept(env, a, id);
+  const r = await setCall(env, a, id, { status: "not_available", from: null, reason: "sold" });
+  assert.deepEqual([r.status, r.data.error], [409, "Confirmed unavailability is switched off. Record it on the listing."]);
+  assert.equal(matchOf(env, a, id).status, "shortlisted");
 });

@@ -6,7 +6,8 @@
 // Sends nothing.
 import { json, fail, readJson, now } from "./http.js";
 import { activeSql, isActive, REJECT_REASONS } from "./applicants.js";
-import { availabilityReady, confirmationStatements, propagate, REASONS as UNAVAILABLE } from "./availability-confirmations.js";
+import { confirmationStatements, propagate, REASONS as UNAVAILABLE } from "./availability-confirmations.js";
+import { unavailabilityReady } from "./property-facts.js";
 import { journeyReady } from "./match-journey.js";
 import { acceptEmailReady } from "./accept-email-check.js";
 import { clientLinkReady } from "./accept-agency-check.js";
@@ -92,7 +93,8 @@ async function setCall({ request, env, admin, params: [id] }) {
   const journeyOn = journeyReady(env) && !!(await env.DB.prepare("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'match_journey_steps'").first());
   const { value: v, error } = validateCall(await readJson(request), journeyOn);
   if (error) fail(400, error);
-  if (v.status === "not_available" && !availabilityReady(env)) fail(409, "Confirmed availability is switched off. Record it on the listing.");
+  // EST-15 and EST-16: the reason is kept and the other searches stop proposing the home only with both on.
+  if (v.status === "not_available" && !unavailabilityReady(env)) fail(409, "Confirmed unavailability is switched off. Record it on the listing.");
   const m = await env.DB.prepare(`SELECT m.id, m.applicant_id, m.listing_id, m.status, m.call_status, a.archived_at, a.search_state,
       a.match_inputs_revision, COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id = m.listing_id), 0) AS listing_version,
       ${liveDeal(env)} AS live FROM matches m JOIN applicants a ON a.id = m.applicant_id WHERE m.id = ?`).bind(Number(id)).first();

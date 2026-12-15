@@ -44,7 +44,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    d1(match(buyer,sale)+lets.map(l=>match(renter,l)).join(''));
 
    const page=await ctx.newPage();page.on('pageerror',e=>errors.push(e.message));
-   // The only failed requests are the two refused deals this test sends on purpose (a share above the fee, no landlord name).
+   // The only failed requests are the two this test sends on purpose: a share above the fee, a landlord with no name.
    const refused=[];page.on('response',r=>{if(r.status()>=400)refused.push(`${r.request().method()} ${new URL(r.url()).pathname.replace(/\d+/g,'N')} ${r.status()}`);});
    page.on('console',m=>{if(m.type()==='error'&&!/Failed to load resource/i.test(m.text()))errors.push(m.text());});
    page.setDefaultTimeout(15000);
@@ -75,7 +75,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    let dialog=page.getByRole('dialog',{name:`Deal agreed · AGE19 ${width} sale home`});
    await dialog.waitFor();
    assert.equal(await dialog.getByLabel('Agreed price (£)').inputValue(),'790000');
-   assert.equal(await dialog.getByLabel('Other agency (optional)').inputValue(),`AGE19 Agency ${width}`);
+   await dialog.getByLabel('Other agency (optional)').fill(`AGE19 Agency ${width}`);
    await dialog.getByLabel("Hampton's fee (£, optional)").fill('12000');
    await dialog.getByLabel("Other agency's share of the fee (£, optional)").fill('20000');
    await dialog.getByRole('button',{name:'Save the deal'}).click();
@@ -106,17 +106,22 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await card.getByRole('button',{name:/^Record the deal/}).click();
    dialog=page.getByRole('dialog',{name:`Deal agreed · AGE19 ${width} let home 2`});
    await dialog.waitFor();
-   assert.equal(await dialog.getByLabel('Rent (£ a month)').inputValue(),'1800');
-   assert.equal(await dialog.getByLabel("Tenant's name").inputValue(),names[1]);
+   // First the managed property, added as Rentals adds one: a new landlord's name is required.
    await dialog.getByRole('combobox',{name:/^Landlord/}).selectOption('new');
-   await dialog.getByRole('button',{name:'Save the deal'}).click();
+   await dialog.getByRole('button',{name:'Next: the tenancy'}).click();
    await dialog.getByText('Enter a name').waitFor();
    await dialog.getByLabel("Landlord's name").fill(`AGE19 Landlord ${width}`);
-   await dialog.getByLabel('Parish').selectOption('St Saviour');
+   await dialog.getByRole('combobox',{name:/^Parish/}).selectOption('St Saviour');
    await dialog.getByRole('radio',{name:'Let only'}).check();
+   await dialog.getByRole('button',{name:'Next: the tenancy'}).click();
+   // Then New tenancy itself, prefilled from the match.
+   await dialog.getByText(new RegExp(`^Property: AGE19 ${width} let home 2, St Saviour · Landlord: AGE19 Landlord ${width}`)).waitFor();
+   assert.equal(await dialog.getByLabel("Tenant's name").inputValue(),names[1]);
+   assert.equal(await dialog.getByLabel('Rent (£ pcm)').inputValue(),'1,800');
    await dialog.getByRole('radio',{name:'Periodic'}).check();
-   await dialog.getByRole('radio',{name:'2025 law'}).check();
-   await dialog.getByLabel('Move-in date').fill('2026-12-01');
+   const label=dialog.getByRole('radio',{name:'2025 law'});if(await label.count())await label.check();
+   await dialog.getByLabel('Start date').fill('2026-12-01');
+   const confirm=dialog.getByLabel('I have checked this against the agreement and confirm it');if(await confirm.count())await confirm.check();
    if(shots)await dialog.screenshot({path:join(shots,`age19-let-${width}.png`)});
    await dialog.getByRole('button',{name:'Save the deal'}).click();
    await page.getByRole('status').getByText(`Deal agreed: the tenancy of AGE19 ${width} let home 2 is in Rentals, the property Let agreed and the search at Agreed.`).waitFor();
@@ -131,7 +136,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.ok(await wide(),`no sideways scroll at ${width}`);
    if(shots)await page.screenshot({path:join(shots,`age19-matches-${width}.png`),fullPage:true});
    assert.equal(d1("SELECT COUNT(*) n FROM outbound WHERE template LIKE '%deal%' OR template LIKE '%call%'")[0].n,0,'nothing is sent');
-   assert.deepEqual(refused,['POST /api/admin/matches/N/deal 400','POST /api/admin/matches/N/deal 400']);
+   assert.deepEqual(refused,['POST /api/admin/matches/N/deal 400','POST /api/admin/landlords 400']);
    await page.close();
   }
   assert.deepEqual(errors,[]);

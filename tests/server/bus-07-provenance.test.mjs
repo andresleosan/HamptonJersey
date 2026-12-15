@@ -306,7 +306,8 @@ test('a co-listed listing is enquired about only through AGE-03', () => {
     // AUT-17 (Luis, 21-nov-2026): Hermes writes the enquiry and the viewing proposal to the advertiser from Gmail.
     // OFE-02: the seller's contact, only of individual or entity advertisers.
     // AUT-22: an owner's contact is read only to keep it out of the weekly email's recipients.
-    ['server/advertiser-privacy.js', 'server/consultations.js', 'server/hermes-mail.js', 'server/offer-email-check.js', 'server/offer-emails.js', 'server/routes/advertisers.js', 'server/weekly-insights-email-check.js']);
+    // AGE-19: shown on an accepted match's card for the team to call or write themselves; nothing is sent from there.
+    ['server/advertiser-privacy.js', 'server/consultations.js', 'server/hermes-mail.js', 'server/match-call.js', 'server/offer-email-check.js', 'server/offer-emails.js', 'server/routes/advertisers.js', 'server/weekly-insights-email-check.js']);
   // email.js queues only the team summary, to the team's own recipients.
   const email = readFileSync(new URL('../../server/email.js', import.meta.url), 'utf8');
   assert.equal(/advertiser/i.test(email), false);
