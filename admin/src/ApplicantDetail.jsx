@@ -631,7 +631,7 @@ export default function ApplicantDetail({ id, tab, onChange }) {
         <span className="muted"> · {searchScope(data.search_run)}</span></p>}
       {data.search_review && <SearchReview review={data.search_review} />}
       {data.widen && <Widen alternatives={data.widen} applicant={a} dirty={dirty} onUse={applyWiden} />}
-      <ApplicantMatches applicantId={id} applicant={a} counts={data.matchCounts} onChange={refreshMatches} onBusy={setReviewing} />
+      <ApplicantMatches applicantId={id} applicant={a} clientName={c.name} counts={data.matchCounts} onChange={refreshMatches} onBusy={setReviewing} />
       <PresentationLinks applicantId={id} start={shortlistAsked} visible={cur === "matches"} onEnabled={setPresenting} />
     </div>
     {hasOffers && <div role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden={cur !== "offers"} tabIndex={0}>

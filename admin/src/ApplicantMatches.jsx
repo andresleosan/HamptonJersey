@@ -13,7 +13,7 @@ const ONLY=[['','All'],['confirmed','Confirmed'],['available','Available'],['una
 // must-have, or is outside the search, is not in Review: here it goes last, in a folded group that says so, and is
 // decided one by one from its Details, never in a batch.
 const failed=m=>m.status==='found'&&['alternative','excluded'].includes(m.requirements_status);
-export default function ApplicantMatches({applicantId,applicant:a,counts,onChange,onBusy}){
+export default function ApplicantMatches({applicantId,applicant:a,clientName,counts,onChange,onBusy}){
  const [pages,setPages]=useState({}),[msg,setMsg]=useState(null),[busy,setBusy]=useState(false);
  const [only,setOnly]=useState(''),[summary,setSummary]=useState(null);
  const [picked,setPicked]=useState(()=>new Set()); // BUS-15: the found matches ticked for one Accept; only a person ticks
@@ -138,7 +138,7 @@ export default function ApplicantMatches({applicantId,applicant:a,counts,onChang
   {GROUPS.map(([status,title])=>{const p=pages[status],stack=p?.stack??[null],rows=p?.matches??[],total=p?.counts?.[status]??(only?0:counts?.[status])??0;
    const move=(to)=>{focus.current=`group-${status}`;load(status,to);};
    const list=matches=><ul className="match-list">{matches.map(m=><li key={m.id}><MatchCard match={m} legacy={p.rankingVersion===0}
-      busy={busy||p.loading} disabled={readOnly} onCall={text=>called(m,text)} tenantName={a.name} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}
+      busy={busy||p.loading} disabled={readOnly} onCall={text=>called(m,text)} tenantName={clientName} bookViewing={!readOnly&&m.states.decision==='approved'&&OFFERED.includes(m.listing.availability)&&!m.listing.archived_at?bookViewingHref(applicantId,m.listing.id):undefined} onReview={r=>review(m,r)} onClarify={approved=>clarify(m,approved)} onEnquiry={()=>load(status,stack)} onJourney={body=>journey(m,body)}
       open={opened.has(m.id)} onToggle={()=>setOpened(s=>{const n=new Set(s);if(!n.delete(m.id))n.add(m.id);return n;})}
       select={!readOnly&&status==='found'&&!failed(m)&&<label className="check"><input type="checkbox" checked={picked.has(m.id)} disabled={hasPetRefusal(m)}
        onChange={e=>setPicked(s=>{const n=new Set(s);if(e.target.checked)n.add(m.id);else n.delete(m.id);return n;})}/>Select<span className="sr"> {m.listing.title}</span></label>}/></li>)}</ul>;
