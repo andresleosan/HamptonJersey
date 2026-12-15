@@ -109,13 +109,17 @@ async function getLandlord({ env, params: [id] }) {
 async function createLandlord({ request, env, admin }) {
   const r = validateLandlord(asObject(await readJson(request)));
   if (r.errors) return fieldErrors(r.errors);
-  const ts = now(), row = { ...r.value, created_at: ts, created_by: admin, updated_at: ts, updated_by: admin };
+  return json({ landlord: await loadLandlord(env, await insertLandlord(env, admin, r.value)) }, 201);
+}
+// A validated landlord (AGE-19's deal adds one too). → its id
+export async function insertLandlord(env, admin, value) {
+  const ts = now(), row = { ...value, created_at: ts, created_by: admin, updated_at: ts, updated_by: admin };
   const [res] = await env.DB.batch([
     env.DB.prepare(`INSERT INTO landlords (${Object.keys(row).join(", ")}) VALUES (${Object.keys(row).map(() => "?").join(", ")})`)
       .bind(...Object.values(row)),
-    rentalEvent(env, { actor: admin, type: "landlord.created", data: r.value }, { landlord_id: "landlords" }),
+    rentalEvent(env, { actor: admin, type: "landlord.created", data: value }, { landlord_id: "landlords" }),
   ]);
-  return json({ landlord: await loadLandlord(env, res.meta.last_row_id) }, 201);
+  return res.meta.last_row_id;
 }
 
 async function updateLandlord({ request, env, admin, params: [id] }) {
@@ -202,8 +206,13 @@ async function getRental({ env, params: [id] }) {
 async function createRental({ request, env, admin }) {
   const r = validateRental(asObject(await readJson(request)));
   if (r.errors) return fieldErrors(r.errors);
-  if (!(await openLandlord(env, r.value.landlord_id))) return fieldErrors(NO_LANDLORD);
-  const ts = now(), row = { ...r.value, created_at: ts, created_by: admin, updated_at: ts, updated_by: admin };
+  const id = await insertRental(env, admin, r.value);
+  return id == null ? fieldErrors(NO_LANDLORD) : json({ rental: await loadRental(env, id) }, 201);
+}
+// A validated property for a landlord not archived (AGE-19's deal adds one too). → its id, or null without that landlord
+export async function insertRental(env, admin, value) {
+  if (!(await openLandlord(env, value.landlord_id))) return null;
+  const ts = now(), row = { ...value, created_at: ts, created_by: admin, updated_at: ts, updated_by: admin };
   const kinds = kindsOf(env).map(([k]) => k).filter(k => k !== "gas" || row.has_gas !== 0);
   let res;
   try {
@@ -213,13 +222,13 @@ async function createRental({ request, env, admin }) {
       ensureChanged(env),
       env.DB.prepare("INSERT INTO compliance_items (rental_id, kind) SELECT (SELECT MAX(id) FROM rentals), value FROM json_each(?)")
         .bind(JSON.stringify(kinds)),
-      rentalEvent(env, { actor: admin, type: "rental.created", data: r.value }, { rental_id: "rentals" }),
+      rentalEvent(env, { actor: admin, type: "rental.created", data: value }, { rental_id: "rentals" }),
     ]);
   } catch (e) {
-    if (!(await openLandlord(env, row.landlord_id))) return fieldErrors(NO_LANDLORD);
+    if (!(await openLandlord(env, row.landlord_id))) return null;
     throw e;
   }
-  return json({ rental: await loadRental(env, res.meta.last_row_id) }, 201);
+  return res.meta.last_row_id;
 }
 
 // The stored row and the body are checked together, never left to the database's CHECKs. R22: going from let only to

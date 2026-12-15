@@ -56,7 +56,7 @@ const buyerEvent = (env, ctx, buyerId, type, data, ifInserted = false) => logEve
 // wins and nothing is written). As a panel save: applicant.stage_changed, updated_at (an open form gets 409), the
 // contact's activity, and leaving New closes the new-applicant notice; AUT-18: and takes a Ready for the team mark off
 // (applicant.team_marked, read by the loaders below). [] when the move does not apply.
-function stageTo(env, ctx, applicant, stage, from) {
+export function stageTo(env, ctx, applicant, stage, from) {
   if (!from.includes(applicant.stage)) return [];
   // Leaving Lost clears its reason, as a panel save does.
   const [was, is] = applicant.lost_reason == null ? [{}, {}] : [{ lost_reason: applicant.lost_reason }, { lost_reason: null }];
@@ -77,7 +77,7 @@ function stageTo(env, ctx, applicant, stage, from) {
 // V2: moves the listing to `availability` when at one of `from`, only from the availability read (the team's hand
 // change wins), advancing updated_at (an open editor gets 409); its event goes on the buyer's history. ADM-04 (T2): the
 // move also confirms the listing.
-function availabilityTo(env, ctx, listing, availability, from, buyerId) {
+export function availabilityTo(env, ctx, listing, availability, from, buyerId) {
   if (!from.includes(listing.availability)) return [];
   return listingEventStatements(env, listing.id, { actor: ctx.admin, source: 'sales', action: 'availability_changed',
     related: Object.fromEntries(Object.entries(ctx.data).filter(([key]) => ['offer_id', 'sale_id'].includes(key))) }, [

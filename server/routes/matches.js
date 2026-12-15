@@ -16,7 +16,6 @@ import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
 import { callReader, callRoutes, undoBlocked, DEAL_LIVE } from "../match-call.js";
-import { dealRoutes } from "../match-deal.js";
 import { acceptEmailReady, acceptEmailNote } from "../accept-email-check.js";
 import { agencyEnquiryReady, clientLinkReady, acceptAgencyNote } from "../accept-agency-check.js";
 
@@ -359,5 +358,6 @@ export default [
   ...evidenceRoutes, // AGE-09: 404 until AGE09_EVIDENCE_READY, with AGE-03
   ...journeyRoutes, // EST-14: 404 until EST14_JOURNEY_READY and migration 0116
   ...callRoutes, // AGE-19: 404 until AGE19_MATCH_STATUS_READY and migration 0135
-  ...dealRoutes, // AGE-19: Deal agreed, the same 404
+  // AGE-19: Deal agreed, the same 404. Loaded when used: it reaches Sales and Rentals, which lead back here.
+  ["POST", /^\/admin\/matches\/(\d+)\/deal$/, async ctx => (await import("../match-deal.js")).deal(ctx), true],
 ];
