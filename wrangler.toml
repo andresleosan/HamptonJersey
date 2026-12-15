@@ -199,6 +199,10 @@ VIS17_MULTIPART_READY = "1"
 # the team with a reason (migration 0116). Changes no criteria, match decision, availability or search; sends nothing.
 # Apply 0116 before switching on.
 EST14_JOURNEY_READY = "1"
+# AGE-19: where an accepted match stands after the team calls the agency (Need to contact the agency, Waiting for viewing
+# arrangement, Not interested, Property not available anymore, Deal agreed with its sale or tenancy) and the agency's
+# contact on the card (migration 0135). Sends nothing. Apply 0135 before switching on.
+AGE19_MATCH_STATUS_READY = "0"
 # EST-10: the applicants list adds, as work labels beside the match ones, a must-have to confirm on a match, a viewing
 # pending or booked that a person linked to the search (VIS-17, needs VIS17_MULTIPART_READY) and BUS-17's 21-day review
 # while open (needs BUS17_REVIEW_READY). No migration; reads only, in the list's own query. Closes no search, changes no

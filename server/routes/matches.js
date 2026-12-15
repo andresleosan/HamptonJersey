@@ -15,6 +15,7 @@ import { notConfirmedUnavailable } from "../property-facts.js";
 import consultationRoutes, { enquiryReader } from "../consultations.js";
 import evidenceRoutes from "../consultation-evidence.js";
 import { journeyReader, journeyRoutes } from "../match-journey.js";
+import { callReader, callRoutes, undoBlocked, DEAL_LIVE } from "../match-call.js";
 import { acceptEmailReady, acceptEmailNote } from "../accept-email-check.js";
 import { agencyEnquiryReady, clientLinkReady, acceptAgencyNote } from "../accept-agency-check.js";
 
@@ -89,10 +90,13 @@ export const matchCard = (m, confirmationOf = () => undefined, enquiriesOf, jour
 // The cards of these rows, each with the confirmation in force for its listing and the enquiries it joined: one read
 // of each for all of them, and none while EST-16 or AGE-03 is off. EST-14: and their journeys, none while it is off.
 export async function matchCards(env, rows) {
-  const [confirmationOf, enquiriesOf, journeyOf] = await Promise.all([confirmationReader(env, rows.map(row => JSON.parse(row.listing).id)),
-    enquiryReader(env, rows.map(row => row.id)), journeyReader(env, rows.map(row => row.id))]);
+  const [confirmationOf, enquiriesOf, journeyOf, callOf] = await Promise.all([confirmationReader(env, rows.map(row => JSON.parse(row.listing).id)),
+    enquiryReader(env, rows.map(row => row.id)), journeyReader(env, rows.map(row => row.id)), callReader(env, rows)]);
   const note = { ...acceptEmailNote(env), ...acceptAgencyNote(env) }; // AGE-16, AGE-17
-  return rows.map(row => ({ ...matchCard(row, confirmationOf, enquiriesOf, journeyOf, { housingGate: archiveRefreshReady(env) }), ...note }));
+  return rows.map(row => {
+    const card = { ...matchCard(row, confirmationOf, enquiriesOf, journeyOf, { housingGate: archiveRefreshReady(env) }), ...note };
+    return callOf ? { ...card, ...callOf(card) } : card; // AGE-19: where it stands after the call, and the agency's contact
+  });
 }
 
 // BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
@@ -162,6 +166,7 @@ async function review({ request, env, admin, params: [id] }) {
   if (m.archived_at) fail(409, "Restore this search to review its matches");
   if (!isActive(m)) fail(409, "Reopen this search to review its matches.");
   if (m.status !== from) fail(409, STALE);
+  if (from === "shortlisted" && await undoBlocked(env, m.id)) fail(409, DEAL_LIVE); // AGE-19: its sale or tenancy stands
   if (expected !== undefined && expected !== m.matches_revision) fail(409, "The search changed. Reload to see it.");
   const revision = expected ?? m.matches_revision;
   if (status === "shortlisted") {
@@ -352,4 +357,5 @@ export default [
   ...consultationRoutes(ENQUIRY_GATES), // AGE-03: { enabled: false } or 404 until AGE03_ENQUIRIES_READY and migration 0077
   ...evidenceRoutes, // AGE-09: 404 until AGE09_EVIDENCE_READY, with AGE-03
   ...journeyRoutes, // EST-14: 404 until EST14_JOURNEY_READY and migration 0116
+  ...callRoutes, // AGE-19: 404 until AGE19_MATCH_STATUS_READY and migration 0135
 ];
