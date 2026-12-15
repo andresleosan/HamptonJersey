@@ -189,3 +189,53 @@ test("Review again reopens a closed match from the start; a deal agreed is not u
   run(env, "UPDATE sales SET status = 'fallen_through', fell_through_reason = 'buyer_withdrew', closed_at = ? WHERE id = ?", T0, sale);
   assert.equal((await review(env, a, id, { status: "found", from: "shortlisted" })).status, 200);
 });
+
+// ---- Deal agreed: a sale -------------------------------------------------------------------------------------------------
+const deal = (env, a, listing, body) => req(env, "POST", `/admin/matches/${matchOf(env, a, listing).id}/deal`, body);
+
+test("a sale: the offer at the agreed price accepted as Sales does, its fees, the listing under offer, the buyer at Agreed", async () => {
+  const env = world(), id = home(env, "HE-S001"), a = await client(env);
+  await accept(env, a, id);
+  assert.equal((await setCall(env, a, id, { status: "awaiting_viewing", from: null })).status, 200);
+  const r = await deal(env, a, id, { from: "awaiting_viewing", price: "880000", fee: 15000, shared_agency: "Fixture Agency", shared_fee: 5000 });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  const offer = row(env, "SELECT * FROM offers WHERE applicant_id = ?", a), sale = row(env, "SELECT * FROM sales WHERE applicant_id = ?", a);
+  assert.deepEqual([offer.amount, offer.status, offer.listing_id], [880000, "accepted", id]);
+  assert.deepEqual([sale.id, sale.offer_id, sale.price, sale.fee, sale.shared_agency, sale.shared_fee, sale.status],
+    [r.data.sale_id, offer.id, 880000, 15000, "Fixture Agency", 5000, "in_progress"]);
+  assert.equal(row(env, "SELECT COUNT(*) n FROM sale_milestones WHERE sale_id = ?", sale.id).n, 9);
+  assert.equal(row(env, "SELECT availability FROM listings WHERE id = ?", id).availability, "under_offer");
+  assert.equal(row(env, "SELECT stage FROM applicants WHERE id = ?", a).stage, "agreed");
+  const m = matchOf(env, a, id);
+  assert.deepEqual([m.status, m.call_status, m.call_changed_by], ["shortlisted", "deal_agreed", ADMIN]);
+  assert.deepEqual(history(env, a, "match.call_status_changed").at(-1), { actor: ADMIN, listing_id: id, match_id: m.id, from: "awaiting_viewing",
+    to: "deal_agreed", reason: null, offer_id: offer.id });
+  const [card] = await cards(env, a);
+  assert.deepEqual([card.call.status, card.journey.stage], ["deal_agreed", "agreed"]);
+  assert.equal((await deal(env, a, id, { from: "deal_agreed", price: 1 })).status, 409, "one deal per match");
+});
+
+test("a sale is written only whole: a missing price, a share above the fee, a stale card or a sale in progress writes nothing", async () => {
+  const env = world(), id = home(env, "HE-S001"), other = home(env, "HE-S002"), a = await client(env), b = await client(env);
+  await accept(env, a, id);
+  const none = () => [row(env, "SELECT COUNT(*) n FROM offers").n, row(env, "SELECT COUNT(*) n FROM sales").n, matchOf(env, a, id).call_status];
+  let r = await deal(env, a, id, { from: null, fee: 100 });
+  assert.deepEqual([r.status, Object.keys(r.data.fields)], [400, ["price"]]);
+  r = await deal(env, a, id, { from: null, price: 880000, fee: 1000, shared_fee: 2000 });
+  assert.deepEqual([r.status, Object.keys(r.data.fields)], [400, ["shared_fee"]]);
+  assert.equal((await deal(env, a, id, { from: "awaiting_viewing", price: 880000 })).status, 409);
+  assert.deepEqual(none(), [0, 0, null]);
+  // Another buyer's sale of the same home is in progress.
+  await accept(env, b, id);
+  assert.equal((await deal(env, b, id, { from: null, price: 870000 })).status, 201);
+  r = await deal(env, a, id, { from: null, price: 880000 });
+  assert.deepEqual([r.status, r.data.error], [409, "This listing already has a sale in progress"]);
+  assert.equal(row(env, "SELECT COUNT(*) n FROM offers WHERE applicant_id = ?", a).n, 0);
+  assert.equal(matchOf(env, a, id).call_status, null);
+  // A home withdrawn after it was accepted is not dealt.
+  await accept(env, a, other);
+  run(env, "UPDATE listings SET availability = 'withdrawn' WHERE id = ?", other);
+  r = await deal(env, a, other, { from: null, price: 1 });
+  assert.deepEqual([r.status, r.data.error], [400, "This listing is not for sale"]);
+  assert.equal(row(env, "SELECT COUNT(*) n FROM offers WHERE listing_id = ?", other).n, 0);
+});

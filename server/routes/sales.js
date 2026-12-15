@@ -27,7 +27,7 @@ async function loadOffer(env, id) {
 const ELIGIBLE = `EXISTS (SELECT 1 FROM listings WHERE id = ? AND operation = 'sale' AND archived_at IS NULL
     AND availability IN ('for_sale', 'under_offer'))
   AND EXISTS (SELECT 1 FROM applicants WHERE id = ? AND operation = 'buy' AND search_category = 'residential' AND archived_at IS NULL)`;
-async function eligible(env, listingId, applicantId) {
+export async function eligible(env, listingId, applicantId) {
   const [[listing], [applicant]] = (await env.DB.batch([
     env.DB.prepare("SELECT * FROM listings WHERE id = ?").bind(listingId),
     env.DB.prepare("SELECT * FROM applicants WHERE id = ?").bind(applicantId),
@@ -89,9 +89,13 @@ function availabilityTo(env, ctx, listing, availability, from, buyerId) {
 }
 
 async function create({ request, env, admin }) {
-  const body = asObject(await readJson(request));
+  const out = await recordOffer(env, admin, asObject(await readJson(request)));
+  return out.errors ? fieldErrors(out.errors) : json({ offer: out.offer }, 201);
+}
+// The offer itself (AGE-19's deal records one too): { offer } or { errors } for the form.
+export async function recordOffer(env, admin, body) {
   const r = validateOffer(body);
-  if (r.errors) return fieldErrors(r.errors);
+  if (r.errors) return { errors: r.errors };
   if (typeof body.listing_id !== "string" || !Number.isInteger(Number(body.applicant_id))) fail(400, "Choose a listing and a buyer");
   const { listing, applicant } = await eligible(env, body.listing_id, Number(body.applicant_id));
   const ts = now(), ctx = { admin, ts, data: { listing_id: listing.id }, newest: { offer_id: "offers" } };
@@ -119,7 +123,7 @@ async function create({ request, env, admin }) {
     throw e;
   }
   if (stage.length) await afterSave(recomputeForApplicant, env, applicant.id, admin);
-  return json({ offer: await loadOffer(env, results[superseded.length].meta.last_row_id) }, 201);
+  return { offer: await loadOffer(env, results[superseded.length].meta.last_row_id) };
 }
 
 // A change to the offer if it is still at one of `from` (V4), with its event; 409 when it no longer is.
@@ -183,6 +187,10 @@ async function acceptable(env, id) {
 // and the buyer at Agreed. If the sale is not inserted, ensureChanged undoes it all; the partial unique indexes on
 // sales are the last barrier. Other offers on the listing stay open as backups (V5).
 async function accept({ env, admin, params: [id] }) {
+  return json(await acceptOffer(env, admin, id), 201);
+}
+// extra(offer, ctx): statements that go in the same batch, after the sale (AGE-19: its fees and the match's deal).
+export async function acceptOffer(env, admin, id, extra = () => []) {
   const { offer, listing, applicant } = await acceptable(env, id);
   const ts = now(), ctx = { admin, ts, data: { offer_id: offer.id, listing_id: listing.id }, newest: { sale_id: "sales" } };
   const listingMove = availabilityTo(env, ctx, listing, "under_offer", ["for_sale"], applicant.id);
@@ -203,6 +211,7 @@ async function accept({ env, admin, params: [id] }) {
       ...buyerEvent(env, ctx, applicant.id, "offer.accepted"),
       ...listingMove,
       ...stageMove,
+      ...extra(offer, ctx),
     ]);
   } catch (e) {
     await acceptable(env, offer.id);
@@ -210,7 +219,7 @@ async function accept({ env, admin, params: [id] }) {
   }
   if (listingMove.length) await afterSave(recomputeForListing, env, listing.id, admin);
   if (stageMove.length) await afterSave(recomputeForApplicant, env, applicant.id, admin);
-  return json({ offer: await loadOffer(env, offer.id), sale_id: results[1].meta.last_row_id }, 201);
+  return { offer: await loadOffer(env, offer.id), sale_id: results[1].meta.last_row_id };
 }
 
 const OPEN_SQL = "('pending', 'countered')";
