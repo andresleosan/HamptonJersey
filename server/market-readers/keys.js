@@ -2,7 +2,7 @@
 // sitemap (/sitemap.aspx) lists the adverts that are live today, and the site's RSS feed gives each one's title
 // ("3 Bedroom Apartment, St Helier £2,336.00") and link. The feed keeps adverts already gone, so only those on the
 // sitemap are kept. Facts only: rooms, parish, price and link; no descriptions, no photos, no detail pages.
-import { SourceReadError } from '../market-daily-sweep.js';
+import { SourceReadError } from './errors.js';
 import { fetchAllowed } from './fetch.js';
 
 const PER_PAGE = 10, HOST_RE = /^(?:www\.)?keys\.je$/;

@@ -1,7 +1,7 @@
 // BUS-09: automatic reader for Gaudin & Co (gaudin.je). It reads only the index path BUS-19 reviewed for the channel
 // (?page=N), one request per page, from the cards alone: link, parish, price, bedrooms and bathrooms. No photos, no
 // descriptions, no detail pages. Commercial and unreadable cards are left out. Facts only; the advert's link goes in raw.
-import { SourceReadError } from '../market-daily-sweep.js';
+import { SourceReadError } from './errors.js';
 import { fetchAllowed } from './fetch.js';
 
 const PER_PAGE = 10, MAX_PAGES = 30, TAKEN = /let agreed|under offer|\bsold\b|\bsstc\b|^\s*let\s*$/i, HOST_RE = /^(?:www\.)?gaudin\.je$/;

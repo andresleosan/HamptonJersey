@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+15-dic-2026 · **BUS-27 y BUS-09, fase 3 construida:** el Hermes de Hampton ya tiene el programa que lee cada noche las webs de Gaudin, Keys y Finders Keepers con los lectores de la app y entrega cada canal al custodio del mercado, que comprueba cada anuncio antes de pasarlo a la app. Sin modelo y sin la llave de la puerta. Con las páginas reales de hoy, los cuatro canales del piloto pasan sin un solo rechazo. Falta que Luis lo instale en el VPS, guiado paso a paso; después, dos noches cotejadas. 178 de 227 → 178 de 227.
+
 15-dic-2026 · **AGE-19 hecha:** en la tarjeta de un match aceptado está el contacto de quien anuncia la casa, para llamar, y dónde queda el match tras la llamada. «Not interested» y «Property not available anymore» lo cierran (la casa deja de proponerse a otras búsquedas); «Deal agreed» crea la venta en Sales o el inquilino en Rentals y pasa la búsqueda a Agreed. No envía nada. AGE-18 (los teléfonos) lo hace el agente del PC de Luis. 177 de 227 → 178 de 227.
 
 15-dic-2026 · **REG-15, prueba real de las alertas:** Luis se apuntó desde la web y le llegó el correo de confirmación, pero el botón «Confirm» daba «Cross-origin request blocked»: la página no dejaba al navegador decir de qué web venía el envío. Arreglado (6e3e0e07) sin dejar salir el enlace del correo; la alerta quedó confirmada en producción. Queda la baja desde la primera alerta. 177 de 227 → 177 de 227.

@@ -1,7 +1,7 @@
 // BUS-09: automatic reader for Finders Keepers (finderskeepers.je). It reads the JSON feed the site's own search page loads
 // (/property.json, unsold adverts only, 12 per page, one request per page) under the reviewed root. Facts only: operation,
 // parish, rooms, parking spaces, price and link; no descriptions, no photos, no detail pages. Commercial, land and garage adverts are left out.
-import { SourceReadError } from '../market-daily-sweep.js';
+import { SourceReadError } from './errors.js';
 import { fetchAllowed } from './fetch.js';
 
 const HOST_RE = /^(?:www\.)?finderskeepers\.je$/, MAX_PAGES = 30, PER_PAGE = 10, NOT_HOME = /commercial|land|garage|parking|retail|office|warehouse|industrial/i;

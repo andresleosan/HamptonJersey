@@ -27,14 +27,8 @@ export const RECOMPUTE_FLAGS = ['BUS01_MARKET_MATCHING_READY', 'BUS10_IDENTITY_R
 // { records: [{ external_key, source_at?, raw, observation }], exhausted, next_cursor } or throwing SourceReadError.
 export const READERS = Object.freeze({});
 
-const CODES = new Set(['rate_limited', 'access_denied', 'unavailable', 'invalid_response']);
-export class SourceReadError extends Error {
-  constructor(code, retryAfterS = null) {
-    super(code);
-    this.code = CODES.has(code) ? code : 'unavailable';
-    this.retryAfterS = retryAfterS;
-  }
-}
+import { SourceReadError } from './market-readers/errors.js';
+export { SourceReadError };
 
 const TASK_TYPE = 'market.sweep_review';
 const taskKey = runId => `bus08:sweep:${runId}`, entity = runId => `market-sweep:${runId}`;

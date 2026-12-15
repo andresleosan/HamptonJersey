@@ -4741,10 +4741,10 @@
       "origen": "plan",
       "fase": "F1-B",
       "estado": "parcial",
-      "responsable": "desarrollo",
+      "responsable": "Luis",
       "hecho": "El catálogo propio conserva extracción existente. Se ha construido una normalización pura de observaciones y fichas propias de Jersey: conserva importes y periodos originales, distingue venta, renta y traspaso, calcula renta mensual solo cuando procede y mantiene desconocidos y hechos humanos. Incluye contrato de fuentes pendiente sin lectores externos ni autorización implícita. Se preparó un puente interno de páginas manuales con guardas transaccionales y pruebas locales; no tiene ruta ni lectores activos. La comparación manual ya admite el formato histórico sin el campo derivado de renta exacta y sigue detectando cambios en términos originales. 20-nov-2026: primer lector externo, Gaudin & Co (server/market-readers/gaudin.js; deja fuera los anuncios Let Agreed, Under Offer o Sold), registrado en server/market-readers/index.js y usado por el barrido diario: lee solo la ruta revisada del canal (?page=N), una petición por página, y solo datos de la tarjeta (enlace, parroquia, precio, dormitorios, baños); sin fotos ni descripciones. 21-nov-2026: segundo lector, Keys Properties (server/market-readers/keys.js): el sitemap HTML da los anuncios vigentes y el RSS sus datos (dormitorios, tipo, parroquia, precio, enlace); 2 peticiones por pasada. El canal de Keys revisado en una subpágina (St Helier) se lee como subconjunto vacío del canal raíz. Petición común con guarda de host, ruta y redirecciones en server/market-readers/fetch.js. 21-nov-2026: tercer lector, Finders Keepers (server/market-readers/finderskeepers.js): lee el JSON que usa la búsqueda de su propia web (/property.json, solo anuncios no vendidos, 12 por página, una petición por página); deja fuera comercial, terreno y garajes; sin descripciones ni fotos. 21-nov: Finders Keepers guarda también si hay aparcamiento (plazas > 0 = sí; 0 o sin dato = desconocido).",
-      "falta": "Hermes 2 no entrega: D1 registra 0 anuncios del piloto en cada pasada diaria del 24-nov al 9-dic. Por decisión de Luis del 9-dic, la lectura del mercado se muda de Hermes 2 al Hermes de Hampton (fase 3 de docs/roadmap/work/agent/plan-conexion-hermes.md). El custodio instalado ya admite el JSON de Finders Keepers y el ensayo local con RSS y sitemap reales de Keys pasó. Falta, tras la mudanza: dos noches de entregas cotejadas casa por casa, al menos el 95 % de cada fuente y ninguna inventada (docs/roadmap/work/BUS-09/cotejo-piloto.md). Solo cuando pase el piloto procede retirar los lectores de código, activar MARKET_AUTO_WITHDRAW_READY y comenzar la carga por tandas del plan.",
-      "bloqueo": "Luis confirma en Hermes 2 si hampton-mercado sigue programada a las 02:00 de Jersey, cuándo corrió por última vez y cuándo volverá a correr.",
+      "falta": "La fase 3 está construida (BUS-27, 15-dic): un programa fijo del Hermes de Hampton lee los canales del piloto y los entrega al custodio. Espera la instalación de Luis. Después hacen falta dos noches de entregas cotejadas casa por casa, con al menos el 95 % de cada fuente y ninguna casa inventada (docs/roadmap/work/BUS-09/cotejo-piloto.md). Solo cuando pase el piloto procede retirar los lectores de código de la app, activar MARKET_AUTO_WITHDRAW_READY y empezar la carga por tandas del plan.",
+      "bloqueo": "La instalación del lector del mercado (BUS-27, fase 3), guiada paso a paso",
       "evidencia": [
         "server/listing-features.js:1-30",
         "server/routes/listings.js:84-87",
@@ -4784,7 +4784,8 @@
         "26-nov: consulta agregada de solo lectura en D1 para las tres agencias del piloto. Las pasadas del 25 y del 26-nov tienen una página registrada y cero observaciones cada una. El cotejo de seis lecturas se puede ejecutar con scripts/compare-market-pilot.mjs y la consulta comprobada en docs/roadmap/work/BUS-09/cotejo-piloto.md. Ninguna noche acredita cobertura.",
         "26-nov 15:37 UTC: el custodio seguía en marcha y no registró entregas desde medianoche; D1 volvió a mostrar 0 observaciones en las pasadas del 25 y 26-nov. Sin lecturas de Hermes no hay noches que cotejar.",
         "9-dic-2026 23:00 UTC, lectura agregada de solo lectura en D1 (pasadas diarias desde el 24-nov): las tres agencias del piloto tienen 0 observaciones cada día del 24-nov al 9-dic; Keys registra una página vacía por pasada y Gaudin y Finders Keepers ninguna. Por la decisión 11 de Luis del 9-dic (plan de la conexión del Hermes de Hampton), la lectura se muda a ese Hermes: preguntar a Hermes 2 por su programación ya no desbloquea nada.",
-        "11-dic-2026: el contenedor del Hermes de Hampton (fase 2) está instalado y en marcha; el cotejo de dos noches espera a la fase 3 (BUS-27)."
+        "11-dic-2026: el contenedor del Hermes de Hampton (fase 2) está instalado y en marcha; el cotejo de dos noches espera a la fase 3 (BUS-27).",
+        "15-dic-2026: fase 3 construida (BUS-27). Ya no hace falta saber si Hermes 2 sigue programado: el lector nuevo entrega por el mismo custodio y con su mismo contrato. Ensayo con páginas reales: 4 de 4 canales aceptados, 0 rechazados."
       ],
       "modulo": "M02",
       "deps": [
@@ -4822,9 +4823,9 @@
         "source-connectors",
         "market-inventory"
       ],
-      "nextStep": "Tras la fase 3 (BUS-27: la lectura del mercado en el Hermes de Hampton), cotejar dos noches consecutivas con scripts/compare-market-pilot.mjs.",
-      "actualizado": "2026-12-11",
-      "externalBlocker": ""
+      "nextStep": "Cuando Luis instale el lector (BUS-27, fase 3), cotejar dos noches seguidas con scripts/compare-market-pilot.mjs.",
+      "actualizado": "2026-12-15",
+      "externalBlocker": "La instalación del lector del mercado (BUS-27, fase 3), guiada paso a paso"
     },
     {
       "id": "BUS-10",
@@ -12480,16 +12481,19 @@
       "origen": "decisión de Luis",
       "fase": "F2",
       "estado": "parcial",
-      "responsable": "desarrollo",
-      "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton.",
-      "falta": "Los lectores corren en el Hermes de Hampton (decisión de Luis del 9-dic). Su contenedor en el VPS (fase 2) está instalado y en marcha desde el 11-dic. Falta mover allí la lectura (fase 3: construir los lectores en el Hermes de Hampton, entregar por la puerta de mercado y, después, la instalación guiada); después, comprobar los tres canales leídos enteros en producción y seguir con la primera tanda de canales permitidos.",
-      "bloqueo": "",
+      "responsable": "Luis",
+      "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton. 15-dic-2026: fase 3 construida (docs/roadmap/work/BUS-27/fase3.md). hermes/lector-mercado.mjs, un programa fijo sin modelo, lee los canales del piloto con los lectores de código y entrega cada canal entero al custodio del mercado. Con las páginas reales de los cuatro canales, el custodio real aceptó los cuatro y no rechazó ningún anuncio.",
+      "falta": "Falta que Luis instale el lector en el VPS, guiado paso a paso con el kit privado de la fase 3. Después, la primera noche y dos noches cotejadas casa por casa (BUS-09). Luego Luis retira hampton-mercado de Hermes 2 y se cambia la llave del custodio. Por último, la primera tanda de canales permitidos.",
+      "bloqueo": "Luis instala el lector del mercado en el VPS, guiado paso a paso (kit de la fase 3)",
       "evidencia": [
         "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
         "Plan: docs/roadmap/work/BUS-27/plan.md.",
         "8-dic-2026: diagnóstico con las lecturas de market_sweep_attempts por canal y día, y con los propios lectores ejecutados desde el servidor propio sobre la primera página de cada canal (10 anuncios en cada uno). La tarea se para aquí porque así lo manda el paso 2 de su plan: más lectores dentro de la app fallarían igual.",
         "9-dic-2026: decisión de Luis en docs/roadmap/work/agent/plan-conexion-hermes.md, apartado 4: «La decisión que esperaba («los lectores en el servidor o en el Hermes dedicado») queda tomada: en el Hermes dedicado, con el mismo programa.»",
-        "11-dic-2026: fase 2 del Hermes de Hampton instalada (BUS-28); queda código por construir para la fase 3, por eso vuelve a desarrollo."
+        "11-dic-2026: fase 2 del Hermes de Hampton instalada (BUS-28); queda código por construir para la fase 3, por eso vuelve a desarrollo.",
+        "15-dic-2026: plan de una página en docs/roadmap/work/BUS-27/fase3.md, con sus decisiones y su fuente.",
+        "15-dic-2026: hermes/lector-mercado.mjs y tests/hermes-lector-mercado.test.mjs (6/6, también contra el custodio real). SourceReadError pasa a server/market-readers/errors.js, así que los lectores no dependen del resto del servidor. node --test con el lector, el custodio, bus-09, bus-08 y bus-26: 157/157. npm test: 4028/4028 (las pruebas de hermes/ van aparte, como siempre).",
+        "15-dic-2026: ensayo con las páginas reales de los cuatro canales del piloto, leídas desde el VPS a 300 s por web, y el custodio real sobre esas mismas páginas: 4 de 4 canales aceptados y 0 rechazados (Finders Keepers 25 de 26, porque uno es comercial; Gaudin alquiler 15; Gaudin venta 149 en 16 páginas; Keys 15). La primera pasada usó el código de antes del arreglo del precio literal y rechazó Gaudin alquiler entero (price_not_on_page)."
       ],
       "modulo": "M02",
       "deps": [],
@@ -12504,9 +12508,9 @@
         "sources-directory",
         "jobs-clock"
       ],
-      "nextStep": "Fase 3: construir la lectura del mercado dentro del Hermes de Hampton (como el revisor: squid, custodio y solo canales revisados) y entregar por la puerta de mercado (BUS-09).",
-      "actualizado": "2026-12-11",
-      "externalBlocker": ""
+      "nextStep": "Instalación guiada de Luis con el kit de la fase 3; después, la primera noche y el cotejo de dos noches (BUS-09).",
+      "actualizado": "2026-12-15",
+      "externalBlocker": "Luis instala el lector del mercado en el VPS, guiado paso a paso (kit de la fase 3)"
     },
     {
       "id": "AGE-16",

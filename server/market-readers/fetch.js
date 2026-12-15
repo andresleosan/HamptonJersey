@@ -1,6 +1,6 @@
 // BUS-09: one GET for a reader, kept on the reviewed host (with or without www.) and under the reviewed path, with
 // manual redirects (3 hops at most) and the sweep's abort signal. HTTP failures map to the sweep's SourceReadError codes.
-import { SourceReadError } from '../market-daily-sweep.js';
+import { SourceReadError } from './errors.js';
 
 const UA = 'HamptonEstatesBot/1.0 (+market review; reads allowed pages only)';
 const bare = h => h.replace(/^www\./, '');
