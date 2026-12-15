@@ -118,6 +118,22 @@ test("caps answer the same: three searches per address, and a suppressed address
   assert.equal(one(env, "SELECT COUNT(*) n FROM outbound WHERE recipient = 'other@example.test'").n, 0);
 });
 
+test("email forms preserve the POST origin without sending the token in Referer and reject untrusted origins", async () => {
+  const env = world();
+  await call(env, "POST", "/saved-searches", { body: form() });
+  const stop = one(env, "SELECT unsubscribe_token FROM saved_searches").unsubscribe_token;
+  for (const path of [`/saved-searches/confirm?token=${confirmToken(env)}`, `/saved-searches/unsubscribe?token=${stop}`]) {
+    const page = await call(env, "GET", path);
+    assert.match(page.text, /<form method="post">/);
+    assert.equal(page.headers.get("referrer-policy"), "strict-origin");
+    assert.equal(page.headers.get("cache-control"), "no-store");
+    for (const origin of [null, "null", "https://other.example"]) {
+      assert.equal((await call(env, "POST", path, { origin })).status, 403);
+    }
+  }
+  assert.equal(one(env, "SELECT status FROM saved_searches").status, "pending");
+});
+
 test("the link page changes nothing; Confirm creates the contact with the PRE-10 permission and forgets the address", async () => {
   const env = world();
   await call(env, "POST", "/saved-searches", { body: form() });
@@ -125,7 +141,11 @@ test("the link page changes nothing; Confirm creates the contact with the PRE-10
   const page = await call(env, "GET", `/saved-searches/confirm?token=${token}`);
   assert.match(page.text, /<form method="post">/);
   assert.equal(one(env, "SELECT status FROM saved_searches").status, "pending");
-  await call(env, "POST", `/saved-searches/confirm?token=${token}`);
+  const result = await call(env, "POST", `/saved-searches/confirm?token=${token}`);
+  assert.equal(result.status, 200);
+  assert.equal(result.headers.get("referrer-policy"), "no-referrer");
+  assert.match(result.text, /<h1>Property alerts confirmed<\/h1>/);
+  assert.ok(result.text.includes("Thank you. We will email you when a new home matches your search."));
   const s = one(env, "SELECT * FROM saved_searches");
   assert.equal(s.status, "active");
   assert.equal(s.email, null);

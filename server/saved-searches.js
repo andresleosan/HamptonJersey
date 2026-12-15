@@ -118,12 +118,14 @@ async function create({ request, env }) {
 }
 
 // A link from an email opens this page; only its button (a POST) changes anything, as mail scanners open links.
+// no-referrer makes a form POST send Origin: null. strict-origin keeps the origin check working
+// without ever including the token-bearing URL in Referer, even on the same site.
 const page = (title, text, action) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Hampton Estates</title>
 <style>body{font:16px/1.6 Arial,sans-serif;color:#141414;max-width:36rem;margin:3rem auto;padding:0 16px}
 button{font:inherit;padding:.6rem 1.2rem;cursor:pointer}</style></head><body><h1>${title}</h1><p>${text}</p>${action
   ? `<form method="post"><button type="submit">${action}</button></form>` : ""}<p><a href="/">Hampton Estates</a></p></body></html>`,
-{ status: 200, headers: { "content-type": "text/html; charset=utf-8", ...NO_STORE, "referrer-policy": "no-referrer",
+{ status: 200, headers: { "content-type": "text/html; charset=utf-8", ...NO_STORE, "referrer-policy": action ? "strict-origin" : "no-referrer",
   "x-robots-tag": "noindex", "x-frame-options": "DENY",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } });
 const linkToken = request => {
