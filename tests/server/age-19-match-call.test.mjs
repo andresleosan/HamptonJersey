@@ -75,7 +75,7 @@ test("off, or on before 0135: no route, the same cards and not one query more", 
   assert.deepEqual(outputs[1].list, outputs[0].list);
   assert.deepEqual(outputs[1].sql, outputs[0].sql, "switched off: not one query more");
   assert.deepEqual(outputs[2].list, outputs[0].list, "on before the migration: as off");
-  assert.match(readFileSync(new URL("../../wrangler.toml", import.meta.url), "utf8"), /^AGE19_MATCH_STATUS_READY = "[01]"$/m);
+  assert.match(readFileSync(new URL("../../wrangler.toml", import.meta.url), "utf8"), /^AGE19_MATCH_STATUS_READY = "1"$/m);
 });
 
 test("an accepted match starts at Need to contact the agency, with its advertisers' email and phones (never a suppressed one)", async () => {

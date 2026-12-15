@@ -1,9 +1,10 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 import { api } from "./api.js";
 import { fmtDate } from "./format.js";
 import { REJECT_REASONS, OPTIONS } from "../../server/applicants.js";
 import { Modal, useFieldErrors } from "./Sales.jsx";
-import { NewTenancy } from "./RentalDialogs.jsx";
+// Rentals' New tenancy, loaded when a let's deal reaches it: the card itself does not carry the Rentals dialogs.
+const NewTenancy = lazy(() => import("./RentalDialogs.jsx").then(m => ({ default: m.NewTenancy })));
 
 // AGE-19 (docs/roadmap/work/AGE-19/decisiones.md): where an accepted match stands after the team calls the agency, the
 // agency's contact to call, and Deal agreed with its sale or tenancy. match.call and match.contacts come from the server
@@ -143,12 +144,12 @@ function LetDeal({ match, tenantName, onClose, onDone }) {
     }
     setBusy(false);
   };
-  if (chosen) return <NewTenancy rental={chosen.rental} law={chosen.law} button="Save the deal" onClose={onClose} onDirty={() => {}}
+  if (chosen) return <Suspense fallback={<p className="muted" role="status">Loading the tenancy form…</p>}><NewTenancy rental={chosen.rental} law={chosen.law} button="Save the deal" onClose={onClose} onDirty={() => {}}
     initial={{ tenant_name: tenantName ?? "", rent: l.rent_period === "month" && l.rent ? l.rent : null }}
     lead={<p className="muted">Property: {chosen.rental.address}, {chosen.rental.parish}{chosen.rental.landlord_name && ` · Landlord: ${chosen.rental.landlord_name}`}.
       Saving records the tenancy in Rentals, marks the listing Let agreed and moves the search to Agreed.</p>}
     send={body => api(`/admin/matches/${match.id}/deal`, { method: "POST", body: { from: match.call.status, rental_id: chosen.rental.id, tenancy: body } })}
-    onDone={() => onDone(`Deal agreed: the tenancy of ${l.title} is in Rentals, the property Let agreed and the search at Agreed.`)} />;
+    onDone={() => onDone(`Deal agreed: the tenancy of ${l.title} is in Rentals, the property Let agreed and the search at Agreed.`)} /></Suspense>;
   return <form className="fields-group" noValidate onSubmit={next}>
     <p className="muted">First the property Hampton will manage: one of the landlord's, or a new one.</p>
     <label>Landlord<select value={f.landlord} onChange={set("landlord")} {...rr.invalid("landlord_id")}>
