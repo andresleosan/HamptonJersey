@@ -96,6 +96,20 @@ test("a channel with no code reader is left to the app; one that never ends is r
   assert.deepEqual(await readChannel({ ...FK, source_ref: "src-x" }, { factories: thrown, wait: c.wait, now: c.now }), { fail: "access_denied" });
 });
 
+test("a page is counted as it arrives: one that never ends is cut off past 5 MB, never held whole", async () => {
+  const MB = 1 << 20;
+  let pulled = 0;
+  const endless = () => new Response(new ReadableStream({ pull(ctl) {
+    if (pulled >= 64 * MB) return ctl.error(new Error("held whole")); // a read-it-all stops here, not out of memory
+    pulled += MB;
+    ctl.enqueue(new Uint8Array(MB));
+  } }), { status: 200 });
+  const c = clockOf(), r = await readChannel(KEYS, { fetchFn: sites({ "https://keys.je/sitemap.aspx": endless }), wait: c.wait, now: c.now });
+  assert.deepEqual(r, { fail: "unavailable" });
+  // Each try stops within two chunks past 5 MB: the one that crosses it and the one the stream had already queued.
+  assert.ok(pulled <= 3 * 7 * MB, `three tries, each stopped just past 5 MB (pulled ${pulled / MB} MB)`);
+});
+
 // The real custodian (hermes/mercado.mjs) behind a fake app door: what the reader hands over passes its literal checks.
 async function custodianWith(t, items, agency) {
   const KEY = "k".repeat(40), CALLER = "c".repeat(40), listen = h => new Promise(ok => { const s = createServer(h).listen(0, "127.0.0.1", () => ok(s)); });

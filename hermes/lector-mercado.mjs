@@ -47,8 +47,13 @@ export async function readChannel(item, { factories = READER_FACTORIES, fetchFn 
     paced.set(site, now());
     const res = await fetchFn(url, { ...init, signal: AbortSignal.timeout(30_000) });
     if (res.status !== 200) return res;
-    const body = await res.text(); // ponytail: read whole, then sized; the container's memory limit bounds a huge answer
-    if (body.length > MAX_PAGE) throw new Error("page too large");
+    const chunks = [];
+    let size = 0;
+    for await (const c of res.body ?? []) { // counted as it arrives: a huge answer is cut off, never held whole
+      if ((size += c.length) > MAX_PAGE) throw new Error("page too large");
+      chunks.push(c);
+    }
+    const body = new TextDecoder().decode(Buffer.concat(chunks)); // UTF-8 without a BOM, as res.text() reads it
     read.set(url, body);
     return new Response(body, { status: 200, headers: res.headers });
   };
