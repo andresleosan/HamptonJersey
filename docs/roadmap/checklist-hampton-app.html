@@ -8032,12 +8032,13 @@ document.addEventListener('DOMContentLoaded', () => {
    "bloqueo": "",
    "evidencia": [
     "11-dic-2026: decisión de Luis: «añadir una nueva tarea para hacer un nuevo scraping para obtener esos datos de cada propiedad que faltan, de las más prioritarias; si alguna ficha no tiene agencia, solo necesitamos los datos de contacto como correo y/o números de teléfono existentes». Motivo: por ahora el staff confirma la disponibilidad llamando a mano justo después del match.",
-    "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@»."
+    "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@».",
+    "16-dic-2026: decisión de Luis (diálogo): la construye la sesión de /avanzar del VPS; el agente de su PC la deja. Va con AGE-20 (la página Shortlisted, que muestra estos contactos)."
    ],
    "modulo": "M06",
    "deps": [],
    "criterio_aceptacion": "Cada casa con match abierto tiene, en Advertisers, quien la anuncia con al menos un correo o un teléfono leídos de su anuncio o de la web de esa agencia (con la URL y la fecha de lectura), o queda marcada como «sin contacto encontrado» con el motivo. Después, el resto de fichas archivadas por tandas, primero las agencias con más fichas. Solo fuentes permitidas (BUS-19). De una agencia, su contacto de oficina; de un particular, solo el contacto que publica en su anuncio. Nada de eso entra en el repositorio ni en la web pública, y AGE-14 puede suprimirlo.",
-   "actualizado": "2026-12-11"
+   "actualizado": "2026-12-16"
   },
   {
    "id": "AGE-19",
@@ -8069,6 +8070,26 @@ document.addEventListener('DOMContentLoaded', () => {
    "deps": [],
    "criterio_aceptacion": "En cada tarjeta de match (Review, Matches del aplicante y Matched applicants de la casa), el equipo ve el contacto de quien anuncia la casa (lo que deja AGE-18) y elige uno de los cinco estados; el cambio queda con quién y cuándo, y se puede corregir. Un match aceptado empieza en «Need to contact the agency». «Not interested» y «Property not available anymore» lo cierran; «Property not available anymore» además registra la casa como no disponible (canal phone). «Deal agreed» abre el formulario: en una compra crea la venta con precio, comisión y comisión compartida; en un alquiler crea el alquiler y su inquilino con renta, depósito, fechas, propietario, tipo de gestión y porcentaje de comisión. Al guardarlo, el match queda cerrado como acuerdo y la búsqueda pasa a Agreed. Sin el formulario completo no se guarda «Deal agreed». No envía nada a nadie. Comprobado en navegador a 1280 y 390.",
    "actualizado": "2026-12-15"
+  },
+  {
+   "id": "AGE-20",
+   "seccion": "Agencias y portal del aplicante",
+   "titulo": "Página Shortlisted: todas las casas aceptadas, con el contacto de quien anuncia, la consulta para copiar y el siguiente paso",
+   "origen": "decisión de Luis",
+   "fase": "F2",
+   "estado": "pendiente",
+   "responsable": "desarrollo",
+   "prioridad": "alta",
+   "falta": "Todo. Plan: docs/roadmap/work/AGE-20/plan.md.",
+   "bloqueo": "",
+   "modulo": "M06",
+   "deps": [],
+   "criterio_aceptacion": "En Clients › Shortlisted el equipo ve todas las coincidencias aceptadas de las búsquedas activas, en dos grupos según el estado tras la llamada (AGE-19: «Need to contact the agency» y «Waiting for viewing arrangement»), primero la aceptada hace más tiempo, por páginas. Cada fila dice para qué aplicante es, con enlace a su pestaña Matches, y muestra los teléfonos para pulsar y el correo de quien anuncia la casa. «Details» abre la misma tarjeta que en Matches: la consulta de disponibilidad con su texto para copiar y su estado real (preparada, en cola, enviada o respondida), el estado tras la llamada hasta «Deal agreed», lo que dijo el cliente y «Book viewing». Solo para el equipo con sesión. No envía nada. Comprobado en navegador a 1280 y 390.",
+   "actualizado": "2026-12-16",
+   "hecho": "",
+   "evidencia": [
+    "16-dic-2026: decisión de Luis (diálogo): «Sí, página nueva» en Clients con todas las casas aceptadas de todos los aplicantes: casa, aplicante, teléfonos, un botón para copiar el correo de disponibilidad, el estado tras la llamada y el siguiente paso. El proceso tras confirmar la disponibilidad sale de sus planes (Hampton APP, reunión del 4-dic) y ya está construido; la página muestra cada casa en su paso. Plan: docs/roadmap/work/AGE-20/plan.md."
+   ]
   }
  ],
  "reconciliacion": {

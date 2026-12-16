@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+16-dic-2026 · **AGE-20 nueva (petición de Luis):** página Shortlisted en Clients con todas las casas aceptadas de todos los aplicantes: para quién es cada una, los teléfonos y el correo de quien la anuncia, la consulta de disponibilidad para copiar y pegar, el estado tras la llamada y el siguiente paso. **AGE-18 la construye esta sesión** (decisión de Luis). 178 de 227 → 178 de 228.
+
 15-dic-2026 · **BUS-27 y BUS-09, fase 3 construida:** el Hermes de Hampton ya tiene el programa que lee cada noche las webs de Gaudin, Keys y Finders Keepers con los lectores de la app y entrega cada canal al custodio del mercado, que comprueba cada anuncio antes de pasarlo a la app. Sin modelo y sin la llave de la puerta. Con las páginas reales de hoy, los cuatro canales del piloto pasan sin un solo rechazo. Falta que Luis lo instale en el VPS, guiado paso a paso; después, dos noches cotejadas. 178 de 227 → 178 de 227.
 
 15-dic-2026 · **AGE-19 hecha:** en la tarjeta de un match aceptado está el contacto de quien anuncia la casa, para llamar, y dónde queda el match tras la llamada. «Not interested» y «Property not available anymore» lo cierran (la casa deja de proponerse a otras búsquedas); «Deal agreed» crea la venta en Sales o el inquilino en Rentals y pasa la búsqueda a Agreed. No envía nada. AGE-18 (los teléfonos) lo hace el agente del PC de Luis. 177 de 227 → 178 de 227.

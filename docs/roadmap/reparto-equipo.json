@@ -7,7 +7,7 @@
     "sha": "36c4c2b746b3421b37fb5d59826772c6814c096f",
     "checkedAt": "2026-11-08",
     "path": "docs/roadmap/checklist-hampton-app.html",
-    "itemCount": 268
+    "itemCount": 269
   },
   "liveCoordination": false,
   "policy": "Reparto histórico del antiguo coordinador, no reserva ni exclusión vigente. El candado protege solo la copia de cada taller: acordar un turno único antes de editar recursos compartidos, integrar o publicar. Verificar dependencias técnicas y exigir revisión y sí para el SHA final.",
@@ -48,13 +48,14 @@
       "name": "Lista 3",
       "area": "Inbox, visitas, alquileres y ofertas",
       "capacity": 2,
-      "count": 67,
-      "openCount": 9,
+      "count": 68,
+      "openCount": 10,
       "states": {
         "hecho": 54,
         "parcial": 8,
         "descartado": 4,
-        "bloqueado": 1
+        "bloqueado": 1,
+        "pendiente": 1
       }
     },
     {
@@ -12732,7 +12733,8 @@
       "bloqueo": "",
       "evidencia": [
         "11-dic-2026: decisión de Luis: «añadir una nueva tarea para hacer un nuevo scraping para obtener esos datos de cada propiedad que faltan, de las más prioritarias; si alguna ficha no tiene agencia, solo necesitamos los datos de contacto como correo y/o números de teléfono existentes». Motivo: por ahora el staff confirma la disponibilidad llamando a mano justo después del match.",
-        "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@»."
+        "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@».",
+        "16-dic-2026: decisión de Luis (diálogo): la construye la sesión de /avanzar del VPS; el agente de su PC la deja. Va con AGE-20 (la página Shortlisted, que muestra estos contactos)."
       ],
       "modulo": "M06",
       "deps": [],
@@ -12755,7 +12757,7 @@
         "sources-directory"
       ],
       "nextStep": "Paso 1 del plan: para las 44 casas con match abierto, de dónde sale cada una (agencia de sus fotos, research_sources, observación del mercado) y qué página se puede leer para su contacto.",
-      "actualizado": "2026-12-11",
+      "actualizado": "2026-12-16",
       "externalBlocker": ""
     },
     {
@@ -12814,6 +12816,51 @@
       "nextStep": "Ninguno. Dos mejoras opcionales en MEJORAS.md.",
       "actualizado": "2026-12-15",
       "externalBlocker": ""
+    },
+    {
+      "id": "AGE-20",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "Página Shortlisted: todas las casas aceptadas, con el contacto de quien anuncia, la consulta para copiar y el siguiente paso",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "pendiente",
+      "responsable": "desarrollo",
+      "prioridad": "alta",
+      "falta": "Todo. Plan: docs/roadmap/work/AGE-20/plan.md.",
+      "bloqueo": "",
+      "modulo": "M06",
+      "deps": [],
+      "criterio_aceptacion": "En Clients › Shortlisted el equipo ve todas las coincidencias aceptadas de las búsquedas activas, en dos grupos según el estado tras la llamada (AGE-19: «Need to contact the agency» y «Waiting for viewing arrangement»), primero la aceptada hace más tiempo, por páginas. Cada fila dice para qué aplicante es, con enlace a su pestaña Matches, y muestra los teléfonos para pulsar y el correo de quien anuncia la casa. «Details» abre la misma tarjeta que en Matches: la consulta de disponibilidad con su texto para copiar y su estado real (preparada, en cola, enviada o respondida), el estado tras la llamada hasta «Deal agreed», lo que dijo el cliente y «Book viewing». Solo para el equipo con sesión. No envía nada. Comprobado en navegador a 1280 y 390.",
+      "assignedSlot": "vscode",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "AGE-19",
+          "scope": "component:match-call",
+          "consumer_component": "shortlisted-page",
+          "requires": "integrated",
+          "basis": "Los grupos de la página son los estados tras la llamada de AGE-19, ya en producción."
+        },
+        {
+          "id": "AGE-18",
+          "scope": "component:advertiser-contacts",
+          "consumer_component": "shortlisted-contacts",
+          "requires": "integrated",
+          "basis": "La página muestra lo que haya en Advertisers; sin AGE-18 se ve «sin contacto» y el resto funciona."
+        }
+      ],
+      "resources": [
+        "match-ui"
+      ],
+      "nextStep": "Construir según el plan: la ruta GET /admin/shortlisted con sus pruebas, después la página y su entrada en el menú Clients.",
+      "actualizado": "2026-12-16",
+      "externalBlocker": "",
+      "hecho": "",
+      "evidencia": [
+        "16-dic-2026: decisión de Luis (diálogo): «Sí, página nueva» en Clients con todas las casas aceptadas de todos los aplicantes: casa, aplicante, teléfonos, un botón para copiar el correo de disponibilidad, el estado tras la llamada y el siguiente paso. El proceso tras confirmar la disponibilidad sale de sus planes (Hampton APP, reunión del 4-dic) y ya está construido; la página muestra cada casa en su paso. Plan: docs/roadmap/work/AGE-20/plan.md."
+      ]
     }
   ]
 }

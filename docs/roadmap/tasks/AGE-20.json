@@ -1,0 +1,45 @@
+{
+  "id": "AGE-20",
+  "seccion": "Agencias y portal del aplicante",
+  "titulo": "Página Shortlisted: todas las casas aceptadas, con el contacto de quien anuncia, la consulta para copiar y el siguiente paso",
+  "origen": "decisión de Luis",
+  "fase": "F2",
+  "estado": "pendiente",
+  "responsable": "desarrollo",
+  "prioridad": "alta",
+  "falta": "Todo. Plan: docs/roadmap/work/AGE-20/plan.md.",
+  "bloqueo": "",
+  "modulo": "M06",
+  "deps": [],
+  "criterio_aceptacion": "En Clients › Shortlisted el equipo ve todas las coincidencias aceptadas de las búsquedas activas, en dos grupos según el estado tras la llamada (AGE-19: «Need to contact the agency» y «Waiting for viewing arrangement»), primero la aceptada hace más tiempo, por páginas. Cada fila dice para qué aplicante es, con enlace a su pestaña Matches, y muestra los teléfonos para pulsar y el correo de quien anuncia la casa. «Details» abre la misma tarjeta que en Matches: la consulta de disponibilidad con su texto para copiar y su estado real (preparada, en cola, enviada o respondida), el estado tras la llamada hasta «Deal agreed», lo que dijo el cliente y «Book viewing». Solo para el equipo con sesión. No envía nada. Comprobado en navegador a 1280 y 390.",
+  "assignedSlot": "vscode",
+  "allocationStatus": "proposed",
+  "assignmentRole": "seguimiento; no sustituye al responsable externo",
+  "executionEligibility": "ready",
+  "dependencies": [
+    {
+      "id": "AGE-19",
+      "scope": "component:match-call",
+      "consumer_component": "shortlisted-page",
+      "requires": "integrated",
+      "basis": "Los grupos de la página son los estados tras la llamada de AGE-19, ya en producción."
+    },
+    {
+      "id": "AGE-18",
+      "scope": "component:advertiser-contacts",
+      "consumer_component": "shortlisted-contacts",
+      "requires": "integrated",
+      "basis": "La página muestra lo que haya en Advertisers; sin AGE-18 se ve «sin contacto» y el resto funciona."
+    }
+  ],
+  "resources": [
+    "match-ui"
+  ],
+  "nextStep": "Construir según el plan: la ruta GET /admin/shortlisted con sus pruebas, después la página y su entrada en el menú Clients.",
+  "actualizado": "2026-12-16",
+  "externalBlocker": "",
+  "hecho": "",
+  "evidencia": [
+    "16-dic-2026: decisión de Luis (diálogo): «Sí, página nueva» en Clients con todas las casas aceptadas de todos los aplicantes: casa, aplicante, teléfonos, un botón para copiar el correo de disponibilidad, el estado tras la llamada y el siguiente paso. El proceso tras confirmar la disponibilidad sale de sus planes (Hampton APP, reunión del 4-dic) y ya está construido; la página muestra cada casa en su paso. Plan: docs/roadmap/work/AGE-20/plan.md."
+  ]
+}

@@ -12,7 +12,8 @@
   "bloqueo": "",
   "evidencia": [
     "11-dic-2026: decisión de Luis: «añadir una nueva tarea para hacer un nuevo scraping para obtener esos datos de cada propiedad que faltan, de las más prioritarias; si alguna ficha no tiene agencia, solo necesitamos los datos de contacto como correo y/o números de teléfono existentes». Motivo: por ahora el staff confirma la disponibilidad llamando a mano justo después del match.",
-    "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@»."
+    "11-dic-2026: lectura de producción (solo cifras): 10.003 fichas (9.944 archivadas); 2.921 con nombre de agencia en las fotos importadas (media.provider, 326 nombres, el mayor es el portal Places.je con 607); 0 observaciones del mercado con teléfono, correo o agente; 45 descripciones con algo parecido a un teléfono y 26 con «@».",
+    "16-dic-2026: decisión de Luis (diálogo): la construye la sesión de /avanzar del VPS; el agente de su PC la deja. Va con AGE-20 (la página Shortlisted, que muestra estos contactos)."
   ],
   "modulo": "M06",
   "deps": [],
@@ -35,6 +36,6 @@
     "sources-directory"
   ],
   "nextStep": "Paso 1 del plan: para las 44 casas con match abierto, de dónde sale cada una (agencia de sus fotos, research_sources, observación del mercado) y qué página se puede leer para su contacto.",
-  "actualizado": "2026-12-11",
+  "actualizado": "2026-12-16",
   "externalBlocker": ""
 }
