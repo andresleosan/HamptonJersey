@@ -9,6 +9,7 @@ import Applicants from "./Applicants.jsx";
 import NewApplicant from "./NewApplicant.jsx";
 import ApplicantDetail from "./ApplicantDetail.jsx";
 import Review from "./Review.jsx";
+import Shortlisted from "./Shortlisted.jsx";
 import Queue from "./Queue.jsx";
 import Listings from "./Listings.jsx";
 import ListingEditor from "./ListingEditor.jsx";
@@ -115,7 +116,7 @@ export default function App() {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const [section, arg, sub] = path.split("/");
   // BUS-26: Channels took the place of Advertisers in the menu; the directory is reached from it and by its address.
-  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["channels", "email", "messages", "applicants", "review", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
+  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
   // The Inbox counter in the navigation: every 30 s while signed in and the tab is visible. On the Inbox itself,
   // the page's own poll brings the counts (onCounts).
   const loadCounts = useCallback(() => api("/admin/notifications/counts").then(setCounts, () => {}), []);
@@ -145,7 +146,7 @@ export default function App() {
     : section === "applicants" && arg === "new"
       ? <NewApplicant key={query ?? ""} contactId={new URLSearchParams(query).get("contact")} chatId={new URLSearchParams(query).get("chat")} />
     : section === "applicants" && /^\d+$/.test(arg) ? <ApplicantDetail key={arg} id={arg} tab={sub} onChange={loadCounts} />
-    : section === "applicants" ? <Applicants /> : section === "review" ? <Review />
+    : section === "applicants" ? <Applicants /> : section === "review" ? <Review /> : section === "shortlisted" ? <Shortlisted />
     : section === "listings" && arg && sub === "report"
       ? <OwnerReport key={arg} id={decodeURIComponent(arg)} days={new URLSearchParams(query).get("days")} />
     : section === "listings" ? <Listings onChange={loadCounts} /> : section === "queue" ? <Queue onChange={loadCounts} /> : section === "viewings"
@@ -198,7 +199,7 @@ export default function App() {
           badge={[(counts.expiring ?? 0) + (counts.retention_review ?? 0), "need attention"]}
           groups={[{ items: [["applicants", "Applicants", [counts.expiring, "expiring", `${counts.expiring} expiring`],
             [counts.retention_review, "retention review", `${counts.retention_review} contacts need retention review`]],
-            ["review", "Review"], ["viewings", "Viewings"]] }]} />
+            ["review", "Review"], ["shortlisted", "Shortlisted"], ["viewings", "Viewings"]] }]} />
         <NavMenu id="properties-menu" label="Properties" current={current} badge={[counts.to_confirm, "to confirm"]}
           groups={[{ items: [["listings", "Listings", [counts.to_confirm, "to confirm"]], ["channels", "Channels"]] }]} />
         <NavMenu id="deals-menu" label="Sales & rentals" current={current} badge={[(counts.sales ?? 0) + (counts.rentals ?? 0), "to do"]}

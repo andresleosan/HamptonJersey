@@ -8077,18 +8077,22 @@ document.addEventListener('DOMContentLoaded', () => {
    "titulo": "Página Shortlisted: todas las casas aceptadas, con el contacto de quien anuncia, la consulta para copiar y el siguiente paso",
    "origen": "decisión de Luis",
    "fase": "F2",
-   "estado": "pendiente",
+   "estado": "parcial",
    "responsable": "desarrollo",
    "prioridad": "alta",
-   "falta": "Todo. Plan: docs/roadmap/work/AGE-20/plan.md.",
+   "falta": "Comprobar el despliegue: la ruta pasa de 404 a 401 sin sesión y el panel desplegado trae la página.",
    "bloqueo": "",
    "modulo": "M06",
    "deps": [],
    "criterio_aceptacion": "En Clients › Shortlisted el equipo ve todas las coincidencias aceptadas de las búsquedas activas, en dos grupos según el estado tras la llamada (AGE-19: «Need to contact the agency» y «Waiting for viewing arrangement»), primero la aceptada hace más tiempo, por páginas. Cada fila dice para qué aplicante es, con enlace a su pestaña Matches, y muestra los teléfonos para pulsar y el correo de quien anuncia la casa. «Details» abre la misma tarjeta que en Matches: la consulta de disponibilidad con su texto para copiar y su estado real (preparada, en cola, enviada o respondida), el estado tras la llamada hasta «Deal agreed», lo que dijo el cliente y «Book viewing». Solo para el equipo con sesión. No envía nada. Comprobado en navegador a 1280 y 390.",
    "actualizado": "2026-12-16",
-   "hecho": "",
+   "hecho": "Construida: la ruta GET /admin/shortlisted (server/routes/matches.js) y la página Clients › Shortlisted (admin/src/Shortlisted.jsx), con la tarjeta de Matches sin cambios. Cada fila dice para quién es, cómo está la disponibilidad y la consulta, y el siguiente paso, con los teléfonos y el correo de quien anuncia la casa. No envía nada.",
    "evidencia": [
-    "16-dic-2026: decisión de Luis (diálogo): «Sí, página nueva» en Clients con todas las casas aceptadas de todos los aplicantes: casa, aplicante, teléfonos, un botón para copiar el correo de disponibilidad, el estado tras la llamada y el siguiente paso. El proceso tras confirmar la disponibilidad sale de sus planes (Hampton APP, reunión del 4-dic) y ya está construido; la página muestra cada casa en su paso. Plan: docs/roadmap/work/AGE-20/plan.md."
+    "16-dic-2026: decisión de Luis (diálogo): «Sí, página nueva» en Clients con todas las casas aceptadas de todos los aplicantes: casa, aplicante, teléfonos, un botón para copiar el correo de disponibilidad, el estado tras la llamada y el siguiente paso. El proceso tras confirmar la disponibilidad sale de sus planes (Hampton APP, reunión del 4-dic) y ya está construido; la página muestra cada casa en su paso. Plan: docs/roadmap/work/AGE-20/plan.md.",
+    "16-dic-2026: pruebas del servidor tests/server/age-20-shortlisted.test.mjs 4/4: solo las aceptadas de búsquedas activas, cada una en su grupo y la aceptada hace más tiempo primero; 25 por página sin repetir ni saltar filas; un acuerdo cerrado sale de la lista; 400 con opciones no válidas, 401 sin sesión y 404 con AGE-19 apagada o antes de 0135.",
+    "16-dic-2026: navegador aislado (tests/age20-shortlisted.e2e.cjs) a 1280 y 390: se llega por Clients › Shortlisted; la fila muestra el aplicante, el tel: y el mailto: de la agencia y el siguiente paso; al guardar «Waiting for viewing arrangement» en la tarjeta, la fila pasa al otro grupo. Sin desplazamiento lateral, nada en cola para enviar y sin errores.",
+    "16-dic-2026: npm test 4032/4032, build y check:release correctos.",
+    "16-dic-2026: revisión independiente del diff (permisos, datos de personas, paginación y estado de React): sin fallos. Arreglados dos detalles: el contacto ya no sale dos veces con la tarjeta abierta, y Undo dice cuándo la casa ya no encaja con la búsqueda."
    ]
   }
  ],

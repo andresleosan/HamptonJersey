@@ -8,7 +8,7 @@ Decisión de Luis del 16-dic-2026: una página en Clients con todas las casas ac
   - «Need to contact the agency»;
   - «Waiting for viewing arrangement».
 
-  Dentro de cada grupo, la aceptada hace más tiempo va primero. Se muestran por páginas de 20.
+  Dentro de cada grupo, la aceptada hace más tiempo va primero. Se muestran por páginas de 25, como en Matches.
 - **Cada casa es una fila**, como en Matches (BUS-25).
   - Encima de la fila va para quién es: el aplicante, con enlace a su pestaña Matches, y quién la aceptó y cuándo.
   - Debajo van los teléfonos para pulsar y el correo de quien anuncia la casa (Advertisers, como en AGE-19), sin abrir nada.

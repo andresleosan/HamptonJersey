@@ -306,6 +306,38 @@ async function next({ request, env }) {
   return json({ match, applicant: JSON.parse(applicant), listing, remaining, ...acceptEmailNote(env), ...acceptAgencyNote(env) });
 }
 
+// AGE-20 (docs/roadmap/work/AGE-20/plan.md): Clients › Shortlisted. The accepted matches of every active search, in the
+// group AGE-19's call left them in (none yet reads as Need to contact the agency; a deal agreed has left both), the one
+// accepted longest ago first, 25 at a time from the cursor "<accepted at>_<match id>". Each card is the one the search's
+// Matches tab shows, with who it is for: the matches_revision an Undo needs and what Deal agreed prefills for a let.
+// Read only, and a 404 while AGE-19 is off, as its routes.
+const SHORTLIST_GROUPS = ["contact_agency", "awaiting_viewing"];
+const SHORTLIST_AFTER = /^((?:\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?Z)?)_(\d{1,15})$/;
+const SHORTLISTED = `m.status = 'shortlisted' AND ${activeSql("a")}`;
+const SHORTLIST_ROW = `SELECT ${CARD}, json_object('id', a.id, 'name', c.name, 'email', c.email, 'phone', c.phone,
+    'move_in_date', a.move_in_date, 'matches_revision', a.matches_revision) AS applicant
+  FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id JOIN contacts c ON c.id = a.contact_id
+  WHERE ${SHORTLISTED} AND COALESCE(m.call_status, 'contact_agency') = ? AND (COALESCE(m.reviewed_at, ''), m.id) > (?, ?)
+  ORDER BY COALESCE(m.reviewed_at, ''), m.id LIMIT 26`;
+async function shortlisted({ request, env }) {
+  if (!(await callOn(env))) fail(404, "Not found");
+  const q = new URL(request.url).searchParams, status = q.get("status"), after = q.get("after");
+  const cursor = after == null ? ["", "0"] : after.match(SHORTLIST_AFTER)?.slice(1);
+  if ([...q.keys()].some(k => k !== "status" && k !== "after") || q.getAll("status").length !== 1 || q.getAll("after").length > 1
+    || !SHORTLIST_GROUPS.includes(status) || !cursor) fail(400, "Invalid shortlist page options");
+  const [page, counts] = (await env.DB.batch([
+    env.DB.prepare(SHORTLIST_ROW).bind(status, cursor[0], Number(cursor[1])),
+    env.DB.prepare(`SELECT COALESCE(m.call_status, 'contact_agency') AS status, COUNT(*) AS n FROM matches m
+      JOIN applicants a ON a.id = m.applicant_id WHERE ${SHORTLISTED} GROUP BY 1`),
+  ])).map(r => r.results);
+  const rows = page.slice(0, 25), last = page.length > 25 ? rows.at(-1) : null;
+  const cards = await matchCards(env, rows);
+  return json({ matches: cards.map((card, i) => ({ ...card, applicant: JSON.parse(rows[i].applicant) })),
+    next: last && `${last.reviewed_at ?? ""}_${last.id}`,
+    counts: Object.fromEntries(SHORTLIST_GROUPS.map(g => [g, counts.find(c => c.status === g)?.n ?? 0])),
+    ...acceptEmailNote(env), ...acceptAgencyNote(env) });
+}
+
 // "Recalculate all" (B12), one batch per call; the page calls again with `after: next` until next is null, listings
 // first, and shows its progress from count (how many this call handled). Sized for the Workers free plan's 10 ms of CPU:
 // reading 50 listings' text takes about 2 ms; recomputing one applicant against ~300 listings about 1 ms, so 5 per call.
@@ -357,6 +389,7 @@ export default [
   ["PUT", /^\/admin\/matches\/(\d+)\/clarification$/, clarification, true],
   ["POST", /^\/admin\/matches\/recalculate$/, recalculate, true],
   ["GET", /^\/admin\/review$/, next, true],
+  ["GET", /^\/admin\/shortlisted$/, shortlisted, true], // AGE-20
   ...availabilityRoutes, // EST-16: they answer { enabled: false } or 404 until EST16_AVAILABILITY_READY and migration 0072
   ...consultationRoutes(ENQUIRY_GATES), // AGE-03: { enabled: false } or 404 until AGE03_ENQUIRIES_READY and migration 0077
   ...evidenceRoutes, // AGE-09: 404 until AGE09_EVIDENCE_READY, with AGE-03

@@ -16,7 +16,7 @@ export const REASON = Object.fromEntries([...REJECT_REASONS, ...GONE]);
 const number = v => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[£,\s]/g, "")));
 const tel = n => `tel:${n.replace(/[^\d+]/g, "")}`;
 
-function Contacts({ list }) {
+export function Contacts({ list }) {
   if (!list?.length) return <p className="muted">No contact for this advertiser yet. Add one in Advertisers to call from here.</p>;
   return <ul className="call-contacts">{list.map(a => <li key={a.id}><strong>{a.name}</strong>
     {a.contacts.length ? a.contacts.map((c, i) => <span key={i}>{" · "}{c.name && `${c.name}: `}

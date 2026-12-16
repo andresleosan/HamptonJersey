@@ -168,6 +168,8 @@ const run = (args, env = process.env) => runProcess(process.execPath, args, { en
       ...(process.env.E2E_SCRIPT === "tests/est19-trash.e2e.cjs" ? { EST16_AVAILABILITY_READY: "1", EST15_UNAVAILABILITY_READY: "1",
         EST19_TRASH_READY: "1", EST19_PURGE_READY: "1" } : {}),
       ...(process.env.E2E_SCRIPT === "tests/age19-match-call.e2e.cjs" ? { AGE19_MATCH_STATUS_READY: "1" } : {}),
+      // AGE-20: Shortlisted groups the accepted matches by AGE-19's call status, so it needs that switch on.
+      ...(process.env.E2E_SCRIPT === "tests/age20-shortlisted.e2e.cjs" ? { AGE19_MATCH_STATUS_READY: "1" } : {}),
       // NOT-08/NOT-09: Inbox tabs and one-click actions over AGE-06/AGE-08's enquiry tasks and AUT-19's proposals.
       ...(process.env.E2E_SCRIPT === "tests/not0809-inbox-actions.e2e.cjs" ? { NOT0809_INBOX_READY: "1", AGE03_ENQUIRIES_READY: "1",
         EST16_AVAILABILITY_READY: "1", EST15_UNAVAILABILITY_READY: "1", AGE06_RESPONSES_READY: "1", AGE08_CALL_TASKS_READY: "1",
