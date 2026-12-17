@@ -16,8 +16,10 @@ export const REASON = Object.fromEntries([...REJECT_REASONS, ...GONE]);
 const number = v => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[£,\s]/g, "")));
 const tel = n => `tel:${n.replace(/[^\d+]/g, "")}`;
 
-export function Contacts({ list }) {
-  if (!list?.length) return <p className="muted">No contact for this advertiser yet. Add one in Advertisers to call from here.</p>;
+// own (AGE-18): a Hampton home, on its website or with its photos, has no agency to ask.
+export function Contacts({ list, own }) {
+  if (!list?.length) return <p className="muted">{own ? "No agency to call: this is a Hampton home. Confirm availability with its owner."
+    : "No contact found for whoever advertises this home. Add them in Advertisers to call from here."}</p>;
   return <ul className="call-contacts">{list.map(a => <li key={a.id}><strong>{a.name}</strong>
     {a.contacts.length ? a.contacts.map((c, i) => <span key={i}>{" · "}{c.name && `${c.name}: `}
       {c.phones.map((p, j) => <span key={j}>{j ? ", " : ""}<a href={tel(p.number)}>{p.number}</a>{p.label && <span className="muted"> ({p.label})</span>}</span>)}
@@ -48,7 +50,7 @@ export default function MatchCall({ match, disabled, busy, onChanged, tenant }) 
   };
   return <section className="match-call" aria-labelledby={`call-${match.id}`}>
     <h4 id={`call-${match.id}`}>Agency call</h4>
-    <Contacts list={match.contacts} />
+    <Contacts list={match.contacts} own={match.own} />
     {c.status === "deal_agreed" ? <p><span className="badge positive">Deal agreed</span>
       {` · Recorded in ${match.listing.operation === "rent" ? "Rentals" : "Sales"}`}{by}</p>
     : <form className="call-form" noValidate onSubmit={save}>

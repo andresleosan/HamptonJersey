@@ -83,7 +83,7 @@ export default function Shortlisted() {
                 {m.reviewed_at && ` · accepted ${fmtDate(m.reviewed_at)}${m.reviewed_by ? ` by ${m.reviewed_by}` : ""}`}
                 {" · "}Availability {CONFIRMED[m.states.availability]?.[1].toLowerCase() ?? m.states.availability}
                 {enquiryState(m.enquiry) && ` · ${enquiryState(m.enquiry)}`}</p>
-              {m.contacts && !opened.has(m.id) && <Contacts list={m.contacts} />}
+              {m.contacts && !opened.has(m.id) && <Contacts list={m.contacts} own={m.own} />}
               <p className="muted">{nextStep(status, m)}</p>
               <MatchCard match={m} busy={busy || p.loading} onReview={r => review(m, r)} onClarify={approved => clarify(m, approved)}
                 onEnquiry={() => load(status, stack)} onJourney={body => journey(m, body)} onCall={text => called(m, text)}

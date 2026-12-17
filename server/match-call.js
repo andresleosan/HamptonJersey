@@ -42,7 +42,7 @@ export async function callReader(env, rows) {
   if (!rows.length || !(await callOn(env))) return null;
   const ids = rows.map(r => r.id), listings = [...new Set(rows.filter(r => r.status === "shortlisted").map(r => JSON.parse(r.listing).id))];
   const marks = ids.map(() => "?").join(","), lmarks = listings.map(() => "?").join(",");
-  const [calls, contacts] = await Promise.all([
+  const [calls, contacts, hampton] = await Promise.all([
     env.DB.prepare(`SELECT id, call_status, call_reason, call_changed_at, call_changed_by FROM matches WHERE id IN (${marks})`).bind(...ids).all(),
     // The directory's advertisers of each home (AGE-04), itself or through one of its sources, whose data is still there (AGE-14).
     listings.length ? env.DB.prepare(`SELECT j.value AS listing_id, a.id, a.name, a.kind, a.details FROM advertisers a,
@@ -50,8 +50,11 @@ export async function callReader(env, rows) {
       UNION SELECT s.property_id, a.id, a.name, a.kind, a.details FROM advertisers a, json_each(a.details, '$.source_ids') j
         JOIN research_sources s ON s.source_id = j.value WHERE a.suppressed_at IS NULL AND s.property_id IN (${lmarks})
       ORDER BY 1, 3 COLLATE NOCASE, 2`).bind(...listings, ...listings).all() : { results: [] },
+    // AGE-18: Hampton's own homes (its photos): no agency to ask, so a card with no contact says so.
+    listings.length ? env.DB.prepare(`SELECT DISTINCT listing_id FROM media WHERE origin = 'hampton' AND listing_id IN (${lmarks})`)
+      .bind(...listings).all() : { results: [] },
   ]);
-  const byId = new Map(calls.results.map(c => [c.id, c])), byListing = new Map();
+  const byId = new Map(calls.results.map(c => [c.id, c])), byListing = new Map(), own = new Set(hampton.results.map(r => r.listing_id));
   for (const a of contacts.results) {
     const list = byListing.get(a.listing_id) ?? [];
     if (list.some(x => x.id === a.id) || list.length >= 10) continue;
@@ -63,7 +66,8 @@ export async function callReader(env, rows) {
   return card => {
     const c = byId.get(card.id);
     if (card.status === "shortlisted") return { call: { status: c?.call_status ?? "contact_agency", reason: c?.call_reason ?? null,
-      changed_at: c?.call_changed_at ?? null, changed_by: c?.call_changed_by ?? null }, contacts: byListing.get(card.listing.id) ?? [] };
+      changed_at: c?.call_changed_at ?? null, changed_by: c?.call_changed_by ?? null }, contacts: byListing.get(card.listing.id) ?? [],
+      own: !!card.listing.published || own.has(card.listing.id) };
     return c?.call_status ? { call: { status: c.call_status, reason: c.call_reason, changed_at: c.call_changed_at, changed_by: c.call_changed_by } } : {};
   };
 }

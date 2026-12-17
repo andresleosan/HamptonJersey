@@ -30,9 +30,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Two homes for sale, one with its agency in the directory; two buyers, each with one accepted match. The second
    // buyer's match was accepted first and is already waiting for a viewing.
    const homes=[`HE-S20${width}`,`HE-S21${width}`],names=[`AGE20 Buyer ${width}`,`AGE20 Second ${width}`];
-   const home=(id,title)=>insert('listings',{id,title,use:'residential',currency:'GBP',country:'Jersey',parish:'St Saviour',bedrooms:2,bathrooms:1,
-     published:0,matchable:1,specs:'[]',operation:'sale',availability:'for_sale',sale_price:790000,created_at:T,updated_at:T,updated_by:'fixture'});
-   d1(homes.map((id,i)=>home(id,`AGE20 ${width} home ${i+1}`)).join('')
+   const home=(id,title,published=0)=>insert('listings',{id,title,use:'residential',currency:'GBP',country:'Jersey',parish:'St Saviour',bedrooms:2,bathrooms:1,
+     published,matchable:1,specs:'[]',operation:'sale',availability:'for_sale',sale_price:790000,created_at:T,updated_at:T,updated_by:'fixture'});
+   d1(homes.map((id,i)=>home(id,`AGE20 ${width} home ${i+1}`,i)).join('') // the second is on Hampton's website
     +names.map((name,i)=>insert('contacts',{name,email:`age20-${i}-${width}@example.test`,phone:`+44770091${width}${i}`,last_activity_at:T,created_at:T,updated_at:T})).join('')
     +insert('advertisers',{name:`AGE20 Agency ${width}`,kind:'agency',activity_on:'2026-11-14',created_at:T,updated_at:T,updated_by:ADMIN,
       details:JSON.stringify({contacts:[{name:'Sales',email:'sales@agency.example',phones:[{label:'Office',number:'01534 111 222'}]}],
@@ -68,9 +68,10 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.equal(await row.getByRole('link',{name:'01534 111 222'}).getAttribute('href'),'tel:01534111222');
    assert.equal(await row.getByRole('link',{name:'sales@agency.example'}).getAttribute('href'),'mailto:sales@agency.example');
    await row.getByText('Next: ask the agency whether it is still available.').waitFor();
-   // The other buyer's home, accepted earlier, waits for its viewing; without an agency in the directory the row says so.
+   // The other buyer's home, accepted earlier, waits for its viewing; a Hampton home, it has no agency to call and says so (AGE-18).
    const waiting=rowOf('awaiting_viewing',`AGE20 ${width} home 2`);
    await waiting.getByText('Next: book the viewing.').waitFor();
+   await waiting.getByText('No agency to call: this is a Hampton home. Confirm availability with its owner.').waitFor();
    assert.match(await group('contact_agency').locator('h2').innerText(),/Need to contact the agency\s*1/);
    assert.match(await group('awaiting_viewing').locator('h2').innerText(),/Waiting for viewing arrangement\s*1/);
    assert.ok(await wide(),`no sideways scroll at ${width}`);

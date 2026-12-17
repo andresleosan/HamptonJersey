@@ -96,7 +96,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // The renter: the first home is not wanted (it moves to Rejected); the second is let with a new landlord.
    await page.goto(base+`admin/#/applicants/${renter}/matches`);
    card=await open(`AGE19 ${width} let home 1`);
-   await card.locator('section.match-call').getByText('No contact for this advertiser yet. Add one in Advertisers to call from here.').waitFor();
+   await card.locator('section.match-call').getByText('No contact found for whoever advertises this home. Add them in Advertisers to call from here.').waitFor();
    await card.getByLabel('Where it stands').selectOption('not_interested');
    await card.getByRole('radio',{name:'Price'}).check();
    await card.getByRole('button',{name:/^Save/}).click();

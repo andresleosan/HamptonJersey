@@ -106,3 +106,17 @@ test("what may be asked: a known group, a well-formed cursor and nothing else; a
     assert.equal((await page(env, q)).status, 400, q);
   assert.equal((await call(env, "GET", "/admin/shortlisted?status=contact_agency")).status, 401);
 });
+
+test("AGE-18: each accepted home says whether it is Hampton's own, so one with no contact can say why", async () => {
+  const env = world(), site = home(env, "HE-S001");
+  const listing = (id, over) => seedListing(env, { id, title: `Fixture home ${id}`, matchable: 1, parish: "St Saviour", bedrooms: 3,
+    bathrooms: 2, sale_price: 900000, published: 0, ...over });
+  listing("HE-S002"); seedMedia(env, { id: "PX0001", listing_id: "HE-S002", origin: "external", public: 0, provider: "Some Agency" });
+  listing("HE-S003"); seedMedia(env, { id: "PX0002", listing_id: "HE-S003" }); // Hampton's own photo, not on the website
+  const a = await client(env, "Client One");
+  for (const h of [site, "HE-S002", "HE-S003"]) await accept(env, a, h);
+  const { data } = await page(env, "?status=contact_agency"), by = new Map(data.matches.map(m => [m.listing.id, m]));
+  assert.deepEqual([...by.keys()].sort(), ["HE-S001", "HE-S002", "HE-S003"]);
+  assert.equal(by.get("HE-S001").own, true); assert.equal(by.get("HE-S003").own, true); assert.equal(by.get("HE-S002").own, false);
+  for (const m of data.matches) assert.deepEqual(m.contacts, []);
+});
