@@ -31,7 +31,7 @@
 | Bricks & Mortar Jersey | **Sí, solo ventas** | Las 15 fichas de `/view-properties/`: entran 10. Quedan fuera 2 en Chipre, una casa de huéspedes, un edificio de habitaciones y una inversión de varias unidades. Una ficha solo entra si su título termina en una de las 12 parroquias, porque la web marca las de Chipre como St Helier. Hoy no publica alquileres: su búsqueda de alquiler (`/search-results/?department=residential-lettings`) no da ninguno. |
 | Atelier Property | **Sí** | Las 14 casas en una página (`/properties/`): entran 13 y 1 SSTC queda fuera. Hoy no tiene fichas en el archivo; entra porque su web se lee entera. |
 | Property Store Jersey | No | `psj.je` redirige a otro dominio (`propertystorejersey.com`), que no está revisado. |
-| Rolland Estates | Sí, en la siguiente tanda | `/properties/` muestra sus 24 fichas en una página, con el precio literal y la misma plataforma de fichas que Bricks & Mortar. Falta escribir su lector. |
+| Rolland Estates | No, por ahora | `/properties/` muestra sus 24 fichas en una página (17 en venta), pero el precio de cada una queda a unos 1.700 caracteres de su propio enlace y a unos 740 del enlace de la ficha siguiente. Con la regla del custodio saldrían rechazados 15 de los 17 anuncios. El feed (`/properties/feed/`) pone el precio junto al enlace, pero no dice qué casas están vendidas. El mapa (`/map-search/`) tampoco lo dice, y da el precio como un número sin «£». |
 | Harding Green | No | No es una agencia de Jersey: su portada lista propiedades internacionales y nombra Jersey una sola vez. |
 
 ## Qué se construye
@@ -55,6 +55,6 @@
 ## Las demás, en otra tanda
 
 - **Broadlands y Property Store.** Revisar en Market inventory las rutas nuevas de Broadlands y el dominio nuevo de Property Store. Es una decisión de la revisión de canales (BUS-19).
-- **Rolland.** Su lector, con la estructura de `/properties/` del 17-dic.
+- **Rolland.** Como Fine & Country y Dandara, necesita un cambio del custodio: que ate el precio a la ficha que lo contiene y no al enlace más cercano. Su feed solo no basta, porque no dice qué casas están vendidas.
 - **Fine & Country y Dandara.** Que el custodio compare el precio sin las etiquetas que lo parten. Es un cambio del custodio, que hoy las conserva a propósito, y necesita su propia prueba y volver a instalarlo.
 - **Hunt, Slomans, Maillard y Sarre.** Necesitan un navegador o un contrato que admita la petición de «Load More». Es la tanda de canales sin lector de código ([fase 3](fase3.md), fuera de alcance).
