@@ -42,12 +42,12 @@
 
 ## Activación, después de las dos noches del piloto
 
-1. Antes del commit, una revisión independiente del diff de los lectores: leen precios que llegan a los matches.
+1. Antes del commit, una revisión independiente del diff de los lectores: leen precios que llegan a los matches. Entra también el arreglo de `gaudin.js` del 17-dic: lee los enlaces que empiezan por la operación, si la ficha muestra dormitorios.
 2. En un mismo commit:
    - registrar los lectores en `server/market-readers/index.js`;
    - añadir sus fuentes a `HERMES_MARKET_SOURCES` en los dos `wrangler.toml`.
 3. Luis, guiado paso a paso, en la misma sesión en que retira Hermes 2:
-   - copiar los lectores al kit del lector;
+   - copiar los lectores al kit del lector, `gaudin.js` incluido;
    - añadir los dominios a squid, tanto para el lector como para el custodio;
    - reiniciar el lector y hacer la prueba previa.
 4. A la noche siguiente se comprueba el criterio de BUS-27: cada canal leído entero en producción, con sus anuncios y su fecha.

@@ -17,7 +17,10 @@ export function parseGaudinIndex(html, pageNo = 1) {
     // Taken homes (let agreed, under offer, sold) are not offered: the sweep's "not found" review covers them.
     const status = /class="status-tag"[^>]*>\s*(?:<span[^>]*>([^<]{0,60})<\/span>)?/.exec(card);
     if (status?.[1] && TAKEN.test(status[1])) continue;
-    const operation = link[1].includes('-to-rent-') || link[1].includes('-to-rent') ? 'rent' : link[1].includes('-for-sale') ? 'sale' : null;
+    // A link that starts with its operation names no home ("for-sale-in-st-helier/<id>"): only a card that shows its
+    // Beds entry (a "Studio") counts.
+    if (/^(?:for-sale|to-rent)-/.test(link[1]) && !/alt="Beds"/.test(card)) continue;
+    const operation = /(?:^|-)to-rent/.test(link[1]) ? 'rent' : /(?:^|-)for-sale/.test(link[1]) ? 'sale' : null;
     const title = /class="fix-line"[^>]*>([\s\S]*?)<\/div>/.exec(card), parish = /<\/div>\s*<p>([\s\S]*?)<\/p>/.exec(card);
     const priceHtml = /class="property-prices[^"]*"[^>]*>([\s\S]*?)<\/span>/.exec(card);
     if (!operation || !title || !parish || !priceHtml) continue;

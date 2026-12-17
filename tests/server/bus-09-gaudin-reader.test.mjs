@@ -25,6 +25,14 @@ test('parse: operation from the link, price in pence, rooms; non-homes and unrea
   assert.equal(r.hasNext, true);
 });
 
+test('parse: a link that starts with its operation counts only when the card shows its Beds entry (a studio)', () => {
+  const studio = card('for-sale-in-st-helier', 501, 'Sample Lane', 'St. Helier', '£225,000', 'Studio', '');
+  const let1 = card('to-rent-in-st-helier', 502, 'Sample Flat', 'St. Helier', '£1,100 <abbr>pcm</abbr>', 'Studio', '');
+  const bare = card('for-sale-in-st-helier', 503, 'Sample Street', 'St. Helier', '£445,000', 0, 0).replace(/<img alt="Beds"[\s\S]*$/, '</div>');
+  assert.deepEqual(parseGaudinIndex(page([studio, let1, bare])).items.map(i => [i.id, i.operation, i.bedrooms]),
+    [['501', 'sale', null], ['502', 'rent', null]]);
+});
+
 const reader = (htmls, calls = []) => gaudinReader({ fetchImpl: async (url, init) => {
   calls.push([String(url), init?.redirect]); const h = htmls.shift();
   return h instanceof Response ? h : new Response(h, { status: 200 });
