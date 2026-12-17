@@ -22,3 +22,15 @@ Mostrar el contacto en la tarjeta del match y registrar la llamada (disponibilid
 ## Privacidad
 
 Los contactos viven solo en D1, en Advertisers. No entran en el repositorio, ni en las fichas, ni en la web pública. Las cifras de la evidencia son conteos.
+
+## Estado 17-dic-2026
+
+- **Pasos 1 a 3, hechos de otra forma.** El 15-dic el agente del PC de Luis dio de alta en Advertisers, desde la web de cada agencia, las agencias con más fichas: contacto de oficina, teléfono y web. Las enlazó a mano solo a las casas que tenían match ese día.
+- **Paso 4.** Las casas con match abierto sin anunciante son de Hampton o una ficha creada a mano sin su anunciante. Su tarjeta dice «No contact for this advertiser yet»: quien creó la ficha añade su anunciante.
+- **Paso 5, la pasada diaria.** Está en `server/advertiser-sync.js` (`advertiserLinkPass`), detrás de `AGE18_ADVERTISER_LINKS_READY`, en el reloj y sin migración. Luis la aceptó el 17-dic sabiendo que amplía el envío solo de AGE-17.
+  - Cada ficha que nadie tiene se enlaza con la agencia del directorio que nombran sus fotos: el nombre exacto o un alias revisado.
+  - Solo rellena huecos y recuerda lo que vio enlazado, así que un enlace que alguien quita no vuelve.
+  - Deja fuera las casas de Hampton (publicadas en su web o con sus fotos), el portal Places.je, a los particulares y los nombres repetidos.
+  - Una agencia nueva en el directorio recibe sus fichas al día siguiente, así que las tandas siguientes son darlas de alta (MEJORAS).
+- **Paso 2, portales.** Las fichas de Places.je no nombran su anunciante real. Va a MEJORAS, porque hoy ninguna está viva.
+- **Paso 6.** Pasa al `falta` de BUS-27.

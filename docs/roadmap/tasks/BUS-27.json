@@ -5,9 +5,9 @@
   "origen": "decisión de Luis",
   "fase": "F2",
   "estado": "parcial",
-  "responsable": "Luis",
-  "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton. 15-dic-2026: fase 3 construida (docs/roadmap/work/BUS-27/fase3.md). hermes/lector-mercado.mjs, un programa fijo sin modelo, lee los canales del piloto con los lectores de código y entrega cada canal entero al custodio del mercado. Con las páginas reales de los cuatro canales, el custodio real aceptó los cuatro y no rechazó ningún anuncio.",
-  "falta": "Falta que Luis instale el lector en el VPS, guiado paso a paso con el kit privado de la fase 3. Después, la primera noche y dos noches cotejadas casa por casa (BUS-09). Luego Luis retira hampton-mercado de Hermes 2 y se cambia la llave del custodio. Por último, la primera tanda de canales permitidos.",
+  "responsable": "desarrollo",
+  "hecho": "8-dic-2026: diagnóstico hecho (docs/roadmap/work/BUS-27/diagnostico.md). Los tres lectores funcionan desde el servidor propio y fallan cuando la lectura sale de la app en producción. En la práctica el barrido no está leyendo ninguna agencia. 9-dic-2026: Luis decide dónde corren: en el Hermes de Hampton. 15-dic-2026: fase 3 construida (docs/roadmap/work/BUS-27/fase3.md). hermes/lector-mercado.mjs, un programa fijo sin modelo, lee los canales del piloto con los lectores de código y entrega cada canal entero al custodio del mercado. Con las páginas reales de los cuatro canales, el custodio real aceptó los cuatro y no rechazó ningún anuncio. 16 y 17-dic-2026: Luis lo instaló con el kit, paso a paso (instalar, squid, prueba con cuatro «bien»), y lo arrancó el 17-dic a la 01:21 de Jersey: «Market reader started». A las 01:36 leyó su primer canal (Keys) sin rechazos y el custodio lo entregó a la app.",
+  "falta": "Leer la primera noche y cotejar dos noches casa por casa (BUS-09). Luego Luis retira hampton-mercado de Hermes 2 y se cambia la llave del custodio. Por último, la primera tanda de canales permitidos. De AGE-18 (paso 6 de su plan): que cada anuncio nuevo del lector quede unido a la agencia de su canal en Advertisers, para que un match sobre él muestre a quién llamar.",
   "bloqueo": "Luis instala el lector del mercado en el VPS, guiado paso a paso (kit de la fase 3)",
   "evidencia": [
     "Decisión de Luis 8-dic-2026 (reunión del 4-dic y ronda de preguntas del 6 al 8-dic). Tabla de decisiones: docs/roadmap/work/reunion-2026-12-04/plan.md.",
@@ -21,7 +21,8 @@
     "15-dic-2026: revisión de seguridad automática del commit: el lector leía la página entera antes de medirla. Ahora la cuenta mientras llega y corta pasados 5 MB, como el custodio; prueba nueva con una página sin fin (antes bajaba 64 MB, ahora para en la sexta o séptima). Los cuatro canales reales siguen pasando sin rechazos.",
     "15-dic-2026: cuadre de cada ficha con las páginas reales guardadas. Gaudin alquiler: 17 fichas, 15 dentro y 2 «Let Agreed» fuera. Gaudin venta: 184 fichas, 149 dentro; fuera 11 «Sold», 22 «Under Offer» y 2 «0 bed Property» sin tipo en el enlace. La página 16 no enlaza a otra. Keys: 15 de 15. Finders Keepers: 25 de 26.",
     "15-dic-2026: despliegue comprobado con el conector de Cloudflare, en solo lectura, porque la sesión de wrangler caducó. Pages: b769378e y 97d4e656 «success». Reloj: 11:16:51Z (b769378e) y 11:19:27Z (97d4e656); el tic de las 11:20Z va con la versión nueva, «success» y 0 errores.",
-    "15-dic-2026: kit con una prueba previa al arranque (probar.mjs, con el usuario, las IP y la llave del lector): custodio, squid abierto a una web del piloto y cerrado (403) a otra; ninguna entrega. Ensayada sin red y contra un proxy local que niega el túnel. El arranque queda a partir de la 01:15 de Jersey, cuando la app abre la pasada del día."
+    "15-dic-2026: kit con una prueba previa al arranque (probar.mjs, con el usuario, las IP y la llave del lector): custodio, squid abierto a una web del piloto y cerrado (403) a otra; ninguna entrega. Ensayada sin red y contra un proxy local que niega el túnel. El arranque queda a partir de la 01:15 de Jersey, cuando la app abre la pasada del día.",
+    "17-dic-2026 01:21 UTC: paso 4 de la instalación hecho por Luis: «Container hampton-lector-mercado Started», docker ps «Up»; el registro del lector dice «Market reader started». Ensayo previo de up -d: squid y el custodio siguen como estaban. 01:36 UTC: «src-keys-properties/… read 2 pages, 13 adverts: queued 13, rejected 0» y en el custodio «delivered 13, queued 13, rejected 0»."
   ],
   "modulo": "M02",
   "deps": [],
@@ -36,7 +37,7 @@
     "sources-directory",
     "jobs-clock"
   ],
-  "nextStep": "Instalación guiada de Luis con el kit de la fase 3: instalar, reiniciar squid y probar cuando quiera; arrancar a partir de la 01:15 de Jersey. Después, la primera noche y el cotejo de dos noches (BUS-09).",
-  "actualizado": "2026-12-15",
-  "externalBlocker": "Luis instala el lector del mercado en el VPS, guiado paso a paso (kit de la fase 3)"
+  "nextStep": "Por la mañana, leer los registros del lector y del custodio de la primera noche; después, el cotejo de dos noches (BUS-09).",
+  "actualizado": "2026-12-17",
+  "externalBlocker": ""
 }

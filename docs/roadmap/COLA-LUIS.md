@@ -10,9 +10,9 @@ Desde el 16-nov-2026 las migraciones 0107 (REG-15), 0108 (ANA-04), 0109 (MSG-01)
 
 | Tarea | Desbloquea | Qué hace falta |
 | --- | --- | --- |
-| BUS-27 · BUS-09 | 1 | Instalar en el VPS el lector del mercado (fase 3), guiado paso a paso desde el chat: se instala sin arrancar, squid se reinicia unos segundos y se arranca el lector. Después, dos noches de entregas cotejadas (BUS-09) y retirar la tarea de Hermes 2. Ya no hace falta mirar la programación de Hermes 2. |
+| BUS-27 · BUS-09 | 1 | El lector del mercado quedó instalado y arrancado el 17-dic. Cuando haya dos noches de entregas cotejadas (BUS-09), retirar la tarea de Hermes 2 y cambiar la llave del custodio, guiado paso a paso desde el chat. |
 | AGE-16 | 1 | Encendida el 10-dic por tu decisión, como mensaje de servicio. Lo del equipo: pulsar «Accept» en una coincidencia de una casa publicada en la web; con el primer correo real se comprueba y se cierra. |
-| AGE-17 | 0 | La consulta a la agencia está encendida desde el 9-dic. Una confirmación de disponibilidad vale 14 días. El 10-dic decidiste esperar: cuando hayas visto un par de consultas reales, enciende `AGE17_CLIENT_LINK_EMAIL_READY` (el correo al cliente con el enlace privado; texto en [AGE-17/correo.md](work/AGE-17/correo.md)). |
+| AGE-17 | 0 | La consulta a la agencia está encendida desde el 9-dic. Una confirmación de disponibilidad vale 14 días. El 10-dic decidiste esperar: cuando hayas visto un par de consultas reales (las primeras salieron solas el 16-dic), enciende `AGE17_CLIENT_LINK_EMAIL_READY` (el correo al cliente con el enlace privado; texto en [AGE-17/correo.md](work/AGE-17/correo.md)). |
 | SAP-12 | 0 | Encendida el 10-dic por tu decisión. Nada tuyo: ninguna búsqueda pasa aún de 90 días; el primer aviso sale hacia el 26-ene y entonces se comprueba y se cierra. |
 | AUT-17 | 48 | 25-nov: prueba real hecha (consulta enviada por Gmail y respuesta de vuelta en la app). Nada pendiente tuyo para el correo. |
 | MSG-02 | 1 | El chat de la web (fase 1) está en main y funciona. Falta: confirmar en Cloudflare la regla WAF de /api/chat* y /api/stats (ANA-09, PRE-34), terminar el avisador del VPS (Hermes) sin datos personales en el aviso, la revisión jurídica del aviso del chat y AUT-17 para contestar por correo a quien cerró la página. |

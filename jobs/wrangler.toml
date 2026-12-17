@@ -104,6 +104,10 @@ ADM11_CALENDAR_READY = "1"
 # address (server/advertiser-sync.js), add-only. No migration; sends nothing and collects nothing from the public. Only the
 # clock reads it: not in ../wrangler.toml. Switched on 24-nov-2026 by /avanzar (CONTINUIDAD).
 AGE15_AUTO_ADVERTISERS_READY = "1"
+# AGE-18: once a Jersey day a listing no advertiser has yet joins the directory's agency its photos name
+# (server/advertiser-sync.js), add-only. No migration; sends nothing itself, but an Accept on a linked home can then email
+# that agency (AGE-17). Switched on 17-dic-2026 with Luis's yes. Only the clock reads it: not in ../wrangler.toml.
+AGE18_ADVERTISER_LINKS_READY = "1"
 # AGE-05: enquiry emails to advertisers. Switched on 24-nov-2026 by Luis; keep equal in ../wrangler.toml. To stop,
 # switch off here first.
 AGE05_SEND_READY = "1"
