@@ -16,8 +16,10 @@ const card = ({ id, index = '/properties-for-sale', title = 'La Rue des Pres, St
   <li><i class="fas fa-bath"></i><span class="IconNum">${baths} </span></li></ul>
   <div class="eapow-overview-short-desc"><p>We are delighted to present…</p></div><div class="eapow-mod-readmore">
   <a href="${index}/property/${id}-la-rue-des-pres" class="btn btn-primary">View Full Details</a></div></div></div>`;
-const page = (cards, index = '/properties-for-sale', next) => `<html><body>${cards.join('\n')}
-  ${next ? `<a href="${index}?start=${next}">Next</a>` : ''}<div class="sidebar"><div class="eapow-bannertopright"><img alt="Sold STC"></div></div></body></html>`;
+// A page of the index with the site's own count ("Results 13 - 24 of 37") and its link to the next page.
+const page = (cards, index = '/properties-for-sale', { start = 0, total = start + cards.length, count = true } = {}) => `<html><body>
+  ${count ? `<div class="eapow-results"><span>Results ${start + 1} - ${start + cards.length}</span> of ${total}</div>` : ''}${cards.join('\n')}
+  ${start + cards.length < total ? `<a href="${index}?start=${start + 12}">Next</a>` : ''}<div class="sidebar"><div class="eapow-bannertopright"><img alt="Sold STC"></div></div></body></html>`;
 
 test('the parish is the title\'s own last part, one of the 12; a road or a village named after one is not it', () => {
   assert.deepEqual(['La Route de St Aubin, St Lawrence, Jersey', 'Le Mont de Gouray, St. Martin', 'No.1 Isla Villas, St. Saviours hill',
@@ -29,7 +31,7 @@ test('the parish is the title\'s own last part, one of the 12; a road or a villa
 test('parse: price as written, rooms, the parish of the title; taken (by its banner) and no-bedroom cards are left out', () => {
   const r = parseLeMaistreIndex(page([card({ id: 1 }), card({ id: 2, banner: 'Sold STC' }), card({ id: 3, beds: null, title: 'Building plot, Trinity' }),
     card({ id: 4, price: 'Offers invited £2,200,000', title: 'La Ruelle du Coin, St. Ouen' }), card({ id: 5, price: 'POA' }),
-    card({ id: 6, banner: 'New', title: 'Les Champs, La Grande Route de St Martin' }), card({ id: 7, banner: 'Let Agreed' })], '/properties-for-sale', 12),
+    card({ id: 6, banner: 'New', title: 'Les Champs, La Grande Route de St Martin' }), card({ id: 7, banner: 'Let Agreed' })], '/properties-for-sale', { total: 19 }),
   '/properties-for-sale', 'sale', 0);
   assert.deepEqual(r.items.map(i => [i.id, i.operation, i.parish, i.bedrooms, i.bathrooms, i.financial_terms[0].raw_text]),
     [['1', 'sale', 'St Saviour', 4, 3, '£1,795,000'], ['4', 'sale', 'St Ouen', 4, 3, '£2,200,000'], ['6', 'sale', null, 4, 3, '£1,795,000']]);
@@ -51,8 +53,8 @@ const ctx = (over = {}) => ({ source_ref: 'src-le-maistre-estates', channel_id: 
 
 test('readPage: the sale list page by page on www., then the let list, 10 records at most a call; the sweep accepts them', async () => {
   const sale = n => Array.from({ length: n }, (_, i) => card({ id: 100 + i })), calls = [];
-  const r = reader({ 'https://www.estates.je/properties-for-sale': page(sale(12), '/properties-for-sale', 12),
-    'https://www.estates.je/properties-for-sale?start=12': page([card({ id: 300 })]),
+  const r = reader({ 'https://www.estates.je/properties-for-sale': page(sale(12), '/properties-for-sale', { total: 13 }),
+    'https://www.estates.je/properties-for-sale?start=12': page([card({ id: 300 })], '/properties-for-sale', { start: 12 }),
     'https://www.estates.je/properties-to-let': page([card({ id: 400, index: '/properties-to-let', price: '£1,950 pcm', beds: 1 })], '/properties-to-let') }, calls);
   const seen = [];
   for (let cursor = null, n = 0; n < 10; n++) {
@@ -82,4 +84,20 @@ test('readPage: an empty let list ("no records were found") ends the channel aft
     'https://www.estates.je/properties-to-let': '<html><body><div class="eapow-mainheader">To let</div><p>Sorry, no records were found.</p></body></html>' });
   const a = await r.readPage(ctx()), b = await r.readPage(ctx({ cursor: a.next_cursor }));
   assert.deepEqual([a.records.length, a.next_cursor, b.records.length, b.exhausted], [1, '1:0:0', 0, true]);
+});
+
+test('readPage: the list goes on while the site\'s own count says so; a page that disagrees with its count fails the channel', async () => {
+  const sale = (n, from = 100) => Array.from({ length: n }, (_, i) => card({ id: from + i })), code = async (table, cursor = null) =>
+    reader(table).readPage(ctx({ cursor })).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code));
+  // The count says 13 but the page has no link to the next: the next page is still asked.
+  const calls = [], noLink = page(sale(12), '/properties-for-sale', { total: 13 }).replace(/<a href="[^"]*start=12">Next<\/a>/, '');
+  const r = reader({ 'https://www.estates.je/properties-for-sale': noLink,
+    'https://www.estates.je/properties-for-sale?start=12': page([card({ id: 300 })], '/properties-for-sale', { start: 12 }),
+    'https://www.estates.je/properties-to-let': page([], '/properties-to-let', { count: false }).replace('<body>', '<body><p>Sorry, no records were found.</p>') }, calls);
+  for (let cursor = null, n = 0; n < 6; n++) { const p = await r.readPage(ctx({ cursor })); if (p.exhausted) break; cursor = p.next_cursor; }
+  assert.ok(calls.some(c => c[0] === 'https://www.estates.je/properties-for-sale?start=12'));
+  // Fewer cards than its count, no count at all, or a count still going on past the last page it may read (the 9th).
+  assert.equal(await code({ 'https://www.estates.je/properties-for-sale': page(sale(5), '/properties-for-sale').replace('Results 1 - 5', 'Results 1 - 12') }), 'invalid_response');
+  assert.equal(await code({ 'https://www.estates.je/properties-for-sale': page(sale(3), '/properties-for-sale', { count: false }) }), 'invalid_response');
+  assert.equal(await code({ 'https://www.estates.je/properties-for-sale?start=96': page(sale(12), '/properties-for-sale', { start: 96, total: 130 }) }, '0:96:0'), 'invalid_response');
 });

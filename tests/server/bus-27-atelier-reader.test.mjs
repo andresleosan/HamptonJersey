@@ -67,3 +67,16 @@ test('readPage: off the reviewed host or path, a bad cursor or a page that is no
   // A sub-channel at /properties/ reads the same index.
   assert.equal((await reader([atelierPage([atelierCard({ id: 1 })])]).readPage(ctx({ allowed_paths: ['/properties/'] }))).records.length, 1);
 });
+
+test('parse: reserved, offer-accepted and shop cards are left out too', () => {
+  const r = parseAtelierIndex(atelierPage([atelierCard({ id: 1, label: 'Reserved' }), atelierCard({ id: 2, label: 'Offer Accepted' }),
+    atelierCard({ id: 3, type: 'Shop' }), atelierCard({ id: 4 })]));
+  assert.deepEqual(r.items.map(i => i.id), ['4']);
+});
+
+test('readPage: an index with no card it can read, or one going on past the last page it may ask (19), fails rather than ends', async () => {
+  const code = async (p, over) => (await reader([p]).readPage(ctx(over)).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code)));
+  assert.equal(await code(atelierPage([])), 'invalid_response');
+  assert.equal(await code(atelierPage(['<div class="item-listing-wrap hz-item-gallery-js">redesigned</div>'])), 'invalid_response');
+  assert.equal(await code(atelierPage([atelierCard({ id: 1 })], 20), { cursor: '19:0' }), 'invalid_response');
+});

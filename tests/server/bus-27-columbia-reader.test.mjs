@@ -11,7 +11,7 @@ const card = ({ slug, title = 'One-bedroom apartment, Bath Street', parish = 'St
   href="/listings/${slug}"><div class="ph"><img alt="Representative photo"></div>${tag ? `<div class="tag">${tag}</div>` : ''}<div class="meta">
   <div class="register-line"><span>Cover property</span><span>${parish}</span></div><h3>${title}</h3><div class="loc">${type}<!-- --> · <!-- -->${rooms}</div>
   <div class="specs"><span>${baths}</span><span class="price">${price}</span><span aria-hidden="true">View record ↗</span></div></div></a>`;
-const page = cards => `<html><body><div class="filter-status" aria-live="polite"><span>Showing ${cards.length} of ${cards.length} properties</span></div>
+const page = (cards, total = cards.length) => `<html><body><div class="filter-status" aria-live="polite"><span>Showing <!-- -->${cards.length}<!-- --> of <!-- -->${total}<!-- --> properties</span></div>
   <div class="grid">${cards.join('')}</div></body></html>`;
 
 test('parse: homes to let by the month with their rooms and parish; commercial, parking, taken and other terms are left out', () => {
@@ -56,4 +56,13 @@ test('readPage: off the reviewed host or path, a bad cursor or a page that is no
   assert.equal(await code('', { cursor: 'x' }), 'invalid_response');
   assert.equal(await code('<html>maintenance</html>'), 'invalid_response');
   assert.equal(await code(new Response('', { status: 429, headers: { 'retry-after': '600' } })), 'rate_limited');
+});
+
+test('readPage: the page must hold every property its own count states ("Showing 17 of 17"), or the channel fails', async () => {
+  const code = async p => (await reader([p]).readPage(ctx()).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code)));
+  const three = [1, 2, 3].map(i => card({ slug: `flat-${i}` }));
+  assert.equal(await code(page(three, 30)), 'invalid_response'); // the list now goes on past this page
+  assert.equal(await code(page(three).replace(/Showing[\s\S]*?properties/, 'Showing 4 of 4 properties')), 'invalid_response'); // cards it can't read
+  assert.equal(await code(page(three).replace(/Showing[\s\S]*?properties/, '')), 'invalid_response'); // no count at all
+  assert.equal((await reader([page([])]).readPage(ctx())).exhausted, true); // "Showing 0 of 0": nothing to let today
 });

@@ -21,10 +21,12 @@ const bedroomsOf = s => { const m = /\b(\d{1,2}|one|two|three|four|five|six|seve
 
 export function parseBricksIndex(html, pageNo = 1) {
   const items = [];
+  let readable = 0; // cards with their id and link, whatever they are: none on a page means its markup changed
   for (const [, cls, body] of html.matchAll(/<li class="([^"]*\btype-property\b[^"]*)">([\s\S]*?)<\/li>/g)) {
     const id = /\bpost-(\d{1,10})\b/.exec(cls), dept = DEPARTMENTS[/\bdepartment-([a-z-]+)/.exec(cls)?.[1]];
     const type = /\bproperty_type-([a-z-]+)/.exec(cls)?.[1] ?? '';
     const link = /<h3><a href="(https:\/\/bricksandmortarjersey\.com\/property\/[a-z0-9-]+\/)">([\s\S]*?)<\/a><\/h3>/.exec(body);
+    if (id && link) readable++;
     const price = /class="price">([\s\S]*?)<\/div>/.exec(body), summary = text(/class="summary">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '');
     if (!id || !dept || !link || !price || !new RegExp(`\\bavailability-${dept[1]}\\b`).test(cls)) continue;
     const title = text(link[2]), parish = parishInText(title);
@@ -36,7 +38,7 @@ export function parseBricksIndex(html, pageNo = 1) {
       financial_terms: [{ kind: operation === 'rent' ? 'rent' : 'sale_price', amount_minor: Math.round(parseFloat(raw[0].replace(/[^\d.]/g, '')) * 100),
         currency: 'GBP', period, raw_text: raw[0] }] });
   }
-  return { items, hasNext: html.includes(`${INDEX}page/${pageNo + 1}/`) };
+  return { items, readable, hasNext: html.includes(`${INDEX}page/${pageNo + 1}/`) };
 }
 
 const record = item => ({ external_key: `bricks:${item.id}`, raw: { listing_url: item.url, price_text: item.financial_terms[0].raw_text },
@@ -52,9 +54,11 @@ export function bricksReader({ fetchImpl = fetch } = {}) {
     const pageNo = Number(m[1]), offset = Number(m[2]);
     const html = await fetchAllowed(fetchImpl, `https://${host}${INDEX}${pageNo > 1 ? `page/${pageNo}/` : ''}`, { host, path, signal });
     if (!html.includes('propertyhive')) throw new SourceReadError('invalid_response');
-    const { items, hasNext } = parseBricksIndex(html, pageNo);
+    const { items, readable, hasNext } = parseBricksIndex(html, pageNo);
+    // No card it can read, or a list going on past the last page it may ask: the channel fails rather than end there.
+    if (!readable || (hasNext && pageNo >= MAX_PAGES)) throw new SourceReadError('invalid_response');
     const slice = items.slice(offset, offset + PER_PAGE), more = offset + PER_PAGE < items.length;
-    const last = !more && (!hasNext || pageNo >= MAX_PAGES);
+    const last = !more && !hasNext;
     return { records: slice.map(record), exhausted: last, next_cursor: last ? null : more ? `${pageNo}:${offset + PER_PAGE}` : `${pageNo + 1}:0` };
   } };
 }

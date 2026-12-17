@@ -45,6 +45,10 @@ export function columbiaReader({ fetchImpl = fetch } = {}) {
     if (!Number.isInteger(offset)) throw new SourceReadError('invalid_response');
     const html = await fetchAllowed(fetchImpl, `https://www.${host.replace(/^www\./, '')}${INDEX}`, { host, path, signal });
     if (!/class="filter-status"/.test(html)) throw new SourceReadError('invalid_response');
+    // The site's own count, "Showing 17 of 17 properties": every property must be on this one page, as a card it reads,
+    // or the channel fails rather than hand over a part.
+    const shown = /Showing\s+(\d{1,4})\s+of\s+(\d{1,4})/.exec(text(html)), cards = html.match(/<a class="card[^"]*"/g)?.length ?? 0;
+    if (!shown || shown[1] !== shown[2] || cards !== Number(shown[2])) throw new SourceReadError('invalid_response');
     const items = parseColumbia(html), slice = items.slice(offset, offset + PER_PAGE), last = offset + PER_PAGE >= items.length;
     return { records: slice.map(record), exhausted: last, next_cursor: last ? null : String(offset + PER_PAGE) };
   } };

@@ -58,6 +58,17 @@ test('readPage: a short feed page is the last one asked', async () => {
   assert.equal(calls.length, 3);
 });
 
+test('readPage: a feed page past the last answers 404 with an empty feed, read as the end; any other 404 still fails', async () => {
+  // 14 cards and 12 feed items, 6 a page: the third page is asked, and the site answers it as WordPress does.
+  const cards = Array.from({ length: 14 }, (_, i) => card({ id: i })), items = Array.from({ length: 12 }, (_, i) => item(`home-${i}`));
+  const gone = () => new Response(feed([]).replace('Properties', 'Page not found'), { status: 404 });
+  const calls = [], a = await reader([listing(cards), feed(items.slice(0, 6)), feed(items.slice(6)), gone()], calls).readPage(ctx());
+  assert.deepEqual([calls.length, a.records.length, a.next_cursor], [4, 10, '10']);
+  const code = async p => reader(p).readPage(ctx()).then(() => null, e => e.code);
+  assert.equal(await code([listing(cards), feed(items.slice(0, 6)), feed(items.slice(6)), new Response('<html>gone</html>', { status: 404 })]), 'unavailable');
+  assert.equal(await code([listing(cards), gone()]), 'unavailable');
+});
+
 test('readPage: off the reviewed host or path, a bad cursor, a page that is not the listing or a feed that is not one is refused', async () => {
   const code = async (p, over) => (await reader(p).readPage(ctx(over)).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code)));
   assert.equal(await code([''], { allowed_hosts: ['evil.example'] }), 'access_denied');
@@ -66,4 +77,20 @@ test('readPage: off the reviewed host or path, a bad cursor, a page that is not 
   assert.equal(await code(['<html>maintenance</html>']), 'invalid_response');
   assert.equal(await code([listing([card({ id: 1 })]), '<html>not a feed</html>']), 'invalid_response');
   assert.equal(await code([listing([card({ id: 1 })]), new Response('', { status: 503 })]), 'unavailable');
+});
+
+test('parse: a commercial department card is left out whatever its type', () => {
+  assert.deepEqual(parseRollandIndex(listing([card({ id: 1, avail: 'to-let', dept: 'commercial-lettings', type: 'warehouse' }),
+    card({ id: 2, avail: 'for-sale', dept: 'commercial-sales', type: 'shop' }), card({ id: 3 })])).map(i => i.id), ['3']);
+});
+
+test('readPage: a feed longer than the pages it may ask, a feed that no longer matches the list, or no card it can read fails the channel', async () => {
+  const code = async p => reader(p).readPage(ctx()).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code));
+  // 61 cards, and ten full feed pages of 6 still not reaching them.
+  const many = Array.from({ length: 61 }, (_, i) => card({ id: i })), full = n => feed(Array.from({ length: 6 }, (_, i) => item(`home-${n * 6 + i}`)));
+  assert.equal(await code([listing(many), ...Array.from({ length: 10 }, (_, n) => full(n))]), 'invalid_response');
+  // 10 homes on the list, and a feed that holds none of them.
+  const ten = Array.from({ length: 10 }, (_, i) => card({ id: i }));
+  assert.equal(await code([listing(ten), feed([item('elsewhere-1'), item('elsewhere-2')])]), 'invalid_response');
+  assert.equal(await code([listing(['<div data-elementor-type="loop-item" class="e-loop-item type-property">redesigned</div>'])]), 'invalid_response');
 });

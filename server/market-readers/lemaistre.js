@@ -13,11 +13,13 @@ const TAKEN = /sold|\bstc\b|let agreed|under offer|reserved|withdrawn/i;
 const INDEXES = [['/properties-for-sale', 'sale'], ['/properties-to-let', 'rent']];
 const text = s => s.replace(/<[^>]*>/g, ' ').replace(/&pound;/g, '£').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'")
   .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+// The site's own count on every page of a list ("Results 13 - 24 of 37"); an empty list says "no records were found".
+const COUNT = /Results\s+(\d{1,4})\s*-\s*(\d{1,4})\s+of\s+(\d{1,4})/;
 const icon = (card, name) => { const m = new RegExp(`fa-${name}"></i><span class="IconNum">\\s*(\\d{1,2})\\s*<`).exec(card); return m ? Number(m[1]) : null; };
 
 export function parseLeMaistreIndex(html, index, operation, start = 0) {
-  const items = [];
-  for (const part of html.split(/<div class="col agency\d+ eapow-row\d eapow-overview-row/).slice(1)) {
+  const items = [], cards = html.split(/<div class="col agency\d+ eapow-row\d eapow-overview-row/).slice(1);
+  for (const part of cards) {
     // A card ends with its "View Full Details" link: anything after it (a sidebar, the footer) is not the card's.
     const end = /eapow-mod-readmore">\s*<a href="[^"]*"[^>]*>[^<]*<\/a>/.exec(part);
     const card = end ? part.slice(0, end.index + end[0].length) : '';
@@ -34,7 +36,12 @@ export function parseLeMaistreIndex(html, index, operation, start = 0) {
       bedrooms, bathrooms: icon(card, 'bath'), financial_terms: [{ kind: operation === 'rent' ? 'rent' : 'sale_price',
         amount_minor: Math.round(parseFloat(raw[0].replace(/[^\d.]/g, '')) * 100), currency: 'GBP', period, raw_text: raw[0] }] });
   }
-  return { items, hasNext: html.includes(`href="${index}?start=${start + STEP}"`) };
+  // A page is whole when it holds the cards its count says, from where it was asked; the list goes on while the count does.
+  // With neither a count nor "no records", the page changed: the channel fails rather than end there.
+  const count = COUNT.exec(text(html)), [from, to, total] = (count ?? []).slice(1).map(Number);
+  const whole = count ? from === start + 1 && to <= total && cards.length === to - start
+    : start === 0 && cards.length === 0 && /Sorry, no records were found/.test(html);
+  return { items, whole, hasNext: !!count && to < total };
 }
 
 const record = item => ({ external_key: `lemaistre:${item.id}`, raw: { listing_url: item.url, price_text: item.financial_terms[0].raw_text },
@@ -53,9 +60,11 @@ export function leMaistreReader({ fetchImpl = fetch } = {}) {
     const html = await fetchAllowed(fetchImpl, `https://www.${host.replace(/^www\./, '')}${index}${start ? `?start=${start}` : ''}`,
       { host, path, signal });
     if (!html.includes('eapow-')) throw new SourceReadError('invalid_response');
-    const { items, hasNext } = parseLeMaistreIndex(html, index, operation, start);
+    const { items, whole, hasNext: nextPage } = parseLeMaistreIndex(html, index, operation, start);
+    // A list longer than the pages the reader may ask fails whole: never a part handed over as the whole.
+    if (!whole || (nextPage && start / STEP + 1 >= MAX_PAGES)) throw new SourceReadError('invalid_response');
     const slice = items.slice(offset, offset + PER_PAGE), more = offset + PER_PAGE < items.length;
-    const nextPage = hasNext && start / STEP + 1 < MAX_PAGES, last = !more && !nextPage && i === INDEXES.length - 1;
+    const last = !more && !nextPage && i === INDEXES.length - 1;
     const next = more ? `${i}:${start}:${offset + PER_PAGE}` : nextPage ? `${i}:${start + STEP}:0` : last ? null : `${i + 1}:0:0`;
     return { records: slice.map(record), exhausted: last, next_cursor: next };
   } };

@@ -56,3 +56,12 @@ test('readPage: off the reviewed host or path, a bad cursor or a page that is no
   assert.equal(await code('', { cursor: '1' }), 'invalid_response');
   assert.equal(await code('<html>maintenance</html>'), 'invalid_response');
 });
+
+test('readPage: a search page with no card it can read, or one going on past the last page it may ask (19), fails rather than ends', async () => {
+  const code = async (p, over) => (await reader([p]).readPage(ctx(over)).then(() => null, e => (assert.ok(e instanceof SourceReadError), e.code)));
+  assert.equal(await code(page([])), 'invalid_response');
+  assert.equal(await code(page(['<li class="clear type-property">redesigned</li>'])), 'invalid_response');
+  assert.equal(await code(page([card({ id: 1 })], 20), { cursor: '19:0' }), 'invalid_response');
+  // A page of only overseas or taken homes is read, not a failure: nothing of it goes on.
+  assert.deepEqual((await reader([page([card({ id: 6, title: 'Marina Area Larnaca, Cyprus' }), card({ id: 4, avail: 'sold-stc' })])]).readPage(ctx())).records, []);
+});
