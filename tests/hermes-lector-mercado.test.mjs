@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { readChannel, round, toAdvert } from "../hermes/lector-mercado.mjs";
 import { makeServer } from "../hermes/mercado.mjs";
 import { SourceReadError } from "../server/market-readers/errors.js";
+import { atelierReader } from "../server/market-readers/atelier.js";
 
 const FK = { source_ref: "src-finders-keepers", channel_id: "fk", hosts: ["finderskeepers.je"], paths: ["/"], min_interval_s: 300 };
 const KEYS = { source_ref: "src-keys-properties", channel_id: "keys", hosts: ["keys.je"], paths: ["/"], min_interval_s: 300 };
@@ -139,4 +140,22 @@ test("a round hands the custodian each channel of the day once, and it keeps eve
   assert.equal(logs.length, 3, "the custodian no longer offers a channel it queued");
   // "£1,460 pcm" is not written as such on the page (its unit is in a tag): the amount goes; a plain price goes whole.
   assert.deepEqual((await readChannel(GAUDIN, { fetchFn: agency, wait: async () => {} })).adverts.map(a => a.price_text), ["£1,460", "£2,100 pcm"]);
+});
+
+// BUS-27 first batch: a reader not yet registered (server/market-readers/index.js) is given to the round directly; what it
+// hands over must pass the real custodian's checks like the pilot's. Atelier's card is synthetic too.
+test("the first batch's Atelier reader hands the custodian adverts it keeps whole", async t => {
+  const ATELIER = { source_ref: "src-atelier-property", channel_id: "atelier", hosts: ["atelierproperty.je"], paths: ["/"], min_interval_s: 300 };
+  const card = (id, price, label = "For Sale") => `<div class="item-listing-wrap hz-item-gallery-js" data-hz-id="${id}"
+    data-images="[{&quot;image&quot;:&quot;https:\\/\\/atelierproperty.je\\/wp-content\\/uploads\\/${id}.webp&quot;}]">
+    <a href="#" class="label-status label">${label}</a>
+    <a href="https://atelierproperty.je/property/home-${id}/" class="listing-featured-thumb"><img src="x.jpg"></a>
+    <h2 class="item-title mb-2 "> <a href="https://atelierproperty.je/property/home-${id}/">Home ${id}, St. Helier</a> </h2>
+    <div class="item-v5-price mb-1"> <span class="price-prefix">Asking</span> ${price} </div>
+    <div class="item-v5-type"> House </div><ul><li class="h-beds"><span>Beds: 3</span></li><li class="h-baths"><span>Baths: 2</span></li></ul></div>`;
+  const agency = sites({ "https://atelierproperty.je/properties/": `<html><body class="houzez">${[card(1, "£749,000"), card(2, "£1,950 pcm", "For Rent"),
+    card(3, "£695,000", "SSTC")].join("\n")}</body></html>` });
+  const { logs, reader } = await custodianWith(t, [ATELIER], agency);
+  await round({ ...reader, factories: { "src-atelier-property": atelierReader } });
+  assert.deepEqual(logs, ["src-atelier-property/atelier read 1 pages, 2 adverts: queued 2, rejected 0 {}"]);
 });
