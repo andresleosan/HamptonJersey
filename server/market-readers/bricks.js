@@ -2,9 +2,10 @@
 // property search page (/view-properties/, page by page), one request per page. Each card carries its availability,
 // department, type and location as classes; from them and the card's link, title and price as written. No photos, no
 // descriptions kept, no detail pages. Only homes for sale or to let: taken, commercial and overseas cards are left out.
+// A card is in Jersey only when its title ends in one of the 12 parishes: the site tags its Cyprus homes location-st-helier.
 import { SourceReadError } from './errors.js';
 import { fetchAllowed } from './fetch.js';
-import { PARISHES, parishInText } from './parish.js';
+import { parishInText } from './parish.js';
 
 const PER_PAGE = 10, MAX_PAGES = 19, INDEX = '/view-properties/', HOST_RE = /^bricksandmortarjersey\.com$/;
 const DEPARTMENTS = { 'residential-sales': ['sale', 'for-sale'], 'residential-lettings': ['rent', 'to-let'] };
@@ -12,7 +13,6 @@ const NOT_HOME = /commercial|land|garage|parking|office|retail|plot/i, NOT_ONE_H
 const WORDS = { one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9 };
 const text = s => s.replace(/<[^>]*>/g, ' ').replace(/&pound;/g, '£').replace(/&#163;/g, '£').replace(/&amp;/g, '&')
   .replace(/&#0?39;|&#8217;/g, "'").replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
-const slugParish = slug => PARISHES.find(p => p.toLowerCase().replace(/\s+/g, '-') === slug) ?? null;
 // ponytail: the cards give no room count of their own; the summary line states it ("2 bedroom apartment", "Large 6 Bedroom
 // townhouse") and only that number is kept, never the text. A card that is not one home (a guest house, bedsits, an
 // investment of several units) is left out rather than given a wrong count.
@@ -23,16 +23,16 @@ export function parseBricksIndex(html, pageNo = 1) {
   const items = [];
   for (const [, cls, body] of html.matchAll(/<li class="([^"]*\btype-property\b[^"]*)">([\s\S]*?)<\/li>/g)) {
     const id = /\bpost-(\d{1,10})\b/.exec(cls), dept = DEPARTMENTS[/\bdepartment-([a-z-]+)/.exec(cls)?.[1]];
-    const type = /\bproperty_type-([a-z-]+)/.exec(cls)?.[1] ?? '', where = /\blocation-([a-z-]+)/.exec(cls)?.[1] ?? '';
+    const type = /\bproperty_type-([a-z-]+)/.exec(cls)?.[1] ?? '';
     const link = /<h3><a href="(https:\/\/bricksandmortarjersey\.com\/property\/[a-z0-9-]+\/)">([\s\S]*?)<\/a><\/h3>/.exec(body);
     const price = /class="price">([\s\S]*?)<\/div>/.exec(body), summary = text(/class="summary">([\s\S]*?)<\/div>/.exec(body)?.[1] ?? '');
     if (!id || !dept || !link || !price || !new RegExp(`\\bavailability-${dept[1]}\\b`).test(cls)) continue;
-    const title = text(link[2]);
-    if (NOT_HOME.test(type) || /cyprus|larnaca|spain|france/i.test(`${where} ${title}`) || NOT_ONE_HOME.test(summary)) continue;
+    const title = text(link[2]), parish = parishInText(title);
+    if (!parish || NOT_HOME.test(type) || NOT_ONE_HOME.test(summary)) continue;
     const raw = /£\s?[\d,]+(?:\.\d{1,2})?(?:\s?(?:pcm|pw|per (?:calendar )?month|per week))?/i.exec(text(price[1]));
     if (!raw) continue; // POA: nothing to tie the advert to its card
     const operation = dept[0], period = operation === 'sale' ? 'sale' : /pw|per week/i.test(raw[0]) ? 'week' : 'month';
-    items.push({ id: id[1], url: link[1], operation, title, parish: slugParish(where) ?? parishInText(title), bedrooms: bedroomsOf(summary),
+    items.push({ id: id[1], url: link[1], operation, title, parish, bedrooms: bedroomsOf(summary),
       financial_terms: [{ kind: operation === 'rent' ? 'rent' : 'sale_price', amount_minor: Math.round(parseFloat(raw[0].replace(/[^\d.]/g, '')) * 100),
         currency: 'GBP', period, raw_text: raw[0] }] });
   }

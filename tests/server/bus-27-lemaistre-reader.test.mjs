@@ -19,18 +19,20 @@ const card = ({ id, index = '/properties-for-sale', title = 'La Rue des Pres, St
 const page = (cards, index = '/properties-for-sale', next) => `<html><body>${cards.join('\n')}
   ${next ? `<a href="${index}?start=${next}">Next</a>` : ''}<div class="sidebar"><div class="eapow-bannertopright"><img alt="Sold STC"></div></div></body></html>`;
 
-test('the parish is the last of the 12 a title names as a whole word; a road or a village named after one is not it', () => {
+test('the parish is the title\'s own last part, one of the 12; a road or a village named after one is not it', () => {
   assert.deepEqual(['La Route de St Aubin, St Lawrence, Jersey', 'Le Mont de Gouray, St. Martin', 'No.1 Isla Villas, St. Saviours hill',
-    'Gorey Village', 'Rue de Trinity, Saint Helier', 'La Vallee de St Peter, St Peter'].map(parishInText),
-  ['St Lawrence', 'St Martin', null, null, 'St Helier', 'St Peter']);
+    'Gorey Village', 'Rue de Trinity, Saint Helier', 'La Vallee de St Peter, St Peter', 'Les Champs, La Grande Route de St Martin',
+    'Flat 2, St Helier, JE2 4UH', 'Marina Area Larnaca, Cyprus'].map(parishInText),
+  ['St Lawrence', 'St Martin', null, null, 'St Helier', 'St Peter', null, 'St Helier', null]);
 });
 
-test('parse: price as written, rooms, the parish of the title; bannered (taken) cards and cards with no bedrooms are left out', () => {
+test('parse: price as written, rooms, the parish of the title; taken (by its banner) and no-bedroom cards are left out', () => {
   const r = parseLeMaistreIndex(page([card({ id: 1 }), card({ id: 2, banner: 'Sold STC' }), card({ id: 3, beds: null, title: 'Building plot, Trinity' }),
-    card({ id: 4, price: 'Offers invited £2,200,000', title: 'La Ruelle du Coin, St. Ouen' }), card({ id: 5, price: 'POA' })], '/properties-for-sale', 12),
+    card({ id: 4, price: 'Offers invited £2,200,000', title: 'La Ruelle du Coin, St. Ouen' }), card({ id: 5, price: 'POA' }),
+    card({ id: 6, banner: 'New', title: 'Les Champs, La Grande Route de St Martin' }), card({ id: 7, banner: 'Let Agreed' })], '/properties-for-sale', 12),
   '/properties-for-sale', 'sale', 0);
   assert.deepEqual(r.items.map(i => [i.id, i.operation, i.parish, i.bedrooms, i.bathrooms, i.financial_terms[0].raw_text]),
-    [['1', 'sale', 'St Saviour', 4, 3, '£1,795,000'], ['4', 'sale', 'St Ouen', 4, 3, '£2,200,000']]);
+    [['1', 'sale', 'St Saviour', 4, 3, '£1,795,000'], ['4', 'sale', 'St Ouen', 4, 3, '£2,200,000'], ['6', 'sale', null, 4, 3, '£1,795,000']]);
   assert.deepEqual(r.items[0].financial_terms, [{ kind: 'sale_price', amount_minor: 179500000, currency: 'GBP', period: 'sale', raw_text: '£1,795,000' }]);
   assert.equal(r.items[0].url, 'https://www.estates.je/properties-for-sale/property/1-la-rue-des-pres');
   assert.equal(r.hasNext, true);

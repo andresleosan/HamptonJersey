@@ -1,13 +1,15 @@
 // BUS-27 (first batch): automatic reader for Le Maistre Estates (estates.je). It reads only the two listing indexes, homes
 // for sale (/properties-for-sale) and to let (/properties-to-let), 12 cards a page (?start=12, 24…), one request per page,
 // from the cards alone: link, price as the card writes it, rooms and the parish the title names. No photos, no
-// descriptions, no detail pages. A card with a banner (Sold STC, Let agreed…) is taken and left out, and so is one with no
-// bedrooms (a plot, a garage). The site answers from www., so the pages are asked there, saving the redirect's request.
+// descriptions, no detail pages. A card whose banner says it is taken (Sold STC, Let agreed…; not "New") is left out, and
+// so is one with no bedrooms (a plot, a garage). The site answers from www., so the pages are asked there, saving the
+// redirect's request.
 import { SourceReadError } from './errors.js';
 import { fetchAllowed } from './fetch.js';
 import { parishInText } from './parish.js';
 
 const PER_PAGE = 10, STEP = 12, MAX_PAGES = 9, HOST_RE = /^(?:www\.)?estates\.je$/;
+const TAKEN = /sold|\bstc\b|let agreed|under offer|reserved|withdrawn/i;
 const INDEXES = [['/properties-for-sale', 'sale'], ['/properties-to-let', 'rent']];
 const text = s => s.replace(/<[^>]*>/g, ' ').replace(/&pound;/g, '£').replace(/&amp;/g, '&').replace(/&#0?39;/g, "'")
   .replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -21,7 +23,8 @@ export function parseLeMaistreIndex(html, index, operation, start = 0) {
     const card = end ? part.slice(0, end.index + end[0].length) : '';
     const id = /id="eapow-listing-(\d{1,12})"/.exec(card), link = new RegExp(`href="(${index}/property/(\\d{1,12})-[a-z0-9-]{1,160})"`).exec(card);
     const title = /<h3>([\s\S]*?)<\/h3>/.exec(card), price = /class="eapow-overview-price propPrice">([\s\S]*?)<\/span>/.exec(card);
-    if (!id || !link || link[2] !== id[1] || !title || !price || /eapow-banner[a-z]*">\s*<img/.test(card)) continue;
+    const banners = [...card.matchAll(/eapow-banner[a-z]*">\s*<img[^>]*alt="([^"]*)"/g)].map(m => m[1]);
+    if (!id || !link || link[2] !== id[1] || !title || !price || banners.some(b => TAKEN.test(b))) continue;
     const bedrooms = icon(card, 'bed');
     // The amount as the card writes it, without "Asking price" or "Offers invited": what the market custodian finds.
     const raw = /£\s?[\d,]+(?:\.\d{1,2})?(?:\s?(?:pcm|pw|per (?:calendar )?month|per week))?/i.exec(text(price[1]));

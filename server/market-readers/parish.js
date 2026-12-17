@@ -1,11 +1,11 @@
-// BUS-27: the parish a listing's title or address names, for readers whose cards have no parish of their own: the last of
-// Jersey's 12 named as a whole word ("…, St. Lawrence, Jersey"). "St. Saviours hill" is a road and "St Aubin" a village,
-// so neither counts; none named stays unknown, never guessed.
+// BUS-27: the parish a listing's title names, for readers whose cards have no parish of their own: only when it is the
+// title's own last part ("…, St. Lawrence" or "…, St Martin, Jersey"). A road or a village named after one ("La Grande
+// Route de St Martin", "St. Saviours hill", "St Aubin") is not the parish; none named stays unknown, never guessed.
 export const PARISHES = ['Grouville', 'St Brelade', 'St Clement', 'St Helier', 'St John', 'St Lawrence', 'St Martin', 'St Mary',
   'St Ouen', 'St Peter', 'St Saviour', 'Trinity'];
+const key = s => s.toLowerCase().replace(/\bsaint\s+|\bst\.?\s+/g, 'st ').replace(/[^a-z ]/g, '').replace(/\s+/g, ' ').trim();
 
 export function parishInText(text) {
-  const t = String(text ?? '').toLowerCase().replace(/\bst\.?\s+|\bsaint\s+/g, 'st ');
-  return PARISHES.map(p => [p, Math.max(-1, ...[...t.matchAll(new RegExp(`\\b${p.toLowerCase()}\\b`, 'g'))].map(m => m.index))])
-    .filter(([, i]) => i >= 0).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+  const parts = String(text ?? '').split(',').map(s => s.trim().toLowerCase()).filter(s => s && !/^(jersey|channel islands|je\d)/.test(s)).map(key);
+  return PARISHES.find(p => key(p) === parts.at(-1)) ?? null;
 }
