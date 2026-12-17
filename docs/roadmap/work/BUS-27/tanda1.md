@@ -31,13 +31,14 @@
 | Bricks & Mortar Jersey | **Sí, solo ventas** | Las 15 fichas de `/view-properties/`: entran 10. Quedan fuera 2 en Chipre, una casa de huéspedes, un edificio de habitaciones y una inversión de varias unidades. Una ficha solo entra si su título termina en una de las 12 parroquias, porque la web marca las de Chipre como St Helier. Hoy no publica alquileres: su búsqueda de alquiler (`/search-results/?department=residential-lettings`) no da ninguno. |
 | Atelier Property | **Sí** | Las 14 casas en una página (`/properties/`): entran 13 y 1 SSTC queda fuera. Hoy no tiene fichas en el archivo; entra porque su web se lee entera. |
 | Property Store Jersey | No | `psj.je` redirige a otro dominio (`propertystorejersey.com`), que no está revisado. |
-| Rolland Estates | No, por ahora | `/properties/` muestra sus 24 fichas en una página (17 en venta), pero el precio de cada una queda a unos 1.700 caracteres de su propio enlace y a unos 740 del enlace de la ficha siguiente. Con la regla del custodio saldrían rechazados 15 de los 17 anuncios. El feed (`/properties/feed/`) pone el precio junto al enlace, pero no dice qué casas están vendidas. El mapa (`/map-search/`) tampoco lo dice, y da el precio como un número sin «£». |
+| Rolland Estates | **Sí, juntando dos páginas** | `/properties/` muestra sus 24 fichas (17 en venta) y dice cuáles están vendidas, pero cada precio queda más cerca del enlace de la ficha siguiente que del suyo: con esa página sola, el custodio rechazaría 15 de los 17. Su feed (`/properties/feed/`, 10 por página) pone el precio justo después de su enlace. El lector toma el estado de la primera y solo da una casa si el feed tiene su enlace con el mismo precio: entran 16. La otra no está en el feed. `/lettings/` es la página de servicios para propietarios, sin anuncios, y el mapa (`/map-search/`) no dice qué casas están vendidas. |
 | Harding Green | No | No es una agencia de Jersey: su portada lista propiedades internacionales y nombra Jersey una sola vez. |
 
 ## Qué se construye
 
 - Un lector por agencia en `server/market-readers/`, con pruebas de HTML sintético. Cada uno se probó además sobre sus páginas reales del 17-dic, con el custodio real, sin rechazos.
 - La parroquia, cuando la ficha no la trae aparte, es la última parte del título si es una de las 12 (`parish.js`). Un camino o un pueblo con nombre de parroquia («La Grande Route de St Martin», «St Aubin») no cuenta, y entonces queda vacía.
+- Rolland lee dos clases de página, como Keys: su lista dice qué casas están en venta y su feed ata cada precio a su enlace.
 - Los lectores **no se registran todavía** en `READER_FACTORIES`. El barrido de la app (`server/jobs.js`) usa los mismos lectores y empezaría a leer esas webs desde Cloudflare, donde Luis decidió que no se lea (9-dic: «en el Hermes dedicado»).
 
 ## Activación, después de las dos noches del piloto
@@ -55,6 +56,5 @@
 ## Las demás, en otra tanda
 
 - **Broadlands y Property Store.** Revisar en Market inventory las rutas nuevas de Broadlands y el dominio nuevo de Property Store. Es una decisión de la revisión de canales (BUS-19).
-- **Rolland.** Como Fine & Country y Dandara, necesita un cambio del custodio: que ate el precio a la ficha que lo contiene y no al enlace más cercano. Su feed solo no basta, porque no dice qué casas están vendidas.
 - **Fine & Country y Dandara.** Que el custodio compare el precio sin las etiquetas que lo parten. Es un cambio del custodio, que hoy las conserva a propósito, y necesita su propia prueba y volver a instalarlo.
 - **Hunt, Slomans, Maillard y Sarre.** Necesitan un navegador o un contrato que admita la petición de «Load More». Es la tanda de canales sin lector de código ([fase 3](fase3.md), fuera de alcance).
