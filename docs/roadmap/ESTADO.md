@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+17-dic-2026 · **AGE-18 hecha:** cada casa con match abierto que anuncia una agencia tiene su contacto de oficina en Advertisers (correo y teléfono, leídos de la web de cada agencia); las que no tienen, son de Hampton o una ficha creada a mano sin su anunciante, y su tarjeta lo dice. Cada día el reloj enlaza solo cada ficha que nadie tiene con la agencia que nombran sus fotos, así que un match nuevo muestra a quién llamar en Shortlisted y su Accept puede preguntar a la agencia (AGE-17). Se quitó la agencia de prueba de las casas reales a las que seguía enlazada. 179 de 228 → 180 de 228.
+
 16-dic-2026 · **AGE-20 hecha:** Clients › Shortlisted muestra todas las casas aceptadas de las búsquedas activas en dos grupos, «Need to contact the agency» y «Waiting for viewing arrangement», la más antigua primero. Cada fila dice para quién es, cómo están la disponibilidad y la consulta, y el siguiente paso, con los teléfonos y el correo de quien anuncia; «Details» abre la tarjeta de siempre (consulta para copiar, estado tras la llamada, Book viewing). No envía nada. 178 de 228 → 179 de 228.
 
 16-dic-2026 · **AGE-20 nueva (petición de Luis):** página Shortlisted en Clients con todas las casas aceptadas de todos los aplicantes: para quién es cada una, los teléfonos y el correo de quien la anuncia, la consulta de disponibilidad para copiar y pegar, el estado tras la llamada y el siguiente paso. **AGE-18 la construye esta sesión** (decisión de Luis). 178 de 227 → 178 de 228.
