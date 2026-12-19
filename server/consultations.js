@@ -25,6 +25,7 @@ import { confirmationReader, availabilityReady, confirmationStatements, propagat
 import { taskStatements } from "./notification-tasks.js";
 import { CHECK_LABEL } from "./candidate-state.js";
 import { evidenceReady } from "./consultation-evidence.js";
+import { hamptonHome } from "./listing-provenance.js";
 
 export const enquiriesReady = env => env?.AGE03_ENQUIRIES_READY === "1";
 // AGE-05 needs EST-15 too: a property confirmed as not available must take what is pending out before anything is sent.
@@ -700,6 +701,10 @@ export function enquiries(gates) {
       if (reachable.length !== 1) return { held: reachable.length ? "The property has more than one advertiser with an email address in the directory, so the app does not choose."
         : "The property has no advertiser with an email address in the directory." };
       const to = reachable[0], contact = to.contacts.find(c => c.key && emailAddress(c.email));
+      // AGE-21: the owner of a Hampton home (an individual or organisation of the directory, as OFE-02 keeps the seller)
+      // is called by the team, never written to by the app on its own: Luis decided the Accept for agencies (8-dic-2026).
+      if (to.kind !== "agency" && (await env.DB.prepare(`SELECT ${hamptonHome("?1")} AS own`).bind(m.listing_id).first()).own)
+        return { held: "This is a Hampton home and its owner is the only one with an email address in the directory: the app does not write to an owner by itself. Call them: their details are on the match card.", owner: true };
       const call = (body, at = id) => ({ request: new Request("https://app.invalid/", { method: "POST", body: JSON.stringify(body) }), env, admin, params: [String(at)] });
       const made = await (await prepare(call({ operation_id: crypto.randomUUID(), kind: "general", advertiser_id: to.id, contact_key: contact.key }))).json();
       if (!made.created) return { joined: true };

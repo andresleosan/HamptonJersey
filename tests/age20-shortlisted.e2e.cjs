@@ -68,10 +68,12 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.equal(await row.getByRole('link',{name:'01534 111 222'}).getAttribute('href'),'tel:01534111222');
    assert.equal(await row.getByRole('link',{name:'sales@agency.example'}).getAttribute('href'),'mailto:sales@agency.example');
    await row.getByText('Next: ask the agency whether it is still available.').waitFor();
-   // The other buyer's home, accepted earlier, waits for its viewing; a Hampton home, it has no agency to call and says so (AGE-18).
+   // The other buyer's home, accepted earlier, waits for its viewing; a Hampton home with no owner on record, it says so
+   // and offers to add them (AGE-18, AGE-21).
    const waiting=rowOf('awaiting_viewing',`AGE20 ${width} home 2`);
    await waiting.getByText('Next: book the viewing.').waitFor();
-   await waiting.getByText('No agency to call: this is a Hampton home. Confirm availability with its owner.').waitFor();
+   await waiting.getByText('No owner on record for this Hampton home.').waitFor();
+   assert.equal(await waiting.getByRole('link',{name:'Add the owner'}).getAttribute('href'),`#/advertisers/owner/${homes[1]}`);
    assert.match(await group('contact_agency').locator('h2').innerText(),/Need to contact the agency\s*1/);
    assert.match(await group('awaiting_viewing').locator('h2').innerText(),/Waiting for viewing arrangement\s*1/);
    assert.ok(await wide(),`no sideways scroll at ${width}`);

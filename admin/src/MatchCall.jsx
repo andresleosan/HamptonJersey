@@ -16,15 +16,17 @@ export const REASON = Object.fromEntries([...REJECT_REASONS, ...GONE]);
 const number = v => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(/[£,\s]/g, "")));
 const tel = n => `tel:${n.replace(/[^\d+]/g, "")}`;
 
-// own (AGE-18): a Hampton home, on its website or with its photos, has no agency to ask.
-export function Contacts({ list, own }) {
-  if (!list?.length) return <p className="muted">{own ? "No agency to call: this is a Hampton home. Confirm availability with its owner."
-    : "No contact found for whoever advertises this home. Add them in Advertisers to call from here."}</p>;
-  return <ul className="call-contacts">{list.map(a => <li key={a.id}><strong>{a.name}</strong>
-    {a.contacts.length ? a.contacts.map((c, i) => <span key={i}>{" · "}{c.name && `${c.name}: `}
+// own (AGE-18): a Hampton home, on its website or with its photos, has no agency to ask. AGE-21: its owner is an individual
+// or organisation of Advertisers linked to it (where OFE-02 finds the seller), marked as such, or added from here.
+export function Contacts({ list, own, listingId }) {
+  const add = own && !list?.some(a => a.kind !== "agency") && <p className="muted">No owner on record for this Hampton home.{" "}
+    <a href={`#/advertisers/owner/${listingId}`} aria-label={`Add the owner of ${listingId}`}>Add the owner</a> to call them from here.</p>;
+  if (!list?.length) return add || <p className="muted">No contact found for whoever advertises this home. Add them in Advertisers to call from here.</p>;
+  return <>{add}<ul className="call-contacts">{list.map(a => <li key={a.id}><strong>{a.name}</strong>{own && a.kind !== "agency" && <span className="muted"> (owner)</span>}
+    {a.contacts.length ? a.contacts.map((c, i) => <span key={i}>{" · "}{c.name && c.name !== a.name && `${c.name}: `}
       {c.phones.map((p, j) => <span key={j}>{j ? ", " : ""}<a href={tel(p.number)}>{p.number}</a>{p.label && <span className="muted"> ({p.label})</span>}</span>)}
       {c.email && <>{c.phones.length ? ", " : ""}<a href={`mailto:${c.email}`}>{c.email}</a></>}</span>)
-      : <span className="muted"> · no email or phone yet</span>}</li>)}</ul>;
+      : <span className="muted"> · no email or phone yet</span>}</li>)}</ul></>;
 }
 
 // onChanged(text): the match was saved; the list reloads (a closed match moves to Rejected).
@@ -50,7 +52,7 @@ export default function MatchCall({ match, disabled, busy, onChanged, tenant }) 
   };
   return <section className="match-call" aria-labelledby={`call-${match.id}`}>
     <h4 id={`call-${match.id}`}>Agency call</h4>
-    <Contacts list={match.contacts} own={match.own} />
+    <Contacts list={match.contacts} own={match.own} listingId={match.listing.id} />
     {c.status === "deal_agreed" ? <p><span className="badge positive">Deal agreed</span>
       {` · Recorded in ${match.listing.operation === "rent" ? "Rentals" : "Sales"}`}{by}</p>
     : <form className="call-form" noValidate onSubmit={save}>

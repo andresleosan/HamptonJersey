@@ -115,7 +115,7 @@ export async function afterAccept(env, matchId, admin) {
   if (m.counts) {
     let r;
     try { r = await auto(env, admin, m.id); } catch { r = { held: "The enquiry could not be prepared." }; }
-    if (r.held) await held(env, m, "enquiry", `${r.held} Ask the agency yourself, as before.`, admin);
+    if (r.held) await held(env, m, "enquiry", r.owner ? r.held : `${r.held} Ask the agency yourself, as before.`, admin); // AGE-21: an owner is called
     else if (r.sent || r.joined) await env.DB.batch([event(env, m.applicant_id, `enquiry_${r.sent ? "sent" : "joined"}`, { listing_id: m.listing_id }, admin)]);
   }
   await present(env, { listingId: m.listing_id, matchId: m.id, admin });

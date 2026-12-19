@@ -28,15 +28,21 @@ async function linking(env) {
   catch (e) { if (missing(e)) return false; throw e; }
 }
 
-// ids: null for every listing. Advertisers of the directory and photos of the agency import, per listing.
+// AGE-21: Hampton's own home, as AGE-18 and the match card read it: on its website, or with its own photos. id is an SQL
+// expression naming its table: a bare listing_id would read the photo row's own.
+export const hamptonHome = id => `(EXISTS (SELECT 1 FROM listings hl WHERE hl.id = ${id} AND hl.published = 1)
+  OR EXISTS (SELECT 1 FROM media hm WHERE hm.listing_id = ${id} AND hm.origin = 'hampton'))`;
+
+// ids: null for every listing. Advertisers of the directory and photos of the agency import, per listing. AGE-21: owner
+// marks an individual or organisation of a Hampton home, its owner (where OFE-02 finds the seller), not another agency.
 function originStatements(env, ids) {
   const only = col => ids ? ` AND ${col} IN (${ids.map(() => '?').join(',')})` : '';
   return [
-    env.DB.prepare(`SELECT listing_id,id,name,photo_permission FROM (
-        SELECT j.value AS listing_id,a.id,a.name,json_extract(a.details,'$.photo_permission') AS photo_permission
+    env.DB.prepare(`SELECT listing_id,id,name,photo_permission,(o.kind <> 'agency' AND ${hamptonHome('o.listing_id')}) AS owner FROM (
+        SELECT j.value AS listing_id,a.id,a.name,a.kind,json_extract(a.details,'$.photo_permission') AS photo_permission
           FROM advertisers a JOIN json_each(a.details,'$.listing_ids') j WHERE a.suppressed_at IS NULL
-        UNION SELECT s.property_id,a.id,a.name,json_extract(a.details,'$.photo_permission') FROM advertisers a
-          JOIN json_each(a.details,'$.source_ids') j JOIN research_sources s ON s.source_id=j.value WHERE a.suppressed_at IS NULL)
+        UNION SELECT s.property_id,a.id,a.name,a.kind,json_extract(a.details,'$.photo_permission') FROM advertisers a
+          JOIN json_each(a.details,'$.source_ids') j JOIN research_sources s ON s.source_id=j.value WHERE a.suppressed_at IS NULL) o
       WHERE 1${only('listing_id')} ORDER BY listing_id,name COLLATE NOCASE,id`).bind(...(ids ?? [])),
     env.DB.prepare(`SELECT listing_id,provider,rights_status,COUNT(*) AS photos FROM media
       WHERE origin='upload' AND created_by='import' AND provider IS NOT NULL${only('listing_id')}
@@ -48,8 +54,8 @@ const byListing = rows => rows.reduce((m, r) => m.set(r.listing_id, [...(m.get(r
 // "Hampton", or "Co-listed" with who advertises it: the directory's advertisers when there are any (one whose personal
 // data was removed, AGE-14, no longer counts, as for AGE-03's recipients), else the agency
 // the import named (or none recorded). basis says which.
-function provenanceOf(id, advertisers = [], photos = []) {
-  const agencies = [...new Set(photos.map(p => p.provider))];
+function provenanceOf(id, all = [], photos = []) {
+  const agencies = [...new Set(photos.map(p => p.provider))], advertisers = all.filter(a => !a.owner); // AGE-21: an owner lists nothing
   if (advertisers.length) return { kind: 'co_listed', basis: 'directory', advertisers: advertisers.map(({ id, name }) => ({ id, name })),
     labels: advertisers.map(a => a.name) };
   if (agencies.length || imported(id)) return { kind: 'co_listed', basis: 'import', advertisers: [], labels: agencies };

@@ -5,7 +5,7 @@ import { confirmLeave, setUnsaved } from './unsaved.js';
 
 const empty = () => ({ name: '', kind: 'agency', contacts: [], channels: [], source_ids: [], listing_ids: [], commission: '', photo_permission: '' });
 const copy = a => ({ ...a, contacts: a.contacts.map(c => ({ ...c, phones: c.phones.map(p => ({ ...p })) })), channels: a.channels.map(c => ({ ...c })) });
-export default function Advertisers({ session, openId }) {
+export default function Advertisers({ session, openId, ownerOf }) {
   const [rows, setRows] = useState(null), [offset, setOffset] = useState(0), [more, setMore] = useState(false);
   useSyncExternalStore(session.subscribe, session.snapshot);
   const busy = session.busy;
@@ -24,6 +24,11 @@ export default function Advertisers({ session, openId }) {
     setForm(copy(d.advertiser)); setBaseline(JSON.stringify(d.advertiser)); setReviews(d.reviews); setError(''); setFieldErrors({}); setMessage(note); setReason(''); setRemoval(null); setRemovalReason(''); requestAnimationFrame(() => heading.current?.focus()); } catch(e) { setError(e.message); } finally { end(token); } };
   // BUS-26: a record named in the address (#/advertisers/7, an agency's row in Channels) opens at once.
   useEffect(() => { if (openId) open(openId); }, [openId]);
+  const start = (fresh, note = '') => { setForm(fresh); setBaseline(JSON.stringify(fresh)); setReviews([]); setReason(''); setFieldErrors({}); setError(''); setMessage(note); };
+  // AGE-21: «Add the owner» of a Hampton home (#/advertisers/owner/HE-R001): a new individual linked to it, with one contact
+  // and one phone to fill in. Where OFE-02 finds the seller and the match card who to call.
+  useEffect(() => { if (ownerOf && confirmLeave()) start({ ...empty(), kind: 'individual', listing_ids: [ownerOf],
+    contacts: [{ name: '', email: '', phones: [{ label: 'Mobile', number: '' }] }] }, `The owner of ${ownerOf}: type their name, phone and email, then save.`); }, [ownerOf]);
   // Removed in another tab: hide the open record at once and reload it from the server.
   const formStale = !!form?.id && !session.fresh(form);
   useEffect(() => { if (formStale) open(form.id, 'Personal data was removed from this record in another tab.'); }, [formStale]);
@@ -94,7 +99,7 @@ export default function Advertisers({ session, openId }) {
   return <section className="advertiser-directory" aria-labelledby="advertisers-title">
     <h1 id="advertisers-title">Advertisers</h1>
     <p>Agencies, organisations and individuals who advertise properties.</p>
-    <button type="button" disabled={busy || checking} className="btn" onClick={() => { if (!confirmLeave()) return; const fresh = empty(); setForm(fresh); setBaseline(JSON.stringify(fresh)); setReviews([]); setReason(''); setFieldErrors({}); setError(''); setMessage(''); }}>Add advertiser</button>
+    <button type="button" disabled={busy || checking} className="btn" onClick={() => { if (confirmLeave()) start(empty()); }}>Add advertiser</button>
     {error && <div><p role="alert" tabIndex={-1} ref={errorSummary} className="err">{error}</p>{rows === null && <button className="btn ghost sm" type="button" onClick={() => { setError(''); load(0); }}>Retry loading</button>}{checking && <button className="btn ghost sm" type="button" onClick={revalidate}>Check again</button>}{form?.id && !checking && <button className="btn ghost sm" type="button" disabled={busy} onClick={() => { if (confirmLeave()) open(form.id); }}>Reload record</button>}</div>}{checking && !error && <p role="status">Checking for changes…</p>}{message && <p role="status" className="ok">{message}</p>}
     {checking ? null : !rows ? (!error && <p>Loading advertisers…</p>) : shown.length === 0 ? <p className="empty">No advertisers on this page.</p> : <table className="list advertisers"><caption>Advertisers</caption><thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col">Personal data review</th><th scope="col">Action</th></tr></thead><tbody>{shown.map(a => <tr key={a.id}><td>{a.name}</td><td data-label="Type">{a.kind}</td><td data-label="Personal data review">{a.suppressed_at ? 'Personal data removed' : a.today >= a.due_on ? (a.last_review_action === 'retained' && a.last_review_on >= a.due_on ? 'Reason recorded' : 'Due for decision') : a.today >= a.review_on ? 'Review due' : `Review from ${a.review_on}`}</td><td><button className="btn ghost sm" type="button" disabled={busy} onClick={() => { if (confirmLeave()) open(a.id); }}>Open</button></td></tr>)}</tbody></table>}
     <p><button type="button" className="btn ghost sm" disabled={busy || offset === 0} onClick={() => load(Math.max(0, offset - 50))}>Previous</button>{' '}<button type="button" className="btn ghost sm" disabled={busy || !more} onClick={() => load(offset + 50)}>Next</button></p>

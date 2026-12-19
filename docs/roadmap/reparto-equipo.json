@@ -7,7 +7,7 @@
     "sha": "36c4c2b746b3421b37fb5d59826772c6814c096f",
     "checkedAt": "2026-11-08",
     "path": "docs/roadmap/checklist-hampton-app.html",
-    "itemCount": 269
+    "itemCount": 270
   },
   "liveCoordination": false,
   "policy": "Reparto histórico del antiguo coordinador, no reserva ni exclusión vigente. El candado protege solo la copia de cada taller: acordar un turno único antes de editar recursos compartidos, integrar o publicar. Verificar dependencias técnicas y exigir revisión y sí para el SHA final.",
@@ -48,11 +48,11 @@
       "name": "Lista 3",
       "area": "Inbox, visitas, alquileres y ofertas",
       "capacity": 2,
-      "count": 68,
-      "openCount": 9,
+      "count": 69,
+      "openCount": 10,
       "states": {
         "hecho": 55,
-        "parcial": 8,
+        "parcial": 9,
         "descartado": 4,
         "bloqueado": 1
       }
@@ -12895,6 +12895,59 @@
         "16-dic-2026: npm test 4032/4032, build y check:release correctos.",
         "16-dic-2026: revisión independiente del diff (permisos, datos de personas, paginación y estado de React): sin fallos. Arreglados dos detalles: el contacto ya no sale dos veces con la tarjeta abierta, y Undo dice cuándo la casa ya no encaja con la búsqueda.",
         "16-dic-2026: despliegue comprobado (solo lectura): /api/admin/shortlisted pasó de 404 a 401 sin sesión a las 00:54 UTC (una ruta inexistente sigue en 404), y el App-*.js y el App-*.css del panel publicado son idénticos (sha256) a los de la compilación probada y traen la página."
+      ]
+    },
+    {
+      "id": "AGE-21",
+      "seccion": "Agencias y portal del aplicante",
+      "titulo": "Contacto del dueño de las casas de Hampton en Shortlisted: se añade desde la fila y la app nunca le escribe sola",
+      "origen": "decisión de Luis",
+      "fase": "F2",
+      "estado": "parcial",
+      "responsable": "desarrollo",
+      "prioridad": "alta",
+      "falta": "Publicar en main y comprobar el despliegue del panel y del reloj.",
+      "bloqueo": "",
+      "modulo": "M06",
+      "deps": [],
+      "criterio_aceptacion": "En Clients › Shortlisted y en la tarjeta de Matches, una casa de Hampton (en su web o con sus fotos) muestra el nombre, los teléfonos para pulsar y el correo de su dueño, marcado «owner». El dueño se guarda en Advertisers como Individual u Organisation con la ficha en «Listing IDs», el mismo sitio donde OFE-02 busca al vendedor. Sin dueño registrado, la fila lo dice y «Add the owner» abre el alta de Advertisers ya rellena con el tipo y la ficha. Registrar al dueño no convierte la casa en co-listed (BUS-07), así que las visitas siguen las reglas de una casa de Hampton (SAP-09). La app nunca escribe sola al dueño de una casa de Hampton: un «Accept» no le envía la consulta de AGE-17 y una tarea del Inbox dice que se le llame. Solo para el equipo con sesión. Comprobado en navegador a 1280 y 390.",
+      "assignedSlot": "vscode",
+      "allocationStatus": "proposed",
+      "assignmentRole": "seguimiento; no sustituye al responsable externo",
+      "executionEligibility": "ready",
+      "dependencies": [
+        {
+          "id": "AGE-20",
+          "scope": "component:shortlisted-page",
+          "consumer_component": "owner-contact",
+          "requires": "integrated",
+          "basis": "La fila de Shortlisted y la tarjeta de AGE-19 ya muestran el contacto de cualquier anunciante enlazado."
+        },
+        {
+          "id": "OFE-02",
+          "scope": "component:listing-owner",
+          "consumer_component": "owner-contact",
+          "requires": "integrated",
+          "basis": "OFE-02 definió al dueño como un Individual u Organisation de Advertisers enlazado a la ficha; aquí se reutiliza."
+        }
+      ],
+      "resources": [
+        "match-ui",
+        "advertisers-directory",
+        "advertisers-contract",
+        "agency-consultations-contract"
+      ],
+      "nextStep": "Tras el push: el panel publicado trae «Add the owner» y el reloj se desplegó con este commit; entonces, hecha.",
+      "actualizado": "2026-12-19",
+      "externalBlocker": "",
+      "hecho": "19-dic-2026: construido. En una casa de Hampton, Shortlisted y la tarjeta de Matches marcan al dueño «(owner)», con sus teléfonos para pulsar y su correo, y el siguiente paso dice «ask the owner». Sin dueño, la fila dice «No owner on record for this Hampton home» y «Add the owner» abre en Advertisers un Individual nuevo ya enlazado a la ficha, con un contacto y un teléfono por rellenar. El dueño se guarda donde OFE-02 ya busca al vendedor; no hay tabla nueva, migración ni interruptor. Registrar al dueño no hace la casa co-listed (server/listing-provenance.js), así que sus visitas siguen las reglas de Hampton (SAP-09), y su permiso de fotos se sigue viendo. Un «Accept» nunca escribe solo al dueño de una casa de Hampton (server/consultations.js): queda la tarea del Inbox que dice que se le llame. Una agencia se sigue preguntando como antes, y también un particular en una ficha que no es de Hampton.",
+      "evidencia": [
+        "18-dic-2026: decisión de Luis («si») a la pregunta de añadir el contacto del dueño (nombre, teléfono y correo, solo para el equipo) a las casas de Hampton para que salga en Shortlisted como el de las agencias. Dónde se guarda: lo decidió OFE-02 (server/offer-emails.js): un Individual u Organisation de Advertisers enlazado a la ficha. Plan: docs/roadmap/work/AGE-21/plan.md.",
+        "19-dic-2026: lectura de producción (solo recuentos). Ningún dueño está enlazado a una casa de Hampton: en el directorio hay 51 agencias y 1 particular, y este no anuncia ninguna casa de Hampton. El sitio existía y nadie lo había rellenado. Sin la salvaguarda, registrar al dueño habría convertido la casa en co-listed y habría hecho que un «Accept» le escribiera solo; las dos pruebas nuevas fallaban antes del cambio.",
+        "19-dic-2026: pruebas del servidor, primero las que fallan. bus-07-provenance: el dueño de una casa de Hampton, en su web o con sus fotos, la deja «hampton» y agencyHome no la trata como de otra agencia; su permiso de fotos se sigue viendo; una agencia la sigue haciendo co-listed, y un particular en una ficha que no es de Hampton también. age-17-accept-agency: un «Accept» no envía nada a un dueño Individual u Organisation de una casa de Hampton, tanto si lo es por sus fotos como si está publicada pero oculta; una tarea dice que se le llame; una agencia y un particular de fuera se siguen preguntando. age-20-shortlisted: la fila trae al dueño con su tipo. Resultados: 12/12, 47/47 y 6/6.",
+        "19-dic-2026: navegador aislado (tests/age21-owner.e2e.cjs) a 1280 y 390. La fila de una casa de Hampton sin dueño ofrece «Add the owner»; el alta se abre como Individual, con la ficha en «Listing IDs» y un teléfono «Mobile»; tras guardar, la fila muestra al dueño «(owner)» con su tel: y su mailto: y «Next: ask the owner…». Nada en cola para enviar, sin errores ni desplazamiento lateral. También pasan tests/age20-shortlisted.e2e.cjs (con el texto nuevo) y tests/age19-match-call.e2e.cjs.",
+        "19-dic-2026: npm test 4074/4074 y 29 de Python, build y check:release correctos.",
+        "19-dic-2026: revisión independiente del diff (SQL, consumidores de la procedencia, datos de personas y permisos, React, pruebas): ningún fallo grave ni moderado. Arreglado ahora: se conserva el permiso de fotos del dueño, el texto de la tarea dice «details» y no «numbers», cada «Add the owner» tiene un nombre accesible propio, y hay pruebas nuevas para una casa solo publicada y para un particular fuera de Hampton. El resto va a MEJORAS: la recarga tras guardar, las palabras «agency» en una casa de Hampton, el texto de la consulta para un dueño y la Organisation como dueño."
       ]
     }
   ]

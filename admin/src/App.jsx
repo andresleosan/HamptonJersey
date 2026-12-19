@@ -167,7 +167,8 @@ export default function App() {
     : section === "insights" && arg === "weekly" ? <WeeklyInsights key={sub} weekStart={sub ?? ""} paused={blocked} />
     : section === "insights" ? <Insights /> : section === "availability" ? <Availability /> : section === "users" ? <Users me={me} />
     : section === "channels" ? <Channels />
-    : section === "advertisers" ? <Advertisers session={advertiserSession} openId={/^\d+$/.test(arg ?? "") ? arg : null} />
+    : section === "advertisers" ? <Advertisers session={advertiserSession} openId={/^\d+$/.test(arg ?? "") ? arg : null}
+      ownerOf={arg === "owner" && /^[\w.-]{1,100}$/.test(sub ?? "") ? sub : null} />
     : section === "messages" ? <Messages key={query ?? ""} chat={new URLSearchParams(query).get("chat")}
       channel={new URLSearchParams(query).get("channel")} facebook={counts.facebook} paused={blocked} onChange={loadCounts} />
     : section === "email" ? <Suspense fallback={<p>Loading email…</p>}><Email key={query??""} query={query} privacy={"privacy" in counts} /></Suspense>

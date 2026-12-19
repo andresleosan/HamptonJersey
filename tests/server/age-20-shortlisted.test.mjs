@@ -120,3 +120,15 @@ test("AGE-18: each accepted home says whether it is Hampton's own, so one with n
   assert.equal(by.get("HE-S001").own, true); assert.equal(by.get("HE-S003").own, true); assert.equal(by.get("HE-S002").own, false);
   for (const m of data.matches) assert.deepEqual(m.contacts, []);
 });
+
+test("AGE-21: a Hampton home's owner, kept in the directory as OFE-02 keeps the seller, is on its row with their type", async () => {
+  const env = world(), site = home(env, "HE-S001"), a = await client(env, "Client One");
+  const owner = { name: "Owner", email: "owner@example.test", phones: [{ label: "Mobile", number: "07700 900000" }] };
+  const r = await req(env, "POST", "/admin/advertisers", { name: "Fixture Owner", kind: "individual", channels: [], source_ids: [],
+    listing_ids: [site], commission: "", photo_permission: "", contacts: [owner] });
+  assert.equal(r.status, 201, JSON.stringify(r.data));
+  await accept(env, a, site);
+  const [m] = (await page(env, "?status=contact_agency")).data.matches;
+  assert.equal(m.own, true);
+  assert.deepEqual(m.contacts, [{ id: r.data.advertiser.id, name: "Fixture Owner", kind: "individual", contacts: [owner] }]);
+});

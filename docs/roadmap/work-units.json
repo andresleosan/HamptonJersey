@@ -9550,6 +9550,46 @@
       "acceptance": [
         "En Clients › Shortlisted el equipo ve todas las coincidencias aceptadas de las búsquedas activas, en dos grupos según el estado tras la llamada (AGE-19: «Need to contact the agency» y «Waiting for viewing arrangement»), primero la aceptada hace más tiempo, por páginas. Cada fila dice para qué aplicante es, con enlace a su pestaña Matches, y muestra los teléfonos para pulsar y el correo de quien anuncia la casa. «Details» abre la misma tarjeta que en Matches: la consulta de disponibilidad con su texto para copiar y su estado real (preparada, en cola, enviada o respondida), el estado tras la llamada hasta «Deal agreed», lo que dijo el cliente y «Book viewing». Solo para el equipo con sesión. No envía nada. Comprobado en navegador a 1280 y 390."
       ]
+    },
+    {
+      "id": "AGE-21",
+      "parentTaskId": "AGE-21",
+      "title": "Contacto del dueño de las casas de Hampton en Shortlisted: se añade desde la fila y la app nunca le escribe sola",
+      "preferredSlot": "vscode",
+      "priority": 354,
+      "kind": "development",
+      "enabled": true,
+      "reviewRequired": true,
+      "dependencies": [],
+      "resources": [
+        {
+          "key": "match-ui",
+          "mode": "write"
+        },
+        {
+          "key": "advertisers-directory",
+          "mode": "write"
+        },
+        {
+          "key": "advertisers-contract",
+          "mode": "write"
+        },
+        {
+          "key": "agency-consultations-contract",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/tasks/AGE-21.json",
+          "mode": "write"
+        },
+        {
+          "key": "path:docs/roadmap/work/AGE-21/",
+          "mode": "write"
+        }
+      ],
+      "acceptance": [
+        "En Clients › Shortlisted y en la tarjeta de Matches, una casa de Hampton (en su web o con sus fotos) muestra el nombre, los teléfonos para pulsar y el correo de su dueño, marcado «owner». El dueño se guarda en Advertisers como Individual u Organisation con la ficha en «Listing IDs», el mismo sitio donde OFE-02 busca al vendedor. Sin dueño registrado, la fila lo dice y «Add the owner» abre el alta de Advertisers ya rellena con el tipo y la ficha. Registrar al dueño no convierte la casa en co-listed (BUS-07), así que las visitas siguen las reglas de una casa de Hampton (SAP-09). La app nunca escribe sola al dueño de una casa de Hampton: un «Accept» no le envía la consulta de AGE-17 y una tarea del Inbox dice que se le llame. Solo para el equipo con sesión. Comprobado en navegador a 1280 y 390."
+      ]
     }
   ]
 }

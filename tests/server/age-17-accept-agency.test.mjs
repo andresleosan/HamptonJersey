@@ -220,6 +220,35 @@ test("no advertiser with an email, or several: nothing is sent and an Inbox task
   }
 });
 
+// AGE-21 (Luis, 18-dic-2026): the owner of a Hampton home is kept in the directory as an individual or an organisation, so
+// the team can call them from the card. The app never writes to them by itself: that would be a new kind of email nobody
+// decided. An agency of such a home is still asked as before.
+test("AGE-21: an Accept never emails the owner of a Hampton home by itself; a task says to call them, and an agency of it is asked as before", async t => {
+  // Hampton's home by its own photo, or by being published (here hidden by the website: no photo it may show); elsewhere an
+  // individual is still asked, as before.
+  for (const [who, hampton, sends] of [["individual", "photo", false], ["entity", "photo", false], ["agency", "photo", true],
+    ["individual", "published", false], ["individual", null, true]]) {
+    const env = world(), kind = `${who} ${hampton ?? "elsewhere"}`;
+    clock(t);
+    home(env, HOME, hampton === "published" ? { published: 1 } : {});
+    if (hampton === "photo") seedMedia(env, { id: "H1", listing_id: HOME }); // Hampton's own photo
+    await photos(env);
+    ok(await req(env, "POST", "/admin/advertisers", { name: `Fixture ${who}`, kind: who, channels: [], source_ids: [], listing_ids: [HOME],
+      commission: "", photo_permission: "", contacts: [{ name: "Owner", email: DESK, phones: [{ label: "Mobile", number: "07700 900000" }] }] }), 201);
+    const a = await client(env);
+    await accept(env, a);
+    assert.deepEqual([enquiries(env).length, outbound(env, "enquiry").length], sends ? [1, 1] : [0, 0], kind);
+    if (sends) { assert.deepEqual(tasks(env), [], kind); continue; }
+    const [task, ...rest] = tasks(env);
+    assert.deepEqual([rest.length, task.task_key, task.title], [0, `age17:enquiry:${matchOf(env, a).id}`, "Agency enquiry not sent by itself"], kind);
+    assert.match(task.task_reason, /Hampton home.*owner.*call/i, kind);
+    assert.doesNotMatch(task.task_reason, /Ask the agency/, kind);
+    assert.deepEqual(history(env, a), [["enquiry_held", ADMIN]], kind);
+    // A person can still prepare the enquiry to copy, as before.
+    assert.equal((await req(env, "GET", `/admin/matches/${matchOf(env, a).id}/consultation`)).data.can, "general", kind);
+  }
+});
+
 test("the email service is not running: the enquiry is prepared and approved as a person would, not sent, and a task says so", async t => {
   const env = world();
   clock(t);

@@ -6,7 +6,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { randomUUID } from 'node:crypto';
 import { makeEnv, seedListing, seedMedia, call, adminCookie, T0 } from './helpers.mjs';
 import { normalizeObservation } from '../../server/market-extraction.js';
-import { materialChange } from '../../server/listing-provenance.js';
+import { materialChange, agencyHome } from '../../server/listing-provenance.js';
 
 const id = n => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const AT = '2026-11-14T10:00:00.000Z';
@@ -312,4 +312,32 @@ test('a co-listed listing is enquired about only through AGE-03', () => {
   const email = readFileSync(new URL('../../server/email.js', import.meta.url), 'utf8');
   assert.equal(/advertiser/i.test(email), false);
   assert.equal(/contacts|outbound/i.test(readFileSync(new URL('../../server/listing-provenance.js', import.meta.url), 'utf8')), false);
+});
+
+// AGE-21 (Luis, 18-dic-2026): the owner of a Hampton home is kept where OFE-02 looks for the seller, an individual or an
+// organisation of the directory linked to the listing. That makes the home no other agency's: its viewings stay Hampton's
+// (SAP-09). An agency still co-lists it, and anywhere else an individual still does, as before.
+test('AGE-21: the owner of a Hampton home, in the directory, leaves it Hampton\'s; an agency, or an individual elsewhere, co-lists as before', async () => {
+  const env = world();
+  seedListing(env, { id: 'HE-R1001', title: 'Own, not on the website', published: 0 });
+  seedMedia(env, { id: 'H2', listing_id: 'HE-R1001' }); // Hampton's own photo
+  const owner = { contacts: [{ name: 'Owner', email: 'owner@example.test', phones: [{ label: 'Mobile', number: '07700 900000' }] }] };
+  await directory(env, ['HE-R001', 'HE-R030'], 'Owner Person', { kind: 'individual', photo_permission: 'Agreed by phone', ...owner });
+  await directory(env, ['HE-R1001'], 'Owner Company', { kind: 'entity', ...owner });
+  const view = l => [l.provenance.kind, l.provenance.basis, l.provenance.labels];
+  let { byId } = await list(env);
+  assert.deepEqual(view(byId['HE-R001']), ['hampton', null, []], 'on the website');
+  assert.deepEqual(view(byId['HE-R1001']), ['hampton', null, []], 'with its own photos');
+  assert.deepEqual(view(byId['HE-R030']), ['co_listed', 'directory', ['Owner Person']], 'not a Hampton home: as before');
+  // The owner's photo permission is still shown, as recorded.
+  assert.deepEqual(ok(await provenance(env, 'HE-R001')).authorizations, [{ by: 'Owner Person', permission: 'Agreed by phone', basis: 'directory' }]);
+  for (const id of ['HE-R001', 'HE-R1001']) {
+    const d = ok(await provenance(env, id));
+    assert.equal(d.provenance.kind, 'hampton', id);
+    assert.equal(await agencyHome(env, id), false, `${id}: its viewings are Hampton's`);
+  }
+  await directory(env, ['HE-R001']); // an agency
+  ({ byId } = await list(env));
+  assert.deepEqual(view(byId['HE-R001']), ['co_listed', 'directory', ['Directory Agency']]);
+  assert.equal(await agencyHome(env, 'HE-R001'), true);
 });

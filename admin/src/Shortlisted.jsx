@@ -13,7 +13,7 @@ import { bookViewingHref } from "./quick-actions.js";
 const GROUPS = [["contact_agency", "Need to contact the agency"], ["awaiting_viewing", "Waiting for viewing arrangement"]];
 const nextStep = (status, m) => status === "awaiting_viewing" ? "Next: book the viewing."
   : m.states.availability === "confirmed" ? "Next: tell the client, then set Waiting for viewing arrangement."
-    : "Next: ask the agency whether it is still available.";
+    : `Next: ask the ${m.own ? "owner" : "agency"} whether it is still available.`; // AGE-21: a Hampton home asks its owner
 const enquiryState = e => e === undefined ? null : !e ? "Enquiry not sent"
   : `Enquiry: ${ENQUIRY[e.status]?.[1] ?? e.status}${e.sent_at ? `, ${fmtDate(e.sent_at)}` : ""}`;
 
@@ -83,7 +83,7 @@ export default function Shortlisted() {
                 {m.reviewed_at && ` · accepted ${fmtDate(m.reviewed_at)}${m.reviewed_by ? ` by ${m.reviewed_by}` : ""}`}
                 {" · "}Availability {CONFIRMED[m.states.availability]?.[1].toLowerCase() ?? m.states.availability}
                 {enquiryState(m.enquiry) && ` · ${enquiryState(m.enquiry)}`}</p>
-              {m.contacts && !opened.has(m.id) && <Contacts list={m.contacts} own={m.own} />}
+              {m.contacts && !opened.has(m.id) && <Contacts list={m.contacts} own={m.own} listingId={m.listing.id} />}
               <p className="muted">{nextStep(status, m)}</p>
               <MatchCard match={m} busy={busy || p.loading} onReview={r => review(m, r)} onClarify={approved => clarify(m, approved)}
                 onEnquiry={() => load(status, stack)} onJourney={body => journey(m, body)} onCall={text => called(m, text)}
