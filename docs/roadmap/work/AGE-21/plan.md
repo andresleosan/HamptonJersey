@@ -1,6 +1,6 @@
 # AGE-21 · El dueño de las casas de Hampton, a mano en Shortlisted
 
-Decisión de Luis del 18-dic-2026 («si»): el contacto del dueño de las casas de Hampton (nombre, teléfono y correo, solo para el equipo) sale en Shortlisted igual que el de las agencias. Hoy la fila de una casa de Hampton dice «Confirm availability with its owner», pero no da ningún número.
+Decisión de Luis del 19-dic-2026 («si»): el contacto del dueño de las casas de Hampton (nombre, teléfono y correo, solo para el equipo) sale en Shortlisted igual que el de las agencias. Hoy la fila de una casa de Hampton dice «Confirm availability with its owner», pero no da ningún número.
 
 ## Dónde se guarda: donde la app ya lo busca
 
