@@ -102,7 +102,7 @@ test('off: nothing is withdrawn and the day reads as before', async () => {
   assert.equal(n(env, "SELECT COUNT(*) AS n FROM market_daily_sweeps WHERE changes>0"), 1);
 });
 
-test('the switch is declared off in both wrangler files', () => {
+test('the switch is declared on in both wrangler files', () => {
   for (const file of ['wrangler.toml', 'jobs/wrangler.toml'])
-    assert.match(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'), /^MARKET_AUTO_WITHDRAW_READY = "0"$/m);
+    assert.match(readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8'), /^MARKET_AUTO_WITHDRAW_READY = "1"$/m);
 });
