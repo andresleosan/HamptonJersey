@@ -9,5 +9,11 @@
 //   type: "Service" | "AboutPage" | "ContactPage" | "Article" | "CollectionPage",
 //   summary,                    one plain sentence for /llms.txt and for links from other pages
 //   op,                         only on property categories: "sale" | "rent" | "business"
+//   service, parts,             JSON-LD only: the kind of service, and the pages a collection holds
 //   html }                      what goes inside <main>, trusted markup written in this folder
-export const PAGES = [];
+// Pages are written with page() in layout.js. The property categories wait in categories.js until the listings can be drawn.
+import { valuations, sell, landlords, sellABusiness } from "./services.js";
+import { about, contact } from "./company.js";
+import { guidesIndex, qualifications, buying, landlordRules } from "./guides.js";
+
+export const PAGES = [valuations, sell, landlords, sellABusiness, about, contact, guidesIndex, qualifications, buying, landlordRules];
