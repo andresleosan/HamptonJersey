@@ -12,6 +12,8 @@ import {EMAIL_REPLY_TO} from '../../server/email.js';
 import {onRequestGet as mediaFn} from '../../functions/media/[id].js';
 import {onRequestGet as listingFn, onRequestHead as listingHead} from '../../functions/p/[id].js';
 import {onRequestGet as propertiesFn} from '../../functions/properties.js';
+import {onRequestGet as homeFn} from '../../functions/index.js';
+import {homePage} from '../../server/seo.js';
 import {onRequestGet as sitemapFn} from '../../functions/sitemap.xml.js';
 import {onRequestGet as robotsFn} from '../../functions/robots.txt.js';
 import {onRequest as panelFn} from '../../functions/admin/_middleware.js';
@@ -262,7 +264,7 @@ test('con spool, el correo durante la copia se guarda cifrado y el primer tick c
 
 // media.js y seo.js quedan fuera de la compuerta: solo leen. Se comprueba con un D1 que solo admite SELECT y un R2 que
 // solo admite get/head, con la compuerta cerrada (siguen sirviendo durante la copia).
-test('media, ficha /p, /properties, sitemap y robots solo leen: excluidas de la compuerta', async t => {
+test('media, portada, ficha /p, /properties, sitemap y robots solo leen: excluidas de la compuerta', async t => {
   // HTMLRewriter es de Workers; aquí solo importa qué datos se leen, no la reescritura.
   globalThis.HTMLRewriter = class { on() { return this; } transform(response) { return response; } };
   t.after(() => { delete globalThis.HTMLRewriter; });
@@ -290,8 +292,11 @@ test('media, ficha /p, /properties, sitemap y robots solo leen: excluidas de la 
     await propertiesFn({request: get('/properties'), env}),
     await sitemapFn({request: get('/sitemap.xml'), env}),
     await robotsFn({request: get('/robots.txt'), env}),
+    await homeFn({request: get('/'), env}),
   ];
-  assert.deepEqual(answers.map(r => r.status), [200, 200, 200, 404, 200, 200, 404, 200, 200, 200]);
+  // La portada lee D1 al escribirse su cuerpo, que esta HTMLRewriter de prueba no escribe.
+  assert.match(await homePage(get('/'), env).main(), /href="\/p\/HE-R001"/);
+  assert.deepEqual(answers.map(r => r.status), [200, 200, 200, 404, 200, 200, 404, 200, 200, 200, 200]);
   assert.ok(seen.length > 0 && seen.every(s => /^\s*(SELECT|WITH)\b/i.test(s) && !/backup_/.test(s)), seen.join('\n---\n'));
   assert.ok(r2.length > 0);
   assert.deepEqual(permits(env), []);
