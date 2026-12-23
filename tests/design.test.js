@@ -67,6 +67,10 @@ const code = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\
 test("visible copy has no en or em dash", () => {
   for (const f of ["site/index.html", "site/pages.js", "site/apply.js"]) assert.doesNotMatch(code(read(f)), /[–—]/, f);
 });
+test("the script closes the menu at the width where the CSS unfolds it", () => {
+  const folded = +FILES.site.match(/@media \(max-width:(\d+)px\)\{\s*\.menu-btn\{display:inline-flex\}/)[1];
+  assert.ok(read("site/nav.js").includes(`(min-width:${folded + 1}px)`));
+});
 test("no decorative arrows in CSS content", () => {
   assert.doesNotMatch(FILES.site, /content:\s*"[^"]*[→↗]/);
 });
