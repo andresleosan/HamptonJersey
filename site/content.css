@@ -1,0 +1,74 @@
+/* Content pages (services, about, contact, guides): linked only by server/content-page.js. It loads before index.html's
+   own <style>, so a rule here that has to win over a base rule needs a more specific selector. Tokens come from there. */
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.crumbs ol{display:flex;flex-wrap:wrap;gap:0 8px;list-style:none;margin:0;padding:0}
+.crumbs li{display:flex;gap:8px;padding-block:4px}
+.crumbs li+li::before{content:"/"}
+.crumbs li a:hover{text-decoration:underline;text-underline-offset:3px}
+.page-head{padding-block:clamp(16px,3vw,40px) clamp(24px,4vw,48px)}
+.page-head h1{font-size:clamp(30px,4vw,48px);line-height:1.12;max-width:22ch}
+.lead{margin:16px 0 0;max-width:62ch;font-size:clamp(17px,1.5vw,19px);line-height:1.55}
+.page-head .cta{margin-top:24px}
+.byline{display:flex;flex-wrap:wrap;gap:4px 24px;margin:16px 0 0;font-size:13px;color:var(--stone)}
+.page-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-bottom:clamp(56px,8vw,104px)}
+section+.page-grid{padding-top:clamp(40px,6vw,72px)}
+.toc{border-block:1px solid var(--line);padding-block:16px}
+.toc h2,.contact-box h2{font:600 14px/1.4 var(--body);letter-spacing:0}
+.toc ul{list-style:none;margin:8px 0 0;padding:0}
+.toc a{display:block;padding-block:8px;font-size:14px;line-height:1.4;text-decoration:none}
+.toc a:hover{color:var(--bronze-dk);text-decoration:underline;text-underline-offset:3px}
+.contact-box{padding:24px;border-radius:var(--r);background:var(--mist)}
+.contact-box address{margin-top:8px;font-style:normal;font-size:14px}
+.contact-box p{margin:0 0 8px}
+.contact-box .btn{width:100%;margin-top:8px}
+.phone-lg{display:inline-block;padding-block:8px;font:400 24px/1.2 var(--display);text-decoration:none}
+.phone-lg:hover{color:var(--bronze-dk)}
+@media (min-width:980px){
+  .page-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:32px clamp(48px,6vw,96px)}
+  .copy{grid-column:1;grid-row:1/span 2}
+  .toc{grid-column:2;grid-row:1;border:0;padding:0}
+  .contact-box{grid-column:2;grid-row:2;align-self:start;position:sticky;top:96px}
+}
+.copy{max-width:68ch;font-size:16px;line-height:1.7}
+.copy>section+section{margin-top:clamp(40px,5vw,64px)}
+.copy section[id],.copy li[id]{scroll-margin-top:96px}
+.copy h2{font-size:clamp(23px,2.4vw,30px);line-height:1.2}
+.copy h3{margin-top:32px;font-size:19px;line-height:1.3}
+.copy :is(p,ul,ol){margin:12px 0 0}
+.copy :is(ul,ol){padding-left:20px}
+.copy li+li{margin-top:8px}
+.copy .answer{font-size:18px;line-height:1.55}
+.copy a:not(.btn),.lead a{text-decoration:underline 1px var(--bronze);text-underline-offset:3px;overflow-wrap:anywhere}
+.copy a:not(.btn):hover,.lead a:hover{color:var(--bronze-dk);text-decoration-thickness:2px}
+.table-scroll{margin-top:24px;overflow-x:auto}
+.table-scroll table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
+.table-scroll caption{padding-bottom:12px;text-align:left;font-weight:600}
+.table-scroll :is(th,td){padding:12px 16px 12px 0;vertical-align:top;font-weight:400}
+.table-scroll th{font-weight:600}
+.table-scroll thead th{border-bottom:1px solid var(--ink);vertical-align:bottom}
+.table-scroll tbody :is(th,td){border-bottom:1px solid var(--line)}
+.table-scroll .num{text-align:right}
+.copy .steps{counter-reset:step;list-style:none;padding:0}
+.copy .steps li{counter-increment:step;display:grid;grid-template-columns:32px minmax(0,1fr);margin:0;padding-block:12px;border-bottom:1px solid var(--line)}
+.steps li::before{content:counter(step);font:400 20px/1.35 var(--display);color:var(--stone)}
+.copy .sources{font-size:14px;line-height:1.6}
+.copy .sources h2{font-size:20px}
+.checked{color:var(--stone)}
+.cta-band{background:var(--mist);padding-block:clamp(40px,6vw,72px)}
+.cta-band .wrap{display:grid;gap:24px}
+.cta-band p{margin:8px 0 0;max-width:52ch}
+@media (min-width:980px){.cta-band .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+@media print{
+  @page{margin:18mm}
+  nav.main,.menu-btn,.skip,.toc,.cta,.cta-band,.chat-btn,.contact-box .btn,footer .staff-row{display:none!important}
+  header.top{position:static;border:0}
+  body{font-size:11pt}
+  .page-grid{display:block}
+  .copy{max-width:none;font-size:11pt}
+  .copy :is(h2,h3){break-after:avoid}
+  tr,.steps li,.contact-box{break-inside:avoid}
+  .table-scroll{overflow:visible}
+  .table-scroll table{min-width:0;font-size:10pt}
+  .contact-box,footer{position:static;background:none;padding:12pt 0}
+  .sources a::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}
+}

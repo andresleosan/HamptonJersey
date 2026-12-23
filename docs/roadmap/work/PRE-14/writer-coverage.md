@@ -13,6 +13,15 @@ Estados: `pendiente` (sin envolver), `cubierta` (envuelta y con prueba propia), 
 | `functions/properties.js` → `server/seo.js` | Solo lee: el catálogo pintado en el servidor (probado). | excluida |
 | `functions/rental-application.js` | Sin D1 ni R2: según `ADM18_APPLICATION_READY` sirve la página del aplicante (ADM-18) o la del sitio (probado en `tests/adm-18-application-page.test.js`). | excluida |
 | `functions/sitemap.xml.js` → `server/seo.js` | Solo lee (probado). | excluida |
+| `functions/about.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/contact.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/guides/[slug].js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/guides/index.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/landlords.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/sell.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/sell-a-business.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/valuations.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |
+| `functions/llms.txt.js` | Sin datos: texto fijo desde `server/content/` (probado en `tests/server/content.test.mjs`). | excluida |
 | `functions/robots.txt.js` → `server/seo.js` | Sin datos (probado). | excluida |
 | `functions/google2a7d62f807d7ec36.html.js` | Sin datos: texto fijo de verificación de Search Console (PUB-14). | excluida |
 | `functions/admin/_middleware.js` → `server/access.js` | Sin D1 ni R2: solo valida la aserción de Access (PRE-06) y sirve los archivos del panel (probado). | excluida |

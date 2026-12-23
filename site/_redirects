@@ -4,9 +4,7 @@
 /residential-properties /properties 301
 /commercial-properties /properties?op=business 301
 /copy-of-residential-properties /properties 301
-/about /#team 301
-/meet-the-team /#team 301
-/valuations /#book 301
+/meet-the-team /about 301
 /enquiry-commercial /#book 301
 /enquiry-buying /#/apply 301
 /enquiry-renting /#/apply 301
