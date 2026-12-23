@@ -77,7 +77,9 @@ export async function propertiesPage(request, env) {
   const canonical = siteUrl + (category || "/properties");
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description,
     publisher: { "@id": agencyId(siteUrl) }, mainEntity: itemListLd(siteUrl, PUB.filter(p => lib.matches(p, filter))) };
-  return { status: 200, headers: seoHeaders(request, env), siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
+  const headers = seoHeaders(request, env);
+  headers.set("cache-control", "no-store"); // it carries listings: a withdrawn one must go at once
+  return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
     head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
 }

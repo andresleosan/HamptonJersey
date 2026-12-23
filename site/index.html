@@ -571,6 +571,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
   <div><b>Visit</b><p>42 Bath Street, St Helier<br>Jersey JE2 4ST</p></div>
   <div><b>Contact</b><p class="num">Office 01534 727582<br>Mobile 07797 718199<br>francopropertiesjersey@gmail.com</p></div>
 </div>
+  <nav class="wrap" aria-label="Services and guides"><p><a href="/valuations">Free valuation</a> · <a href="/sell">Sell your home</a> · <a href="/landlords">Let your property</a> · <a href="/sell-a-business">Sell a business</a> · <a href="/properties/for-sale">Homes for sale</a> · <a href="/properties/to-rent">Homes to rent</a> · <a href="/properties/commercial">Businesses for sale</a> · <a href="/guides">Jersey property guides</a> · <a href="/about">About us</a> · <a href="/contact">Contact</a></p></nav>
   <div class="wrap staff-row"><a class="privacy" href="/#/privacy">Privacy</a><a class="staff" href="/admin/">Staff login</a></div></footer>
 
 <button class="btn chat-btn" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Message us</button>
@@ -1133,6 +1134,7 @@ const route = () => {
   const h = location.hash, m = location.pathname.match(LISTING), sec = h.slice(1);
   showChat();
   if (!PUB.length && !SIDE_PAGES[h]) return; // listings not here yet (or failed): their own message stays
+  const first = !routed; // the visitor may already be reading the server's page: even redrawn, it stays where it is
   routed = location.href;
   if (SIDE_PAGES[h]) { document.title = TITLES.home; return sidePage(h); }
   // Any other /p/… (a lower-case or mistyped id) is a listing that doesn't exist: not found, as the server says.
@@ -1142,7 +1144,7 @@ const route = () => {
   else { document.title = TITLES.home; if (served || !$("#portfolio")) drew = home(); }
   reveal(drew);
   if (!drew) return; // the server's page: the browser already put it at its #section, and the visitor may have moved since
-  location.pathname === "/" && HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : scrollTo({top: 0, behavior: "instant"});
+  location.pathname === "/" && HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : first || scrollTo({top: 0, behavior: "instant"});
 };
 const navigated = () => { if (location.href !== routed) route(); };
 addEventListener("hashchange", navigated);

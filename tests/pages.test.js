@@ -126,14 +126,14 @@ test("the anti-spam script waits until the visitor gets near the form", async ()
   assert.deepEqual(errors, []);
 });
 
-test("data that changed since the server drew the page is drawn again, from the top", async () => {
+test("data that changed since the server drew the page is drawn again, without moving the visitor", async () => {
   const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), slide = $(".slide");
   await answer();
   assert.deepEqual(errors, []);
   assert.equal($("#app").querySelectorAll(".slide").length, 6);
   assert.notEqual($(".slide"), slide);
   assert.ok($("#book-slot form"));
-  assert.ok(scrolls.includes("top"));
+  assert.ok(!scrolls.includes("top"), "one photo that fails to load must not send a reader back to the top");
 });
 
 test("listings that fail to load leave the server's page under the notice; an empty website replaces it", async () => {

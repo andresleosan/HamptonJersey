@@ -97,7 +97,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   const slides = heroSlides(PUB), picks = homePicks(PUB);
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
-  const sel = (id, obj, cur) => `<select id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  const sel = (id, obj, cur) => `<select id="${id}" name="${id.slice(2)}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
   return `${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <h1 class="sr">Homes for sale and to let in Jersey</h1><div class="hero-track" tabindex="0" aria-label="Property gallery">
       ${slides.map((p, i) => `<article class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
@@ -113,11 +113,11 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
         <button type="button" class="hero-arrow" data-dir="1" aria-label="Next property">›</button></div>` : ""}
   </section>` : '<h1 class="sr">Homes for sale and to let in Jersey</h1>'}
   ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
-    <form class="search" id="quick" aria-label="Search properties">
+    <form class="search" id="quick" action="/properties" aria-label="Search properties">
       <label>Location${sel("q-region", {...REGIONS, all: "Anywhere"}, filter.region)}</label>
       <label>Looking for${sel("q-op", {...OPS, all: "Any"}, filter.op)}</label>
-      <label>Bedrooms<select id="q-beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
-      <label>Max price<select id="q-max"></select></label>
+      <label>Bedrooms<select id="q-beds" name="beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
+      <label>Max price<select id="q-max" name="max"></select></label>
       <button class="btn" type="submit">Search</button>
     </form></div></section>`}
 
