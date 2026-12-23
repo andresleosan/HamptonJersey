@@ -1,21 +1,25 @@
-// The property categories, written but NOT in PAGES: they need the listing cards drawn on the server. To publish one:
-// add it to PAGES, create functions/properties/[category].js, put the cards of its `op` where CARDS is, and point
-// FOR_SALE, TO_RENT and BUSINESSES in layout.js at these paths.
+// The property categories: the live listings of one kind and what to know before asking about them. Which listings each
+// one shows is inCategory in site/pages.js. The words must stay true with any number of listings, none included.
+import pages from "../../site/pages.js";
 import { page, table, list, link, src, OWNERS, REGISTER, PHONE, TEL } from "./layout.js";
 
-export const CARDS = "<!--cards-->";
+const CARDS = "<!--cards-->";
+const listings = h2 => `<section class="listings" aria-labelledby="listings-h"><div class="wrap"><h2 id="listings-h">${h2}</h2>\n${CARDS}</div></section>`;
+export const withCards = (p, list) => p.html.replace(CARDS, () => pages.gridHtml(list, `<div class="empty"><p>${p.empty} Register your search and our team will be in touch.</p>
+<a class="btn ghost" href="${REGISTER}">Register your search</a></div>`));
 const updated = "2026-12-23";
 const notAdvice = "This page is general information, not legal or tax advice.";
 
-const forSale = page({
+export const forSale = page({
   path: "/properties/for-sale", type: "CollectionPage", op: "sale", updated,
   title: "Houses for Sale in Jersey | Hampton Estates Jersey",
   description: "Houses, apartments and bungalows for sale in Jersey, Channel Islands, with Hampton Estates. See photos and prices, then book a viewing in St Helier.",
   h1: "Houses and apartments for sale in Jersey",
   summary: "Homes for sale in Jersey with Hampton Estates now, and what a buyer needs to know first.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["For sale", "/properties/for-sale"]],
-  lead: "These are the homes Hampton Estates is selling in Jersey, Channel Islands, at the moment. Viewings run Monday to Saturday, in person or by live video.",
-  feature: CARDS,
+  lead: "Every home in Jersey, Channel Islands, that Hampton Estates has for sale on its website today. Viewings run Monday to Saturday, in person or by live video.",
+  feature: listings("Homes for sale now"),
+  empty: "We have no homes for sale in Jersey on the website today.",
   sections: [
     { id: "who", h2: "Who can buy property in Jersey?",
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
@@ -31,15 +35,16 @@ const forSale = page({
   band: { h2: "Selling a home of your own?", text: "We will tell you what it could sell for, free of charge.", links: [["/valuations", "Free valuation"], ["/sell", "How selling works"]] },
 });
 
-const commercial = page({
+export const commercial = page({
   path: "/properties/commercial", type: "CollectionPage", op: "business", updated,
   title: "Businesses for Sale in Jersey | Hampton Estates Jersey",
   description: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey. See what is available in and around St Helier now, or tell us what you want.",
   h1: "Businesses and commercial property for sale in Jersey",
   summary: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey now.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Commercial", "/properties/commercial"]],
-  lead: "These are the businesses and commercial premises Hampton Estates is selling in Jersey, Channel Islands. Some owners prefer to give the details in person, so call if a listing leaves something out.",
-  feature: CARDS,
+  lead: "Every business and commercial property in Jersey, Channel Islands, that Hampton Estates has for sale on its website today, lodging houses included. If a listing leaves something out, call us and ask.",
+  feature: listings("Available now"),
+  empty: "We have no businesses or commercial property for sale in Jersey on the website today.",
   sections: [
     { id: "tenure", h2: "Leasehold or freehold: what are you buying?",
       answer: "With a freehold you buy the building. With a lease you take over the right to use it for the years that are left, and you pay rent. You may also be buying the business: its goodwill, equipment and stock. Ask which of these the price includes before you compare two adverts.",
@@ -59,15 +64,16 @@ const commercial = page({
   band: { h2: "Selling a business?", text: "Tell us about it before you advertise. Valuations are free.", links: [["/sell-a-business", "How it works"], ["/contact", "Contact the office"]] },
 });
 
-const toRent = page({
+export const toRent = page({
   path: "/properties/to-rent", type: "CollectionPage", op: "rent", updated,
   title: "Property to Rent in Jersey | Hampton Estates Jersey",
   description: "Homes to rent in Jersey, Channel Islands. See what is available, check which homes your housing status allows and register for the next one.",
   h1: "Homes to rent in Jersey",
   summary: "Homes to rent in Jersey with Hampton Estates now, and what a tenant needs to apply.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["To rent", "/properties/to-rent"]],
-  lead: "These are the homes Hampton Estates has to rent in Jersey, Channel Islands, today. If none of them suits you, register your search and we will tell you about others.",
-  feature: CARDS,
+  lead: "Every home in Jersey, Channel Islands, that Hampton Estates has to rent on its website today. If nothing here suits you, register your search and our team will be in touch.",
+  feature: listings("Homes to rent now"),
+  empty: "We have no homes to rent in Jersey on the website today.",
   sections: [
     { id: "status", h2: "Which homes can you rent with your status?",
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Most homes in Jersey, about 90%, are Qualified, so check the category before you book a viewing.",
@@ -85,5 +91,3 @@ const toRent = page({
   aside: [REGISTER, "Register your search"],
   band: { h2: "Do you own a home to let?", text: "We will suggest a rent, free of charge.", links: [[OWNERS, "Tell us about it"], ["/landlords", "How letting works"]] },
 });
-
-export const CATEGORIES = [forSale, commercial, toRent];

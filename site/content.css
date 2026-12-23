@@ -12,6 +12,7 @@
 .byline{display:flex;flex-wrap:wrap;gap:4px 24px;margin:16px 0 0;font-size:13px;color:var(--stone)}
 .page-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-bottom:clamp(56px,8vw,104px)}
 section+.page-grid{padding-top:clamp(40px,6vw,72px)}
+.listings h2{margin-bottom:24px}
 .toc{border-block:1px solid var(--line);padding-block:16px}
 .toc h2,.contact-box h2{font:600 14px/1.4 var(--body);letter-spacing:0}
 .toc ul{list-style:none;margin:8px 0 0;padding:0}

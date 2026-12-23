@@ -6,7 +6,7 @@ import { publishedTours } from "./routes/tours.js";
 import { savedSearchPolicy } from "./saved-searches.js";
 import { headTags, listingMeta } from "./listing-meta.js";
 import { PAGES } from "./content/index.js";
-import { agencyId, crumbsLd, ldScript } from "./ld.js";
+import { agencyId, crumbsLd, itemListLd, ldScript } from "./ld.js";
 import lib from "../site/lib.js";
 import pages from "../site/pages.js";
 import team from "../site/data/team.json" with { type: "json" };
@@ -65,18 +65,18 @@ export async function listingPage(request, env, id) {
     main: pages.detailHtml({ PUB, TEAM, site: siteUrl, categories: categories() }, p) };
 }
 
-// PUB-22: what /properties puts into index.html. The canonical of ?op=… is that category's page once it exists; any other
-// choice is /properties itself, so the catalogue is one page for search engines and not many near copies.
+// PUB-22: what /properties puts into index.html. The canonical of ?op=… is that category's page while it has
+// listings (empty, it is not indexed); any other choice is /properties itself, so the catalogue is one page for search engines and not many near copies.
 const PROPERTIES = { title: pages.TITLES.properties,
   description: "See every home, business and commercial property currently with Hampton Estates Jersey, for sale and to rent. Book a viewing in person or by live video." };
 export async function propertiesPage(request, env) {
   const siteUrl = base(env.SITE_URL);
   const [PUB, savedSearches] = await Promise.all([publicListings(env), savedSearchesOn(env)]);
   const filter = lib.catalogFilter(new URL(request.url).search, PUB.length > pages.FEW_MAX, pages.MAX);
-  const canonical = siteUrl + (categories()[filter.op] ?? "/properties");
+  const category = filter.region !== "international" && PUB.some(p => pages.inCategory(p, filter.op)) && categories()[filter.op];
+  const canonical = siteUrl + (category || "/properties");
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description,
-    publisher: { "@id": agencyId(siteUrl) }, mainEntity: { "@type": "ItemList", itemListElement: PUB.filter(p => lib.matches(p, filter))
-      .map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl}/p/${p.id}`, name: p.title })) } };
+    publisher: { "@id": agencyId(siteUrl) }, mainEntity: itemListLd(siteUrl, PUB.filter(p => lib.matches(p, filter))) };
   return { status: 200, headers: seoHeaders(request, env), siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
     head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
@@ -124,13 +124,14 @@ export async function servePage({ request, env }, label, build) {
   return withPageHead(html, page);
 }
 
-// S6: the home page, the catalogue, the content pages and each live listing. listings: [{id, updated_at, op}]. A page made of
+// S6: the home page, the catalogue, the content pages and each live listing. listings: [{id, updated_at, ops}], ops the
+// categories that show it. A page made of
 // listings changed when the newest of them did; a category without any is left out.
 export function sitemapXml(listings, siteUrl, content = PAGES) {
   const newest = list => list.map(l => l.updated_at.slice(0, 10)).sort().at(-1);
   const url = (path, day) => `<url><loc>${esc(base(siteUrl) + path)}</loc>${day ? `<lastmod>${esc(day)}</lastmod>` : ""}</url>`;
   const urls = [url("/", newest(listings)), url("/properties", newest(listings)),
-    ...content.map(p => [p.path, p.op ? newest(listings.filter(l => l.op === p.op)) : p.updated]).filter(([, day]) => day).map(p => url(...p)),
+    ...content.map(p => [p.path, p.op ? newest(listings.filter(l => l.ops?.includes(p.op))) : p.updated]).filter(([, day]) => day).map(p => url(...p)),
     ...listings.map(l => url(`/p/${l.id}`, l.updated_at.slice(0, 10)))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
@@ -141,7 +142,7 @@ export const robotsTxt = siteUrl => `User-agent: *\nAllow: /api/listings\nAllow:
 
 // S6: the listings the website shows, with their last change.
 const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub))
-  .map(x => ({ id: x.row.id, updated_at: x.row.updated_at, op: lib.catalogOp(x.pub) }));
+  .map(x => ({ id: x.row.id, updated_at: x.row.updated_at, ops: Object.keys(categories()).filter(op => pages.inCategory(x.pub, op)) }));
 export const sitemapResponse = async (request, env) =>
   new Response(sitemapXml(await sitemapListings(env), env.SITE_URL), { headers: seoHeaders(request, env, "application/xml; charset=utf-8") });
 export const robotsResponse = (request, env) =>

@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
+import { PAGES } from "../../server/content/index.js";
 import { onRequest } from "../../functions/rental-application.js";
 
 const read = path => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
@@ -14,6 +15,7 @@ const PUBLISHED = ["HE-C005"];
 const answers = to => {
   const { pathname } = new URL(to, "https://hampton.test");
   if (pathname === "/") return true;
+  if (PAGES.some(p => p.path === pathname)) return true;
   if (pathname.startsWith("/p/")) return PUBLISHED.includes(pathname.slice(3));
   return [`site${pathname}.html`, `functions${pathname}.js`, `functions${pathname}/index.js`]
     .some(file => existsSync(new URL(`../../${file}`, import.meta.url)));
@@ -30,7 +32,7 @@ test("every redirect is a single 301 to a page that exists", () => {
 });
 
 test("the old Wix pages land where a visitor can carry on", () => {
-  const business = "/properties?op=business";
+  const business = "/properties/commercial";
   for (const slug of ["caf%C3%A9-and-accommodation", "newsagents-corner-shop-", "princess-garden---town-centre-restaurant",
     "casa-mia", "corniche-apartments", "22-cleveland-road", "pension-kim-hostel", "retirement-sale", "33-la-colomberie",
     "5-6-peter-street", "sold---bar-cafe-in-historic-central-market", "fully-equipped-cafe", "sid's-continental-takeaway",
@@ -38,10 +40,13 @@ test("the old Wix pages land where a visitor can carry on", () => {
     "turn-key-ready-salon-in-town-centre", "beresford-market-restaurant", "35-midvale-road"])
     assert.equal(target(`/commercial-properties/${slug}`), business, slug);
   assert.equal(target("/commercial-properties"), business);
+  assert.equal(target("/enquiry-commercial"), business);
+  assert.equal(target("/enquiry-buying"), "/properties/for-sale");
+  assert.equal(target("/enquiry-renting"), "/properties/to-rent");
   assert.equal(target("/commercial-properties/town-restaurant"), "/p/HE-C005");
   assert.equal(target("/residential-dataset/25-roseville-street"), "/properties");
   assert.equal(target("/commercial-dataset/anything"), "/properties");
-  for (const live of ["/", "/properties", "/p/HE-C005", "/admin/", "/presentation"]) assert.equal(target(live), undefined, live);
+  for (const live of ["/", "/properties", "/properties/commercial", "/p/HE-C005", "/admin/", "/presentation"]) assert.equal(target(live), undefined, live);
 });
 
 test("the not-found page stays out of search, has one heading and links only to pages that exist", () => {

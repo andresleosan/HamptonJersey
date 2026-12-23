@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
-import { CARDS, CATEGORIES } from "../../server/content/categories.js";
+import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
+import { sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
 import { longDate } from "../../server/content/layout.js";
 import { contentLd, contentPage, onRequestGet } from "../../server/content-page.js";
@@ -11,32 +12,33 @@ import { llmsTxt, onRequestGet as llms } from "../../functions/llms.txt.js";
 
 const root = new URL("../../", import.meta.url), at = f => new URL(f, root);
 const SITE = "https://www.hamptonestatesjersey.com", env = { SITE_URL: SITE };
-const ALL = [...PAGES, ...CATEGORIES]; // the unpublished pages keep the same rules
+const FIXED = PAGES.filter(p => !p.op), CATEGORIES = PAGES.filter(p => p.op);
 const doc = p => new JSDOM(`<main>${p.html}</main>`).window.document;
 const words = s => s.trim().split(/\s+/).length;
 const req = path => new Request(SITE + path);
 
 test("every page has its Function and every guide Function a page", async () => {
   for (const { path } of PAGES) {
-    const file = path === "/guides" ? "functions/guides/index.js" : path.startsWith("/guides/") ? "functions/guides/[slug].js" : `functions${path}.js`;
+    const file = path === "/guides" ? "functions/guides/index.js" : path.startsWith("/guides/") ? "functions/guides/[slug].js"
+      : path.startsWith("/properties/") ? "functions/properties/[category].js" : `functions${path}.js`;
     assert.ok(existsSync(at(file)), `${path} needs ${file}`);
     assert.equal((await import(at(file))).onRequestGet, onRequestGet, file);
   }
   const served = readdirSync(at("functions/")).filter(f => f.endsWith(".js") && readFileSync(at("functions/" + f), "utf8").includes("content-page.js"));
   for (const f of served) assert.ok(PAGES.some(p => p.path === "/" + f.replace(/\.js$/, "")), `${f} has no page`);
-  assert.ok(!PAGES.some(p => CATEGORIES.includes(p)), "the categories wait for their listing cards");
+  assert.deepEqual(CATEGORIES.map(p => p.op), ["sale", "business", "rent"]);
 });
 
 test("an address without a page goes on to the static 404", async () => {
-  for (const path of ["/guides/zzz", "/guides/jersey-landlord-rules/x"]) {
+  for (const path of ["/guides/zzz", "/guides/jersey-landlord-rules/x", "/properties/zzz", "/properties/for-sale/x"]) {
     const r = await onRequestGet({ request: req(path), env, next: () => new Response("", { status: 404 }) });
     assert.equal(r.status, 404, path);
   }
 });
 
 test("titles, descriptions and headings are unique and fit a search result", () => {
-  for (const k of ["path", "title", "description", "h1", "summary"]) assert.equal(new Set(ALL.map(p => p[k])).size, ALL.length, k);
-  for (const p of ALL) {
+  for (const k of ["path", "title", "description", "h1", "summary"]) assert.equal(new Set(PAGES.map(p => p[k])).size, PAGES.length, k);
+  for (const p of PAGES) {
     assert.ok(p.title.length <= 62, `${p.path} title ${p.title.length}`);
     assert.ok(p.description.length >= 110 && p.description.length <= 160, `${p.path} description ${p.description.length}`);
     assert.doesNotMatch(p.path, /\/$/);
@@ -44,7 +46,7 @@ test("titles, descriptions and headings are unique and fit a search result", () 
 });
 
 test("one h1, unique ids, breadcrumbs as declared, and a caption and headers in every table", () => {
-  for (const p of ALL) {
+  for (const p of PAGES) {
     const d = doc(p), ids = [...d.querySelectorAll("[id]")].map(e => e.id);
     assert.deepEqual([...d.querySelectorAll("h1")].map(e => e.textContent), [p.h1], p.path);
     assert.equal(new Set(ids).size, ids.length, `${p.path} repeats an id`);
@@ -59,7 +61,7 @@ test("one h1, unique ids, breadcrumbs as declared, and a caption and headers in 
 });
 
 test("under every question, an answer of 40 to 60 words", () => {
-  for (const p of ALL) for (const s of doc(p).querySelectorAll(".copy > section")) {
+  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".copy > section")) {
     const h = s.querySelector("h2").textContent, a = s.querySelector("p.answer");
     if (p.path === "/guides") continue; // its headings are the guides' own titles
     assert.equal(!!a, h.endsWith("?"), `${p.path}: ${h}`);
@@ -68,7 +70,7 @@ test("under every question, an answer of 40 to 60 words", () => {
 });
 
 test("updated is a real date, not in the future, and the one shown and in dateModified", () => {
-  for (const p of ALL) {
+  for (const p of PAGES) {
     assert.match(p.updated, /^\d{4}-\d\d-\d\d$/);
     assert.ok(new Date(p.updated) <= new Date(), p.path);
     const t = doc(p).querySelector(".byline time");
@@ -83,21 +85,20 @@ test("internal links and anchors exist, and every page is linked from another", 
   const paths = new Set(["/", "/properties", ...PAGES.map(p => p.path)]), linked = new Set();
   const ids = Object.fromEntries(PAGES.map(p => [p.path, new Set([...doc(p).querySelectorAll("[id]")].map(e => e.id))]));
   const side = ["/#/owners", "/#/apply"];
-  for (const p of ALL) for (const a of doc(p).querySelectorAll("a")) {
+  for (const p of PAGES) for (const a of doc(p).querySelectorAll("a")) {
     const href = a.getAttribute("href");
     if (/^(https:|mailto:|tel:\+441534727582$)/.test(href) || side.includes(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
-    const u = new URL(href, SITE), own = CATEGORIES.includes(p) && u.pathname === p.path;
-    assert.ok(href.startsWith("/") && (paths.has(u.pathname) || own), `${p.path} links to ${href}`);
+    const u = new URL(href, SITE);
+    assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
-    if (u.search) assert.match(u.pathname + u.search, /^\/properties\?op=(sale|rent|business)$/);
-    if (PAGES.includes(p) && u.pathname !== p.path) linked.add(u.pathname);
+    if (u.pathname !== p.path) linked.add(u.pathname);
   }
   for (const p of PAGES) assert.ok(linked.has(p.path), `nothing links to ${p.path}`);
 });
 
 test("every source listed is cited in the text, over https", () => {
-  for (const p of ALL) {
+  for (const p of PAGES) {
     const d = doc(p);
     for (const li of d.querySelectorAll(".sources li")) {
       assert.ok(d.querySelector(`.copy a[href="#${li.id}"]`), `${p.path} lists ${li.id} without citing it`);
@@ -106,7 +107,7 @@ test("every source listed is cited in the text, over https", () => {
   }
   for (const [k, [name, url]] of Object.entries(SOURCES)) {
     assert.ok(name && url.startsWith("https://"), k);
-    assert.ok(ALL.some(p => p.html.includes(`id="src-${k}"`)), `${k} is not used`);
+    assert.ok(PAGES.some(p => p.html.includes(`id="src-${k}"`)), `${k} is not used`);
   }
 });
 
@@ -116,7 +117,7 @@ const FORBIDDEN = [/[–—]/, /TO CONFIRM/, /registered (residential )?status/i
   /rent safe/i, /accredited/i, /hamptons/i, /belfast/i, /property management/i, /collect (the )?rent/i, /opening hours|9 ?am|5 ?pm/i, /portuguese/i, /ombudsman/i,
   /three to five weeks/i, /binds? (you|the seller) to sell/i, /recommend (us|hampton)/i, /\b(best|leading|trusted|seamless|stunning|nestled)\b/i];
 test("nothing forbidden or unconfirmed in any page, its metadata or llms.txt", () => {
-  for (const p of ALL) {
+  for (const p of PAGES) {
     const text = [p.title, p.description, p.summary, doc(p).querySelector("main").textContent].join("\n");
     for (const re of FORBIDDEN) assert.ok(!re.test(text), `${p.path}: ${text.match(re)?.[0]} (${re})`);
   }
@@ -140,9 +141,9 @@ test("the stamp duty bands and examples agree with the law", () => {
   }
 });
 
-test("head: canonical, unique description, content.css and JSON-LD by the organisation", () => {
-  for (const p of ALL) {
-    const page = contentPage(req(p.path), env, p), d = new JSDOM(`<head>${page.head}</head>`).window.document;
+test("head: canonical, unique description, content.css and JSON-LD by the organisation", async () => {
+  for (const p of FIXED) {
+    const page = await contentPage(req(p.path), env, p), d = new JSDOM(`<head>${page.head}</head>`).window.document;
     assert.equal(page.shell, true);
     assert.equal(page.headers.get("cache-control"), "public, max-age=300");
     assert.equal(page.headers.get("x-robots-tag"), null);
@@ -156,7 +157,7 @@ test("head: canonical, unique description, content.css and JSON-LD by the organi
     assert.doesNotMatch(JSON.stringify(graph), /FAQPage|HowTo|Rating|Review|undefined/);
     assert.deepEqual(graph.at(-1).itemListElement.map(x => x.item), p.crumbs.map(([, path]) => SITE + path));
   }
-  assert.equal(contentPage(new Request("https://x.pages.dev/sell"), env, PAGES[0]).headers.get("x-robots-tag"), "noindex");
+  assert.equal((await contentPage(new Request("https://x.pages.dev/sell"), env, PAGES[0])).headers.get("x-robots-tag"), "noindex");
 });
 
 test("llms.txt: the address, the phone and every published page once", async () => {
@@ -164,6 +165,73 @@ test("llms.txt: the address, the phone and every published page once", async () 
   assert.equal(r.headers.get("content-type"), "text/plain; charset=utf-8");
   for (const s of ["42 Bath Street, St Helier, Jersey JE2 4ST", "01534 727582", `${SITE}/properties)`]) assert.ok(text.includes(s), s);
   for (const p of PAGES) assert.equal(text.split(`(${SITE}${p.path})`).length, 2, p.path);
-  for (const p of CATEGORIES) assert.ok(!text.includes(p.path));
-  assert.ok(CATEGORIES.every(p => p.html.includes(CARDS)));
+});
+
+// ---------- the property categories ----------
+const add = (env, id, over) => { seedListing(env, { id, title: `Listing ${id}`, ...over }); seedMedia(env, { id: "A" + id.replace(/\D/g, "").padStart(5, "0"), listing_id: id }); };
+const RENT = { operation: "rent", availability: "to_let", sale_price: null, rent: 1900, rent_period: "month" };
+function world() {
+  const live = { ...makeEnv(), SITE_URL: SITE };
+  add(live, "HE-R001", { updated_at: "2026-12-01T09:00:00.000Z" });
+  add(live, "HE-R002", { property_type: "Registered Lodging House", updated_at: "2026-12-05T09:00:00.000Z" });
+  add(live, "HE-R003", RENT);
+  add(live, "HE-C004", { use: "commercial", property_type: "Coffee Shop" });
+  add(live, "HE-C005", { use: "commercial", property_type: "Registered Lodging House" });
+  add(live, "HE-C006", { ...RENT, use: "commercial", property_type: "Shop" });
+  add(live, "HE-I007", { country: "France", location: "Normandy" });
+  add(live, "HE-R008", { published: 0 });
+  seedListing(live, { id: "HE-R009", title: "No photo yet" });
+  return live;
+}
+const category = op => CATEGORIES.find(p => p.op === op);
+const show = async (live, op) => { const page = await contentPage(req(category(op).path), live, category(op));
+  return { page, d: new JSDOM(`<head>${page.head}</head><body><main>${page.main}</main></body>`).window.document }; };
+const cards = d => [...d.querySelectorAll("a.card")].map(a => a.getAttribute("href").replace("/p/", "")).sort();
+
+test("each category shows its Jersey listings: a lodging house for sale is commercial too; nothing abroad, to let as for sale, or hidden", async () => {
+  const live = world();
+  assert.deepEqual(cards((await show(live, "sale")).d), ["HE-R001", "HE-R002"]);
+  assert.deepEqual(cards((await show(live, "business")).d), ["HE-C004", "HE-C005", "HE-R002"]);
+  assert.deepEqual(cards((await show(live, "rent")).d), ["HE-R003"]);
+});
+
+test("a category with listings: one h1, cards that work without the app, an ItemList of the same cards, never stored", async () => {
+  for (const p of CATEGORIES) {
+    const { page, d } = await show(world(), p.op);
+    assert.equal(page.status, 200);
+    assert.equal(page.headers.get("cache-control"), "no-store");
+    assert.equal(d.querySelector("meta[name=robots]"), null);
+    assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
+    assert.equal(d.querySelectorAll("h1").length, 1);
+    assert.equal(d.querySelectorAll("main button, main input, main .empty").length, 0);
+    for (const img of d.querySelectorAll(".card img")) assert.ok(img.alt && img.getAttribute("width") && img.getAttribute("height"));
+    const [node] = JSON.parse(d.querySelector("script").textContent)["@graph"];
+    assert.equal(node["@type"], "CollectionPage");
+    assert.deepEqual(node.mainEntity.itemListElement.map(x => [x.url, x.name]),
+      [...d.querySelectorAll("a.card")].map(a => [SITE + a.getAttribute("href"), a.querySelector("h3").textContent]));
+  }
+});
+
+test("an empty category: 200, its words, the register link and noindex; out of the sitemap until it has a listing", async () => {
+  const live = world(), map = async () => (await sitemapResponse(req("/sitemap.xml"), live)).text();
+  assert.match(await map(), /\/properties\/to-rent<\/loc>/);
+  assert.ok((await map()).includes(`${SITE}/properties/commercial</loc><lastmod>2026-12-05</lastmod>`), "the lodging house counts here too");
+  live.DB.raw.prepare("UPDATE listings SET published = 0 WHERE id = 'HE-R003'").run();
+  const { page, d } = await show(live, "rent");
+  assert.equal(page.status, 200);
+  assert.equal(d.querySelector("meta[name=robots]").content, "noindex");
+  assert.match(d.querySelector(".empty").textContent, /We have no homes to rent in Jersey on the website today\./);
+  assert.equal(d.querySelector(".empty a").getAttribute("href"), "/#/apply");
+  assert.ok(d.querySelector(".copy section"), "its guide stays");
+  assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
+  assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
+});
+
+test("a category when D1 fails: 503, never stored", async t => {
+  const down = () => { throw new Error("D1 is down"); }, errors = t.mock.method(console, "error", () => {});
+  const env503 = { ...world(), DB: { prepare: () => ({ bind: down, all: async () => down(), first: async () => down() }), batch: async () => down() },
+    ASSETS: { fetch: async () => new Response("<!doctype html><title>plain</title>", { headers: { "content-type": "text/html" } }) } };
+  const r = await onRequestGet({ request: req("/properties/for-sale"), env: env503, next: () => assert.fail("the page exists") });
+  assert.deepEqual([r.status, r.headers.get("cache-control")], [503, "no-store"]);
+  assert.equal(errors.mock.callCount(), 1);
 });

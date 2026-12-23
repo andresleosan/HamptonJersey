@@ -11,6 +11,7 @@ Estados: `pendiente` (sin envolver), `cubierta` (envuelta y con prueba propia), 
 | `functions/p/[id].js` → `server/seo.js` | Solo lee (probado, también con `?src=qr`: la apertura QR se cuenta por `/api`). | excluida |
 | `functions/index.js` → `server/seo.js` | Solo lee: la portada pintada en el servidor (probado). | excluida |
 | `functions/properties.js` → `server/seo.js` | Solo lee: el catálogo pintado en el servidor (probado). | excluida |
+| `functions/properties/[category].js` → `server/content-page.js` | Solo lee: las fichas publicadas de cada categoría (probado en `tests/server/content.test.mjs`). | excluida |
 | `functions/rental-application.js` | Sin D1 ni R2: según `ADM18_APPLICATION_READY` sirve la página del aplicante (ADM-18) o la del sitio (probado en `tests/adm-18-application-page.test.js`). | excluida |
 | `functions/sitemap.xml.js` → `server/seo.js` | Solo lee (probado). | excluida |
 | `functions/about.js` → `server/content-page.js` | Página de contenido fijo, sin D1 ni R2 (probado en `tests/server/content.test.mjs`). | excluida |

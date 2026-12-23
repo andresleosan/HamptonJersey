@@ -5,7 +5,6 @@ import { readFileSync } from "node:fs";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { listingMeta, headTags, listingPage, propertiesPage, sitemapXml, robotsTxt } from "../../server/seo.js";
 import pages from "../../site/pages.js";
-import { PAGES } from "../../server/content/index.js";
 import { agencyId } from "../../server/ld.js";
 import { onRequestGet as sitemap, onRequestHead as sitemapHead } from "../../functions/sitemap.xml.js";
 import { onRequestGet as listingFn, onRequestHead as listingHead } from "../../functions/p/[id].js";
@@ -106,7 +105,7 @@ test("sitemap: home, catalogue and each listing with its lastmod; robots keeps o
 
 test("sitemap: content pages with their review date, categories with their newest listing or not at all", () => {
   const content = [{ path: "/sell", updated: "2026-12-23" }, { path: "/properties/for-sale", op: "sale", updated: "2026-12-23" }, { path: "/properties/to-rent", op: "rent", updated: "2026-12-23" }];
-  const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z", op: "sale" }, { id: "HE-R002", updated_at: "2026-10-18T09:00:00.000Z", op: "sale" }], SITE, content);
+  const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z", ops: ["sale"] }, { id: "HE-R002", updated_at: "2026-10-18T09:00:00.000Z", ops: ["sale", "business"] }], SITE, content);
   assert.ok(xml.includes(`<loc>${SITE}/sell</loc><lastmod>2026-12-23</lastmod>`));
   assert.ok(xml.includes(`<loc>${SITE}/properties/for-sale</loc><lastmod>2026-10-20</lastmod>`));
   assert.ok(!xml.includes("to-rent"), "no homes to rent now");
@@ -288,7 +287,7 @@ test("PUB-22: /properties has its own title, description and canonical, not the 
   const env = world(), page = await propertiesPage(new Request(`${SITE}/properties?op=rent`), env);
   assert.equal(page.status, 200);
   assert.equal(page.title, "Jersey Property for Sale and to Rent | Hampton Estates");
-  assert.ok(page.head.includes(`<link rel="canonical" href="${SITE}/properties">`), "one canonical for every choice");
+  assert.ok(page.head.includes(`<link rel="canonical" href="${SITE}/properties">`), "a choice with nothing to show has no page of its own to point to");
   assert.ok(page.head.includes(`<meta property="og:url" content="${SITE}/properties">`));
   assert.match(page.head, /<meta name="description" content="See every home, business and commercial property/);
   assert.ok(page.head.includes(`<meta property="og:image" content="${SITE}/og-image.jpg">`));
@@ -297,21 +296,18 @@ test("PUB-22: /properties has its own title, description and canonical, not the 
 });
 
 const lds = head => [...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]));
-test("/properties lists what it shows, and ?op= points to its category only where that page exists", async () => {
+test("/properties lists what it shows, and ?op= points to its category while that has listings", async () => {
   const env = world(), at = async q => { const { head } = await propertiesPage(req("/properties" + q), env); return { canonical: head.match(/rel="canonical" href="([^"]+)"/)[1], ld: lds(head)[0] }; };
   const all = await at("");
   assert.deepEqual(all.ld.mainEntity.itemListElement, [{ "@type": "ListItem", position: 1, url: `${SITE}/p/HE-R001`, name: "Le Bernage" }]);
   assert.equal((await at("?op=rent")).ld.mainEntity.itemListElement.length, 0);
-  assert.equal((await at("?op=sale")).canonical, `${SITE}/properties`);
-  const before = PAGES.length;
-  if (!PAGES.some(p => p.op === "sale")) PAGES.push({ path: "/properties/for-sale", op: "sale" });
-  try {
-    const path = PAGES.find(p => p.op === "sale").path;
-    assert.equal((await at("?op=sale")).canonical, SITE + path);
-    assert.equal((await at("?region=international")).canonical, `${SITE}/properties`);
-    const listing = await listingPage(req("/p/HE-R001"), env, "HE-R001");
-    assert.ok(listing.main.includes(`<a href="${path}">Homes for sale</a>`));
-  } finally { PAGES.length = before; }
+  assert.equal((await at("?op=sale")).canonical, `${SITE}/properties/for-sale`);
+  assert.equal((await at("?op=rent")).canonical, `${SITE}/properties`, "an empty category is not indexed");
+  for (const q of ["?region=international", "?op=sale&region=international"]) assert.equal((await at(q)).canonical, `${SITE}/properties`, q);
+  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<a href="/properties/for-sale">Homes for sale</a>'));
+  // A house abroad is not on the Jersey page, so its path does not say it is.
+  env.DB.raw.prepare("UPDATE listings SET country = 'France' WHERE id = 'HE-R001'").run();
+  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<a href="/properties">Properties</a> / Le Bernage'));
 });
 
 test("a listing's breadcrumbs say the same on the page and in its data", async () => {
