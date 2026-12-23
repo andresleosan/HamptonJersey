@@ -1229,6 +1229,7 @@ const route = () => {
   const h = location.hash, m = location.pathname.match(LISTING), sec = h.slice(1);
   showChat(); globalThis.markNav?.();
   if (!PUB.length && !SIDE_PAGES[h]) return; // listings not here yet (or failed): their own message stays
+  const first = !routed; // the visitor may already be reading the server's page: even redrawn, it stays where it is
   routed = location.href;
   if (SIDE_PAGES[h]) { document.title = TITLES.home; return sidePage(h); }
   // Any other /p/… (a lower-case or mistyped id) is a listing that doesn't exist: not found, as the server says.
@@ -1238,7 +1239,7 @@ const route = () => {
   else { document.title = TITLES.home; if (served || !$("#portfolio")) drew = home(); }
   reveal(drew);
   if (!drew) return; // the server's page: the browser already put it at its #section, and the visitor may have moved since
-  location.pathname === "/" && HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : scrollTo({top: 0, behavior: "instant"});
+  location.pathname === "/" && HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : first || scrollTo({top: 0, behavior: "instant"});
 };
 const navigated = () => { if (location.href !== routed) route(); };
 addEventListener("hashchange", navigated);

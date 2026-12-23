@@ -4,8 +4,7 @@ import { SOURCES } from "./sources.js";
 
 export const PHONE = "01534 727582", TEL = "tel:+441534727582";
 export const OWNERS = "/#/owners", REGISTER = "/#/apply";
-// Until the category pages exist, the catalogue filtered by operation.
-export const FOR_SALE = "/properties?op=sale", TO_RENT = "/properties?op=rent", BUSINESSES = "/properties?op=business";
+export const FOR_SALE = "/properties/for-sale", TO_RENT = "/properties/to-rent", BUSINESSES = "/properties/commercial";
 
 export const longDate = iso => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const link = (href, text) => `<a href="${href}">${text}</a>`;

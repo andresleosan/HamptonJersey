@@ -80,7 +80,7 @@ const facts = p => [priceLabel(p), p.beds && `${p.beds} bedroom${p.beds === 1 ? 
 const savedSearchLink = on => on ? '<a class="btn ghost" href="/#/alerts">Email me new homes</a>' : "";
 function card(p, extra = "") {
   return `<a class="card" href="/p/${p.id}">
-    <div class="ph"><img loading="lazy" src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}">
+    <div class="ph"><img loading="lazy" src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}" width="640" height="480">
       <span class="pill ${pillCls(p.status)}">${esc(p.status)}</span>${p.tourUrl ? '<span class="pill tour">3D tour</span>' : ""}</div>
     <div><div class="place">${esc(p.place)}</div><h3>${esc(p.title)}</h3></div>
     <div class="meta">${facts(p).slice(1).map(f => `<span>${esc(f)}</span>`).join("")}</div>
@@ -104,10 +104,10 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   const slides = heroSlides(PUB), picks = homePicks(PUB, 6); // 6 fills two rows of three and three of two
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
-  const sel = (id, obj, cur) => `<select id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  const sel = (id, obj, cur) => `<select id="${id}" name="${id.slice(2)}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
   return `<section class="intro"><div class="wrap">
     <h1>Family-run estate agents in Jersey since 1982</h1>
-    <div><p>We sell and let homes and businesses across the island from 42 Bath Street, St Helier. Valuations are free.</p>
+    <div><p>We sell and let homes, and sell businesses, across the island from 42 Bath Street, St Helier. Valuations are free.</p>
       <div class="cta"><a class="btn" href="/valuations">Book a free valuation</a><a class="btn ghost" href="/properties">View properties</a></div></div>
   </div></section>
   ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
@@ -125,11 +125,11 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
         <button type="button" class="hero-arrow" data-dir="1" aria-label="Next property">›</button></div>` : ""}
   </section>` : ""}
   ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
-    <form class="search" id="quick" aria-label="Search properties">
+    <form class="search" id="quick" action="/properties" aria-label="Search properties">
       <label>Location${sel("q-region", {...REGIONS, all: "Anywhere"}, filter.region)}</label>
       <label>Looking for${sel("q-op", {...OPS, all: "Any"}, filter.op)}</label>
-      <label>Bedrooms<select id="q-beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
-      <label>Max price<select id="q-max"></select></label>
+      <label>Bedrooms<select id="q-beds" name="beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
+      <label>Max price<select id="q-max" name="max"></select></label>
       <button class="btn" type="submit">Search</button>
     </form></div></section>`}
 
@@ -240,8 +240,13 @@ function photoView(p, idx) {
 }
 // The path to a listing, as shown and as in its BreadcrumbList. categories: the catalogue's own pages by choice, those that exist.
 const CATEGORY = {sale: "Homes for sale", rent: "Homes to let", business: "Commercial properties"};
+// What each of those pages shows. They all say "in Jersey", so nothing from elsewhere; commercial says "for sale", so
+// nothing to let; and a lodging house for sale is there too, whatever its use says.
+const inCategory = (p, op) => p.region === "jersey" && (op !== "business" ? L.catalogOp(p) === op
+  : p.operation !== "rent" && (L.catalogOp(p) === op || /lodging house/i.test(p.type || "")));
 const listingCrumbs = (p, categories) => { const op = L.catalogOp(p);
-  return [["Home", "/"], [CATEGORY[op], categories[op] || `/properties?op=${op}`], [p.title, `/p/${p.id}`]]; };
+  return [["Home", "/"], categories[op] && !inCategory(p, op) ? ["Properties", "/properties"] : [CATEGORY[op], categories[op] || `/properties?op=${op}`],
+    [p.title, `/p/${p.id}`]]; };
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`;
   // "House for sale in St Saviour"; without a type, "For sale in St Saviour".
@@ -333,7 +338,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
 }
 
-const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, listingTitle, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
+const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, listingTitle, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
   card, gridHtml, heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}

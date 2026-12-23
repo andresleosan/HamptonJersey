@@ -2,16 +2,16 @@
 # S10 (2026-10-25): listings have their own path, so their redirects go straight to /p/<id>.
 # PUB-22 (2026-11-06): /properties is a page of its own now; the old Wix catalogue URLs go there.
 /residential-properties /properties 301
-/commercial-properties /properties?op=business 301
+/commercial-properties /properties/commercial 301
 /copy-of-residential-properties /properties 301
 /meet-the-team /about 301
-/enquiry-commercial /#book 301
-/enquiry-buying /#/apply 301
-/enquiry-renting /#/apply 301
+/enquiry-commercial /properties/commercial 301
+/enquiry-buying /properties/for-sale 301
+/enquiry-renting /properties/to-rent 301
 # P3 (2026-12-23): only HE-C005 is still published (same text and price as its Wix page, archived 2021-11-30).
 # Every other old business page, listed in the sitemap or not, goes to the live businesses: its /p/ page answers 404.
 # A business published again gets its own line back, above the splat (the first match wins).
 /commercial-properties/town-restaurant /p/HE-C005 301
-/commercial-properties/* /properties?op=business 301
+/commercial-properties/* /properties/commercial 301
 /residential-dataset/* /properties 301
 /commercial-dataset/* /properties 301

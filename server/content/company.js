@@ -1,5 +1,5 @@
 // The company: who it is and where it is. The names, roles and phones come from the same file as the home page's team.
-import team from "../../site/data/team.json" with { type: "json" };
+import team from "../team.cjs";
 import { page, list, link, src, PHONE, TEL, OWNERS, REGISTER, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
 const updated = "2026-12-23";

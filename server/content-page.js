@@ -1,10 +1,12 @@
-// Every page of server/content/, for its one-line Function. No D1: the words are in the code. An address that is not in
-// PAGES goes on to the static files, which answer 404.
+// Every page of server/content/, for its one-line Function. The words are in the code; only the property categories read
+// D1, for their listings. An address that is not in PAGES goes on to the static files, which answer 404.
 import { PAGES } from "./content/index.js";
-import { headTags, seoHeaders, servePage } from "./seo.js";
-import { agencyId, crumbsLd } from "./ld.js";
+import { withCards } from "./content/categories.js";
+import { headTags, publicListings, seoHeaders, servePage } from "./seo.js";
+import { agencyId, crumbsLd, itemListLd } from "./ld.js";
+import pages from "../site/pages.js";
 
-export function contentLd(p, siteUrl) {
+export function contentLd(p, siteUrl, listings = []) {
   const site = siteUrl.replace(/\/+$/, ""), url = site + p.path, agency = { "@id": agencyId(site) };
   const about = { description: p.description, dateModified: p.updated, inLanguage: "en-GB", publisher: agency };
   const nodes = p.type === "Service" ? [
@@ -15,17 +17,21 @@ export function contentLd(p, siteUrl) {
     { "@type": "Article", "@id": `${url}#article`, headline: p.h1, ...about, author: agency, mainEntityOfPage: url, image: `${site}/og-image.jpg` }]
     : [{ "@type": p.type, "@id": `${url}#page`, url, name: p.title, ...about,
       ...(p.type === "CollectionPage" ? {} : { mainEntity: agency }),
+      ...(p.op && { mainEntity: itemListLd(site, listings) }),
       ...(p.parts && { hasPart: p.parts.map(([name, path]) => ({ "@type": "Article", name, url: site + path })) }) }];
   return { "@context": "https://schema.org", "@graph": [...nodes, crumbsLd(site, p.crumbs)] };
 }
 
-export function contentPage(request, env, p) {
+export async function contentPage(request, env, p) {
   const siteUrl = env.SITE_URL.replace(/\/+$/, ""), headers = seoHeaders(request, env);
-  headers.set("cache-control", "public, max-age=300");
-  return { status: 200, headers, siteUrl, title: p.title, shell: true, main: p.html,
-    head: `<link rel="stylesheet" href="/content.css">\n` + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
+  // A listing can be withdrawn at any moment; the words can wait five minutes.
+  headers.set("cache-control", p.op ? "no-store" : "public, max-age=300");
+  const listings = p.op ? (await publicListings(env)).filter(x => pages.inCategory(x, p.op)) : [];
+  return { status: 200, headers, siteUrl, title: p.title, shell: true, main: p.op ? withCards(p, listings) : p.html,
+    // An empty category still answers, but a search result should not lead to it.
+    head: (p.op && !listings.length ? '<meta name="robots" content="noindex">\n' : "") + `<link rel="stylesheet" href="/content.css">\n` + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
       image: `${siteUrl}/og-image.jpg`, imageAlt: "A country house in Jersey with a courtyard garden and a conservatory",
-      jsonLd: JSON.stringify(contentLd(p, siteUrl)).replace(/</g, "\\u003c") }) };
+      jsonLd: JSON.stringify(contentLd(p, siteUrl, listings)).replace(/</g, "\\u003c") }) };
 }
 
 export async function onRequestGet(ctx) {

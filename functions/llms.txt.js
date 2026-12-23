@@ -6,7 +6,7 @@ import { seoHeaders } from "../server/seo.js";
 export const llmsTxt = siteUrl => {
   const site = siteUrl.replace(/\/+$/, "");
   const line = p => `- [${p.h1}](${site}${p.path}): ${p.summary}`;
-  const guides = PAGES.filter(p => p.path.startsWith("/guides")), rest = PAGES.filter(p => !guides.includes(p));
+  const guides = PAGES.filter(p => p.path.startsWith("/guides")), property = PAGES.filter(p => p.op), rest = PAGES.filter(p => !guides.includes(p) && !p.op);
   return `# Hampton Estates Jersey
 
 > Family-run estate agency in St Helier, Jersey, Channel Islands, founded in 1982. It sells homes, lets homes, sells businesses and gives free valuations.
@@ -18,6 +18,7 @@ export const llmsTxt = siteUrl => {
 ## Property
 
 - [Current properties](${site}/properties): homes for sale, homes to rent and businesses for sale, updated as they change.
+${property.map(line).join("\n")}
 
 ## Services and company
 

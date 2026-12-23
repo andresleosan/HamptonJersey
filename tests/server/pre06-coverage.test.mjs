@@ -61,7 +61,7 @@ test("Pages routes /admin/* to Functions, and only the paths it routed before be
     assert.ok(!routes.include.includes("/*"), "the public site must not run a Function for every file");
     assert.deepEqual(routes.exclude, []);
     assert.deepEqual([...routes.include].sort(),
-      ["/", "/admin/*", "/api/*", "/google2a7d62f807d7ec36.html", "/media/*", "/p/*", "/properties", "/rental-application", "/robots.txt", "/sitemap.xml",
+      ["/", "/admin/*", "/api/*", "/google2a7d62f807d7ec36.html", "/media/*", "/p/*", "/properties", "/properties/*", "/rental-application", "/robots.txt", "/sitemap.xml",
         "/about", "/contact", "/guides", "/guides/*", "/landlords", "/llms.txt", "/sell", "/sell-a-business", "/valuations"].sort()); // the content pages
   } finally { rmSync(out, { recursive: true, force: true }); }
   // A hand-written _routes.json would replace the generated one; none may leave /admin out.
@@ -86,4 +86,13 @@ test("every route that needs an admin lives where the Staff Access application c
     }
   }
   assert.ok(seen > 100, `found ${seen} admin routes`);
+});
+
+// The Functions are built on Cloudflare by an older Wrangler (3.114, seen in the log of the failed deployment of
+// 2026-12-23) than the one here: it rejects import attributes, so a build that passes on this machine can fail there.
+test("no import attributes in what Cloudflare builds", () => {
+  const files = ["functions", "server"].flatMap(dir => readdirSync(join(ROOT, dir), { recursive: true })
+    .filter(f => /\.(js|mjs|cjs)$/.test(f)).map(f => join(dir, f)));
+  assert.ok(files.length > 50);
+  assert.deepEqual(files.filter(f => /^\s*(import|export)\b[^;]*\b(with|assert)\s*\{\s*type\b/m.test(readFileSync(join(ROOT, f), "utf8"))), []);
 });
