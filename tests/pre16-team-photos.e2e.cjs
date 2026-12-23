@@ -43,7 +43,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       await detail.evaluate(el => el.complete ? null : new Promise(resolve => { el.addEventListener('load', resolve, { once: true }); el.addEventListener('error', resolve, { once: true }); }));
       assert.equal(await detail.evaluate(el => getComputedStyle(el).visibility), broken ? 'hidden' : 'visible');
       assert.ok(await page.locator('.agent-mini b').count());
-      assert.ok(await page.locator('#detail-slot input[name=negotiator]').count());
+      await page.locator('#detail-slot input[name=negotiator]').first().waitFor();
       assert.deepEqual(wix, []);
       await context.close();
     }

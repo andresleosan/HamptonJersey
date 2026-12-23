@@ -32,9 +32,10 @@ const shifts = [];
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROME});
   try {
-    // Without JavaScript: one H1, the listings as links, and the listing's own text.
+    // Without JavaScript: one H1, the listings as links, and the listing's own text. Chromium only: the test container's
+    // WebKit crashes with JavaScript off on any sideways-scrolling box, like the carousel's.
     const plain = await open(browser, 1280, {javaScriptEnabled: false});
-    for (const [path, h1, cards] of [["", "Homes for sale and to let in Jersey", 5], ["properties", "Find your home in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
+    if (browser.browserType().name() === "chromium") for (const [path, h1, cards] of [["", "Homes for sale and to let in Jersey", 5], ["properties", "Find your home in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
       await plain.goto(BASE + path);
       assert.deepEqual(await plain.locator("h1").allTextContents(), [h1], path);
       assert.equal(await plain.locator("#app a.card").count(), cards, path);

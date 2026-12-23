@@ -23,6 +23,7 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       await page.route('**/media/PUB16*',route=>route.fulfill({body:photo,contentType:'image/jpeg'}));
       await page.route(/challenges\.cloudflare\.com/,route=>route.abort());
       await page.goto(BASE);
+      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.waitForSelector('.hero .slide');
       for (const id of ['HE-R001','HE-R002','HE-R003','HE-R005']) {
         const slide=page.locator(`.slide[data-id="${id}"]`);
@@ -32,6 +33,7 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       assert.equal(await page.locator('.slide[data-id="HE-R004"] [data-book]').count(),1);
       for (const id of ['HE-R001','HE-R002','HE-R003','HE-R005']) {
         await page.goto(BASE+'p/'+id);
+        await page.waitForSelector('#app[data-ready]', {state: 'attached'});
         await page.waitForSelector('.summary');
         assert.equal(await page.locator('#detail-book').count(),0,id);
         const contact=page.locator('.summary').getByRole('link',{name:'Contact us'});
@@ -45,10 +47,12 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       }
       visibleFixtures=[listing(6,'For Sale',false)];
       await page.goto(BASE);
+      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.waitForSelector('.hero .slide');
       assert.equal(await page.locator('.hero [data-book]').count(),0,'viewings disabled hero');
       assert.equal(await page.locator('.hero').getByRole('link',{name:'Contact us'}).count(),1);
       await page.goto(BASE+'p/HE-R006');
+      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.waitForSelector('.summary');
       assert.equal(await page.locator('#detail-book').count(),0,'viewings disabled detail');
       assert.equal(await page.locator('.summary').getByRole('link',{name:'Contact us'}).count(),1);
@@ -61,6 +65,7 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
         : route.fulfill({json:{negotiators:[{id:1,name:'Fixture Agent'}],days:[{date:'2026-11-14',slots:{1:[{time:'10:00',booked:false}]}}]}}));
       await page.route('**/api/viewings',route=>{sent=true;return route.fulfill({status:400,json:{fields:{listing_id:'That property is no longer available. Choose another or send a general enquiry.'}}});});
       await page.goto(BASE+'p/HE-R004');
+      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       const form=page.locator('#detail-slot form');
       await form.locator('input[name=time]').first().waitFor();
       await form.locator('input[name=name]').fill('Test Visitor');

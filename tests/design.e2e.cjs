@@ -25,6 +25,7 @@ async function open(browser, width, data = fixture, path = '') {
     : r.fulfill({body: image, contentType: 'image/jpeg'}));
   await page.route(/matterport\.com|challenges\.cloudflare\.com/, r => r.abort());
   await page.goto(BASE + path);
+  await page.waitForSelector('#app[data-ready]', {state: 'attached'}); // the server's page gives way to these fixtures
   await page.waitForSelector('#app > *');
   return {ctx, page};
 }
@@ -145,7 +146,7 @@ async function shot(page, name, width) {
         await page.click('.op-buttons [data-op=international]');
         await page.waitForFunction(() => document.querySelector('#count').textContent === '2 properties');
         assert.ok(new URL(page.url()).searchParams.get('region') === 'international');
-        await page.reload(); await page.waitForSelector('.op-buttons [data-op=international][aria-pressed=true]');
+        await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.waitForSelector('.op-buttons [data-op=international][aria-pressed=true]');
         assert.equal(await page.textContent('#count'), '2 properties');
         await page.click('.op-buttons [data-op=business]');
         assert.equal(await page.textContent('#count'), '1 property');

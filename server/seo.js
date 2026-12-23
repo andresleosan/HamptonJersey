@@ -30,6 +30,8 @@ export function seoHeaders(request, env, type) {
 const categories = () => Object.fromEntries(PAGES.filter(p => p.op).map(p => [p.op, p.path]));
 // Only the public shape (x.pub), as /api/listings sends it, reaches the markup: never a listing's row.
 const liveShapes = async env => (await readLive(env)).map(x => x.pub);
+// The listings the website shows, ready for site/pages.js.
+export const publicListings = async env => pages.publicProps(await liveShapes(env));
 const savedSearchesOn = env => savedSearchPolicy(env).then(Boolean, () => false); // as /api/config; failing, not offered
 
 // The home page: always 200, as when it was a static file. If D1 fails, without listings; the browser asks again itself.
@@ -38,7 +40,7 @@ export function homePage(request, env) {
   headers.set("cache-control", "no-cache");
   return { status: 200, headers, siteUrl: base(env.SITE_URL), async main() {
     const [PUB, tours, savedSearches] = await Promise.all([
-      liveShapes(env).then(pages.publicProps).catch(err => { console.error("home page", err); return []; }),
+      publicListings(env).catch(err => { console.error("home page", err); return []; }),
       publishedTours(env).catch(() => []), savedSearchesOn(env)]);
     return pages.homeHtml({ PUB, TEAM, TOURS: pages.publicTours(tours), savedSearches, filter: pages.NO_FILTER });
   } };
@@ -69,8 +71,8 @@ const PROPERTIES = { title: pages.TITLES.properties,
   description: "Homes to let, homes for sale and businesses for sale across Jersey, from Hampton Estates on Bath Street, St Helier, since 1982." };
 export async function propertiesPage(request, env) {
   const siteUrl = base(env.SITE_URL);
-  const [live, savedSearches] = await Promise.all([liveShapes(env), savedSearchesOn(env)]);
-  const PUB = pages.publicProps(live), filter = lib.catalogFilter(new URL(request.url).search, PUB.length > pages.FEW_MAX, pages.MAX);
+  const [PUB, savedSearches] = await Promise.all([publicListings(env), savedSearchesOn(env)]);
+  const filter = lib.catalogFilter(new URL(request.url).search, PUB.length > pages.FEW_MAX, pages.MAX);
   const canonical = siteUrl + (categories()[filter.op] ?? "/properties");
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description,
     publisher: { "@id": agencyId(siteUrl) }, mainEntity: { "@type": "ItemList", itemListElement: PUB.filter(p => lib.matches(p, filter))

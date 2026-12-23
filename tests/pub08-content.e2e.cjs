@@ -31,6 +31,7 @@ const listing={id:'HE-R001',title:'Fixture home',region:'jersey',place:'St Helie
         return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Fixture</title>'});
       });
       await page.goto(BASE+'p/HE-R001');
+      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.locator('.summary').waitFor();
       assert.equal(await page.locator('.summary').getByText('Sea view',{exact:true}).count(),1);
       const video=page.getByRole('tab',{name:'Video',exact:true});await video.waitFor();
