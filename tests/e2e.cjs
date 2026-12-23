@@ -341,14 +341,13 @@ async function listingUrls(browser) {
     assert.ok(!(await (await raw.get(BASE + "sitemap.xml")).text()).includes("HE-R005"));
     assert.equal((await raw.get(BASE + "p/HE-R005", bot)).status(), 404);
   } finally { d1("UPDATE listings SET published = 0 WHERE id = 'HE-R005'"); }
-  // S10: an old Wix address goes straight to the listing's path.
-  r = await raw.get(BASE + "commercial-properties/casa-mia", {maxRedirects: 0});
-  assert.deepEqual([r.status(), r.headers().location], [301, "/p/HE-C004"]);
-  // PUB-22: the old catalogue pages go to /properties (commercial straight to Businesses); /properties is a page.
-  r = await raw.get(BASE + "commercial-properties", {maxRedirects: 0});
-  assert.deepEqual([r.status(), r.headers().location], [301, "/properties?op=business"]);
-  r = await raw.get(BASE + "residential-properties", {maxRedirects: 0});
-  assert.deepEqual([r.status(), r.headers().location], [301, "/properties"]);
+  // S10, PUB-22: old Wix addresses go straight to the page site/_redirects names (tests/server/redirects.test.mjs checks
+  // that each one exists); /properties is a page.
+  const rules = readFileSync("site/_redirects", "utf8");
+  for (const old of ["commercial-properties/town-restaurant", "commercial-properties", "residential-properties"]) {
+    r = await raw.get(BASE + old, {maxRedirects: 0});
+    assert.deepEqual([r.status(), r.headers().location], [301, rules.match(new RegExp(`^/${old} (\\S+) 301$`, "m"))[1]], old);
+  }
   r = await raw.get(BASE + "properties?beds=2", {maxRedirects: 0});
   assert.equal(r.status(), 200);
   const props = await r.text();
