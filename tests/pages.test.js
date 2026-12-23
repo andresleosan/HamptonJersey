@@ -19,9 +19,11 @@ const team = JSON.parse(read("data/team.json"));
 const tours = [{title: "Bath <Street>", url: "https://my.matterport.com/show/?m=1", caption: null}];
 const availability = {negotiators: [{id: 1, name: "Gilberto Franco", role: "MD"}], days: [{date: "2027-01-04", slots: {1: [{time: "10:00", booked: false}]}}]};
 
+const categories = {sale: "/properties/for-sale"};
+
 // What server/seo.js puts inside <main id="app"> for a path, from the same data.
 function drawn(path, raw = RAW) {
-  const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), TOURS: pages.publicTours(tours), savedSearches: false, site: SITE,
+  const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), TOURS: pages.publicTours(tours), savedSearches: false, site: SITE, categories,
     filter: {...pages.NO_FILTER, ...(path.includes("op=rent") && {op: "rent"})}};
   const id = path.match(/^\/p\/(.+)/)?.[1];
   return !id ? path.startsWith("/properties") ? pages.catalogHtml(state) : pages.homeHtml(state)
@@ -34,7 +36,7 @@ afterEach(() => windows.splice(0).forEach(w => w.close())); // the booking form 
 // Opens the page as sent (main inside #app) and stops before the browser's four requests answer; answer() lets them.
 async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = null} = {}) {
   const errors = [], scrolls = [], near = [];
-  const html = read("index.html").replace('<main id="app" tabindex="-1"></main>', () => `<main id="app" tabindex="-1">${main}</main>`)
+  const html = read("index.html").replace('<meta name="site-url"', `$& data-categories='${JSON.stringify(categories)}'`).replace('<main id="app" tabindex="-1"></main>', () => `<main id="app" tabindex="-1">${main}</main>`)
     .replace(/<script\b[^>]* src="(\/[^"]+)"><\/script>/g, (_, f) => `<script>${read(f)}</script>`);
   const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: tsKey}, "/api/tours": tours, "/api/availability": availability};
   let answer; const gate = new Promise(r => { answer = r; });
@@ -93,12 +95,13 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   assert.equal(list.$("#grid").children.length, 6);
   assert.equal(list.$("#count").textContent, "6 properties");
 
-  const home = await open("/p/HE-R002"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
+  const home = await open("/p/HE-R001"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
   assert.equal(home.$("#stage-note span").textContent, "Photo 2 of 3", "open on the chosen cover");
   await home.answer();
   assert.deepEqual(home.errors, []);
   assert.ok(photo === home.$(".stage-frame:nth-child(2) img") && h1 === home.$("h1"));
   assert.equal(home.$(".stage-frame:nth-child(2)").getAttribute("aria-current"), "true", "the gallery is wired");
+  assert.equal(home.$('.crumbs a[href="/properties/for-sale"]').textContent, "Homes for sale", "the category's page, which exists");
   assert.ok(home.$("#detail-slot form"), "booking mounted");
   assert.match(home.$("#r-month").textContent, /^£/, "calculator running");
   assert.ok(!home.scrolls.includes("top"));
@@ -159,4 +162,10 @@ test("leaving /#/apply before its script arrives still wires the home page the s
   await answer();
   assert.ok($("#book-slot form"), "booking mounted");
   assert.deepEqual(errors, []);
+});
+
+test("alt text: a file name, a default or the bare title gives way to the title and the photo's number", () => {
+  const alts = [ "Cover image", "Property photograph", "Foto 01", "IMG 5086 Edited-cleaned", "Home", "", "Kitchen", "Garden and Terrace-cleaned", "Image of the harbour"];
+  const [p] = pages.publicProps([listing(1, {title: "Home", photos: alts.map((alt, i) => ({...photo(i), alt}))})]);
+  assert.deepEqual(p.photos.map(f => f.alt), [1, 2, 3, 4, 5, 6].map(n => `Home, photo ${n}`).concat("Kitchen", "Garden and Terrace", "Image of the harbour"));
 });

@@ -1,6 +1,8 @@
 import lib from "../site/lib.js";
+import pages from "../site/pages.js";
+import { agencyId } from "./ld.js";
 
-const { amount, priceLabel, liveSummary, jerseyToday } = lib;
+const { amount, liveSummary, jerseyToday } = lib;
 const BRAND = "Hampton Estates Jersey";
 const COUNTRY = { jersey: "JE", uk: "GB" };
 
@@ -11,28 +13,31 @@ function clip(s, n = 160) {
   return cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : cut.length).replace(/[\s,.;:·-]+$/, "") + "…";
 }
 
-// p: the public shape (server/listing.js toPublic). The metadata shares the approved address snapshot.
+// p: the public shape (server/listing.js toPublic). This metadata is part of what staff review when they authorize an exact
+// address (server/public-address.js hashes it): changing what it returns voids the authorizations given before.
 export function listingMeta(p, siteUrl) {
-  const site = siteUrl.replace(/\/+$/, ""), price = amount(p) == null && !(p.operation === "business" && p.rent != null && ["month", "year"].includes(p.rentPeriod)) ? null : priceLabel(p);
+  const site = siteUrl.replace(/\/+$/, "");
   const lines = liveSummary(p.summary, jerseyToday());
   const text = lines.length ? lines.map(l => l.replace(/^[-•]\s*/, "").replace(/[.;:,]$/, "").replace(/[^!?]$/, "$&.")).join(" ") : p.description.join(" ");
   const canonical = `${site}/p/${p.id}`;
-  const photos = p.photos.map(x => site + x.src);
+  const photos = p.photos.map(x => site + x.src), cover = p.photos.findIndex(x => x.src === p.image);
   const ld = {
-    "@context": "https://schema.org", "@type": "RealEstateListing", name: p.title, url: canonical,
+    "@context": "https://schema.org", "@type": "RealEstateListing", "@id": `${canonical}#listing`, name: p.title, url: canonical, provider: { "@id": agencyId(site) },
     description: text || undefined, image: photos.length ? photos : undefined,
     contentLocation: { "@type": "Place", address: { "@type": "PostalAddress", addressLocality: p.place || undefined,
       addressCountry: COUNTRY[p.region], ...(p.exactAddress ? { streetAddress: p.exactAddress } : {}) } },
-    offers: price && amount(p) != null && !(p.operation === "business" && p.rent != null) ? { "@type": "Offer", price: amount(p), priceCurrency: p.currency,
+    mainEntity: p.use !== "commercial" && (p.beds || p.baths) ? { "@type": "Accommodation", name: p.title,
+      accommodationCategory: p.type || undefined, numberOfBedrooms: p.beds || undefined, numberOfBathroomsTotal: p.baths || undefined } : undefined,
+    offers: amount(p) != null && !(p.operation === "business" && p.rent != null) ? { "@type": "Offer", price: amount(p), priceCurrency: p.currency,
       ...(p.operation === "rent" && { priceSpecification: { "@type": "UnitPriceSpecification", price: amount(p),
         priceCurrency: p.currency, unitCode: { month: "MON", year: "ANN" }[p.rentPeriod] } }) } : undefined,
   };
   return {
-    title: [p.title, price, BRAND].filter(Boolean).join(" · "),
+    title: pages.listingTitle(p),
     description: clip(text || `${p.title}${p.place ? `, ${p.place}` : ""}. ${BRAND}.`),
     canonical,
     image: p.thumb ? site + p.thumb : null,
-    imageAlt: p.photos.find(x => x.src === p.image)?.alt ?? p.title,
+    imageAlt: cover < 0 ? p.title : pages.photoAlt(p.title, p.photos[cover].alt, cover),
     jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c"),
   };
 }
@@ -52,5 +57,3 @@ export function headTags(m) {
     `<script type="application/ld+json">${m.jsonLd}</script>`,
   ].join("\n");
 }
-
-export { BRAND };

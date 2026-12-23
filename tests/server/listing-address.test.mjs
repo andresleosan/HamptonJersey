@@ -264,7 +264,9 @@ test('PUB-04: exact address publication requires reviewed full snapshot and unpu
     const page = await listingPage(new Request('https://hampton.test/p/HE-R001'), env, 'HE-R001');
     assert.equal(page.status, 200);
     assert.equal(page.headers.get('cache-control'), 'no-store');
-    assert.equal(page.head, headTags(preview.data.preview.seo), 'OG, canonical and JSON-LD match the reviewed preview');
+    assert.ok(page.head.startsWith(headTags(preview.data.preview.seo) + '\n'), 'OG, canonical and JSON-LD match the reviewed preview');
+    assert.match(page.head.slice(headTags(preview.data.preview.seo).length), /^\n<script type="application\/ld\+json">\{"@context":"https:\/\/schema.org","@type":"BreadcrumbList"[^\n]*$/, 'and only the breadcrumbs besides');
+    assert.match(page.main, /<dt>Exact address<\/dt><dd>Harbour House, High Street, St Saviour, JE2 3AB, Jersey<\/dd>/);
     assert.match(page.head, /Harbour House, High Street, St Saviour, JE2 3AB, Jersey/);
   }
   delete env.ANA10_QR_NO_STORE;

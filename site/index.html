@@ -21,10 +21,14 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A country house in Jersey with a courtyard garden and a conservatory">
 <meta name="twitter:card" content="summary_large_image">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"RealEstateAgent","name":"Hampton Estates","url":"https://www.hamptonestatesjersey.com/",
+<!-- The company, described once and on every page. Its @id is server/ld.js's agencyId: each page's own data points to it. -->
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[
+{"@type":"RealEstateAgent","@id":"https://www.hamptonestatesjersey.com/#agency","name":"Hampton Estates Jersey","alternateName":"Hampton Estates","url":"https://www.hamptonestatesjersey.com/",
 "image":"https://www.hamptonestatesjersey.com/og-image.jpg","telephone":"+44 1534 727582","email":"francopropertiesjersey@gmail.com","foundingDate":"1982",
-"address":{"@type":"PostalAddress","streetAddress":"42 Bath Street","addressLocality":"St Helier","addressRegion":"Jersey","postalCode":"JE2 4ST","addressCountry":"JE"},
-"sameAs":["https://www.facebook.com/hamptonestatesjsy/","https://www.instagram.com/hamptonestatesjersey/"]}</script>
+"address":{"@type":"PostalAddress","streetAddress":"42 Bath Street","addressLocality":"St Helier","addressRegion":"Jersey","postalCode":"JE2 4ST","addressCountry":"JE"},"areaServed":{"@type":"AdministrativeArea","name":"Jersey, Channel Islands"},
+"sameAs":["https://www.facebook.com/hamptonestatesjsy/","https://www.instagram.com/hamptonestatesjersey/"]},
+{"@type":"WebSite","@id":"https://www.hamptonestatesjersey.com/#website","name":"Hampton Estates Jersey","url":"https://www.hamptonestatesjersey.com/",
+"inLanguage":"en-GB","publisher":{"@id":"https://www.hamptonestatesjersey.com/#agency"}}]}</script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preload" href="/assets/fonts/tenor-sans.woff2" as="font" type="font/woff2" crossorigin>
@@ -587,6 +591,8 @@ const SITE = new URL($('meta[name="site-url"]')?.content || $('link[rel="canonic
 let TS_KEY = null, TOURS = [];
 // REG-15: «Save this search» is offered only while /api/config says so.
 let SAVED_SEARCHES = false;
+// The catalogue's own pages (/properties/for-sale…), from the same tag: server/seo.js knows which exist.
+const CATEGORIES = JSON.parse($('meta[name="site-url"]')?.dataset.categories || "{}");
 // Turnstile (the anti-spam check) loads when the first form asks for it: they all call tsReady.then.
 let tsLoad;
 const tsReady = {then: (...f) => (tsLoad ??= new Promise(ok => {
@@ -624,7 +630,7 @@ const paint = html => {
   if (!same) app.replaceChildren(t.content);
   return !same;
 };
-const pageState = () => ({PUB, TEAM, TOURS, filter, savedSearches: SAVED_SEARCHES, site: SITE});
+const pageState = () => ({PUB, TEAM, TOURS, filter, savedSearches: SAVED_SEARCHES, site: SITE, categories: CATEGORIES});
 let galleryObserver, galleryResize, galleryResizeWindow;
 let clearTourGate = () => {};
 const clearGallery = () => { galleryObserver?.disconnect(); galleryObserver = null; galleryResize?.disconnect(); galleryResize = null;

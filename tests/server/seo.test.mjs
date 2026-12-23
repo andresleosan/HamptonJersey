@@ -4,6 +4,8 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { listingMeta, headTags, listingPage, propertiesPage, sitemapXml, robotsTxt } from "../../server/seo.js";
+import { PAGES } from "../../server/content/index.js";
+import { agencyId } from "../../server/ld.js";
 import { onRequestGet as sitemap, onRequestHead as sitemapHead } from "../../functions/sitemap.xml.js";
 import { onRequestGet as listingFn, onRequestHead as listingHead } from "../../functions/p/[id].js";
 import { onRequestGet as robots, onRequestHead as robotsHead } from "../../functions/robots.txt.js";
@@ -15,11 +17,19 @@ const P = o => ({ id: "HE-R001", title: "Le Bernage", place: "St Saviour", regio
   description: [], image: "/media/A00001", thumb: "/media/A00001?thumb",
   photos: [{ src: "/media/A00001", thumb: "/media/A00001?thumb", alt: "Kitchen" }, { src: "/media/A00002", alt: "Garden" }], ...o });
 
-test("title: listing · price as the website shows it · brand; no price, no price part", () => {
-  assert.equal(listingMeta(P(), SITE).title, "Le Bernage · £769,000 · Hampton Estates Jersey");
+test("title: listing · what and where · price as the website shows it · brand; no price, no price part", () => {
+  const title = o => listingMeta(P(o), SITE).title.replace(/ · Hampton Estates Jersey$/, "");
   const rent = P({ operation: "rent", salePrice: null, rent: 2500, rentPeriod: "month" });
-  assert.equal(listingMeta(rent, SITE).title, "Le Bernage · £2,500 pcm · Hampton Estates Jersey");
-  assert.equal(listingMeta(P({ salePrice: null }), SITE).title, "Le Bernage · Hampton Estates Jersey");
+  assert.equal(listingMeta(P({ type: "House" }), SITE).title, "Le Bernage · House in St Saviour · £769,000 · Hampton Estates Jersey");
+  assert.equal(title(), "Le Bernage · St Saviour · £769,000");
+  assert.equal(title({ operation: "rent", salePrice: null, rent: 2500, rentPeriod: "month" }), "Le Bernage · St Saviour · £2,500 pcm");
+  assert.equal(title({ salePrice: null }), "Le Bernage · St Saviour");
+  // Only what the listing's own title leaves out, and only while it fits.
+  assert.equal(title({ title: "Plat Douet Road Bungalow", type: "Bungalow", place: "Plat Douet Road, St Clement, Jersey" }), "Plat Douet Road Bungalow · St Clement · £769,000");
+  assert.equal(title({ title: "St Clements 3 Bedroom House", type: "Semi-detached house", place: "St Clement" }), "St Clements 3 Bedroom House · Semi-detached house · £769,000");
+  assert.equal(title({ title: "Coffee Shop Opportunity - King Street", type: "Coffee Shop", place: "Jersey" }), "Coffee Shop Opportunity - King Street · £769,000");
+  assert.equal(title({ title: "27 Westpark Avenue", type: "Registered Lodging House", place: "27 Westpark Avenue, St Helier, JE2 4SE" }), "27 Westpark Avenue · Registered Lodging House in St Helier · £769,000");
+  assert.equal(title({ title: "61 St Saviour's Road", type: "Family home", place: "Bordering the grounds of Victoria College" }), "61 St Saviour's Road · Family home · £769,000");
   // The price text is site/lib.js's priceLabel itself, so the preview and the page always agree.
   for (const p of [P(), rent, P({ operation: "business", tenureType: "freehold", premium: 90000, currency: "EUR" })])
     assert.ok(listingMeta(p, SITE).title.includes(L.priceLabel(p)));
@@ -46,6 +56,7 @@ test("canonical, image (thumbnail, S3) and alt are absolute from SITE_URL", () =
   assert.equal(m.image, `${SITE}/media/A00001?thumb`);
   assert.equal(m.imageAlt, "Kitchen");
   assert.equal(listingMeta(P({ image: null, thumb: null, photos: [] }), SITE).image, null);
+  assert.equal(listingMeta(P({ photos: [{ src: "/media/A00001", alt: "Cover image" }] }), SITE).imageAlt, "Le Bernage, photo 1");
 });
 
 test("JSON-LD: RealEstateListing with offer and place; </script> in a title can't close the script", () => {
@@ -55,6 +66,10 @@ test("JSON-LD: RealEstateListing with offer and place; </script> in a title can'
   assert.equal(ld["@type"], "RealEstateListing");
   assert.equal(ld.name, 'Le "Bernage" </script><script>alert(1)</script> & co');
   assert.equal(ld.url, `${SITE}/p/HE-R001`);
+  assert.deepEqual(ld.provider, { "@id": `${SITE}/#agency` }, "the company is the home page's node, not described again");
+  assert.equal(ld.mainEntity, undefined, "no rooms to tell");
+  assert.deepEqual(JSON.parse(listingMeta(P({ beds: 3, baths: 2, type: "House" }), SITE).jsonLd).mainEntity,
+    { "@type": "Accommodation", name: "Le Bernage", accommodationCategory: "House", numberOfBedrooms: 3, numberOfBathroomsTotal: 2 });
   assert.deepEqual(ld.offers, { "@type": "Offer", price: 769000, priceCurrency: "GBP" });
   assert.deepEqual(ld.contentLocation.address, { "@type": "PostalAddress", addressLocality: "St Saviour", addressCountry: "JE" });
   assert.deepEqual(ld.image, [`${SITE}/media/A00001`, `${SITE}/media/A00002`]);
@@ -67,7 +82,7 @@ test("head tags escape every value for its attribute", () => {
   const m = listingMeta(P({ title: `"><script>x</script>&'`, photos: [{ src: "/media/A00001", alt: `a"b<c` }] }), SITE);
   const html = headTags(m);
   assert.ok(!html.includes("<script>x"));
-  assert.ok(html.includes('content="&quot;&gt;&lt;script&gt;x&lt;/script&gt;&amp;&#39; · £769,000 · Hampton Estates Jersey"'));
+  assert.ok(html.includes('content="&quot;&gt;&lt;script&gt;x&lt;/script&gt;&amp;&#39; · St Saviour · £769,000 · Hampton Estates Jersey"'));
   assert.ok(html.includes('<meta property="og:image:alt" content="a&quot;b&lt;c">'));
   assert.equal(html.match(/<script/g).length, 1); // only the JSON-LD
   for (const t of [`<link rel="canonical" href="${SITE}/p/HE-R001">`, 'property="og:type" content="website"',
@@ -75,16 +90,25 @@ test("head tags escape every value for its attribute", () => {
     assert.ok(html.includes(t), t);
 });
 
-test("sitemap: home and each listing with its lastmod; robots keeps out /admin/ and /api/ but the page's reads", () => {
+test("sitemap: home, catalogue and each listing with its lastmod; robots keeps out /admin/ and /api/ but the page's reads", () => {
   const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z" }, { id: "HE-C002", updated_at: "2026-10-21T09:00:00.000Z" }], SITE);
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
-  assert.ok(xml.includes(`<url><loc>${SITE}/</loc></url>`));
-  assert.ok(xml.includes(`<url><loc>${SITE}/</loc></url>\n<url><loc>${SITE}/properties</loc></url>`), "PUB-22: the Properties page, after home");
+  assert.ok(xml.includes(`<url><loc>${SITE}/</loc><lastmod>2026-10-21</lastmod></url>\n<url><loc>${SITE}/properties</loc><lastmod>2026-10-21</lastmod></url>`),
+    "PUB-22: the Properties page, after home; both change with their newest listing");
+  assert.ok(sitemapXml([], SITE).includes(`<url><loc>${SITE}/</loc></url>`), "no date is made up");
   assert.ok(xml.includes(`<url><loc>${SITE}/p/HE-R001</loc><lastmod>2026-10-20</lastmod></url>`));
   assert.ok(xml.includes(`<url><loc>${SITE}/p/HE-C002</loc><lastmod>2026-10-21</lastmod></url>`));
   // A search engine renders the pages, so the public reads they are built from stay open (the longest rule wins).
   assert.equal(robotsTxt(SITE + "/"), "User-agent: *\nAllow: /api/listings\nAllow: /api/config\nAllow: /api/tours\n" +
     `Disallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+});
+
+test("sitemap: content pages with their review date, categories with their newest listing or not at all", () => {
+  const content = [{ path: "/sell", updated: "2026-12-23" }, { path: "/properties/for-sale", op: "sale", updated: "2026-12-23" }, { path: "/properties/to-rent", op: "rent", updated: "2026-12-23" }];
+  const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z", op: "sale" }, { id: "HE-R002", updated_at: "2026-10-18T09:00:00.000Z", op: "sale" }], SITE, content);
+  assert.ok(xml.includes(`<loc>${SITE}/sell</loc><lastmod>2026-12-23</lastmod>`));
+  assert.ok(xml.includes(`<loc>${SITE}/properties/for-sale</loc><lastmod>2026-10-20</lastmod>`));
+  assert.ok(!xml.includes("to-rent"), "no homes to rent now");
 });
 
 function world() {
@@ -101,7 +125,7 @@ const req = (path, host = SITE) => new Request(host + path);
 test("listing page: a published listing gets its tags, 200, cached five minutes by default", async () => {
   const r = await listingPage(req("/p/HE-R001"), world(), "HE-R001");
   assert.equal(r.status, 200);
-  assert.equal(r.title, "Le Bernage · £769,000 · Hampton Estates Jersey");
+  assert.equal(r.title, "Le Bernage · St Saviour · £769,000 · Hampton Estates Jersey");
   assert.equal(r.headers.get("cache-control"), "public, max-age=300");
   assert.equal(r.headers.get("x-robots-tag"), null);
   assert.equal(r.siteUrl, SITE, "the base of the page's shared links (meta site-url)");
@@ -208,9 +232,13 @@ test("home page (S4): its static tags use wrangler.toml's SITE_URL and are the o
   assert.ok(head.includes(`<meta name="site-url" content="${site}">`), "the base of shared links");
   assert.ok(head.includes(`<meta property="og:url" content="${site}/">`));
   assert.ok(head.includes(`<meta property="og:image" content="${site}/og-image.jpg">`));
-  const ld = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1]);
+  const [ld, web] = JSON.parse(head.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1])["@graph"];
   assert.equal(ld["@type"], "RealEstateAgent");
+  assert.equal(ld["@id"], agencyId(site), "the node every other page points to");
   assert.equal(ld.url, site + "/");
+  assert.deepEqual([web["@type"], web.publisher], ["WebSite", { "@id": agencyId(site) }]);
+  // Only what Hampton has confirmed and the page shows.
+  for (const k of ["openingHours", "openingHoursSpecification", "geo", "aggregateRating", "review"]) assert.ok(!(k in ld), k);
   assert.deepEqual(ld.address, { "@type": "PostalAddress", streetAddress: "42 Bath Street", addressLocality: "St Helier",
     addressRegion: "Jersey", postalCode: "JE2 4ST", addressCountry: "JE" });
   // Every metadata tag in the head is one server/seo.js withPageHead removes on a listing or /properties (HOME_TAGS), so none is doubled.
@@ -264,6 +292,34 @@ test("PUB-22: /properties has its own title, description and canonical, not the 
   assert.ok(page.head.includes(`<meta property="og:image" content="${SITE}/og-image.jpg">`));
   assert.equal(page.headers.get("x-robots-tag"), null, "indexed on the site's own host");
   assert.equal((await propertiesPage(new Request("https://preview.pages.dev/properties"), env)).headers.get("x-robots-tag"), "noindex");
+});
+
+const lds = head => [...head.matchAll(/<script type="application\/ld\+json">(.*?)<\/script>/g)].map(m => JSON.parse(m[1]));
+test("/properties lists what it shows, and ?op= points to its category only where that page exists", async () => {
+  const env = world(), at = async q => { const { head } = await propertiesPage(req("/properties" + q), env); return { canonical: head.match(/rel="canonical" href="([^"]+)"/)[1], ld: lds(head)[0] }; };
+  const all = await at("");
+  assert.deepEqual(all.ld.mainEntity.itemListElement, [{ "@type": "ListItem", position: 1, url: `${SITE}/p/HE-R001`, name: "Le Bernage" }]);
+  assert.equal((await at("?op=rent")).ld.mainEntity.itemListElement.length, 0);
+  assert.equal((await at("?op=sale")).canonical, `${SITE}/properties`);
+  const before = PAGES.length;
+  if (!PAGES.some(p => p.op === "sale")) PAGES.push({ path: "/properties/for-sale", op: "sale" });
+  try {
+    const path = PAGES.find(p => p.op === "sale").path;
+    assert.equal((await at("?op=sale")).canonical, SITE + path);
+    assert.equal((await at("?region=international")).canonical, `${SITE}/properties`);
+    const listing = await listingPage(req("/p/HE-R001"), env, "HE-R001");
+    assert.ok(listing.main.includes(`<a href="${path}">Homes for sale</a>`));
+  } finally { PAGES.length = before; }
+});
+
+test("a listing's breadcrumbs say the same on the page and in its data", async () => {
+  const { head, main } = await listingPage(req("/p/HE-R001"), world(), "HE-R001"), [listing, trail] = lds(head);
+  assert.equal(listing["@type"], "RealEstateListing");
+  assert.equal(trail["@type"], "BreadcrumbList");
+  const shown = main.match(/<div class="wrap crumbs">(.*?)<\/div>/)[1];
+  assert.equal(trail.itemListElement.map(x => x.name).join(" / "), shown.replace(/<[^>]+>/g, ""));
+  assert.deepEqual([...shown.matchAll(/href="([^"]+)"/g)].map(m => SITE + m[1]), trail.itemListElement.slice(0, 2).map(x => x.item));
+  assert.equal(trail.itemListElement[2].item, `${SITE}/p/HE-R001`);
 });
 
 test("business rent appears in titles without a fictitious structured offer", () => {

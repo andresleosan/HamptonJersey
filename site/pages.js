@@ -27,7 +27,21 @@ const TITLES = {home: `${BRAND} · Property sales, lettings and valuations`, // 
   properties: `Properties · ${BRAND}`, notFound: `Property not found · ${BRAND}`};
 // A listing's price as its title shows it: none when it isn't published.
 const titlePrice = p => amount(p) == null && !(p.operation === "business" && p.rent != null && ["month", "year"].includes(p.rentPeriod)) ? null : priceLabel(p);
-const listingTitle = p => [p.title, titlePrice(p), BRAND].filter(Boolean).join(" · ");
+// What it is and where ("Bungalow in St Clement"), unless the listing's own title says it. Only while both fit in the part of
+// the page's title that a search result shows; if not, just one of them.
+const plain = s => ` ${String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
+function titleKind(p) {
+  const news = s => s && !plain(p.title).includes(plain(s)) ? s : null;
+  const type = news(p.type), area = String(p.place ?? "").split(",").map(s => s.trim()).filter(s => news(s) && !/^(jersey|je\d.*)$/i.test(s)).at(-1);
+  return [type && area && `${type} in ${area}`, type, area].find(s => s && `${p.title} · ${s}`.length <= 60);
+}
+const listingTitle = p => [p.title, titleKind(p), titlePrice(p), BRAND].filter(Boolean).join(" · ");
+// Alt text that only repeats a file name, a default or the title ("IMG 5086", "Cover image") becomes the title and the
+// photo's number: what the photo shows is not guessed.
+const photoAlt = (title, alt, i) => {
+  const text = String(alt ?? "").replace(/-cleaned$/i, "").trim();
+  return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? `${title}, photo ${i + 1}` : text;
+};
 
 // ---------- data: validate before anything reaches the HTML ----------
 const arr = v => (Array.isArray(v) ? v.filter(x => typeof x === "string") : []);
@@ -36,7 +50,8 @@ const publicProps = raw => raw.filter(x => x && /^HE-[A-Z]\d{3,}$/.test(x.id) &&
   .map(x => ({...x, ...Object.fromEntries(["beds", "baths", "salePrice", "rent", "featured", "interest"].map(k => [k, Number.isFinite(x[k]) ? x[k] : null])),
     use: x.use === "commercial" ? "commercial" : "residential", image: safeMedia(x.image), thumb: safeMedia(x.thumb),
     publishedAt: typeof x.publishedAt === "string" ? x.publishedAt : null,
-    photos: (Array.isArray(x.photos) ? x.photos : []).filter(f => safeMedia(f?.src) && safeMedia(f?.thumb)),
+    photos: (Array.isArray(x.photos) ? x.photos : []).filter(f => safeMedia(f?.src) && safeMedia(f?.thumb))
+      .map((f, i) => ({...f, alt: photoAlt(x.title, f.alt, i)})),
     floorplans: (Array.isArray(x.floorplans) ? x.floorplans : []).filter(f => safeMedia(f?.src)),
     aerial: x.aerial && safeMedia(x.aerial.src) ? x.aerial : null, tourUrl: safeHttps(x.tourUrl),
     videoUrl: L.listingVideoUrl(x.videoUrl),
@@ -187,7 +202,11 @@ function photoView(p, idx) {
     thumbs: many ? photos.map((f, i) =>
       `<button type="button" data-i="${i}" aria-label="Show photo ${i + 1} of ${photos.length}" aria-pressed="${i === idx}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`).join("") : ""};
 }
-function detailHtml({PUB, TEAM, site}, p) {
+// The path to a listing, as shown and as in its BreadcrumbList. categories: the catalogue's own pages by choice, those that exist.
+const CATEGORY = {sale: "Homes for sale", rent: "Homes to let", business: "Commercial properties"};
+const listingCrumbs = (p, categories) => { const op = L.catalogOp(p);
+  return [["Home", "/"], [CATEGORY[op], categories[op] || `/properties?op=${op}`], [p.title, `/p/${p.id}`]]; };
+function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`;
   const status = String(p.status || OP_ONE[p.operation]);
   const agent = agentFor(p, TEAM);
@@ -206,7 +225,7 @@ function detailHtml({PUB, TEAM, site}, p) {
     ...(p.videoUrl ? [["video", "Video"]] : []), ...(p.aerial ? [["aerial", "Aerial"]] : [])];
   const photos = photoView(p, coverIndex(p));
 
-  return `<div class="wrap crumbs"><a href="/">Home</a> / <a href="/properties?region=${p.region}">${esc(REGIONS[p.region])}</a> / ${esc(p.title)}</div>
+  return `<div class="wrap crumbs">${listingCrumbs(p, categories).map(([name, href], i) => i < 2 ? `<a href="${esc(href)}">${name}</a>` : esc(name)).join(" / ")}</div>
   <div class="wrap d-top">
     <div class="listing-media">
       ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
@@ -275,14 +294,15 @@ function detailHtml({PUB, TEAM, site}, p) {
     <div id="detail-slot"></div></div></section>`}`;
 }
 
-const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, listingTitle, publicProps, publicTeam, publicTours, agentFor, savedSearchLink,
+const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, listingTitle, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor, savedSearchLink,
   heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
-  // matching one loads), and the two others may not have loaded.
+  // matching one loads) and no catalogOp, and the two others may not have loaded.
   : {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, buttonPhoto, shownOnSite,
     safeMedia, safeHttps, embedUrl, liveSummary, jerseyToday, CATALOG,
     SEARCH_DIMENSIONS: typeof SEARCH_DIMENSIONS === "undefined" ? null : SEARCH_DIMENSIONS,
     safeTeamPhoto: typeof safeTeamPhoto === "function" ? safeTeamPhoto : () => null,
+    catalogOp: typeof catalogOp === "function" ? catalogOp : p => p.use === "commercial" ? "business" : p.operation,
     listingVideoUrl: typeof listingVideoUrl === "function" ? listingVideoUrl : () => null});

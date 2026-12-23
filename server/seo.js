@@ -4,7 +4,9 @@
 import { readLive } from "./routes/public.js";
 import { publishedTours } from "./routes/tours.js";
 import { savedSearchPolicy } from "./saved-searches.js";
-import { BRAND, headTags, listingMeta } from "./listing-meta.js";
+import { headTags, listingMeta } from "./listing-meta.js";
+import { PAGES } from "./content/index.js";
+import { agencyId, crumbsLd, ldScript } from "./ld.js";
 import lib from "../site/lib.js";
 import pages from "../site/pages.js";
 import team from "../site/data/team.json" with { type: "json" };
@@ -24,6 +26,8 @@ export function seoHeaders(request, env, type) {
   return h;
 }
 
+// The catalogue's own pages that exist, by choice: {sale: "/properties/for-sale", …}.
+const categories = () => Object.fromEntries(PAGES.filter(p => p.op).map(p => [p.op, p.path]));
 // Only the public shape (x.pub), as /api/listings sends it, reaches the markup: never a listing's row.
 const liveShapes = async env => (await readLive(env)).map(x => x.pub);
 const savedSearchesOn = env => savedSearchPolicy(env).then(Boolean, () => false); // as /api/config; failing, not offered
@@ -54,18 +58,23 @@ export async function listingPage(request, env, id) {
     return { status: 404, headers, siteUrl, title: pages.TITLES.notFound, head: '<meta name="robots" content="noindex">', main: pages.notFoundHtml() }; }
   if (noStore || p.exactAddress) headers.set("cache-control", "no-store");
   const m = listingMeta(live.find(x => x.id === id), env.SITE_URL);
-  return { status: 200, headers, siteUrl, title: m.title, head: headTags(m), main: pages.detailHtml({ PUB, TEAM, site: siteUrl }, p) };
+  return { status: 200, headers, siteUrl, title: m.title,
+    head: headTags(m) + "\n" + ldScript({ "@context": "https://schema.org", ...crumbsLd(siteUrl, pages.listingCrumbs(p, categories())) }),
+    main: pages.detailHtml({ PUB, TEAM, site: siteUrl, categories: categories() }, p) };
 }
 
-// PUB-22: what /properties puts into index.html. One canonical for every choice (?op=…), so the catalogue is one page
-// for search engines and not a copy of the home page.
+// PUB-22: what /properties puts into index.html. The canonical of ?op=… is that category's page once it exists; any other
+// choice is /properties itself, so the catalogue is one page for search engines and not many near copies.
 const PROPERTIES = { title: pages.TITLES.properties,
   description: "Homes to let, homes for sale and businesses for sale across Jersey, from Hampton Estates on Bath Street, St Helier, since 1982." };
 export async function propertiesPage(request, env) {
-  const siteUrl = base(env.SITE_URL), canonical = `${siteUrl}/properties`;
+  const siteUrl = base(env.SITE_URL);
   const [live, savedSearches] = await Promise.all([liveShapes(env), savedSearchesOn(env)]);
   const PUB = pages.publicProps(live), filter = lib.catalogFilter(new URL(request.url).search, PUB.length > pages.FEW_MAX, pages.MAX);
-  const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description };
+  const canonical = siteUrl + (categories()[filter.op] ?? "/properties");
+  const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description,
+    publisher: { "@id": agencyId(siteUrl) }, mainEntity: { "@type": "ItemList", itemListElement: PUB.filter(p => lib.matches(p, filter))
+      .map((p, i) => ({ "@type": "ListItem", position: i + 1, url: `${siteUrl}/p/${p.id}`, name: p.title })) } };
   return { status: 200, headers: seoHeaders(request, env), siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
     head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
@@ -88,7 +97,7 @@ export function withPageHead(html, page) {
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
     // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~28 KB.
-    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); if (page.head) e.after(page.head, { html: true }); } })
+    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (page.head) e.after(page.head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");
   return new Response(body, { status: page.status, headers: page.headers });
@@ -113,11 +122,14 @@ export async function servePage({ request, env }, label, build) {
   return withPageHead(html, page);
 }
 
-// S6: the home page and each live listing.
-export function sitemapXml(listings, siteUrl) {
-  const site = base(siteUrl);
-  const urls = [`<url><loc>${esc(site)}/</loc></url>`, `<url><loc>${esc(site)}/properties</loc></url>`, ...listings.map(l =>
-    `<url><loc>${esc(`${site}/p/${l.id}`)}</loc><lastmod>${esc(l.updated_at.slice(0, 10))}</lastmod></url>`)];
+// S6: the home page, the catalogue, the content pages and each live listing. listings: [{id, updated_at, op}]. A page made of
+// listings changed when the newest of them did; a category without any is left out.
+export function sitemapXml(listings, siteUrl, content = PAGES) {
+  const newest = list => list.map(l => l.updated_at.slice(0, 10)).sort().at(-1);
+  const url = (path, day) => `<url><loc>${esc(base(siteUrl) + path)}</loc>${day ? `<lastmod>${esc(day)}</lastmod>` : ""}</url>`;
+  const urls = [url("/", newest(listings)), url("/properties", newest(listings)),
+    ...content.map(p => [p.path, p.op ? newest(listings.filter(l => l.op === p.op)) : p.updated]).filter(([, day]) => day).map(p => url(...p)),
+    ...listings.map(l => url(`/p/${l.id}`, l.updated_at.slice(0, 10)))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
@@ -126,7 +138,8 @@ export const robotsTxt = siteUrl => `User-agent: *\nAllow: /api/listings\nAllow:
   `Disallow: /admin/\nDisallow: /api/\n\nSitemap: ${base(siteUrl)}/sitemap.xml\n`;
 
 // S6: the listings the website shows, with their last change.
-const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub)).map(x => x.row);
+const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub))
+  .map(x => ({ id: x.row.id, updated_at: x.row.updated_at, op: lib.catalogOp(x.pub) }));
 export const sitemapResponse = async (request, env) =>
   new Response(sitemapXml(await sitemapListings(env), env.SITE_URL), { headers: seoHeaders(request, env, "application/xml; charset=utf-8") });
 export const robotsResponse = (request, env) =>

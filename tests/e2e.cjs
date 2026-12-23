@@ -41,6 +41,13 @@ async function newPage(ctx, viewport) {
     Object.defineProperty(navigator, "onLine", {value: true, configurable: true});
   });
   await page.setViewportSize(viewport);
+  // The server draws the public pages: their controls work once the scripts have taken over (data-ready).
+  const goto = page.goto.bind(page);
+  page.goto = async (...args) => {
+    const response = await goto(...args);
+    if (await page.locator("main#app").count()) await page.waitForSelector("main#app[data-ready]", {state: "attached"});
+    return response;
+  };
   page.errors = [];
   page.on("pageerror", e => page.errors.push(e.message));
   page.on("console", m => m.type() === "error" && !/Failed to load resource|turnstile|challenges/i.test(m.text())
@@ -226,6 +233,7 @@ async function publicSite(browser) {
   const token = () => page.waitForFunction(() => document.querySelector('#detail-slot [name="cf-turnstile-response"]')?.value
     && !document.querySelector("#detail-slot button[type=submit]").disabled, null, {timeout: 20000});
   await page.waitForSelector("#detail-slot [name=time]:checked");
+  await page.$eval("#detail-book", el => el.scrollIntoView()); // the anti-spam check starts near the form
   await token();
   const chosen = () => page.$eval("#detail-slot form", f => Object.fromEntries(["negotiator", "date", "time"].map(n => [n, f.querySelector(`[name=${n}]:checked`)?.value ?? null])));
   const first = await chosen();
@@ -280,6 +288,7 @@ async function publicSite(browser) {
   const blocked = await newPage(ctx, {width: 1280, height: 800});
   await blocked.route(/challenges\.cloudflare\.com/, r => r.abort());
   await blocked.goto(BASE + "p/HE-R002");
+  await blocked.$eval("#detail-book", el => el.scrollIntoView());
   await blocked.waitForSelector("#detail-slot >> text=01534 727582", {timeout: 15000});
   await blocked.close();
 
@@ -302,9 +311,9 @@ async function listingUrls(browser) {
   let r = await raw.get(BASE + "p/HE-R001", bot);
   assert.equal(r.status(), 200);
   const html = await r.text();
-  for (const t of ['<title>Le Bernage · £779,000 · Hampton Estates Jersey</title>', '<meta property="og:title" content="Le Bernage · £779,000',
+  for (const t of ['<title>Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey</title>', '<meta property="og:title" content="Le Bernage · House in St Saviour · £779,000',
     `<meta property="og:image" content="${SITE}/media/A00002?thumb">`, `<link rel="canonical" href="${SITE}/p/HE-R001">`,
-    '"@type":"RealEstateListing"', '"@type":"RealEstateAgent"', `<meta name="site-url" content="${SITE}">`])
+    '"@type":"RealEstateListing"', '"@type":"RealEstateAgent"', `<meta name="site-url" content="${SITE}"`])
     assert.ok(html.includes(t), t);
   assert.equal(html.match(/<link rel="canonical"/g).length, 1, "the home page's tags are replaced, not doubled");
   r = await raw.get(BASE + "p/HE-R999", bot);
@@ -340,7 +349,7 @@ async function listingUrls(browser) {
   assert.deepEqual([r.status(), r.headers().location], [301, "/properties?op=business"]);
   r = await raw.get(BASE + "residential-properties", {maxRedirects: 0});
   assert.deepEqual([r.status(), r.headers().location], [301, "/properties"]);
-  r = await raw.get(BASE + "properties?op=rent", {maxRedirects: 0});
+  r = await raw.get(BASE + "properties?beds=2", {maxRedirects: 0});
   assert.equal(r.status(), 200);
   const props = await r.text();
   assert.ok(props.includes(`<link rel="canonical" href="${SITE}/properties">`), "its own canonical, not the home page's");
@@ -357,7 +366,7 @@ async function listingUrls(browser) {
   await page.click('#grid .card[href="/p/HE-R001"]');
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(new URL(page.url()).pathname, "/p/HE-R001");
-  assert.equal(await page.title(), "Le Bernage · £779,000 · Hampton Estates Jersey", "S8: tab title as the server's");
+  assert.equal(await page.title(), "Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey", "S8: tab title as the server's");
   await page.$eval('.card[href="/p/HE-R050"]', a => a.scrollIntoView());
   await page.click('.card[href="/p/HE-R050"]');
   await page.waitForSelector(".summary h1 >> text=Rozel Bay house");
@@ -375,8 +384,8 @@ async function listingUrls(browser) {
   await page.goForward();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(await page.evaluate(() => window.sameDocument), before, "no full reload while browsing");
-  // The breadcrumb's market opens /properties on that location, and Back returns to the listing; the logo goes to /.
-  await page.click('.crumbs a[href="/properties?region=jersey"]');
+  // The menu opens /properties, and Back returns to the listing; the logo goes to /.
+  await page.click('#main-nav a[href="/properties"]');
   await page.waitForSelector("#catalog #grid .card");
   await page.waitForFunction(() => location.pathname === "/properties");
   await page.goBack();
