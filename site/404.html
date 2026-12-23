@@ -7,48 +7,90 @@
 <title>Page not found · Hampton Estates Jersey</title>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<!-- Cloudflare Pages serves this file, with status 404, for every address that does not exist. No scripts and nothing from a third party. -->
+<link rel="preload" href="/assets/fonts/tenor-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
+<!-- Cloudflare Pages serves this file, with status 404, for every address that does not exist. No scripts and nothing from a third party:
+     on a phone the footer is the menu. Header, footer and styles are copies of index.html's. -->
 <style>
-:root{--ink:#151515;--paper:#fff;--mist:#f4f3f0;--line:#e3e0da;--stone:#6b665e;--bronze:#a56b3d;--bronze-dk:#86542d;
+@font-face{font-family:"Tenor Sans";src:url(/assets/fonts/tenor-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Montserrat;src:url(/assets/fonts/montserrat.woff2) format("woff2");font-weight:400 600;font-display:swap}
+:root{--ink:#151515;--paper:#fff;--mist:#f4f3f0;--line:#e3e0da;--stone:#6b665e;--bronze:#a56b3d;--bronze-dk:#86542d;--field-line:#8f8a82;
   --display:"Tenor Sans","Gill Sans",Optima,sans-serif;--body:Montserrat,"Helvetica Neue",Arial,sans-serif;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--paper);color:var(--ink);font:400 15px/1.65 var(--body)}
 a{color:inherit}
 :focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
 .wrap{width:100%;max-width:1240px;margin:0 auto;padding-inline:clamp(16px,4vw,40px)}
+p{text-wrap:pretty}
+.num{font-variant-numeric:tabular-nums}
+h1,h2{font-family:var(--display);font-weight:400;letter-spacing:.01em;margin:0;text-wrap:balance}
 header{border-bottom:1px solid var(--line)}
-header .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:72px}
-.logo{font-family:var(--display);font-size:17px;line-height:1.3;letter-spacing:.2em;text-decoration:none}
-.logo small{display:block;font:600 10px/1.6 var(--body);letter-spacing:.2em;color:var(--stone)}
-.tel{display:inline-flex;align-items:center;min-height:44px;font-size:14px;text-decoration:none;white-space:nowrap;font-variant-numeric:tabular-nums}
-main{flex:1;padding-block:clamp(56px,8vw,104px)}
-h1{font:400 clamp(28px,4vw,52px)/1.12 var(--display);letter-spacing:.01em;margin:0;text-wrap:balance}
-p{margin:0}
-.lead{margin-top:16px;max-width:60ch;color:var(--stone)}
-ul{list-style:none;margin:40px 0 0;padding:0;max-width:760px;border-top:1px solid var(--line)}
-li{border-bottom:1px solid var(--line)}
-li a{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;padding-block:20px;text-decoration:none}
-li b{font:400 19px/1.3 var(--display)}
-li span{color:var(--stone);font-variant-numeric:tabular-nums}
-li a:hover b,.tel:hover{color:var(--bronze-dk);text-decoration:underline;text-underline-offset:4px}
-footer{background:var(--mist);padding-block:32px;font-size:13px;color:var(--stone)}
-@media (max-width:480px){.logo{font-size:14px;letter-spacing:.14em}}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 16px;min-height:72px;padding-block:8px}
+.logo{font-family:var(--display);font-size:19px;letter-spacing:.28em;text-decoration:none;overflow-wrap:anywhere}
+.logo small{display:block;font:500 12px/1 var(--body);letter-spacing:.2em;color:var(--stone);margin-top:4px}
+header nav{display:flex;gap:24px;font-size:12px;font-weight:500;letter-spacing:.1em;text-transform:uppercase}
+header nav a{padding-block:12px;text-decoration:none}
+header nav a:hover,.tel:hover{color:var(--bronze-dk)}
+.tel{display:inline-flex;align-items:center;min-height:44px;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--ink);border-radius:999px;background:var(--ink);color:var(--paper);padding:12px 20px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;text-decoration:none;white-space:nowrap}
+.btn:hover{background:var(--bronze-dk);border-color:var(--bronze-dk)}
+.lost{flex:1;padding-block:clamp(48px,9vw,120px)}
+.lost h1{font-size:clamp(30px,4vw,48px);line-height:1.12}
+.lost p{max-width:52ch;margin:16px 0 0}
+.lost ul{list-style:none;margin:32px 0 0;padding:0;border-top:1px solid var(--line);max-width:640px}
+.lost li a{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;padding-block:16px;border-bottom:1px solid var(--line);text-decoration:none}
+.lost b{font:400 19px/1.3 var(--display)}
+.lost li a:hover b{color:var(--bronze-dk);text-decoration:underline;text-underline-offset:4px}
+.lost li span{color:var(--stone);font-size:14px}
+footer{background:var(--mist);padding-block:48px;font-size:14px;color:var(--stone)}
+.foot{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 24px}
+.foot>address{grid-column:1/-1;font-style:normal}
+.foot h2{font-size:17px;line-height:1.4;color:var(--ink)}
+.foot ul{list-style:none;margin:8px 0 0;padding:0}
+.foot p{margin:8px 0 0;overflow-wrap:anywhere}
+footer a{display:inline-block;padding-block:6px;text-decoration:none}
+footer a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+@media (min-width:600px){.foot{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (min-width:980px){.foot{grid-template-columns:1.6fr 1fr 1fr 1fr}.foot>address{grid-column:auto}}
+@media (max-width:1240px){header nav{display:none}.tel{margin-left:auto}}
+@media (max-width:760px){header .btn{display:none}}
+@media (max-width:480px){.logo{font-size:15px;letter-spacing:.12em}.logo small{letter-spacing:.08em}}
+@media (max-width:374px){.logo{font-size:14px;letter-spacing:.06em}}
+@media (max-width:300px){.foot{grid-template-columns:minmax(0,1fr)}}
 </style>
 </head>
 <body>
 <header><div class="wrap">
   <a class="logo" href="/">HAMPTON ESTATES<small>JERSEY · SINCE 1982</small></a>
-  <a class="tel" href="tel:+441534727582">01534 727582</a>
+  <nav aria-label="Main"><a href="/properties">Properties</a><a href="/sell">Sell</a><a href="/landlords">Landlords</a><a href="/guides">Guides</a><a href="/about">About</a><a href="/contact">Contact</a></nav>
+  <a class="tel num" href="tel:+441534727582" aria-label="Call 01534 727582">01534 727582</a>
+  <a class="btn" href="/valuations">Free valuation</a>
 </div></header>
-<main class="wrap">
+<main class="wrap lost">
   <h1>We can't find that page</h1>
-  <p class="lead">The link may be old, or the property may have been sold or let. You can carry on from here.</p>
+  <p>The link may be old, or the property may have been sold or let. You can carry on from here.</p>
   <ul>
     <li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
-    <li><a href="/"><b>Home page</b><span>Hampton Estates, St Helier</span></a></li>
-    <li><a href="tel:+441534727582"><b>Call the office</b><span>01534 727582</span></a></li>
+    <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
+    <li><a href="/contact"><b>Contact the office</b><span class="num">01534 727582</span></a></li>
   </ul>
 </main>
-<footer><div class="wrap"><p>Hampton Estates, 42 Bath Street, St Helier, Jersey JE2 4ST</p></div></footer>
+<footer><div class="wrap foot">
+  <address><h2>Hampton Estates Jersey</h2>
+    <p>42 Bath Street, St Helier<br>Jersey JE2 4ST, Channel Islands</p>
+    <p class="num"><a href="tel:+441534727582">01534 727582</a></p></address>
+  <nav aria-labelledby="foot-find"><h2 id="foot-find">Find a property</h2><ul>
+    <li><a href="/properties">Current properties</a></li>
+    <li><a href="/#/apply">Register your search</a></li></ul></nav>
+  <nav aria-labelledby="foot-own"><h2 id="foot-own">Sell or let</h2><ul>
+    <li><a href="/valuations">Free valuation</a></li>
+    <li><a href="/sell">Sell your home</a></li>
+    <li><a href="/landlords">Let your property</a></li>
+    <li><a href="/sell-a-business">Sell a business</a></li></ul></nav>
+  <nav aria-labelledby="foot-firm"><h2 id="foot-firm">The agency</h2><ul>
+    <li><a href="/about">About us</a></li>
+    <li><a href="/guides">Property guides</a></li>
+    <li><a href="/contact">Contact</a></li></ul></nav>
+</div></footer>
 </body>
 </html>

@@ -53,6 +53,11 @@ test("the not-found page stays out of search, has one heading and links only to 
   for (const href of links) assert.ok(href.startsWith("tel:") || answers(href), href);
 });
 
+test("the not-found page has the website's menu", () => {
+  const menu = html => [...html.match(/<nav[^>]*aria-label="Main">([\s\S]*?)<\/nav>/)[1].matchAll(/<a href="([^"]+)">([^<]+)/g)].map(m => m.slice(1));
+  assert.deepEqual(menu(read("site/404.html")), menu(read("site/index.html")));
+});
+
 test("the rental application, switched off, is a real 404 with the not-found page", async () => {
   const request = new Request("https://hampton.test/rental-application");
   const env = flag => ({ ADM18_APPLICATION_READY: flag, ASSETS: { fetch: async url => new Response(new URL(url).pathname) } });
