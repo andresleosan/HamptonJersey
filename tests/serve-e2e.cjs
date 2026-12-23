@@ -43,7 +43,9 @@ async function startFixture({ persist = process.env.E2E_PERSIST, varsFile = proc
         ...(qaDb ? { QA_DB: QA_TEST_DB_ID } : {}) },
       r2Buckets: Object.fromEntries(config.r2_buckets.map(b => [b.binding, b.bucket_name])),
       resourcePersistencePath: join(resolve(persist), 'v3'),
-      assets: { directory: resolve(config.pages_build_output_dir), binding: 'ASSETS', run_worker_first: true, routerConfig: { has_user_worker: true } },
+      assets: { directory: resolve(config.pages_build_output_dir), binding: 'ASSETS', run_worker_first: true, routerConfig: { has_user_worker: true },
+        // Like Pages with a 404.html: an unknown address answers 404 with that page, not the home page.
+        assetConfig: { not_found_handling: '404-page' } },
       outboundService: request => offlineTurnstile(request, process.env.E2E_OFFLINE_TURNSTILE === '1') ?? proxyFetch(request.url, {
         method: request.method, headers: request.headers, body: request.body,
         duplex: 'half', redirect: 'manual', dispatcher,
