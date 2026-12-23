@@ -68,7 +68,7 @@ export async function listingPage(request, env, id) {
 // PUB-22: what /properties puts into index.html. The canonical of ?op=… is that category's page once it exists; any other
 // choice is /properties itself, so the catalogue is one page for search engines and not many near copies.
 const PROPERTIES = { title: pages.TITLES.properties,
-  description: "Homes to let, homes for sale and businesses for sale across Jersey, from Hampton Estates on Bath Street, St Helier, since 1982." };
+  description: "See every home, business and commercial property currently with Hampton Estates Jersey, for sale and to rent. Book a viewing in person or by live video." };
 export async function propertiesPage(request, env) {
   const siteUrl = base(env.SITE_URL);
   const [PUB, savedSearches] = await Promise.all([publicListings(env), savedSearchesOn(env)]);

@@ -23,8 +23,8 @@ const RESTRICTION = {first_time_buyer: "First-time buyers only", over_55: "Over 
 const MAX = UI_DIMENSIONS.max;
 const short = (n, op) => op === "rent" ? `£${n.toLocaleString("en-GB")} pcm` : n >= 1e6 ? `£${n / 1e6}m` : `£${n / 1e3}k`;
 const BRAND = "Hampton Estates Jersey";
-const TITLES = {home: `${BRAND} · Property sales, lettings and valuations`, // as in index.html's <title>
-  properties: `Properties · ${BRAND}`, notFound: `Property not found · ${BRAND}`};
+const TITLES = {home: "Estate Agents in Jersey since 1982 | Hampton Estates Jersey", // as in index.html's <title>
+  properties: "Jersey Property for Sale and to Rent | Hampton Estates", notFound: `Property not found · ${BRAND}`};
 // A listing's price as its title shows it: none when it isn't published.
 const titlePrice = p => amount(p) == null && !(p.operation === "business" && p.rent != null && ["month", "year"].includes(p.rentPeriod)) ? null : priceLabel(p);
 // What it is and where ("Bungalow in St Clement"), unless the listing's own title says it. Only while both fit in the part of

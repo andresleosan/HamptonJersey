@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { readFileSync } from "node:fs";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { listingMeta, headTags, listingPage, propertiesPage, sitemapXml, robotsTxt } from "../../server/seo.js";
+import pages from "../../site/pages.js";
 import { PAGES } from "../../server/content/index.js";
 import { agencyId } from "../../server/ld.js";
 import { onRequestGet as sitemap, onRequestHead as sitemapHead } from "../../functions/sitemap.xml.js";
@@ -229,6 +230,7 @@ test("home page (S4): its static tags use wrangler.toml's SITE_URL and are the o
   for (const u of head.match(/https:\/\/[^"]*hamptonestatesjersey\.com[^"]*/g))
     assert.ok(u === site || u.startsWith(site + "/"), u);
   assert.ok(head.includes(`<link rel="canonical" href="${site}/">`));
+  assert.ok(head.includes(`<title>${pages.TITLES.home}</title>`), "the title the browser sets again on its way back");
   assert.ok(head.includes(`<meta name="site-url" content="${site}">`), "the base of shared links");
   assert.ok(head.includes(`<meta property="og:url" content="${site}/">`));
   assert.ok(head.includes(`<meta property="og:image" content="${site}/og-image.jpg">`));
@@ -285,10 +287,10 @@ test("listing page: if D1 fails, the plain page with a 503, never cached, instea
 test("PUB-22: /properties has its own title, description and canonical, not the home page's", async () => {
   const env = world(), page = await propertiesPage(new Request(`${SITE}/properties?op=rent`), env);
   assert.equal(page.status, 200);
-  assert.equal(page.title, "Properties · Hampton Estates Jersey");
+  assert.equal(page.title, "Jersey Property for Sale and to Rent | Hampton Estates");
   assert.ok(page.head.includes(`<link rel="canonical" href="${SITE}/properties">`), "one canonical for every choice");
   assert.ok(page.head.includes(`<meta property="og:url" content="${SITE}/properties">`));
-  assert.match(page.head, /<meta name="description" content="Homes to let, homes for sale and businesses/);
+  assert.match(page.head, /<meta name="description" content="See every home, business and commercial property/);
   assert.ok(page.head.includes(`<meta property="og:image" content="${SITE}/og-image.jpg">`));
   assert.equal(page.headers.get("x-robots-tag"), null, "indexed on the site's own host");
   assert.equal((await propertiesPage(new Request("https://preview.pages.dev/properties"), env)).headers.get("x-robots-tag"), "noindex");

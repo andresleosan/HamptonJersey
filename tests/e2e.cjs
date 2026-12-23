@@ -93,7 +93,7 @@ async function publicSite(browser) {
   await page.click('#main-nav a:has-text("Properties")');
   await page.waitForSelector("#catalog #grid .card");
   assert.equal(new URL(page.url()).pathname, "/properties");
-  assert.equal(await page.title(), "Properties · Hampton Estates Jersey");
+  assert.equal(await page.title(), "Jersey Property for Sale and to Rent | Hampton Estates");
   assert.equal(await page.$("#portfolio"), null, "a page of its own, not the home page");
   const catalog = () => page.$$eval("#catalog #grid .card", cs => cs.map(c => c.getAttribute("href")).sort());
   assert.deepEqual(await catalog(), [...hrefs].sort(), "mixed at first: sales, rentals and businesses");
@@ -353,7 +353,7 @@ async function listingUrls(browser) {
   assert.equal(r.status(), 200);
   const props = await r.text();
   assert.ok(props.includes(`<link rel="canonical" href="${SITE}/properties">`), "its own canonical, not the home page's");
-  assert.ok(props.includes("<title>Properties · Hampton Estates Jersey</title>"));
+  assert.ok(props.includes("<title>Jersey Property for Sale and to Rent | Hampton Estates</title>"));
   assert.equal((props.match(/<link rel="canonical"/g) || []).length, 1, "one canonical");
   assert.ok((await (await raw.get(BASE + "sitemap.xml")).text()).includes("/properties</loc>"));
 
@@ -380,7 +380,7 @@ async function listingUrls(browser) {
   await page.goBack();
   await page.waitForSelector("#grid .card");
   assert.equal(new URL(page.url()).pathname, "/");
-  assert.equal(await page.title(), "Hampton Estates Jersey · Property sales, lettings and valuations");
+  assert.equal(await page.title(), "Estate Agents in Jersey since 1982 | Hampton Estates Jersey");
   await page.goForward();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(await page.evaluate(() => window.sameDocument), before, "no full reload while browsing");
