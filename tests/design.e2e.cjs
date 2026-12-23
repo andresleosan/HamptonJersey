@@ -49,12 +49,12 @@ async function shot(page, name, width) {
         assert.ok(await page.locator('.hero-arrow[data-dir="-1"]').isDisabled());
         await page.evaluate(() => { window.heroSettled = new Promise(done => document.querySelector('.hero-track').addEventListener('scrollend', () => done(true), {once: true})); });
         if (width === 1280) {
-          await page.mouse.move(400, 300); await page.mouse.wheel(1000, 0);
+          await page.mouse.move(400, 500); await page.mouse.wheel(1000, 0);
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5');
         } else if (engine === chromium) {
           const touch = await ctx.newCDPSession(page);
-          await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 320, y: 300}]});
-          for (let x = 280; x >= 40; x -= 40) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: 300}]});
+          await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 320, y: 560}]});
+          for (let x = 280; x >= 40; x -= 40) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: 560}]});
           await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5');
           await touch.detach();
@@ -186,7 +186,7 @@ async function shot(page, name, width) {
         const {ctx, page} = await open(browser, width, fixture, 'p/HE-R001');
         await page.waitForSelector('.summary h1');
         assert.equal(await page.locator('.summary .eyebrow').count(), 0);
-        assert.equal(await page.textContent('.summary .place'), 'House for sale in St Saviour');
+        assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour');
         assert.ok(!(await page.locator('.facts-list dt').allTextContents()).includes('Operation'));
         assert.equal(await page.locator('.stage-track > *').count(), 17);
         await page.waitForFunction(() => document.querySelector('.stage-frame img').naturalWidth > 0);
