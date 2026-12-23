@@ -9,7 +9,7 @@ import { PAGES } from "./content/index.js";
 import { agencyId, crumbsLd, itemListLd, ldScript } from "./ld.js";
 import lib from "../site/lib.js";
 import pages from "../site/pages.js";
-import team from "../site/data/team.json" with { type: "json" };
+import team from "./team.cjs";
 import { rentalClosureEnabled } from './rental-closure.js';
 export { headTags, listingMeta } from "./listing-meta.js";
 const TEAM = pages.publicTeam(team);

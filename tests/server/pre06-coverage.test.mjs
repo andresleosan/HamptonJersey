@@ -87,3 +87,12 @@ test("every route that needs an admin lives where the Staff Access application c
   }
   assert.ok(seen > 100, `found ${seen} admin routes`);
 });
+
+// The Functions are built on Cloudflare by an older Wrangler (3.114, seen in the log of the failed deployment of
+// 2026-12-23) than the one here: it rejects import attributes, so a build that passes on this machine can fail there.
+test("no import attributes in what Cloudflare builds", () => {
+  const files = ["functions", "server"].flatMap(dir => readdirSync(join(ROOT, dir), { recursive: true })
+    .filter(f => /\.(js|mjs|cjs)$/.test(f)).map(f => join(dir, f)));
+  assert.ok(files.length > 50);
+  assert.deepEqual(files.filter(f => /^\s*(import|export)\b[^;]*\b(with|assert)\s*\{\s*type\b/m.test(readFileSync(join(ROOT, f), "utf8"))), []);
+});
