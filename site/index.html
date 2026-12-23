@@ -27,9 +27,8 @@
 "sameAs":["https://www.facebook.com/hamptonestatesjsy/","https://www.instagram.com/hamptonestatesjersey/"]}</script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tenor+Sans&family=Montserrat:wght@300;400;500;600&display=swap">
+<link rel="preload" href="/assets/fonts/tenor-sans.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/assets/fonts/montserrat.woff2" as="font" type="font/woff2" crossorigin>
 <script>
 // Before the page's content: photos start loading, and may fail, before the scripts at the end run.
 addEventListener("error", e => {
@@ -41,6 +40,8 @@ if (location.hash.startsWith("#/")) document.documentElement.dataset.side = "";
 </script>
 <style>
 /* Layout: Heider-style monochrome gallery — full-bleed imagery, sentence-case display type, bronze used only for action and price. */
+@font-face{font-family:"Tenor Sans";src:url(/assets/fonts/tenor-sans.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Montserrat;src:url(/assets/fonts/montserrat.woff2) format("woff2");font-weight:400 600;font-display:swap}
 :root{
   --ink:#151515; --paper:#ffffff; --mist:#f4f3f0; --line:#e3e0da; --stone:#6b665e; --bronze:#a56b3d; --bronze-dk:#86542d;
   --ok:#2f6b4f; --err:#a32020; --warn-bg:#fff6e5; --field-line:#8f8a82; --bronze-on-dark:#c9a27e;
@@ -551,7 +552,6 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
   .chat::backdrop{background:transparent}
 }
 </style>
-<link rel="stylesheet" href="/requirements.css">
 </head>
 <body>
 <a class="skip" href="#app" data-scroll="app">Skip to content</a>
@@ -571,7 +571,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
 
 <button class="btn chat-btn" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Message us</button>
 
-<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstile" async defer></script>
+<link rel="stylesheet" href="/requirements.css">
 <script data-shell src="/nav.js"></script>
 <script src="/measurement-dimensions.js"></script>
 <script src="/lib.js"></script>
@@ -584,11 +584,15 @@ const fmtDate = iso => new Date(iso + "T12:00").toLocaleDateString("en-GB", {day
 // S7: shared links always point at SITE_URL, which the page reads from <meta name="site-url"> (static on the home page,
 // set by functions/p/[id].js on a listing); failing that, the canonical link built from it, then this host.
 const SITE = new URL($('meta[name="site-url"]')?.content || $('link[rel="canonical"]')?.href || location.origin).origin;
-// Turnstile loads async; forms render the widget once it is ready.
 let TS_KEY = null, TOURS = [];
 // REG-15: «Save this search» is offered only while /api/config says so.
 let SAVED_SEARCHES = false;
-const tsReady = new Promise(r => { window.onTurnstile = r; });
+// Turnstile (the anti-spam check) loads when the first form asks for it: they all call tsReady.then.
+let tsLoad;
+const tsReady = {then: (...f) => (tsLoad ??= new Promise(ok => {
+  window.onTurnstile = ok;
+  document.head.append(Object.assign(document.createElement("script"), {src: "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstile"}));
+})).then(...f)};
 // I3: one count per listing and metric until the page reloads, with no cookies; a failed count is ignored.
 // ANA-04: search actions are counted only while /api/config says so (ANA04_SEARCH_STATS_READY).
 let SEARCH_STATS_PRODUCER_ENABLED = false;
@@ -699,10 +703,15 @@ function mountBooking(slot, pre = {}) {
       }
     }, 60000);
   };
-  if (TS_KEY) tsReady.then(() => { if ($(".ts", slot)) widget = turnstile.render($(".ts", slot), {sitekey: TS_KEY}); });
-  // Script blocked (content blocker, network): don't leave the visitor at a check they can't complete.
-  if (TS_KEY) setTimeout(() => { if (widget == null && document.body.contains(form))
-    status.textContent = "Our anti-spam check didn't load. Please call us on 01534 727582 to book, or try again later."; }, 6000);
+  // The anti-spam check starts as the visitor gets near the form: on the home page and on a listing it is far down.
+  if (TS_KEY) new IntersectionObserver((seen, near) => {
+    if (!seen.some(e => e.isIntersecting)) return;
+    near.disconnect();
+    tsReady.then(() => { if (slot.contains(form)) widget = turnstile.render($(".ts", form), {sitekey: TS_KEY}); });
+    // Script blocked (content blocker, network): don't leave the visitor at a check they can't complete.
+    setTimeout(() => { if (widget == null && document.body.contains(form))
+      status.textContent = "Our anti-spam check didn't load. Please call us on 01534 727582 to book, or try again later."; }, 6000);
+  }, {rootMargin: "600px"}).observe(form);
 
   const negotiator = () => A.negotiators.find(n => n.id === +v("negotiator"));
   // Days stay; a day with no free time for the chosen agent is disabled. Times are that agent's on the chosen day.

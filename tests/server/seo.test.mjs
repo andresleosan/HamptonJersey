@@ -214,7 +214,7 @@ test("home page (S4): its static tags use wrangler.toml's SITE_URL and are the o
   assert.deepEqual(ld.address, { "@type": "PostalAddress", streetAddress: "42 Bath Street", addressLocality: "St Helier",
     addressRegion: "Jersey", postalCode: "JE2 4ST", addressCountry: "JE" });
   // Every metadata tag in the head is one server/seo.js withPageHead removes on a listing or /properties (HOME_TAGS), so none is doubled.
-  const tags = head.match(/<(meta|link)\b[^>]*>/g).filter(t => !/charset|viewport|name="site-url"|rel="(icon|apple-touch-icon|preconnect|stylesheet)"/.test(t));
+  const tags = head.match(/<(meta|link)\b[^>]*>/g).filter(t => !/charset|viewport|name="site-url"|rel="(icon|apple-touch-icon|preload)"/.test(t));
   const removed = /<meta name="(description|robots)"|<meta property="og:|<meta name="twitter:|<link rel="canonical"/;
   assert.deepEqual(tags.filter(t => !removed.test(t)), []);
   assert.match(read("server/seo.js"), /meta\[name="description"\], meta\[name="robots"\], meta\[property\^="og:"\], meta\[name\^="twitter:"\], link\[rel="canonical"\]/);

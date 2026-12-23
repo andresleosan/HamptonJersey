@@ -551,9 +551,8 @@ export function renderPrivacy(root) {
       only on our instructions. When a provider handles data outside Jersey, the law requires suitable safeguards, and
       we only use providers that give them. We pass your details to a landlord, a seller or their agent only when you
       ask us to arrange a viewing or make an offer.</p>
-    <p>Our pages load their typefaces from Google Fonts, so Google receives your IP address when a page opens.
-      Matterport, YouTube and Vimeo, which play our property tours and videos, receive it only when you open one. Each
-      uses what it receives under its own privacy policy.</p>
+    <p>Matterport, YouTube and Vimeo, which play our property tours and videos, receive your IP address only when you
+      open one. Each uses what it receives under its own privacy policy.</p>
 
     <h2>Search statistics</h2>
     <p>When anyone uses the search filters on our website, we add one to a daily total for each choice, for example

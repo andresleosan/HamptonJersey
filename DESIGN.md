@@ -176,7 +176,7 @@ Al tocar una pantalla, migra sus colores a este set (y nada nuevo fuera de él):
 **Display Font:** Tenor Sans (fallback web: Gill Sans, Optima, sans-serif; panel: Georgia, serif)
 **Body Font:** Montserrat (fallback web: Helvetica Neue, Arial; panel: system-ui)
 
-**Character:** Tenor Sans en sentence case y con tracking `.01em` da el tono discreto de agencia; Montserrat a 15px con interlineado amplio la legibilidad. Carga: Google Fonts con `display=swap` (`site/index.html:11`, `admin/index.html`).
+**Character:** Tenor Sans en sentence case y con tracking `.01em` da el tono discreto de agencia; Montserrat a 15px con interlineado amplio la legibilidad. Carga: la web, desde `site/assets/fonts/` con `font-display:swap` (`site/index.html`); el panel, desde Google Fonts (`admin/index.html`).
 
 ### Hierarchy (web)
 - **Display** (400, `clamp(28px,4vw,52px)`, lh 1.12, máx. 28ch): títulos del hero, con un máximo de dos líneas a 1280px para el título actual más largo. El H1 del carrusel es el título accesible de la galería; cada propiedad lleva H2.

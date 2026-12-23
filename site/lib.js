@@ -140,7 +140,8 @@ function searchAction(f, visible, loaded) {
     region: f.region === "all" ? null : f.region, beds: f.beds === 0 ? null : String(f.beds),
     max: f.max === 0 ? null : searchDimensionDefs.searchPriceCode(f.op, f.max), zero_results: visible.length === 0};
 }
-// The category photo: newest matching operation, or international region, with the page fallback if absent.
-const buttonPhoto = (pub, op) => [...pub].sort(newestFirst).find(p => op === "international" ? p.region === op : catalogOp(p) === op)?.image ?? null;
+// The category photo: newest matching operation, or international region, with the page fallback if absent. Its thumbnail:
+// the original can weigh 3 MB.
+const buttonPhoto = (pub, op) => { const p = [...pub].sort(newestFirst).find(p => op === "international" ? p.region === op : catalogOp(p) === op); return p?.thumb || p?.image || null; };
 
 if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};

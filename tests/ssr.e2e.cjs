@@ -24,8 +24,11 @@ async function open(browser, width = 1280, o = {}) {
   });
   return page;
 }
+// The page asks nobody else for anything until the visitor chooses to (a form, a tour).
+const offSite = page => { const urls = []; page.on("request", r => { if (new URL(r.url()).origin !== new URL(BASE).origin) urls.push(r.url()); }); return urls; };
 const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached"});
 
+const shifts = [];
 (async () => {
   const browser = await chromium.launch({executablePath: process.env.CHROME});
   try {
@@ -39,7 +42,7 @@ const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached
 
     for (const width of [1280, 390]) {
       // The visitor reads and scrolls before the data arrives: the same page stays, with its focus and scroll.
-      const page = await open(browser, width), release = await hold(page, "/api/listings");
+      const page = await open(browser, width), release = await hold(page, "/api/listings"), asked = offSite(page);
       await page.goto(BASE);
       await page.waitForSelector("#team h3");
       await page.evaluate(() => { window.kept = [...document.querySelectorAll(".slide, #grid .card, #team")]; });
@@ -50,12 +53,15 @@ const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached
       release(); await ready(page);
       assert.deepEqual(await page.evaluate(() => ({same: kept.every(el => el.isConnected), focus: document.activeElement.matches("#portfolio .btn"), y: scrollY})),
         {same: true, focus: true, y: at}, `${width}px: nothing redrawn or moved`);
+      if (width === 390) assert.deepEqual(asked, [], "no request leaves the website; the anti-spam check waits for the form");
+      assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("16px Montserrat") && document.fonts.check("16px 'Tenor Sans'"))), "its own fonts");
       await page.waitForSelector("#book-slot [name=time]");
       assert.equal(await page.locator("#book-slot form").count(), 1, "the booking form is on the server's page");
       await page.evaluate(() => scrollTo({top: 0, behavior: "instant"}));
       await page.click('.hero-arrow[data-dir="1"]');
       await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "2 of 5");
       assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px: CLS ${await page.evaluate(() => window.cls)}`);
+      shifts.push(`${width} / ${(await page.evaluate(() => window.cls)).toFixed(4)}`);
       assert.deepEqual(page.errors, []);
 
       for (const path of ["properties?op=sale", "p/HE-R001", "p/HE-R999"]) {
@@ -65,6 +71,7 @@ const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached
         free(); await ready(page);
         assert.ok(await page.evaluate(() => kept.isConnected), `${path} is kept`);
         assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px ${path}: CLS ${await page.evaluate(() => window.cls)}`);
+        shifts.push(`${width} /${path} ${(await page.evaluate(() => window.cls)).toFixed(4)}`);
         assert.deepEqual(page.errors, [], path);
       }
 
@@ -88,6 +95,6 @@ const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached
       if (width === 390) assert.equal(await side.getAttribute(".menu-btn", "aria-expanded"), "false");
       await page.context().close(); await side.context().close();
     }
-    console.log("server-drawn pages e2e OK");
+    console.log("server-drawn pages e2e OK; layout shift:", shifts.join(", "));
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

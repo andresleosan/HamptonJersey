@@ -32,19 +32,20 @@ const windows = [];
 afterEach(() => windows.splice(0).forEach(w => w.close())); // the booking form refreshes on a timer
 
 // Opens the page as sent (main inside #app) and stops before the browser's four requests answer; answer() lets them.
-async function open(path, {main = drawn(path), raw = RAW, fail = false} = {}) {
-  const errors = [], scrolls = [], observed = [];
+async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = null} = {}) {
+  const errors = [], scrolls = [], near = [];
   const html = read("index.html").replace('<main id="app" tabindex="-1"></main>', () => `<main id="app" tabindex="-1">${main}</main>`)
-    .replace(/<script\b[^>]* src="(\/[^"]+)"><\/script>/g, (_, f) => `<script>${read(f)}</script>`)
-    .replace(/<script src="https:[^>]*><\/script>/, "");
-  const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: null}, "/api/tours": tours, "/api/availability": availability};
+    .replace(/<script\b[^>]* src="(\/[^"]+)"><\/script>/g, (_, f) => `<script>${read(f)}</script>`);
+  const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: tsKey}, "/api/tours": tours, "/api/availability": availability};
   let answer; const gate = new Promise(r => { answer = r; });
   const {window: w} = new JSDOM(html, {url: SITE + path, runScripts: "dangerously", pretendToBeVisual: true,
     virtualConsole: new VirtualConsole().on("jsdomError", e => errors.push(e.cause?.stack || e.message)),
     beforeParse(w) {
       w.fetch = async u => { await gate; const p = new w.URL(u, w.location.href).pathname;
         return fail && p === "/api/listings" || !(p in answers) ? {ok: false, status: 503} : {ok: true, json: async () => structuredClone(answers[p])}; };
-      w.IntersectionObserver = class { observe(el) { observed.push(el); } unobserve() {} disconnect() {} };
+      // near: the visitor comes close to each observed element.
+      w.IntersectionObserver = class { constructor(cb) { this.cb = cb; } unobserve() {} disconnect() {}
+        observe(target) { near.push(s => target.matches(s) && this.cb([{target, isIntersecting: true, intersectionRatio: 0}], this)); } };
       w.ResizeObserver = class { observe() {} disconnect() {} };
       w.matchMedia = () => ({matches: false, addEventListener() {}});
       w.scrollTo = () => scrolls.push("top");
@@ -53,7 +54,7 @@ async function open(path, {main = drawn(path), raw = RAW, fail = false} = {}) {
     }});
   windows.push(w);
   const $ = s => w.document.querySelector(s);
-  return {w, $, errors, scrolls, observed, app: $("#app"), answer: async () => { answer(); await new Promise(r => setTimeout(r, 20)); }};
+  return {w, $, errors, scrolls, near: s => near.forEach(f => f(s)), app: $("#app"), answer: async () => { answer(); await new Promise(r => setTimeout(r, 20)); }};
 }
 
 test("home drawn by the server: the booking form mounts on it, and nothing already on screen is redrawn, hidden or scrolled", async () => {
@@ -106,6 +107,20 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   await gone.answer();
   assert.equal(gone.$("h1"), h);
   assert.equal(gone.w.document.title, pages.TITLES.notFound);
+});
+
+test("the anti-spam script waits until the visitor gets near the form", async () => {
+  const {w, $, answer, near, errors} = await open("/", {tsKey: "key"}), script = () => $('script[src^="https://challenges.cloudflare.com/"]');
+  await answer();
+  assert.ok($("#book-slot form .ts"));
+  assert.equal(script(), null, "not for a visitor who only looks at the home page");
+  near("form.tour");
+  assert.ok(script());
+  w.turnstile = {render: (el, o) => { el.textContent = o.sitekey; return "widget"; }};
+  w.onTurnstile();
+  await new Promise(r => setTimeout(r));
+  assert.equal($("#book-slot .ts").textContent, "key");
+  assert.deepEqual(errors, []);
 });
 
 test("data that changed since the server drew the page is drawn again, from the top", async () => {

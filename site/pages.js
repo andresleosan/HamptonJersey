@@ -125,7 +125,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
     <h2>A family firm on Bath Street</h2>
     <p class="team-intro">Established in St Helier in 1982. Free local and international valuations. Viewings Monday to Saturday, in person or by live video.</p>
     ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<article class="agent">
-      ${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}">` : `<div aria-hidden="true"></div>`}
+      ${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : `<div aria-hidden="true"></div>`}
       <div class="info"><div><h3>${esc(t.name)}</h3><div class="role">${esc(t.role)}</div></div>
         <p>${bios[i] || ""}</p>
         <div class="contact num">${t.phone ? `<span>Mobile ${esc(t.phone)}</span>` : ""}<span>Office ${esc(t.office)}</span><span>francopropertiesjersey@gmail.com</span></div>

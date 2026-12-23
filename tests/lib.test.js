@@ -153,6 +153,7 @@ test("button photo is the newest of its operation", () => {
   assert.equal(L.buttonPhoto(list, "rent"), "/media/Rnew");
   assert.equal(L.buttonPhoto(list, "sale"), "/media/S");
   assert.equal(L.buttonPhoto(list, "business"), null);
+  assert.equal(L.buttonPhoto([{...list[0], thumb: "/media/Rnew?thumb"}], "rent"), "/media/Rnew?thumb", "its thumbnail, not the original");
 });
 
 test("catalog filter: few listings keep only the operation; a max not on offer is dropped", () => {

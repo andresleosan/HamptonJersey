@@ -5,6 +5,7 @@ const base = 'https://www.hamptonestatesjersey.com';
 
 test('production browser policy permits only the exact anonymous smoke routes', () => {
   for (const path of ['/', '/apply.js', '/requirements.js', '/requirements.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js',
+    '/assets/fonts/tenor-sans.woff2', '/assets/fonts/montserrat.woff2',
     '/data/team.json', '/api/listings', '/api/config', '/api/tours', '/api/applicants/options']) {
     assert.equal(permitsRequest('GET', base + path), true, path);
     assert.equal(permitsRequest('HEAD', base + path), true, path);
