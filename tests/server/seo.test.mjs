@@ -142,7 +142,7 @@ test("listing page: missing, unpublished, archived or not shown by the website i
     const r = await listingPage(req(`/p/${id}`), env, id);
     assert.equal(r.status, 404, id);
     assert.equal(r.title, "Property not found · Hampton Estates Jersey");
-    assert.match(r.main, /<h1 class="sub">Property not found<\/h1>/);
+    assert.match(r.main, /<h1>This property is no longer available<\/h1>/);
     assert.equal(r.head, '<meta name="robots" content="noindex">');
     // Default behavior keeps a short cache for a 404.
     assert.equal(r.headers.get("cache-control"), "public, max-age=60", id);
@@ -318,8 +318,8 @@ test("a listing's breadcrumbs say the same on the page and in its data", async (
   const { head, main } = await listingPage(req("/p/HE-R001"), world(), "HE-R001"), [listing, trail] = lds(head);
   assert.equal(listing["@type"], "RealEstateListing");
   assert.equal(trail["@type"], "BreadcrumbList");
-  const shown = main.match(/<div class="wrap crumbs">(.*?)<\/div>/)[1];
-  assert.equal(trail.itemListElement.map(x => x.name).join(" / "), shown.replace(/<[^>]+>/g, ""));
+  const shown = main.match(/<nav class="wrap crumbs" aria-label="Breadcrumb"><ol>(.*?)<\/ol>/s)[1];
+  assert.deepEqual(trail.itemListElement.map(x => x.name), [...shown.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(m => m[1].replace(/<[^>]+>/g, "")));
   assert.deepEqual([...shown.matchAll(/href="([^"]+)"/g)].map(m => SITE + m[1]), trail.itemListElement.slice(0, 2).map(x => x.item));
   assert.equal(trail.itemListElement[2].item, `${SITE}/p/HE-R001`);
 });

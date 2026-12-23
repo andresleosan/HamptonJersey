@@ -113,7 +113,7 @@ async function shot(page, name, width) {
         }
         const {ctx: manyCtx, page: many} = await open(browser, width, [...fixture, listing(5)]);
         await many.waitForSelector('#quick');
-        assert.equal(await many.locator('.feature').count(), 2, 'two featured blocks at most with six listings');
+        assert.equal(await many.locator('.feature').count(), 1, 'one featured block with six listings');
         assert.equal(await many.locator('.hero .slide').count(), 6, 'the Featured properties carousel stays with six listings');
         assert.ok(await many.$eval('.quick-band', b => { const h = document.querySelector('.hero').getBoundingClientRect(), r = b.getBoundingClientRect(), f = b.querySelector('#quick').getBoundingClientRect();
           return Math.abs(r.top - h.bottom) < 1 && f.left >= r.left && f.right <= r.right && b.nextElementSibling.id === 'portfolio'; }), 'search band right under the carousel, inside its band');
@@ -131,7 +131,7 @@ async function shot(page, name, width) {
         const loaded = page.waitForResponse('**/apply.js');
         try {
           if (width === 390) await page.click('.menu-btn');
-          await page.click('#main-nav a[href="/#/apply"]'); await hit;
+          await page.click(`${width === 390 ? '#main-nav' : 'footer'} a[href="/#/apply"]`); await hit;
           await page.click('header .logo');
           await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth; });
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5', undefined, {timeout: 3000});
@@ -186,7 +186,7 @@ async function shot(page, name, width) {
         const {ctx, page} = await open(browser, width, fixture, 'p/HE-R001');
         await page.waitForSelector('.summary h1');
         assert.equal(await page.locator('.summary .eyebrow').count(), 0);
-        assert.equal(await page.textContent('.summary .place'), 'For sale in St Saviour');
+        assert.equal(await page.textContent('.summary .place'), 'House for sale in St Saviour');
         assert.ok(!(await page.locator('.facts-list dt').allTextContents()).includes('Operation'));
         assert.equal(await page.locator('.stage-track > *').count(), 17);
         await page.waitForFunction(() => document.querySelector('.stage-frame img').naturalWidth > 0);
@@ -248,7 +248,7 @@ async function shot(page, name, width) {
         }
         assert.deepEqual(reg.errors, []); await regCtx.close();
 
-        for (const [name, path, sel] of [['privacy', '#/privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .empty']]) {
+        for (const [name, path, sel] of [['privacy', '#/privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
           const {ctx, page} = await open(browser, width, fixture, path); await page.waitForSelector(sel);
           assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, name, width); await ctx.close();
         }

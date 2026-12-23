@@ -210,7 +210,7 @@ async function publicSite(browser) {
   await page.waitForSelector(".summary h1");
   // A draft is not found (404 from the server, the not-found state on the page).
   assert.equal((await page.goto(BASE + "p/HE-R003")).status(), 404);
-  await page.waitForSelector("#app h1 >> text=Property not found");
+  await page.waitForSelector("#app h1 >> text=This property is no longer available");
   // VIS-03: one person interested (the café, seed row 2) is never shown, and a sold house never shows it. Its own page,
   // with the view counter answered here, so neither the counts checked below nor the seed's stats change.
   const vis = await newPage(ctx, {width: 1280, height: 800});
@@ -389,7 +389,7 @@ async function listingUrls(browser) {
   await page.waitForFunction(() => location.pathname === "/properties");
   await page.goBack();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
-  await page.click('#main-nav a[href="/#/apply"]');
+  await page.click('footer a[href="/#/apply"]');
   await page.waitForFunction(() => location.pathname === "/" && location.hash === "#/apply");
   await page.waitForSelector("#app .apply form");
   await page.goBack();
@@ -421,8 +421,8 @@ async function listingUrls(browser) {
   await menu.close();
   // Review Focus 5: not found → its own state, with a way back to the listings.
   assert.equal((await page.goto(BASE + "p/HE-R999")).status(), 404);
-  await page.waitForSelector("#app h1 >> text=Property not found");
-  await page.click("#app >> text=See our properties");
+  await page.waitForSelector("#app h1 >> text=This property is no longer available");
+  await page.click("#app >> text=Current properties");
   await page.waitForSelector("#catalog #grid .card");
   assert.equal(new URL(page.url()).pathname, "/properties");
   // /p/<id>/ is the listing, without the slash; any other /p/… is not found (not the home page).
@@ -431,7 +431,7 @@ async function listingUrls(browser) {
   assert.equal(page.url(), BASE + "p/HE-R001");
   for (const path of ["p/he-r001", "p/foo"]) {
     assert.equal((await page.goto(BASE + path)).status(), 404, path);
-    await page.waitForSelector("#app h1 >> text=Property not found");
+    await page.waitForSelector("#app h1 >> text=This property is no longer available");
   }
   // An old shared link opened fresh ends on the listing's own path.
   await page.goto(BASE + "#/p/HE-R001");
@@ -615,7 +615,7 @@ async function admin(browser) {
   await page.waitForSelector('tr:has-text("HE-R001") .star[aria-pressed=true]');
   assert.equal(await page.textContent('tr:has-text("HE-R001") .star-no'), "2", "a new star goes last in the Featured section");
   [hc, home] = await fresh();
-  assert.equal(await home.$$eval(".feature", f => f.length), 2, "two stars, two Featured blocks");
+  assert.deepEqual(await home.$$eval(".feature h2", h => h.map(x => x.textContent)), ["Pathfield Road"], "two stars: the first keeps the only Featured block");
   await hc.close();
   await page.click('tr:has-text("HE-R001") .star');
   await page.waitForSelector('tr:has-text("HE-R001") .star[aria-pressed=false]');

@@ -80,7 +80,7 @@ const SHOTS=process.env.EST17_SHOTS;
     assert.equal((await api('/availability?listing_id=HE-R002')).status,404);
     await record('let');
     assert.equal((await api('/listings')).data.find(p=>p.id==='HE-R002').status,'Let');
-    await page.goto(BASE+'p/HE-R002');await page.locator('.summary .place').filter({hasText:/^Let in /}).waitFor();
+    await page.goto(BASE+'p/HE-R002');await page.locator('.summary .place').filter({hasText:/\blet in /i}).waitFor();
     assert.equal(await page.locator('.summary .btns').getByRole('link',{name:'Book a viewing',exact:true}).count(),0);
     assert.equal(await page.locator('#detail-book').count(),0);
     await page.goto(BASE+'properties');await page.locator('.card[href="/p/HE-R002"] .pill.sold').filter({hasText:'Let'}).waitFor();
