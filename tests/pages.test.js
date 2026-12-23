@@ -164,6 +164,19 @@ test("leaving /#/apply before its script arrives still wires the home page the s
   assert.deepEqual(errors, []);
 });
 
+test("large photos: the light copy, with the size when it is known; the stage opens at its photo's shape", () => {
+  const sized = {...photo(1), width: 4032, height: 3024};
+  const [known, unknown] = pages.publicProps([listing(1, {photos: [photo(0), sized]}), listing(2, {photos: [photo(1), {...sized, src: "/media/M2", width: "4032\"", height: 0}]})]);
+  const state = {PUB: [known, unknown], TEAM: [], TOURS: [], savedSearches: false, site: SITE, categories, filter: pages.NO_FILTER};
+  assert.equal(pages.homeHtml(state).split('<img src="/media/M1?web" width="4032" height="3024"').length - 1, 1);
+  assert.match(pages.homeHtml(state), /<img src="\/media\/M1\?web" alt=""/);
+  const html = pages.detailHtml(state, known);
+  assert.match(html, /id="stage" style="--photo:4032\/3024"/);
+  assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" width="4032" height="3024" alt="[^"]*" fetchpriority="high"/);
+  assert.match(html, /<button type="button" data-i="1"[^>]*><img src="\/media\/M1\?thumb"/);
+  assert.doesNotMatch(pages.detailHtml(state, unknown), /--photo|width="4032/);
+});
+
 test("alt text: a file name, a default or the bare title gives way to the title and the photo's number", () => {
   const alts = [ "Cover image", "Property photograph", "Foto 01", "IMG 5086 Edited-cleaned", "Home", "", "Kitchen", "Garden and Terrace-cleaned", "Image of the harbour"];
   const [p] = pages.publicProps([listing(1, {title: "Home", photos: alts.map((alt, i) => ({...photo(i), alt}))})]);

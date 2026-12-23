@@ -69,8 +69,15 @@ const shifts = [];
         const free = await hold(page, "/api/tours");
         await page.goto(BASE + path);
         await page.evaluate(() => { window.kept = document.querySelector("#app").firstElementChild; });
+        const stage = () => page.$eval("#stage", el => el.getBoundingClientRect().height).catch(() => null), opens = await stage();
         free(); await ready(page);
         assert.ok(await page.evaluate(() => kept.isConnected), `${path} is kept`);
+        if (path === "p/HE-R001") { // its photo's size is known: the light copy is asked for, and the stage has its shape from the start
+          await page.waitForFunction(() => document.querySelector("#stage [fetchpriority]").complete && document.querySelector("#stage").style.height);
+          assert.match(await page.getAttribute("#stage [fetchpriority]", "src"), /\?web$/);
+          await page.waitForTimeout(450); // longer than the stage's own transition
+          assert.ok(Math.abs(await stage() - opens) < 1, `${width}px: the stage goes from ${opens} to ${await stage()}`);
+        }
         assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px ${path}: CLS ${await page.evaluate(() => window.cls)}`);
         shifts.push(`${width} /${path} ${(await page.evaluate(() => window.cls)).toFixed(4)}`);
         assert.deepEqual(page.errors, [], path);

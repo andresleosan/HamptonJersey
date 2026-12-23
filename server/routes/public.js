@@ -42,7 +42,12 @@ export async function reviewPublicListing(env, l, publicMedia) {
   }
   const privateShape = toPublic(visible, publicMedia);
   if (!authorized && addressAppearsInPublicContent(l, addressDetailsFromListing(l), privateShape)) return null;
-  return { row: l, pub: privateShape };
+  // The size of each photo, so the page keeps its place. Added here, not in toPublic: the address review hashes that shape,
+  // and a new field there would void every authorization already given.
+  const size = new Map(publicMedia.map(m => [`/media/${m.id}`, m]));
+  const photos = privateShape.photos.map(f => { const { width, height } = size.get(f.src);
+    return width > 0 && height > 0 ? { ...f, width, height } : f; });
+  return { row: l, pub: { ...privateShape, photos } };
 }
 
 // The live listings, all or the one with that id, each as its row (with its active interest, C10) and its public

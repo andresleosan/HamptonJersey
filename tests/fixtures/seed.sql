@@ -201,3 +201,5 @@ INSERT INTO payments (id, tenancy_id, received_on, amount, description, kind, so
 -- ADM-04: two listings on the website left unconfirmed for 4 months (a sale and a business), so the panel asks for a
 -- call to their owners.
 UPDATE listings SET confirmed_at = strftime('%Y-%m-%dT%H:%M:%fZ', 'now', '-4 months') WHERE id IN ('HE-R018', 'HE-C001');
+-- Le Bernage's cover with the size of tests/fixtures/photo.jpg: the page keeps its place before it loads (?web).
+UPDATE media SET width = 800, height = 600 WHERE id = 'A00002';

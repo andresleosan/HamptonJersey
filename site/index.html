@@ -354,6 +354,7 @@ form.tour .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-
 .stage-track:focus-visible{outline:none}
 .stage:has(.stage-track:focus-visible)::after{content:"";position:absolute;inset:4px;border:2px solid var(--bronze);border-radius:12px;box-shadow:0 0 0 2px var(--paper);pointer-events:none;z-index:2}
 .stage:has(.stage-track){max-height:none;transition:height .35s ease}
+.stage[style*="--photo"]:has(.stage-track){aspect-ratio:var(--photo);max-height:75dvh}
 @media (prefers-reduced-motion:reduce){.stage:has(.stage-track){transition:none}}
 .stage-frame{position:relative;min-width:0;height:100%;scroll-snap-align:start;scroll-snap-stop:always;background:var(--mist)}
 .stage-frame img{width:100%;height:100%;object-fit:contain;cursor:zoom-in}

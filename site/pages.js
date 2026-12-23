@@ -43,6 +43,13 @@ const photoAlt = (title, alt, i) => {
   return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? `${title}, photo ${i + 1}` : text;
 };
 
+// A photo's light copy (?web; without one the server answers with the original) and its size, when known, so nothing moves
+// as it loads. The lightbox keeps the original.
+const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 0) ? [f.width, f.height] : null;
+const webImg = (src, f) => { const size = sizeOf(f);
+  return `src="${esc(src.replace(/(\?.*)?$/, "?web"))}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""}`; };
+const coverOf = p => p.photos.find(f => f.src === p.image);
+
 // ---------- data: validate before anything reaches the HTML ----------
 const arr = v => (Array.isArray(v) ? v.filter(x => typeof x === "string") : []);
 const order = {jersey: 0, uk: 1, international: 2};
@@ -113,7 +120,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <div class="hero-track" tabindex="0" aria-label="Property gallery">
       ${slides.map((p, i) => `<article class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
-        <img src="${esc(p.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+        <img ${webImg(p.image, coverOf(p))} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
         <div class="wrap"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
           <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
           <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">Explore the property</a>
@@ -150,7 +157,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
       ["/valuations", "Free valuations", "Ask what your home, rental or business premises could be worth."]])}
   </div></section>
 
-  ${spots.map(p => `<section class="feature"><img src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}" loading="lazy">
+  ${spots.map(p => `<section class="feature"><img ${webImg(p.image, coverOf(p))} alt="${esc(p.title)}" loading="lazy">
     <div class="txt"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
       <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
       <div class="chips">${featChips(p).map(c => `<span>${c}</span>`).join("")}</div>
@@ -231,7 +238,7 @@ const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image));
 function photoView(p, idx) {
   const photos = p.photos.length ? p.photos : [{src: p.image, alt: p.title}], many = photos.length > 1;
   return {many, stage: `<div class="stage-track" tabindex="0" aria-label="Property photos">${photos.map((f, i) =>
-      `<div class="stage-frame" data-photo="${i}"><img src="${esc(f.src)}" alt="${esc(f.alt)}"${i === idx ? ' fetchpriority="high"' : ' loading="lazy"'}></div>`).join("")}</div>` + (many ? `
+      `<div class="stage-frame" data-photo="${i}"><img ${webImg(f.src, f)} alt="${esc(f.alt)}"${i === idx ? ' fetchpriority="high"' : ' loading="lazy"'}></div>`).join("")}</div>` + (many ? `
         <button type="button" class="stage-nav prev" data-step="-1" aria-label="Previous photo">‹</button>
         <button type="button" class="stage-nav next" data-step="1" aria-label="Next photo">›</button>` : ""),
     note: many ? `<span>Photo ${idx + 1} of ${photos.length}</span><button type="button" class="linkbtn" data-all>View all ${photos.length} photos</button>` : "",
@@ -265,7 +272,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const groups = p.specs.reduce((a, s) => ((a[s.group || "Details"] ||= []).push(s), a), {});
   const tabs = [["photo", "Photos"], ...(p.tourUrl ? [["tour", "3D tour"]] : []),
     ...(p.videoUrl ? [["video", "Video"]] : []), ...(p.aerial ? [["aerial", "Aerial"]] : [])];
-  const photos = photoView(p, coverIndex(p));
+  const photos = photoView(p, coverIndex(p)), opening = sizeOf(p.photos[coverIndex(p)]); // the stage opens at that photo's shape
 
   return `<nav class="wrap crumbs" aria-label="Breadcrumb"><ol>${listingCrumbs(p, categories).map(([name, href], i) =>
     i < 2 ? `<li><a href="${esc(href)}">${name}</a></li>` : `<li aria-current="page">${esc(name)}</li>`).join("")}</ol></nav>
@@ -273,7 +280,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="listing-media">
       ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
         `<button role="tab" id="tab-${v}" data-v="${v}" aria-controls="stage" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${t}</button>`).join("")}</div>` : ""}
-      <div class="stage" id="stage" ${tabs.length > 1 ? 'role="tabpanel" aria-labelledby="tab-photo"' : ""}>${photos.stage}</div>
+      <div class="stage" id="stage"${opening ? ` style="--photo:${opening.join("/")}"` : ""} ${tabs.length > 1 ? 'role="tabpanel" aria-labelledby="tab-photo"' : ""}>${photos.stage}</div>
       <div class="stage-note" id="stage-note" aria-live="polite">${photos.note}</div>
       <div class="thumbs" id="thumbs">${photos.thumbs}</div>
       ${p.photos.length > 1 ? `<dialog class="lightbox" id="lightbox" aria-label="Photos of ${esc(p.title)}">
