@@ -6,14 +6,16 @@ const os = require("node:os");
 const path = require("node:path");
 const { spawnSync } = require("node:child_process");
 
-// The gate reads the site/ next to its own scripts/ folder, so each case runs a copy of it beside a made-up site.
+// The gate reads the site/ and server/content/ next to its own scripts/ folder, so each case runs a copy of it beside
+// made-up ones. A name that starts with server/ is a file outside site/.
 const gate = (pages, env = {}, args = []) => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "check-release-"));
   fs.mkdirSync(path.join(dir, "scripts"));
   fs.copyFileSync(path.join(__dirname, "..", "scripts", "check-release.mjs"), path.join(dir, "scripts", "check-release.mjs"));
   for (const [file, text] of Object.entries(pages)) {
-    fs.mkdirSync(path.dirname(path.join(dir, "site", file)), { recursive: true });
-    fs.writeFileSync(path.join(dir, "site", file), text);
+    const to = path.join(dir, file.startsWith("server/") ? "" : "site", file);
+    fs.mkdirSync(path.dirname(to), { recursive: true });
+    fs.writeFileSync(to, text);
   }
   const { CF_PAGES, ...rest } = process.env;
   const r = spawnSync(process.execPath, [path.join(dir, "scripts", "check-release.mjs"), ...args],
@@ -35,13 +37,19 @@ test("a local build with markers warns, lists them and goes on", () => {
 test("a Cloudflare Pages build with markers fails", () => {
   const r = gate(marked, { CF_PAGES: "1" });
   assert.equal(r.status, 1);
-  assert.match(r.stderr, /2 TO CONFIRM marker\(s\) left in site\/\. Not ready to release/);
+  assert.match(r.stderr, /2 TO CONFIRM marker\(s\) left in site\/ or server\/content\/\. Not ready to release/);
 });
 
 test("check:release (--strict) with markers fails locally", () => {
   const r = gate(marked, {}, ["--strict"]);
   assert.equal(r.status, 1);
   assert.match(r.stderr, /site\/apply\.js:1: TO CONFIRM: address/);
+});
+
+test("a marker in a content page fails the release too", () => {
+  const r = gate({ "index.html": "<p>Hampton Estates</p>", "server/content/company.js": "Open TO CONFIRM: hours" }, {}, ["--strict"]);
+  assert.equal(r.status, 1);
+  assert.match(r.stderr, /server\/content\/company\.js:1: TO CONFIRM: hours/);
 });
 
 test("without markers every mode passes", () => {
