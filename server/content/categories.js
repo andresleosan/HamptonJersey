@@ -66,7 +66,7 @@ const toRent = page({
   h1: "Homes to rent in Jersey",
   summary: "Homes to rent in Jersey with Hampton Estates now, and what a tenant needs to apply.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["To rent", "/properties/to-rent"]],
-  lead: "These are the homes Hampton Estates has to rent in Jersey, Channel Islands, today. Homes come and go quickly, so register your search as well.",
+  lead: "These are the homes Hampton Estates has to rent in Jersey, Channel Islands, today. If none of them suits you, register your search and we will tell you about others.",
   feature: CARDS,
   sections: [
     { id: "status", h2: "Which homes can you rent with your status?",
