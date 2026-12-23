@@ -307,7 +307,7 @@ test("/properties lists what it shows, and ?op= points to its category while tha
   assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<a href="/properties/for-sale">Homes for sale</a>'));
   // A house abroad is not on the Jersey page, so its path does not say it is.
   env.DB.raw.prepare("UPDATE listings SET country = 'France' WHERE id = 'HE-R001'").run();
-  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<a href="/properties">Properties</a> / Le Bernage'));
+  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<li><a href="/properties">Properties</a></li><li aria-current="page">Le Bernage</li>'));
 });
 
 test("a listing's breadcrumbs say the same on the page and in its data", async () => {
