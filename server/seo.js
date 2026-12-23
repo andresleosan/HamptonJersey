@@ -51,16 +51,42 @@ export function propertiesPage(request, env) {
 // the pages that use this are tested by the e2e against `wrangler pages dev`.
 const HOME_TAGS = 'meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"]';
 // html: the Response of index.html (HTMLRewriter transforms a Response).
+// page: { status, headers, siteUrl, title, head, main, shell }
+//   head   absent: the page keeps the home page's own tags.
+//   main   what goes inside <main id="app">: a string, or a function returning one (or its promise), so HEAD reads nothing.
+//   shell  true: a content page. The website's app and its scripts are left out, except those marked data-shell.
 export function withPageHead(html, page) {
-  const body = new HTMLRewriter()
-    .on(HOME_TAGS, { element: e => e.remove() })
+  const rw = new HTMLRewriter();
+  if (page.head) rw.on(HOME_TAGS, { element: e => e.remove() });
+  if (page.shell) rw.on("body script:not([data-shell]), .chat-btn", { element: e => e.remove() });
+  if (page.main) rw.on("main#app", { element: e => e.setInnerContent(streamed(page.main), { html: true }) });
+  const body = rw
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
     // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~28 KB.
-    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.after(page.head, { html: true }); } })
+    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); if (page.head) e.after(page.head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");
   return new Response(body, { status: page.status, headers: page.headers });
+}
+// A stream and not a string: the head, with its CSS, leaves before D1 answers.
+const streamed = main => new Response(new ReadableStream({ async start(c) {
+  c.enqueue(new TextEncoder().encode(typeof main === "function" ? await main() : main)); c.close();
+} }));
+
+// Every page made from index.html. build(): the page above, or its promise. If it fails (D1 is down): the plain page,
+// whose own "Try again" covers the outage. 503 so a search engine comes back later instead of keeping this answer.
+export async function servePage({ request, env }, label, build) {
+  const home = () => env.ASSETS.fetch(new URL("/", request.url));
+  let page, html;
+  try { [page, html] = await Promise.all([build(), home()]); }
+  catch (err) {
+    console.error(label, err);
+    const r = await home(), headers = new Headers(r.headers);
+    headers.set("cache-control", "no-store");
+    return new Response(r.body, { status: 503, headers });
+  }
+  return withPageHead(html, page);
 }
 
 // S6: the home page and each live listing.
