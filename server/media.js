@@ -1,4 +1,4 @@
-import { isPublicMedia, publicMediaTypeAllowed } from "./visibility.js";
+import { isPublicMedia, publicMediaTypeAllowed, webKey } from "./visibility.js";
 import { currentAdmin } from "./auth.js";
 import { accessReady } from "./access.js";
 import { rentalClosureEnabled, rentalClosureVisibleSql, noUnresolvedRentalClosureSql, closureOrOff } from './rental-closure.js';
@@ -68,8 +68,9 @@ async function serveMediaOnce(request, env, id) {
   if (!row?.r2_key || [row.r2_key, row.thumb_key].some(key => key?.startsWith(PRIVATE_DOCS))) return notFound();
   let pub = isPublicMedia(row, row) && (!rentalClosureEnabled(env) || row.closure_visible === 1);
   if (!pub && !(await currentStaff())) return notFound();
-  const thumb = new URL(request.url).searchParams.has("thumb"), key = selectedKey(row, thumb);
-  const obj = await env.MEDIA.get(key);
+  const asked = new URL(request.url).searchParams, thumb = asked.has("thumb"), key = selectedKey(row, thumb);
+  // ?web: the light copy when there is one, else the original. The same checks, before and after, for either.
+  const obj = (!thumb && asked.has("web") ? await env.MEDIA.get(webKey(row.r2_key)) : null) ?? await env.MEDIA.get(key);
   if (!obj) return notFound();
   const headers = new Headers();
   obj.writeHttpMetadata(headers);

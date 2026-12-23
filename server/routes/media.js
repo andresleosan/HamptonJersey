@@ -2,9 +2,10 @@ import { json, fail, readJson, now } from "../http.js";
 import { loadListing } from "./listings.js";
 import { listingBatch, listingClock } from "../listing-events.js";
 import { inspectUploadImage } from "../upload-image.js";
+import { webKey } from "../visibility.js";
 
 const KINDS = ["photo", "floorplan", "aerial", "document"];
-const MAX_BYTES = 10 * 1024 * 1024;
+const MAX_BYTES = 10 * 1024 * 1024, WEB_SIDE = 1600;
 const ordered = env => id => env.DB.prepare("SELECT * FROM media WHERE listing_id = ? ORDER BY position, id").bind(id).all();
 const MEDIA_SNAPSHOT = ['listing_id', 'origin', 'kind', 'position', 'public', 'label', 'r2_key', 'thumb_key',
   'rights_status', 'created_at', 'content_type'];
@@ -61,14 +62,17 @@ async function upload({ request, env, admin, params: [id] }) {
   await loadListing(env, id);
   let form;
   try { form = await request.formData(); } catch { fail(400, "Invalid form"); }
-  const file = form.get("file"), thumb = form.get("thumb");
+  // web: the website's light copy. Optional: a light photo has none, nor does an upload from a panel left open since before it.
+  const file = form.get("file"), thumb = form.get("thumb"), web = form.get("web") instanceof File ? form.get("web") : null;
   if (!(file instanceof File) || !(thumb instanceof File)) fail(400, "Photo missing");
-  if (file.size > MAX_BYTES || thumb.size > MAX_BYTES) fail(413, "The photo is larger than 10 MB");
-  const [buf, tbuf] = await Promise.all([file.arrayBuffer(), thumb.arrayBuffer()]);
-  // Validate both complete containers before storing either file. Client-provided
+  if ([file, thumb, web].some(part => part?.size > MAX_BYTES)) fail(413, "The photo is larger than 10 MB");
+  const [buf, tbuf, wbuf] = await Promise.all([file.arrayBuffer(), thumb.arrayBuffer(), web?.arrayBuffer()]);
+  // Validate every complete container before storing any file. Client-provided
   // dimensions and MIME types cannot establish an image's format or dimensions.
   const image = inspectUploadImage(buf), thumbnail = inspectUploadImage(tbuf, { thumbnail: true });
-  for (const [part, verified] of [[file, image], [thumb, thumbnail]]) {
+  const light = web && inspectUploadImage(wbuf);
+  if (light && Math.max(light.width, light.height) > WEB_SIDE) fail(400, `The web version must be at most ${WEB_SIDE} pixels per side.`);
+  for (const [part, verified] of [[file, image], [thumb, thumbnail], ...(web ? [[web, light]] : [])]) {
     if (part.type && part.type !== 'application/octet-stream' && part.type !== verified.contentType)
       fail(400, "The photo's declared type does not match its contents");
   }
@@ -77,6 +81,7 @@ async function upload({ request, env, admin, params: [id] }) {
   const key = `uploads/${mid}.${image.extension}`, tkey = `thumbs/uploads/${mid}.${thumbnail.extension}`;
   await env.MEDIA.put(key, buf, { httpMetadata: { contentType: image.contentType } });
   await env.MEDIA.put(tkey, tbuf, { httpMetadata: { contentType: thumbnail.contentType } });
+  if (web) await env.MEDIA.put(webKey(key), wbuf, { httpMetadata: { contentType: light.contentType } });
   const pos = (await env.DB.prepare("SELECT COALESCE(MAX(position), -1) + 1 AS p FROM media WHERE listing_id = ?").bind(id).first()).p;
   const label = String(form.get("label") || "").trim().slice(0, 200) || null;
   try {
@@ -85,19 +90,20 @@ async function upload({ request, env, admin, params: [id] }) {
       VALUES (?, ?, ?, ?, 'upload', ?, ?, 1, ?, ?, ?, ?, ?, 'uploaded_by_team', ?, ?)`)
       .bind(mid, id, key, tkey, kind, label, pos, image.contentType, image.width, image.height, file.size, now(), admin).run();
   } catch (e) {
-    await env.MEDIA.delete([key, tkey]); // no orphan files when the row can't be written
+    await env.MEDIA.delete([key, tkey, webKey(key)]); // no orphan files when the row can't be written
     throw e;
   }
   return json({ media: await env.DB.prepare("SELECT * FROM media WHERE id = ?").bind(mid).first() }, 201);
 }
 
-// ADM-14: a listing drafted from another one has rows on the same files, so a file goes only once no row uses it.
+// ADM-14: a listing drafted from another one has rows on the same files, so a file goes only once no row uses it, and
+// its web version with it (for a thumbnail, or a photo without one, there is nothing to delete).
 export async function unusedFiles(env, keys) {
   if (!keys.length) return [];
   const { results } = await env.DB.prepare(`SELECT value AS k FROM json_each(?) WHERE value NOT IN
     (SELECT r2_key FROM media WHERE r2_key IS NOT NULL UNION SELECT thumb_key FROM media WHERE thumb_key IS NOT NULL)`)
     .bind(JSON.stringify(keys)).all();
-  return results.map(r => r.k);
+  return results.flatMap(r => [r.k, webKey(r.k)]);
 }
 
 async function remove({ env, admin, params: [mid] }) {

@@ -10,6 +10,9 @@ export const publicMediaTypeAllowed = type => {
   const normalized = type.split(';', 1)[0].trim().toLowerCase();
   return normalized === '' || normalized === 'application/octet-stream' || VISUAL_TYPES.has(normalized);
 };
+// The light copy of a photo for the website (at most 1600 px a side), beside its original in storage. Its name comes from
+// the original's, so no table records it: without one, the original is served.
+export const webKey = key => `web/${key}`;
 const documentName = value => typeof value === 'string' && DOCUMENT_NAME.test(value.trim());
 
 // The one rule for what the public may see. External reference media never qualify

@@ -77,6 +77,18 @@ test('a quality warning is returned after upload without blocking it', async () 
   });
 });
 
+test('the website copy is at most 1600 px, lowers its quality to stay light, and is left out when the photo is light', async () => {
+  await withSyntheticBrowser({ width: 4000, height: 3000 }, async () => {
+    const tried = [], blob = size => ({ size, arrayBuffer: async () => new Uint8Array([255, 216, 255, 218, 0, 2, 255, 217]).buffer });
+    globalThis.OffscreenCanvas.prototype.convertToBlob = async function ({ quality }) { tried.push([this.width, this.height, quality]); return blob(quality > 0.7 ? 500_000 : 300_000); };
+    const full = { blob: blob(4_000_000), width: 4000, height: 3000 };
+    assert.equal((await photo.webVersion(new Blob(['fixture']), full)).size, 300_000);
+    assert.deepEqual(tried, [[1600, 1200, 0.8], [1600, 1200, 0.7]]);
+    assert.equal(await photo.webVersion(new Blob(['fixture']), { blob: blob(200_000), width: 1600, height: 1200 }), null);
+    assert.equal(await photo.webVersion(new Blob(['fixture']), { blob: blob(250_000), width: 4000, height: 3000 }), null, 'never a heavier copy');
+  });
+});
+
 test('an unavailable quality sample does not prevent upload and is reported honestly', async () => {
   await withSyntheticBrowser({ width: 1800, height: 1200 }, async () => {
     let report;

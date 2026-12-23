@@ -65,6 +65,16 @@ export async function resizeImage(file, max, quality = 0.85, inspect = null) {
   } finally { bmp.close(); }
 }
 
+// The website's light copy (served at /media/<id>?web): at most 1600 px a side and about 400 KB. null when the photo is
+// already that light: the website then serves the photo itself.
+export const WEB_SIDE = 1600, WEB_BYTES = 400 * 1024;
+export async function webVersion(file, full) {
+  if (full.blob.size <= WEB_BYTES && Math.max(full.width, full.height) <= WEB_SIDE) return null;
+  let out;
+  for (const quality of [0.8, 0.7, 0.6, 0.5]) if ((out = await resizeImage(file, WEB_SIDE, quality)).blob.size <= WEB_BYTES) break;
+  return out.blob.size < full.blob.size ? out.blob : null;
+}
+
 // Panel uploads send canvas-encoded copies. The upload route also checks container
 // structure, dimensions and its metadata allowlist; it does not re-encode pixels.
 export async function uploadPhoto(listingId, file, { kind = "photo", label = null, onQuality = () => {}, isCurrent = () => true } = {}) {
@@ -77,8 +87,10 @@ export async function uploadPhoto(listingId, file, { kind = "photo", label = nul
       warnings: Math.max(bitmap.width, bitmap.height) < 1200 ? ["resolution"] : [] }; }
   };
   const [big, small] = await Promise.all([resizeImage(file, null, 0.9, inspect), resizeImage(file, 640, 0.8)]);
+  const web = await webVersion(file, big); // after the other two, so a phone never holds three decoded copies at once
   const form = new FormData();
   form.append("file", big.blob, "photo.jpg"); form.append("thumb", small.blob, "thumb.jpg");
+  if (web) form.append("web", web, "web.jpg");
   if (label) form.append("label", label);
   form.append("kind", kind); form.append("width", big.width); form.append("height", big.height);
   if (!isCurrent()) throw new DOMException("Photo upload no longer current", "AbortError");
