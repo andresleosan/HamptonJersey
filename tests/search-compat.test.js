@@ -17,10 +17,8 @@ test('new library supports a document that did not load measurement dimensions',
   assert.equal(lib.searchAction({op:'rent',region:'jersey',beds:2,max:2500},[],true),null,'no telemetry without the canonical dimensions');
 });
 
-test('document fallback exactly matches the canonical dimensions',()=>{
-  const lib=runWithoutDimensions();
-  const html=readFileSync('site/index.html','utf8');
-  const part='const $ ='+html.split('const $ =')[1].split('const BRAND =')[0];
-  const result=vm.runInNewContext(`${part}\n;UI_DIMENSIONS`,{CATALOG:lib.CATALOG,Intl,Date,URL});
+test('page markup fallback exactly matches the canonical dimensions',()=>{
+  const scripts=['site/lib.js','site/pages.js'].map(f=>readFileSync(f,'utf8')).join('\n');
+  const result=vm.runInNewContext(`${scripts}\n;UI_DIMENSIONS`,{URL,URLSearchParams,Intl,Date});
   assert.deepEqual(normal(result),normal(SEARCH_DIMENSIONS));
 });
