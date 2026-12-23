@@ -381,7 +381,7 @@ async function listingUrls(browser) {
   await page.waitForFunction(() => location.pathname === "/properties");
   await page.goBack();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
-  await page.click('#main-nav a[href="#/apply"]');
+  await page.click('#main-nav a[href="/#/apply"]');
   await page.waitForFunction(() => location.pathname === "/" && location.hash === "#/apply");
   await page.waitForSelector("#app .apply form");
   await page.goBack();

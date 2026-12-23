@@ -1,0 +1,147 @@
+// The public pages drawn by the server and taken over by the browser: site/index.html and its scripts run in jsdom over
+// the markup site/pages.js gave the server. The real rewrite (HTMLRewriter) is tests/ssr.e2e.cjs's.
+const {test, afterEach} = require("node:test");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const {join} = require("node:path");
+const {JSDOM, VirtualConsole} = require("jsdom");
+const pages = require("../site/pages.js");
+
+const SITE = "https://www.hamptonestatesjersey.com";
+const read = f => readFileSync(join(__dirname, "../site", f), "utf8");
+const photo = i => ({src: `/media/M${i}`, thumb: `/media/M${i}?thumb`, alt: `Room <${i}> & "x"`});
+const listing = (i, o = {}) => ({id: `HE-R${String(i).padStart(3, "0")}`, title: `Home "${i}" <b>`, region: "jersey", place: "St Saviour's",
+  operation: "sale", use: "residential", status: "For Sale", beds: 3, baths: 1, type: "House", salePrice: 5e5 + i * 1e5, currency: "GBP",
+  image: "/media/M1", thumb: "/media/M1?thumb", photos: [photo(0), photo(1), photo(2)], summary: ["- One & two"], description: ["It's a home."],
+  specs: [{group: "G", label: "Heating", value: "Oil"}], floorplans: [], featured: i < 3 ? i : null, viewingsEnabled: true, ...o});
+const RAW = [1, 2, 3, 4, 5].map(i => listing(i)).concat(listing(6, {operation: "rent", salePrice: null, rent: 2000, rentPeriod: "month", status: "To Let"}));
+const team = JSON.parse(read("data/team.json"));
+const tours = [{title: "Bath <Street>", url: "https://my.matterport.com/show/?m=1", caption: null}];
+const availability = {negotiators: [{id: 1, name: "Gilberto Franco", role: "MD"}], days: [{date: "2027-01-04", slots: {1: [{time: "10:00", booked: false}]}}]};
+
+// What server/seo.js puts inside <main id="app"> for a path, from the same data.
+function drawn(path, raw = RAW) {
+  const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), TOURS: pages.publicTours(tours), savedSearches: false, site: SITE,
+    filter: {...pages.NO_FILTER, ...(path.includes("op=rent") && {op: "rent"})}};
+  const id = path.match(/^\/p\/(.+)/)?.[1];
+  return !id ? path.startsWith("/properties") ? pages.catalogHtml(state) : pages.homeHtml(state)
+    : id === "HE-R999" ? pages.notFoundHtml() : pages.detailHtml(state, state.PUB.find(p => p.id === id));
+}
+
+const windows = [];
+afterEach(() => windows.splice(0).forEach(w => w.close())); // the booking form refreshes on a timer
+
+// Opens the page as sent (main inside #app) and stops before the browser's four requests answer; answer() lets them.
+async function open(path, {main = drawn(path), raw = RAW, fail = false} = {}) {
+  const errors = [], scrolls = [], observed = [];
+  const html = read("index.html").replace('<main id="app" tabindex="-1"></main>', () => `<main id="app" tabindex="-1">${main}</main>`)
+    .replace(/<script\b[^>]* src="(\/[^"]+)"><\/script>/g, (_, f) => `<script>${read(f)}</script>`)
+    .replace(/<script src="https:[^>]*><\/script>/, "");
+  const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: null}, "/api/tours": tours, "/api/availability": availability};
+  let answer; const gate = new Promise(r => { answer = r; });
+  const {window: w} = new JSDOM(html, {url: SITE + path, runScripts: "dangerously", pretendToBeVisual: true,
+    virtualConsole: new VirtualConsole().on("jsdomError", e => errors.push(e.cause?.stack || e.message)),
+    beforeParse(w) {
+      w.fetch = async u => { await gate; const p = new w.URL(u, w.location.href).pathname;
+        return fail && p === "/api/listings" || !(p in answers) ? {ok: false, status: 503} : {ok: true, json: async () => structuredClone(answers[p])}; };
+      w.IntersectionObserver = class { observe(el) { observed.push(el); } unobserve() {} disconnect() {} };
+      w.ResizeObserver = class { observe() {} disconnect() {} };
+      w.matchMedia = () => ({matches: false, addEventListener() {}});
+      w.scrollTo = () => scrolls.push("top");
+      w.Element.prototype.scrollTo = function (o) { scrolls.push([this.className, o.left]); };
+      w.Element.prototype.scrollIntoView = function () { scrolls.push(this.id); };
+    }});
+  windows.push(w);
+  const $ = s => w.document.querySelector(s);
+  return {w, $, errors, scrolls, observed, app: $("#app"), answer: async () => { answer(); await new Promise(r => setTimeout(r, 20)); }};
+}
+
+test("home drawn by the server: the booking form mounts on it, and nothing already on screen is redrawn, hidden or scrolled", async () => {
+  const {w, $, app, errors, scrolls, answer} = await open("/");
+  const slide = $(".slide"), heading = $("#team h2"), card = $("#grid .card");
+  assert.ok(slide && card && $("h1"), "the content is in the page before any request answers");
+  assert.equal($("#book-slot form"), null);
+  slide.querySelector("a").focus();
+  await answer();
+  assert.deepEqual(errors, []);
+  assert.ok($("#book-slot form [name=time]:checked"), "booking mounted, with its times");
+  assert.equal($("#q-max").options.length, 1, "the search is wired");
+  assert.ok($("#tour3d .tour-gate"), "the tour is wired");
+  assert.ok(slide === $(".slide") && heading === $("#team h2") && card === $("#grid .card"), "the same nodes");
+  assert.equal(w.document.activeElement, slide.querySelector("a"), "focus kept");
+  assert.deepEqual(scrolls.filter(s => typeof s === "string"), [], "the page is not moved");
+  assert.equal(slide.closest(".rv"), null);
+  assert.equal(app.querySelectorAll(".rv").length, 0, "jsdom puts everything at the top: nothing on screen fades in again");
+  assert.ok("ready" in app.dataset);
+  // Its buttons work: Book on a slide chooses the property; the arrows move the carousel.
+  $(".slide [data-book]").click();
+  assert.equal($("#book-slot select[name=prop]").value, "HE-R001");
+  $('.hero-arrow[data-dir="1"]').click();
+  assert.equal(scrolls.at(-1)[0], "hero-track");
+});
+
+test("properties and a listing drawn by the server are kept and wired", async () => {
+  const list = await open("/properties?op=rent"), card = list.$("#grid .card");
+  assert.equal(list.$("#count").textContent, "1 property");
+  await list.answer();
+  assert.deepEqual([list.errors, list.scrolls], [[], []]);
+  assert.equal(list.$("#grid .card"), card);
+  assert.equal(list.$('[data-op="rent"]').getAttribute("aria-pressed"), "true");
+  assert.equal(list.w.location.search, "?op=rent");
+  list.$("#show-all").click();
+  assert.equal(list.$("#grid").children.length, 6);
+  assert.equal(list.$("#count").textContent, "6 properties");
+
+  const home = await open("/p/HE-R002"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
+  assert.equal(home.$("#stage-note span").textContent, "Photo 2 of 3", "open on the chosen cover");
+  await home.answer();
+  assert.deepEqual(home.errors, []);
+  assert.ok(photo === home.$(".stage-frame:nth-child(2) img") && h1 === home.$("h1"));
+  assert.equal(home.$(".stage-frame:nth-child(2)").getAttribute("aria-current"), "true", "the gallery is wired");
+  assert.ok(home.$("#detail-slot form"), "booking mounted");
+  assert.match(home.$("#r-month").textContent, /^£/, "calculator running");
+  assert.ok(!home.scrolls.includes("top"));
+
+  const gone = await open("/p/HE-R999"), h = gone.$("h1");
+  await gone.answer();
+  assert.equal(gone.$("h1"), h);
+  assert.equal(gone.w.document.title, pages.TITLES.notFound);
+});
+
+test("data that changed since the server drew the page is drawn again, from the top", async () => {
+  const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), slide = $(".slide");
+  await answer();
+  assert.deepEqual(errors, []);
+  assert.equal($("#app").querySelectorAll(".slide").length, 6);
+  assert.notEqual($(".slide"), slide);
+  assert.ok($("#book-slot form"));
+  assert.ok(scrolls.includes("top"));
+});
+
+test("listings that fail to load leave the server's page under the notice; an empty website replaces it", async () => {
+  const kept = await open("/", {fail: true}), team = kept.$("#team");
+  await kept.answer();
+  assert.ok(kept.$("#app > [role=alert]:first-child"));
+  assert.equal(kept.$("#team"), team, "the content stays");
+  assert.ok("ready" in kept.app.dataset);
+  // Its links are not caught by a page that cannot draw them.
+  const click = new kept.w.MouseEvent("click", {bubbles: true, cancelable: true});
+  let stopped; kept.w.addEventListener("click", e => { stopped = e.defaultPrevented; e.preventDefault(); });
+  kept.$("#grid .card").dispatchEvent(click);
+  assert.equal(stopped, false, "the browser opens the listing itself");
+
+  const empty = await open("/", {raw: []});
+  await empty.answer();
+  assert.ok(empty.$("#app > [role=alert]"));
+  assert.equal(empty.$("#team"), null);
+});
+
+test("leaving /#/apply before its script arrives still wires the home page the server sent", async () => {
+  const {w, $, answer, errors} = await open("/#/apply");
+  w.dispatchEvent(new w.HashChangeEvent("hashchange")); // asks for apply.js; the visitor goes back before it comes
+  w.history.replaceState(null, "", "/");
+  w.dispatchEvent(new w.PopStateEvent("popstate"));
+  await answer();
+  assert.ok($("#book-slot form"), "booking mounted");
+  assert.deepEqual(errors, []);
+});

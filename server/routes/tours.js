@@ -26,8 +26,9 @@ function validate(b, partial) {
 
 const ALL = "SELECT id, title, url, caption, published, position, updated_at FROM tours ORDER BY position, id";
 const list = async ({ env }) => json({ tours: (await env.DB.prepare(ALL).all()).results });
-const listPublic = async ({ env }) => json((await env.DB.prepare(
-  "SELECT title, url, caption FROM tours WHERE published = 1 ORDER BY position, id").all()).results, 200, { "cache-control": "public, max-age=60" });
+export const publishedTours = async env => (await env.DB.prepare(
+  "SELECT title, url, caption FROM tours WHERE published = 1 ORDER BY position, id").all()).results;
+const listPublic = async ({ env }) => json(await publishedTours(env), 200, { "cache-control": "public, max-age=60" });
 
 async function create({ request, env }) {
   const v = validate(await readJson(request));

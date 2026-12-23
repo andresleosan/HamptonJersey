@@ -1,11 +1,16 @@
-// Listing pages, sitemap and robots for crawlers and link previews (spec 2026-10-25, S2–S6). Pure builders plus the
-// listing page's data; the Functions in functions/ only put them into the response.
+// The public pages as the server sends them, for people, crawlers and link previews: their content (site/pages.js, the
+// same markup the browser draws), metadata, sitemap and robots (spec 2026-10-25, S2–S6). Builders plus their data; the
+// Functions in functions/ only put them into the response.
 import { readLive } from "./routes/public.js";
+import { publishedTours } from "./routes/tours.js";
+import { savedSearchPolicy } from "./saved-searches.js";
 import { BRAND, headTags, listingMeta } from "./listing-meta.js";
 import lib from "../site/lib.js";
+import pages from "../site/pages.js";
+import team from "../site/data/team.json" with { type: "json" };
 import { rentalClosureEnabled } from './rental-closure.js';
 export { headTags, listingMeta } from "./listing-meta.js";
-const { shownOnSite } = lib;
+const TEAM = pages.publicTeam(team);
 const base = siteUrl => siteUrl.replace(/\/+$/, "");
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -19,30 +24,49 @@ export function seoHeaders(request, env, type) {
   return h;
 }
 
+// Only the public shape (x.pub), as /api/listings sends it, reaches the markup: never a listing's row.
+const liveShapes = async env => (await readLive(env)).map(x => x.pub);
+const savedSearchesOn = env => savedSearchPolicy(env).then(Boolean, () => false); // as /api/config; failing, not offered
+
+// The home page: always 200, as when it was a static file. If D1 fails, without listings; the browser asks again itself.
+export function homePage(request, env) {
+  const headers = seoHeaders(request, env);
+  headers.set("cache-control", "no-cache");
+  return { status: 200, headers, siteUrl: base(env.SITE_URL), async main() {
+    const [PUB, tours, savedSearches] = await Promise.all([
+      liveShapes(env).then(pages.publicProps).catch(err => { console.error("home page", err); return []; }),
+      publishedTours(env).catch(() => []), savedSearchesOn(env)]);
+    return pages.homeHtml({ PUB, TEAM, TOURS: pages.publicTours(tours), savedSearches, filter: pages.NO_FILTER });
+  } };
+}
+
 // S2: what /p/<id> puts into index.html. Not live (missing, draft, archived) or not shown by the website (no public
 // photo): 404 + noindex and no metadata.
 export async function listingPage(request, env, id) {
-  const p = /^HE-[A-Z]\d{3,}$/.test(id) ? (await readLive(env, id)).map(x => x.pub).find(shownOnSite) : null;
+  // Every live listing and not just this one: the page shows others around its price.
+  const live = /^HE-[A-Z]\d{3,}$/.test(id) ? await liveShapes(env) : [], PUB = pages.publicProps(live), p = PUB.find(x => x.id === id);
   const headers = seoHeaders(request, env);
   // The ANA-10 switch remains off until its cost and CDN behavior are reviewed.
   // It does not invalidate older copies or control intermediary cache rules.
   const noStore = env.ANA10_QR_NO_STORE === '1' || rentalClosureEnabled(env);
   const siteUrl = base(env.SITE_URL);
   if (!p) { headers.set("cache-control", noStore ? "no-store" : "public, max-age=60");
-    return { status: 404, headers, siteUrl, title: null, head: '<meta name="robots" content="noindex">' }; }
+    return { status: 404, headers, siteUrl, title: pages.TITLES.notFound, head: '<meta name="robots" content="noindex">', main: pages.notFoundHtml() }; }
   if (noStore || p.exactAddress) headers.set("cache-control", "no-store");
-  const m = listingMeta(p, env.SITE_URL);
-  return { status: 200, headers, siteUrl, title: m.title, head: headTags(m) };
+  const m = listingMeta(live.find(x => x.id === id), env.SITE_URL);
+  return { status: 200, headers, siteUrl, title: m.title, head: headTags(m), main: pages.detailHtml({ PUB, TEAM, site: siteUrl }, p) };
 }
 
 // PUB-22: what /properties puts into index.html. One canonical for every choice (?op=…), so the catalogue is one page
 // for search engines and not a copy of the home page.
-const PROPERTIES = { title: `Properties · ${BRAND}`,
+const PROPERTIES = { title: pages.TITLES.properties,
   description: "Homes to let, homes for sale and businesses for sale across Jersey, from Hampton Estates on Bath Street, St Helier, since 1982." };
-export function propertiesPage(request, env) {
+export async function propertiesPage(request, env) {
   const siteUrl = base(env.SITE_URL), canonical = `${siteUrl}/properties`;
+  const [live, savedSearches] = await Promise.all([liveShapes(env), savedSearchesOn(env)]);
+  const PUB = pages.publicProps(live), filter = lib.catalogFilter(new URL(request.url).search, PUB.length > pages.FEW_MAX, pages.MAX);
   const ld = { "@context": "https://schema.org", "@type": "CollectionPage", name: PROPERTIES.title, url: canonical, description: PROPERTIES.description };
-  return { status: 200, headers: seoHeaders(request, env), siteUrl, title: PROPERTIES.title,
+  return { status: 200, headers: seoHeaders(request, env), siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
     head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
 }
@@ -102,7 +126,7 @@ export const robotsTxt = siteUrl => `User-agent: *\nAllow: /api/listings\nAllow:
   `Disallow: /admin/\nDisallow: /api/\n\nSitemap: ${base(siteUrl)}/sitemap.xml\n`;
 
 // S6: the listings the website shows, with their last change.
-const sitemapListings = async env => (await readLive(env)).filter(x => shownOnSite(x.pub)).map(x => x.row);
+const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub)).map(x => x.row);
 export const sitemapResponse = async (request, env) =>
   new Response(sitemapXml(await sitemapListings(env), env.SITE_URL), { headers: seoHeaders(request, env, "application/xml; charset=utf-8") });
 export const robotsResponse = (request, env) =>

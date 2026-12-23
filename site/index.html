@@ -30,6 +30,15 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tenor+Sans&family=Montserrat:wght@300;400;500;600&display=swap">
+<script>
+// Before the page's content: photos start loading, and may fail, before the scripts at the end run.
+addEventListener("error", e => {
+  if (e.target.tagName !== "IMG") return;
+  const ph = e.target.closest(".ph, .slide, .stage-frame, .stage"); ph ? ph.classList.add("noimg") : (e.target.style.visibility = "hidden");
+}, true);
+// /#/apply and the other forms are drawn by the browser over the home page's address: don't show the home page first.
+if (location.hash.startsWith("#/")) document.documentElement.dataset.side = "";
+</script>
 <style>
 /* Layout: Heider-style monochrome gallery — full-bleed imagery, sentence-case display type, bronze used only for action and price. */
 :root{
@@ -42,6 +51,7 @@
 html{scroll-behavior:smooth}
 body{margin:0;background:var(--paper);color:var(--ink);font:400 15px/1.65 var(--body)}
 img{max-width:100%;display:block}
+[data-side] main{visibility:hidden}
 a{color:inherit}
 button,input,select{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--bronze);outline-offset:2px}
@@ -547,7 +557,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
 <a class="skip" href="#app" data-scroll="app">Skip to content</a>
 <header class="top"><div class="wrap">
   <a class="logo" href="/">HAMPTON ESTATES<small>JERSEY · SINCE 1982</small></a>
-  <nav class="main" id="main-nav" aria-label="Main"><a href="/">Home</a><a href="/properties">Properties</a><a href="#team">Our team</a><a href="#book">Book a viewing</a><a href="#/apply">Register</a><a href="#/owners">Sell or let</a></nav>
+  <nav class="main" id="main-nav" aria-label="Main"><a href="/">Home</a><a href="/properties">Properties</a><a href="/#team">Our team</a><a href="/#book">Book a viewing</a><a href="/#/apply">Register</a><a href="/#/owners">Sell or let</a></nav>
   <span class="tel num">01534 727582</span>
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav"><i aria-hidden="true"></i>Menu</button>
 </div></header>
@@ -557,11 +567,12 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
   <div><b>Visit</b><p>42 Bath Street, St Helier<br>Jersey JE2 4ST</p></div>
   <div><b>Contact</b><p class="num">Office 01534 727582<br>Mobile 07797 718199<br>francopropertiesjersey@gmail.com</p></div>
 </div>
-  <div class="wrap staff-row"><a class="privacy" href="#/privacy">Privacy</a><a class="staff" href="/admin/">Staff login</a></div></footer>
+  <div class="wrap staff-row"><a class="privacy" href="/#/privacy">Privacy</a><a class="staff" href="/admin/">Staff login</a></div></footer>
 
 <button class="btn chat-btn" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Message us</button>
 
 <script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit&onload=onTurnstile" async defer></script>
+<script data-shell src="/nav.js"></script>
 <script src="/measurement-dimensions.js"></script>
 <script src="/lib.js"></script>
 <script src="/tour-privacy.js"></script>
@@ -597,6 +608,18 @@ const track = (id, metric) => {
 
 // ---------- state ----------
 let PUB = [], TEAM = [], filter = {region: "all", op: "all", beds: 0, max: 0};
+// The first page arrives drawn by the server (server/seo.js). While #app is still as it was sent and the browser would
+// draw the same, it stays as it is: no flash, and the visitor's scroll, focus and selection survive. true: it was replaced.
+let served = true;
+const claim = () => { served = false; delete document.documentElement.dataset.side; };
+const paint = html => {
+  const app = $("#app"), t = document.createElement("template");
+  t.innerHTML = html;
+  const same = served && t.innerHTML === app.innerHTML;
+  claim();
+  if (!same) app.replaceChildren(t.content);
+  return !same;
+};
 const pageState = () => ({PUB, TEAM, TOURS, filter, savedSearches: SAVED_SEARCHES, site: SITE});
 let galleryObserver, galleryResize, galleryResizeWindow;
 let clearTourGate = () => {};
@@ -779,11 +802,11 @@ function mountBooking(slot, pre = {}) {
   });
 }
 
-// ---------- pages ----------
+// ---------- pages: each draws itself (or keeps the server's) and wires its controls; true when it drew ----------
 function home() {
   clearTourGate(); clearTourGate = () => {};
   clearGallery();
-  $("#app").innerHTML = homeHtml(pageState());
+  const drew = paint(homeHtml(pageState()));
   const slides = heroSlides(PUB);
   $("#team").addEventListener("click", e => {
     const i = e.target.closest("[data-agent]")?.dataset.agent; if (i == null) return;
@@ -827,7 +850,7 @@ function home() {
       $("#book").scrollIntoView(); prop.focus({preventScroll: true});
     });
   }
-  if (!$("#quick")) return;
+  if (!$("#quick")) return drew;
   const fillMax = () => {
     const op = $("#q-op").value, list = MAX[op] || [];
     $("#q-max").innerHTML = `<option value="0">${list.length ? "No limit" : "Pick a type first"}</option>` +
@@ -841,6 +864,7 @@ function home() {
     navigate("/properties" + catalogQuery({op: $("#q-op").value, region: $("#q-region").value, beds: +$("#q-beds").value, max: +$("#q-max").value}));
     trackSearch(PUB.filter(p => matches(p, filter)));
   });
+  return drew;
 }
 
 function properties() {
@@ -848,7 +872,8 @@ function properties() {
   clearGallery();
   const full = PUB.length > FEW_MAX;
   document.title = TITLES.properties;
-  $("#app").innerHTML = catalogHtml(pageState());
+  const drew = paint(catalogHtml(pageState()));
+  const keepUrl = () => { history.replaceState(null, "", "/properties" + catalogQuery(filter)); routed = location.href; };
   const render = () => {
     const list = PUB.filter(p => matches(p, filter));
     $("#grid").outerHTML = catalogGrid(list);
@@ -860,7 +885,7 @@ function properties() {
       $("#c-beds").value = filter.beds;
       $("#c-max").innerHTML = maxOptions(filter); $("#c-max").disabled = !MAX[filter.op];
     }
-    history.replaceState(null, "", "/properties" + catalogQuery(filter)); routed = location.href;
+    keepUrl();
     return list;
   };
   const set = patch => {
@@ -878,8 +903,8 @@ function properties() {
     $("#c-beds").addEventListener("change", e => set({beds: +e.target.value}));
     $("#c-max").addEventListener("change", e => set({max: +e.target.value}));
   }
-  render();
-  scrollTo({top: 0, behavior: "instant"});
+  keepUrl();
+  return drew;
 }
 
 function detail(id) {
@@ -888,26 +913,24 @@ function detail(id) {
   const p = PUB.find(x => x.id === id);
   if (!p) { // not published (any more), or a mistyped link: the server answered 404 too
     document.title = TITLES.notFound;
-    $("#app").innerHTML = notFoundHtml();
-    return scrollTo({top: 0, behavior: "instant"});
+    return paint(notFoundHtml());
   }
   // S8: as the server titles the page (server/seo.js), so a listing opened inside the site reads the same.
   document.title = listingTitle(p);
-  $("#app").innerHTML = detailHtml(pageState(), p);
+  const drew = paint(detailHtml(pageState(), p));
   const shareUrl = `${SITE}/p/${p.id}`;
   const agent = agentFor(p, TEAM);
   const canCalc = p.operation === "sale" && p.salePrice != null;
   const cur = p.currency || "GBP", money0 = n => money(n, cur);
   const stage = $("#stage"), note = $("#stage-note");
   let gallery, idx = coverIndex(p);
-  const show = v => {
+  const show = (v, drawn) => { // drawn: detailHtml already put this view on the page
     clearTourGate(); clearTourGate = () => {}; clearGallery(); gallery = null; stage.classList.remove("noimg"); stage.style.height = "";
     document.querySelectorAll(".media-tabs button").forEach(b => { const on = b.dataset.v === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     if ($(".media-tabs")) stage.setAttribute("aria-labelledby", `tab-${v}`);
-    $("#thumbs").innerHTML = "";
+    if (v !== "photo") $("#thumbs").innerHTML = "";
     if (v === "photo") {
-      const view = photoView(p, idx);
-      stage.innerHTML = view.stage; note.innerHTML = view.note; $("#thumbs").innerHTML = view.thumbs;
+      if (!drawn) { const view = photoView(p, idx); stage.innerHTML = view.stage; note.innerHTML = view.note; $("#thumbs").innerHTML = view.thumbs; }
       const frames = [...stage.querySelectorAll(".stage-frame")];
       const resizePhoto = () => {
         const img = frames[idx]?.querySelector("img");
@@ -922,7 +945,7 @@ function detail(id) {
         idx = i; resizePhoto();
         stage.querySelectorAll(".stage-frame").forEach((f, j) => f.setAttribute("aria-current", j === i));
         $("#thumbs").querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-        if (view.many) $("span", note).textContent = `Photo ${i + 1} of ${p.photos.length}`;
+        if (p.photos.length > 1) $("span", note).textContent = `Photo ${i + 1} of ${p.photos.length}`;
       }, idx);
       galleryResize = new ResizeObserver(() => {
         if (stage.clientWidth !== lastWidth) { lastWidth = stage.clientWidth; resizePhoto(); }
@@ -994,7 +1017,7 @@ function detail(id) {
     catch { say.textContent = `Copy this link: ${shareUrl}`; return; }
     say.textContent = "Link copied"; clearTimeout(copied); copied = setTimeout(() => { say.textContent = ""; }, 4000);
   });
-  show("photo");
+  show("photo", true);
   track(p.id, "view");
   // ANA-10: a window poster's QR opens /p/<id>?src=qr. One open is counted (the server refuses it while switched off),
   // then the mark leaves the address bar, so a reload or a shared link is not counted again.
@@ -1014,17 +1037,10 @@ function detail(id) {
     $("#calc").addEventListener("input", calc); calc();
   }
   if (canBook(p)) mountBooking($("#detail-slot"), {prop: p.id, agent: agent?.name});
-  scrollTo({top: 0, behavior: "instant"});
+  return drew;
 }
 
-// ---------- navigation ----------
-const navBtn = $(".menu-btn"), nav = $("#main-nav");
-const setNav = open => { navBtn.setAttribute("aria-expanded", open); nav.classList.toggle("open", open); };
-navBtn.addEventListener("click", () => { const open = navBtn.getAttribute("aria-expanded") !== "true"; setNav(open); if (open) $("a", nav).focus(); });
-nav.addEventListener("click", e => { if (e.target.closest("a")) setNav(false); });
-addEventListener("keydown", e => { if (e.key === "Escape" && nav.classList.contains("open")) { setNav(false); navBtn.focus(); } });
-addEventListener("click", e => { if (nav.classList.contains("open") && !e.target.closest("header.top")) setNav(false); });
-matchMedia("(min-width:901px)").addEventListener("change", () => setNav(false));
+// ---------- navigation (the phone menu is nav.js) ----------
 
 // In-page jumps that must not change the route (skip link, "Book a viewing" on a property page).
 addEventListener("click", e => {
@@ -1041,27 +1057,30 @@ addEventListener("click", e => {
   const u = new URL(a.href);
   if (u.origin !== location.origin || !(u.pathname === "/" || u.pathname === "/properties" || LISTING.test(u.pathname))
     || (u.hash && u.pathname === location.pathname)) return;
+  if (!PUB.length) return; // listings not here yet, or failed: the server draws the next page
   e.preventDefault();
   if (u.href === location.href) return scrollTo({top: 0}); // the logo on the home page: back to the top, as before
   navigate(u.href);
   if (a.hasAttribute("data-contact-team")) document.getElementById("team")?.focus({preventScroll: true});
 });
-// After a registration the hash is still #/apply: "Register" then starts a new one (never while a form is open).
-addEventListener("click", e => { if (e.target.closest('a[href="#/apply"]') && location.hash === "#/apply" && !$("#app .apply form")) route(); });
+// After a registration the address is still /#/apply: "Register" then starts a new one (never while a form is open).
+addEventListener("click", e => { if (e.target.closest('a[href="/#/apply"]') && location.hash === "#/apply" && !$("#app .apply form")) route(); });
 
 const HOME_SECTIONS = ["portfolio", "team", "book"];
 // Sections and cards fade up as they scroll into view; skipped with reduced motion or no IntersectionObserver.
 const io = "IntersectionObserver" in window && !matchMedia("(prefers-reduced-motion: reduce)").matches
   ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {rootMargin: "0px 0px -6% 0px"}) : null;
-const reveal = () => io && document.querySelectorAll("#app .head, #app .card, #app .agent, #app .feature, #app .book > *, #app .detail > *")
-  .forEach(el => { if (el.classList.contains("rv")) return; el.classList.add("rv"); el.style.transitionDelay = `${([...el.parentElement.children].indexOf(el) % 4) * 80}ms`;
+// On the server's page, what is already on screen doesn't fade in again.
+const reveal = drew => io && [...document.querySelectorAll("#app .head, #app .card, #app .agent, #app .feature, #app .book > *, #app .detail > *")]
+  .filter(el => !el.classList.contains("rv") && (drew || el.getBoundingClientRect().top >= innerHeight))
+  .forEach(el => { el.classList.add("rv"); el.style.transitionDelay = `${([...el.parentElement.children].indexOf(el) % 4) * 80}ms`;
     el.addEventListener("transitionend", () => { el.style.transitionDelay = ""; }, {once: true}); io.observe(el); });
 // Register your search and the privacy notice live in apply.js, fetched only when one of them opens (spec §5).
 const SIDE_PAGES = {"#/apply": (m, root) => m.renderApply(root, {esc, tsKey: TS_KEY, tsReady}), "#/privacy": (m, root) => m.renderPrivacy(root), "#/demand": (m, root) => m.renderDemand(root), "#/owners": (m, root) => m.renderOwner(root, {tsKey: TS_KEY, tsReady}), "#/alerts": (m, root) => m.renderAlerts(root, {tsKey: TS_KEY, tsReady})};
-const sidePage = h => import(h === "#/demand" ? "/demand.js" : h === "#/owners" ? "/owner.js" : h === "#/alerts" ? "/alerts.js" : "/apply.js").then(m => { if (location.hash !== h) return; clearTourGate(); clearTourGate = () => {}; clearGallery(); SIDE_PAGES[h](m, $("#app")); scrollTo({top: 0, behavior: "instant"}); })
+const sidePage = h => import(h === "#/demand" ? "/demand.js" : h === "#/owners" ? "/owner.js" : h === "#/alerts" ? "/alerts.js" : "/apply.js").then(m => { if (location.hash !== h) return; clearTourGate(); clearTourGate = () => {}; clearGallery(); claim(); SIDE_PAGES[h](m, $("#app")); scrollTo({top: 0, behavior: "instant"}); })
   .catch(() => {
     if (location.hash !== h) return;
-    clearTourGate(); clearTourGate = () => {}; clearGallery();
+    clearTourGate(); clearTourGate = () => {}; clearGallery(); claim();
     $("#app").innerHTML = `<section class="block"><div class="wrap empty" role="alert"><p>We couldn't load this page right now.</p>
       <button class="btn ghost" type="button">Try again</button></div></section>`;
     $("#app .empty button").addEventListener("click", () => location.reload());
@@ -1069,7 +1088,7 @@ const sidePage = h => import(h === "#/demand" ? "/demand.js" : h === "#/owners" 
 // MSG-02: the web chat. chat.js loads on the first click, or at once when this browser keeps a chat to come back to;
 // from then on it shows and hides the button. Never on previews: they use the production database (C12).
 const chatBtn = $(".chat-btn");
-let chatMod = null;
+let chatMod = null, showChat = () => {};
 function bootChat(on) {
   if (location.hostname.endsWith(".pages.dev")) return;
   const opts = {btn: chatBtn, chatOn: on, tsKey: TS_KEY, tsReady, hidden: () => !!SIDE_PAGES[location.hash],
@@ -1077,9 +1096,8 @@ function bootChat(on) {
   const load = () => chatMod ??= import("/chat.js").then(async m => { await m.init(opts); return m; }).catch(e => { chatMod = null; throw e; });
   let kept = false;
   try { kept = !!localStorage.getItem("hampton-chat"); } catch { /* storage off */ }
-  const show = () => chatMod ? chatMod.then(m => m.refresh(), () => {}) : (chatBtn.hidden = !on || opts.hidden());
-  show();
-  addEventListener("hashchange", show);
+  showChat = () => chatMod ? chatMod.then(m => m.refresh(), () => {}) : (chatBtn.hidden = !on || opts.hidden());
+  showChat();
   // chat.js could not load: the button becomes a call to the office.
   chatBtn.addEventListener("click", () => chatBtn.dataset.call ? (location.href = "tel:+441534727582") : load().then(m => m.toggle(), () => {
     chatBtn.dataset.call = "1"; chatBtn.textContent = "Call 01534 727582"; }));
@@ -1098,27 +1116,24 @@ const route = () => {
   else if (slash) history.replaceState(null, "", `/p/${slash[1]}${location.search}`);
   else if (location.pathname === "/properties/") history.replaceState(null, "", "/properties" + location.search);
   const h = location.hash, m = location.pathname.match(LISTING), sec = h.slice(1);
+  showChat();
   if (!PUB.length && !SIDE_PAGES[h]) return; // listings not here yet (or failed): their own message stays
   routed = location.href;
-  setNav(false);
   if (SIDE_PAGES[h]) { document.title = TITLES.home; return sidePage(h); }
   // Any other /p/… (a lower-case or mistyped id) is a listing that doesn't exist: not found, as the server says.
-  if (m || location.pathname.startsWith("/p/")) { detail(m?.[1]); return reveal(); }
-  if (location.pathname === "/properties") { filter = catalogFilter(location.search, PUB.length > FEW_MAX, MAX); properties(); return reveal(); }
-  document.title = TITLES.home;
-  if (!$("#portfolio")) home();
-  reveal();
-  HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : scrollTo({top: 0, behavior: "instant"});
+  let drew = true;
+  if (m || location.pathname.startsWith("/p/")) drew = detail(m?.[1]);
+  else if (location.pathname === "/properties") { filter = catalogFilter(location.search, PUB.length > FEW_MAX, MAX); drew = properties(); }
+  else { document.title = TITLES.home; if (served || !$("#portfolio")) drew = home(); }
+  reveal(drew);
+  if (!drew) return; // the server's page: the browser already put it at its #section, and the visitor may have moved since
+  location.pathname === "/" && HOME_SECTIONS.includes(sec) ? $("#" + sec).scrollIntoView() : scrollTo({top: 0, behavior: "instant"});
 };
 const navigated = () => { if (location.href !== routed) route(); };
 addEventListener("hashchange", navigated);
 addEventListener("popstate", navigated);
 
 // ---------- data: pages.js validates it before anything reaches the HTML ----------
-addEventListener("error", e => {
-  if (e.target.tagName !== "IMG") return;
-  const ph = e.target.closest(".ph, .slide, .stage-frame, .stage"); ph ? ph.classList.add("noimg") : (e.target.style.visibility = "hidden");
-}, true);
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
 Promise.allSettled([getJSON("/api/listings"), getJSON("/data/team.json"), getJSON("/api/config"), getJSON("/api/tours")]).then(([p, t, c, tr]) => {
   // Before the listings check: Register your search still opens (with its anti-spam key) when they fail.
@@ -1130,13 +1145,14 @@ Promise.allSettled([getJSON("/api/listings"), getJSON("/data/team.json"), getJSO
   PUB = publicProps(p.value);
   TEAM = publicTeam(t.value);
   TOURS = publicTours(tr.value);
-  if (!PUB.length) throw new Error("no listings");
+  if (!PUB.length) { $("#app").replaceChildren(); throw new Error("no listings"); } // an empty website: nothing to keep
   route();
 }).catch(() => {
   if (SIDE_PAGES[location.hash]) return route(); // they don't need the listings
-  $("#app").innerHTML = `<div class="wrap empty" style="margin-block:80px" role="alert"><p>We couldn't load our properties right now.</p>
-    <button class="btn ghost" type="button" onclick="location.reload()">Try again</button></div>`;
-});
+  claim(); // a failed request leaves what the server drew, under the notice
+  $("#app").insertAdjacentHTML("afterbegin", `<div class="wrap empty" style="margin-block:80px" role="alert"><p>We couldn't load our properties right now.</p>
+    <button class="btn ghost" type="button" onclick="location.reload()">Try again</button></div>`);
+}).then(() => { $("#app").dataset.ready = ""; }); // the browser tests wait for it
 </script>
 
 </body>

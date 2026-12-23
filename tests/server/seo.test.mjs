@@ -116,7 +116,8 @@ test("listing page: missing, unpublished, archived or not shown by the website i
   for (const id of ["HE-R999", "HE-R002", "HE-R003", "HE-R004", "../admin", "he-r001"]) {
     const r = await listingPage(req(`/p/${id}`), env, id);
     assert.equal(r.status, 404, id);
-    assert.equal(r.title, null);
+    assert.equal(r.title, "Property not found · Hampton Estates Jersey");
+    assert.match(r.main, /<h1 class="sub">Property not found<\/h1>/);
     assert.equal(r.head, '<meta name="robots" content="noindex">');
     // Default behavior keeps a short cache for a 404.
     assert.equal(r.headers.get("cache-control"), "public, max-age=60", id);
@@ -131,7 +132,7 @@ test("ANA-10: listing page sends no-store before and after unpublish and republi
     const page = await listingPage(req("/p/HE-R001"), env, "HE-R001");
     assert.equal(page.status, published ? 200 : 404);
     assert.equal(page.headers.get("cache-control"), "no-store");
-    if (!published) assert.equal(page.title, null);
+    if (!published) assert.match(page.title, /^Property not found/);
   }
 });
 
@@ -253,8 +254,8 @@ test("listing page: if D1 fails, the plain page with a 503, never cached, instea
   assert.match(errors[0], /listing page HE-R001 .*D1 is down/);
 });
 
-test("PUB-22: /properties has its own title, description and canonical, not the home page's", () => {
-  const page = propertiesPage(new Request(`${SITE}/properties?op=rent`), { SITE_URL: SITE });
+test("PUB-22: /properties has its own title, description and canonical, not the home page's", async () => {
+  const env = world(), page = await propertiesPage(new Request(`${SITE}/properties?op=rent`), env);
   assert.equal(page.status, 200);
   assert.equal(page.title, "Properties · Hampton Estates Jersey");
   assert.ok(page.head.includes(`<link rel="canonical" href="${SITE}/properties">`), "one canonical for every choice");
@@ -262,7 +263,7 @@ test("PUB-22: /properties has its own title, description and canonical, not the 
   assert.match(page.head, /<meta name="description" content="Homes to let, homes for sale and businesses/);
   assert.ok(page.head.includes(`<meta property="og:image" content="${SITE}/og-image.jpg">`));
   assert.equal(page.headers.get("x-robots-tag"), null, "indexed on the site's own host");
-  assert.equal(propertiesPage(new Request("https://preview.pages.dev/properties"), { SITE_URL: SITE }).headers.get("x-robots-tag"), "noindex");
+  assert.equal((await propertiesPage(new Request("https://preview.pages.dev/properties"), env)).headers.get("x-robots-tag"), "noindex");
 });
 
 test("business rent appears in titles without a fictitious structured offer", () => {

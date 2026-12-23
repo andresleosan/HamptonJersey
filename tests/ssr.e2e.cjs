@@ -1,0 +1,93 @@
+// The pages as the server sends them, in a real browser: readable without JavaScript, then taken over without a redraw,
+// a jump or a flash of the wrong page. Isolated fixture only (npm run test:e2e:isolated with E2E_SCRIPT=tests/ssr.e2e.cjs).
+const {chromium} = require(process.env.PW || "playwright-core");
+const assert = require("node:assert/strict");
+const {readFileSync} = require("node:fs");
+const BASE = process.env.BASE;
+const photo = readFileSync("tests/fixtures/photo.jpg");
+
+// Holds one request until release() is called.
+async function hold(page, path) {
+  let release; const gate = new Promise(r => { release = r; });
+  await page.route("**" + path, async r => { await gate; await r.continue(); });
+  return release;
+}
+async function open(browser, width = 1280, o = {}) {
+  const ctx = await browser.newContext({viewport: {width, height: 800}, ...o}), page = await ctx.newPage();
+  page.errors = [];
+  page.on("pageerror", e => page.errors.push(e.message));
+  await page.route("**/media/*", r => r.fulfill({body: photo, contentType: "image/jpeg"}));
+  await page.addInitScript(() => {
+    window.cls = 0;
+    if (PerformanceObserver.supportedEntryTypes.includes("layout-shift")) new PerformanceObserver(l => {
+      for (const e of l.getEntries()) if (!e.hadRecentInput) window.cls += e.value; }).observe({type: "layout-shift", buffered: true});
+  });
+  return page;
+}
+const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached"});
+
+(async () => {
+  const browser = await chromium.launch({executablePath: process.env.CHROME});
+  try {
+    // Without JavaScript: one H1, the listings as links, and the listing's own text.
+    const plain = await open(browser, 1280, {javaScriptEnabled: false});
+    for (const [path, h1, cards] of [["", "Homes for sale and to let in Jersey", 5], ["properties", "Find your home in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
+      await plain.goto(BASE + path);
+      assert.deepEqual(await plain.locator("h1").allTextContents(), [h1], path);
+      assert.equal(await plain.locator("#app a.card").count(), cards, path);
+    }
+
+    for (const width of [1280, 390]) {
+      // The visitor reads and scrolls before the data arrives: the same page stays, with its focus and scroll.
+      const page = await open(browser, width), release = await hold(page, "/api/listings");
+      await page.goto(BASE);
+      await page.waitForSelector("#team h3");
+      await page.evaluate(() => { window.kept = [...document.querySelectorAll(".slide, #grid .card, #team")]; });
+      await page.evaluate(() => scrollTo({top: 900, behavior: "instant"}));
+      await page.$eval("#portfolio .btn", a => a.focus({preventScroll: true}));
+      const at = await page.evaluate(() => scrollY);
+      assert.ok(at > 0);
+      release(); await ready(page);
+      assert.deepEqual(await page.evaluate(() => ({same: kept.every(el => el.isConnected), focus: document.activeElement.matches("#portfolio .btn"), y: scrollY})),
+        {same: true, focus: true, y: at}, `${width}px: nothing redrawn or moved`);
+      await page.waitForSelector("#book-slot [name=time]");
+      assert.equal(await page.locator("#book-slot form").count(), 1, "the booking form is on the server's page");
+      await page.evaluate(() => scrollTo({top: 0, behavior: "instant"}));
+      await page.click('.hero-arrow[data-dir="1"]');
+      await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "2 of 5");
+      assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px: CLS ${await page.evaluate(() => window.cls)}`);
+      assert.deepEqual(page.errors, []);
+
+      for (const path of ["properties?op=sale", "p/HE-R001", "p/HE-R999"]) {
+        const free = await hold(page, "/api/tours");
+        await page.goto(BASE + path);
+        await page.evaluate(() => { window.kept = document.querySelector("#app").firstElementChild; });
+        free(); await ready(page);
+        assert.ok(await page.evaluate(() => kept.isConnected), `${path} is kept`);
+        assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px ${path}: CLS ${await page.evaluate(() => window.cls)}`);
+        assert.deepEqual(page.errors, [], path);
+      }
+
+      // A form's link never shows the home page first, and a section's link opens on it.
+      const side = await open(browser, width), show = await hold(side, "/apply.js");
+      await side.goto(BASE + "#/apply"); await ready(side);
+      assert.equal(await side.locator(".slide").first().isVisible(), false, "the home page stays hidden");
+      show(); await side.waitForSelector("#app .apply h1");
+      assert.ok(await side.locator("#app .apply h1").isVisible());
+      await side.goto("about:blank"); await side.goto(BASE + "#team"); await ready(side);
+      await side.waitForFunction(() => Math.abs(document.querySelector("#team").getBoundingClientRect().top) < 120, null, {timeout: 5000})
+        .catch(async () => assert.fail(`#team is not on screen: ${JSON.stringify(await side.evaluate(() => ({y: scrollY, team: document.querySelector("#team").getBoundingClientRect().top, kept: !document.querySelector(".rv")})))}`));
+      assert.deepEqual(side.errors, []);
+      // The menu's links work from a listing without reloading, and the phone menu closes.
+      await side.goto(BASE + "p/HE-R001"); await ready(side);
+      await side.evaluate(() => { window.sameDocument = 1; });
+      if (width === 390) await side.click(".menu-btn");
+      await side.click('#main-nav a[href="/#/apply"]');
+      await side.waitForSelector("#app .apply form");
+      assert.equal(await side.evaluate(() => window.sameDocument), 1);
+      if (width === 390) assert.equal(await side.getAttribute(".menu-btn", "aria-expanded"), "false");
+      await page.context().close(); await side.context().close();
+    }
+    console.log("server-drawn pages e2e OK");
+  } finally { await browser.close(); }
+})().catch(e => { console.error(e); process.exit(1); });

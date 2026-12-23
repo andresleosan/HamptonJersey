@@ -57,7 +57,7 @@ const agentFor = (p, TEAM) => TEAM[(amount(p) ?? 0) > 1e6 ? 0 : 1] || TEAM[0] ||
 const facts = p => [priceLabel(p), p.beds && `${p.beds} bedroom${p.beds === 1 ? "" : "s"}`,
   p.baths && `${p.baths} bathroom${p.baths === 1 ? "" : "s"}`, !/bed/i.test(p.type || "") && p.type].filter(Boolean);
 // REG-15: «Save this search» is offered only while /api/config says so.
-const savedSearchLink = on => on ? '<a class="btn ghost" href="#/alerts">Email me new homes</a>' : "";
+const savedSearchLink = on => on ? '<a class="btn ghost" href="/#/alerts">Email me new homes</a>' : "";
 function card(p, extra = "") {
   return `<a class="card" href="/p/${p.id}">
     <div class="ph"><img loading="lazy" src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}">
@@ -83,7 +83,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
   const sel = (id, obj, cur) => `<select id="${id}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
-  return `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
+  return `${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <h1 class="sr">Homes for sale and to let in Jersey</h1><div class="hero-track" tabindex="0" aria-label="Property gallery">
       ${slides.map((p, i) => `<article class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
         <img src="${esc(p.image)}" alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
@@ -96,7 +96,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
         <div class="hero-bars" aria-hidden="true">${slides.map((_, i) => `<span${i ? "" : ' class="is-current"'}></span>`).join("")}</div>
         <span id="hero-count" class="sr" aria-live="polite">1 of ${slides.length}</span>
         <button type="button" class="hero-arrow" data-dir="1" aria-label="Next property">›</button></div>` : ""}
-  </section>
+  </section>` : '<h1 class="sr">Homes for sale and to let in Jersey</h1>'}
   ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
     <form class="search" id="quick" aria-label="Search properties">
       <label>Location${sel("q-region", {...REGIONS, all: "Anywhere"}, filter.region)}</label>
@@ -111,7 +111,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
       <a class="btn ghost" href="/properties">View all properties</a></div>
     ${gridHtml(picks)}
     <div class="reg-cta"><p>Not seeing the right home? Register your search and our team will be in touch.</p>
-      <a class="btn ghost" href="#/apply">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
+      <a class="btn ghost" href="/#/apply">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
   </div></section>
 
   ${spots.map((p, i) => `<section class="feature${i % 2 ? " flip" : ""}"><img src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}" loading="lazy">
@@ -153,7 +153,7 @@ const maxOptions = filter => `<option value="0">${MAX[filter.op] ? "No limit" : 
   (MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 const countText = list => `${list.length} ${list.length === 1 ? "property" : "properties"}`;
 const catalogGrid = list => gridHtml(list, `<div class="empty"><p>No properties here yet.</p>
-      <a class="btn ghost" href="#/apply">Register your search</a></div>`);
+      <a class="btn ghost" href="/#/apply">Register your search</a></div>`);
 function catalogHtml({PUB, savedSearches, filter}) {
   const list = PUB.filter(p => matches(p, filter));
   return `<section class="block catalog" id="catalog"><div class="wrap">
@@ -168,7 +168,7 @@ function catalogHtml({PUB, savedSearches, filter}) {
     <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span><button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button></p>
     ${catalogGrid(list)}
     <div class="reg-cta"><p>Not seeing the right home? Register your search and our team will be in touch.</p>
-      <a class="btn ghost" href="#/apply">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
+      <a class="btn ghost" href="/#/apply">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
   </div></section>`;
 }
 

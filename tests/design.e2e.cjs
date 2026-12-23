@@ -130,7 +130,7 @@ async function shot(page, name, width) {
         const loaded = page.waitForResponse('**/apply.js');
         try {
           if (width === 390) await page.click('.menu-btn');
-          await page.click('#main-nav a[href="#/apply"]'); await hit;
+          await page.click('#main-nav a[href="/#/apply"]'); await hit;
           await page.click('header .logo');
           await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth; });
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5', undefined, {timeout: 3000});
