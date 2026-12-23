@@ -83,10 +83,11 @@ function withSyntheticGps(jpeg) {
         const bitmap = await createImageBitmap(blob), bytes = [...new Uint8Array(await blob.arrayBuffer())];
         const result = { width: bitmap.width, height: bitmap.height, bytes }; bitmap.close(); return result;
       };
-      return { full: await read(''), thumb: await read('?thumb') };
+      return { full: await read(''), thumb: await read('?thumb'), web: await read('?web') };
     }, media.id);
     assert.deepEqual([stored.full.width, stored.full.height], [1800, 1200]);
     assert.deepEqual([stored.thumb.width, stored.thumb.height], [640, 427]);
+    assert.deepEqual([stored.web.width, stored.web.height], [1600, 1067], 'the light copy for the website');
     assert.equal(Buffer.from(stored.full.bytes).includes(Buffer.from([0x45, 0x78, 0x69, 0x66, 0, 0])), false, 'GPS-bearing EXIF omitted from re-encoded full image');
     assert.equal(Buffer.from(stored.thumb.bytes).includes(Buffer.from([0x45, 0x78, 0x69, 0x66, 0, 0])), false, 'GPS-bearing EXIF omitted from re-encoded thumbnail');
     // Bypassing the canvas must not bypass the server's metadata/container checks.
