@@ -18,7 +18,7 @@ const forSale = page({
   feature: CARDS,
   sections: [
     { id: "who", h2: "Who can buy property in Jersey?",
-      answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. Entitled for Work Only and Licensed for Lease Only status allow a purchase only jointly with an eligible partner. A person with Standard status cannot buy a home in Jersey.",
+      answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. ${link("/guides/jersey-housing-qualifications", "Check your housing status")} before you book a viewing.</p>` },
     { id: "costs", h2: "What costs should buyers plan for?",
       answer: "The largest cost after the price is stamp duty. On a £500,000 home that you will live in, it is £8,000, and a first-time buyer who qualifies pays £1,500. Add your lawyer's fee, the property searches, a survey if you want one, and the charge for registering a mortgage.",
@@ -34,7 +34,7 @@ const forSale = page({
 const commercial = page({
   path: "/properties/commercial", type: "CollectionPage", op: "business", updated,
   title: "Businesses for Sale in Jersey | Hampton Estates Jersey",
-  description: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey. See current opportunities in and around St Helier, or ask us in confidence.",
+  description: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey. See what is available in and around St Helier now, or tell us what you want.",
   h1: "Businesses and commercial property for sale in Jersey",
   summary: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey now.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Commercial", "/properties/commercial"]],
@@ -49,7 +49,7 @@ const commercial = page({
       answer: "Check how many lodgers the registration allows, the income from each unit, which units share a kitchen or bathroom, and the condition of the building. A registered lodging house has a limit on numbers in each room, has to meet set standards and must have an appointed keeper to look after it.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. Ask your lawyer what you would need to do to take over the registration.</p>` },
     { id: "licence", h2: "Do you need a licence to run a business in Jersey?",
-      answer: "Yes. Anyone who runs a business or employs staff in Jersey needs a business licence. If you take over from a sole trader or a partnership, you have to apply. Owning a business does not give you a right to work in it, so check your own residential status as well.",
+      answer: "Usually, yes. Most people who run a business or employ staff in Jersey need a business licence, with a few exemptions. If you take over from a sole trader or a partnership, you have to apply. Owning a business does not give you a right to work in it, so check your own residential status as well.",
       body: `<p>Applications can be refused, and the ${src("businessLicence", "official guidance")} recommends applying before the change of ownership. A food business must also be registered 28 days before you start trading (${src("food", "Government of Jersey")}).</p>` },
     { id: "ask", h2: "If you want something specific",
       body: `<p>Call <a class="num" href="${TEL}">${PHONE}</a> and tell us the type of business, the area and your budget. If you own one, read ${link("/sell-a-business", "how to sell a business in Jersey")}.</p>` },
