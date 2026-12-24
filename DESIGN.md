@@ -138,17 +138,24 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. `/valuations` los lee, los borra de ahí en ese momento y abre el formulario con ellos: el nombre a todo lo que da, su parroquia encendida y la dirección empezada (`site/arrival.js`). Nunca van en una dirección.
 
 ## La ficha
-- **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un tercio de su alto; las verticales y las de tamaño desconocido no se recortan en pantalla ancha, y en el visor están todas enteras. Su borde izquierdo es siempre el corte. En el teléfono, la cuenta deja además el precio entero encima de la barra (`--under`).
+- **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un tercio de su alto; las verticales y las de tamaño desconocido no se recortan en pantalla ancha, y en el visor están todas enteras. Su borde izquierdo es siempre el corte. En el teléfono, la cuenta deja además el precio entero encima de la barra (`--under`), y lo que la barra cortaría (la frase, la isla) espera debajo de ella: se ve entero o todavía no (`--free`).
 - **Una vertical sola** llena el alto y deja un tercio a su parroquia: la isla se dibuja entera y a la escala que pide esa parroquia (`CLOSE`), y la costa sigue por debajo de los datos.
-- **Fotos por compases**: la grande de la apertura, dos, tres, una y vuelta (`photoRows`). La primera fila va antes de los datos. En el teléfono cada fila se parte en líneas (`phoneLines`): parejas, y una a todo el ancho.
+- **Fotos por compases**: la grande de la apertura y después filas de dos y de tres (`photoRows`). El tamaño baja con el orden: la última nunca va sola. La primera fila va antes de los datos. En el teléfono cada fila se parte en líneas (`phoneLines`): parejas, y una a todo el ancho, que no es la que cierra.
+- **Una foto de lado a lado de la pantalla** por ficha (`edgePhoto`, `.edge`), donde acaba la columna azul: solo con seis apaisadas o más de 1.000 px. Es la séptima o, si hay pocas, la de en medio; nunca la última ni una cuyo pie diga que es un baño o un vestidor. Sin ella, la grande es la tercera fila.
+- **Las que no han salido**: si quedan seis o más, seis de ellas tomadas a intervalos, en una tira encima de «View all» (`moreHtml`).
 - **Cada dato, en un sitio.** Lo primero que se pregunta (`KEY_FACTS`, superficie, quién puede comprar o alquilar, impuesto) va en la columna; lo que el texto ya cuenta no se repite; y si quedan menos de cuatro datos se suman a la columna o al texto y no hay «Property details».
-- **Titular propio**: la primera línea del resumen si se lee como un titular; si no, qué es y dónde.
+- **Lo que ya dice la columna no se repite en la lista del texto** (`saidBeside`), si todo lo demás que dice esa línea está en el texto.
+- **Titular propio**: la primera línea del resumen si se lee como un titular; si no, qué es y dónde. El propio, hasta 80 letras, abre la página en el mar, en cursiva (`.said`); donde no cabe al lado de la foto, es el título del texto (`.told`). Nunca se ven los dos.
+- **Desde 1600 px** el texto ocupa tres quintos y su lista los otros dos; en los apartados, el título va en los dos y el texto en los tres.
+- **«Book a viewing» es un botón lleno también en la columna**, con la próxima hora debajo.
 - **Superficie** (`floorArea`): la fila «Floor area», la suma de las plantas (desde la baja) o la que dice el resumen. Sin cifra, nada.
 - **Las otras**: solo las de su clase, la más cercana en precio primero. Si no hay ninguna, se dice y se ofrece el registro.
 - La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones. Plegada, ya contesta (`monthly`).
 - **El visor** es la única agua casi negra (`#0e1b27`): no tiñe la foto. «View all» abre la hoja de contactos (`sheetHtml`); en las dos vistas, precio y reserva a mano.
 - En el teléfono, el chat es un icono dentro de la barra (`placeChat`, en `index.html`): nada flota sobre la página. Desde 600 px se abre al lado y no la bloquea.
-- Un elemento con `data-next-free` recibe la primera hora libre («Next free: …») cuando llega la disponibilidad.
+- En pantalla ancha, el botón del chat no aparece hasta que el nombre de la casa ha pasado: lo taparía (`.in-sight`).
+- Un elemento con `data-next-free` recibe la primera hora libre («Next free viewing: …») cuando llega la disponibilidad. Nunca un festivo de Jersey (`holiday` en `/api/availability`, de `bankHoliday()`), que sí se puede elegir en el formulario.
+- Una visita 3D o un vídeo se empiezan y se cierran; antes de empezar se dice a quién se conecta el navegador.
 
 ## Los formularios
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.

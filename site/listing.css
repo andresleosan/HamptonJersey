@@ -151,7 +151,7 @@
 .row { display: flex; gap: var(--gap); }
 .row + .row { margin-top: var(--gap); }
 .line { display: contents; }
-.row figure { position: relative; flex: var(--r) 1 0; aspect-ratio: var(--r); min-width: 0; background: var(--chart); }
+.row figure { position: relative; flex: var(--r) 1 0; aspect-ratio: var(--r); min-width: 0; isolation: isolate; background: var(--chart); } /* isolate: with the focus, the photo goes under the ring and over this */
 .row a { display: block; height: 100%; }
 :is(.row, .edge) a:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; box-shadow: inset 0 0 0 6px var(--ink); }
 :is(.row, .edge) a:focus-visible img { position: relative; z-index: -1; }
@@ -159,6 +159,8 @@
 /* the photo of the opening has the line to itself: those under it, out of sight, are asked for when the page is ready, or in two seconds if it never is */
 @media (scripting: enabled) { #app:not([data-ready]) .listing :is(.row, .portrait) img { animation: unasked 2s; } }
 @keyframes unasked { from, to { display: none; } }
+/* nor does the letter of the voice, on a phone: its stand-in has the same measures */
+@media (max-width: 899px) and (scripting: enabled) { #app:not([data-ready]) :is(.said, .only-one .voice, .only-here .voice) { font-family: "Sea fallback", Georgia, serif; } }
 .row .noimg a { position: absolute; inset: 0; } /* a photo that fails still opens, and shows its focus */
 /* it opens, and which one it is: the same tab the opening has */
 @media (hover: hover) { :is(.row, .edge) a:is(:hover, :focus-visible)::after { content: attr(data-n); position: absolute; right: 0; bottom: 0; padding: 7px 14px 8px; background: var(--blue); color: var(--white); font-size: var(--size-hint); font-weight: 500; line-height: 1.3; } }
@@ -166,7 +168,8 @@
 .rows.more { padding-top: var(--gap); }
 .chapter + .more { padding-top: 0; }
 /* once, a photo takes the whole width of the screen, and the sea beside the text ends in it */
-.edge a { display: block; position: relative; background: var(--chart); }
+.edge { position: relative; isolation: isolate; background: var(--chart); }
+.edge a { display: block; }
 .edge img { width: 100%; height: min(78svh, 56vw); object-fit: cover; object-position: 50% 42%; }
 @media (min-width: 900px) { .edge + .viewing { margin-top: var(--gap); } } /* the home again, in the booking: two photos never touch */
 @media (max-width: 899px) { .edge img { height: min(78svh, 75vw); } }
@@ -305,8 +308,9 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s))); }
   /* the first screen: the photo gives way to the name (--l-s lines), what the home is (--h, its width in em: one line or two) and the price, whole over the bar */
   .opening { --name: max(1.75rem, (100vw - 2 * var(--m)) / var(--w-s, 9.7)); --place: clamp(26px, 26px + 99 * (var(--h) * var(--size-text) - 100vw + 2 * var(--m)), 52px);
-    --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 184px + var(--steps, 46px)); --most-high: max(11rem, 100svh - var(--top) - var(--under));
+    --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 184px + var(--steps, 46px) + var(--tabs, 0px)); --most-high: max(11rem, 100svh - var(--top) - var(--under));
     --high: calc(100vw / var(--photo)); --free: max(0px, 100svh - var(--top) - var(--under) - var(--high)); } /* what is left under the price */
+  .opening:has(.media-tabs) { --tabs: 48px; }
   .stage, .upright .stage { max-height: var(--most-high); }
   .stage-frame { --most: 1.8; }
   .stage > img, .stage-frame img { object-position: 50% 0; }
@@ -359,7 +363,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 }
 /* a tablet: the first cut stays inside the page, a third for what it is and two for what it says */
 @media (min-width: 600px) and (max-width: 899px) {
-  .opening { --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 366px); } /* the island goes beside the price, and the voice under it */
+  .opening { --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 366px + var(--tabs, 0px)); } /* the island goes beside the price, and the voice under it */
   .tell > .said { grid-area: 10 / 1 / auto / -1; margin-top: 0; }
   .summary-data { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--s2); align-content: start; }
   .tell { display: contents; }
@@ -444,6 +448,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .said, .again, .rows, .edge, .after, .fold, .only-here, .only-one, .similar, .viewing, .listing .first { display: none; }
   .paper { display: block; }
   .told { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .prose > .told + * { margin-top: 1.5mm; }
   .tell { min-height: 0 !important; }
   body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
   .stage .stage-frame img, .stage .stage-frame[style] img { width: 100%; height: 100%; object-fit: cover; }
