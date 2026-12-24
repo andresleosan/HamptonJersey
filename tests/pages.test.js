@@ -307,7 +307,7 @@ test("the catalogue goes parish by parish, homes before businesses, and holds wi
   assert.equal(draw(RAW, {op: "business"}).querySelector(".empty .title").textContent, "We have no businesses or commercial property for sale in Jersey on the website today.");
   // What was asked for, the way to the same kind without what narrowed it, and the nearest homes.
   const near = draw(RAW, {op: "rent", beds: 4, max: 1500}).querySelector("#grid");
-  assert.equal(near.querySelector(".empty .title").textContent, "We have no homes to rent in Jersey with 4 or more bedrooms for £1,500 pcm or less on the website today.");
+  assert.equal(near.querySelector(".empty .title").textContent, "We have no homes to rent in Jersey with 4 or more bedrooms for £1,500\u00a0pcm or less on the website today.");
   assert.deepEqual([near.querySelectorAll(".card").length, near.querySelector(".card").getAttribute("href"), near.querySelector(".empty .btns a:last-child").getAttribute("href")], [3, "/p/HE-R006", "/properties?op=rent"]);
   // An empty website keeps the server's page, which says so.
   const empty = await open("/properties", {raw: []}), h1 = empty.$("h1");
@@ -495,7 +495,7 @@ test("a home in a list: one link with its name, what it is, its price, and its s
   assert.equal(text(draw({}, {note: "9% less"}), ".compare"), "9% less");
   const keys = o => text(draw(o), ".keys")?.replace(/\u00a0/g, " ") ?? null;
   assert.deepEqual([keys({}), keys({beds: 1, baths: null}), keys({beds: 0, baths: 5}), keys({beds: null}), keys({operation: "rent", rent: 1, beds: 6, baths: null, housingCategory: "qualified"}), keys({housingCategory: "qualified"})],
-    ["3 bedrooms, 1 bathroom", "1 bedroom", null, null, "6 bedrooms · Qualified", "3 bedrooms, 1 bathroom"], "its rooms and, to rent, who may live there");
+    ["3 bedrooms, 1 bathroom", "1 bedroom", null, null, "6 bedrooms, Qualified", "3 bedrooms, 1 bathroom"], "its rooms and, to rent, who may live there");
 });
 
 test("the homes by parish: the front page's home first, the others from A to Z, then those without a parish and those abroad", () => {
@@ -506,6 +506,30 @@ test("the homes by parish: the front page's home first, the others from A to Z, 
     ["elsewhere-in-jersey", "Jersey", 1], ["outside-jersey", "Normandy, France", 1]]);
   assert.equal(pages.byParish(pages.publicProps([at(1, null, {region: "uk", place: "Bath"}), at(2, null, {region: "international", place: "La Haye, Normandy"})]))[0].name, "Outside Jersey", "several places");
   assert.deepEqual([pages.byParish([]), pages.leadHome([])], [[], undefined]);
+});
+
+const PAIR = [listing(1, {parish: "Trinity"}), listing(2, {parish: "St Helier", featured: null})];
+test("on a phone, the bar over the list says the parish being read, leads to the others, and closes", async () => {
+  const {w, $, answer, near, scrolls, errors} = await open("/properties", {raw: PAIR, main: drawn("/properties", PAIR)});
+  await answer();
+  const strip = $(".strip"), tops = {"trinity": -400, "st-helier": 90};
+  assert.equal(strip.querySelector(".reading").textContent, "Go to a parish", "what it says without a script");
+  for (const [id, top] of Object.entries(tops)) $(`#${id}`).getBoundingClientRect = () => ({top});
+  near(".group");
+  assert.equal(strip.querySelector(".reading").textContent, "St Helier");
+  assert.deepEqual([...strip.querySelectorAll(".now")].map(u => u.getAttribute("href")), ["#isle-st-helier"]);
+  strip.open = true; strip.querySelector('a[href="#trinity"]').click();
+  assert.deepEqual([strip.open, scrolls.at(-1), w.document.activeElement.id, w.location.hash], [false, "trinity", "trinity", ""]);
+  strip.open = true; $("h1").click();
+  assert.equal(strip.open, false, "a press outside it");
+  assert.deepEqual(errors, []);
+});
+
+test("a category's address without its list, when the database fails, runs the catalogue's script without an error", () => {
+  const errors = [];
+  const {window} = new JSDOM(`<main id="app"><p role="alert">Later</p></main><script>${read("catalog.js")}</script>`, {url: SITE + "/properties/for-sale", runScripts: "dangerously", virtualConsole: new VirtualConsole().on("jsdomError", e => errors.push(e.message))});
+  windows.push(window);
+  assert.deepEqual(errors, []);
 });
 
 test("the page of a business is marked by the server and by the browser alike", async () => {

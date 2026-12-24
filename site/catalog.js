@@ -15,7 +15,7 @@ function lightIsland() {
     }
     if (says) says.textContent = at.querySelector("h2").textContent;
   }, {rootMargin: "-30% 0px -65%"});
-  groups.forEach(group => reading.observe(group));
+  for (const el of [document.querySelector("#catalog > .side"), ...groups]) reading.observe(el); // the filters: back at the top at one jump
 }
 // The bar's list closes when a parish is chosen, on a press outside it and with Escape.
 addEventListener("click", e => {

@@ -216,7 +216,7 @@ const statusOf = p => { const s = String(p.status ?? "").trim(); return isSold(p
 const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
 // What rules a home in or out before opening it: its rooms and, to rent, who may live there. Nothing where the panel says nothing.
 const LETS = {qualified: "Qualified", registered: "Registered, open to every status"};
-const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(" · ");
+const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(", ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
 // the name, where the list is not already by parish. note: a few words after the price ("9% less").
 function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
@@ -329,7 +329,7 @@ const countText = list => `${list.length} ${list.length === 1 ? "property" : "pr
 const NONE = {sale: "homes for sale in Jersey", rent: "homes to rent in Jersey", business: "businesses or commercial property for sale in Jersey", international: "property outside Jersey"};
 const kindOf = filter => KINDS.map(([op]) => op).find(op => opPressed(op, filter));
 const emptyText = filter => !kindOf(filter) && filter.region !== "all" ? "Nothing on the website matches this search today."
-  : `We have no ${NONE[kindOf(filter)] || (filter.beds ? "homes" : "property")}${filter.beds ? ` with ${filter.beds} or more bedrooms` : ""}${filter.max ? ` for ${short(filter.max, filter.op)} or less` : ""} on the website today.`;
+  : `We have no ${NONE[kindOf(filter)] || (filter.beds ? "homes" : "property")}${filter.beds ? ` with ${filter.beds} or more bedrooms` : ""}${filter.max ? ` for ${short(filter.max, filter.op).replace(" ", "\u00a0")} or less` : ""} on the website today.`;
 // How the homes of a list are set on a wide page: one, wide; the rest in threes, after the one or two pairs that it takes to close
 // every row (2, 4, 5 = 2 + 3, 7 = 2 + 2 + 3). edge: the first of its row.
 const homesHtml = cards => { const n = cards.length, pairs = [0, 4, 2][n % 3];

@@ -17,7 +17,7 @@
 
 /* ---------- filters ---------- */
 .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
-.kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: max(1.0625rem, min(1.2vw, var(--size-lead))); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
+.kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
 @media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
 .kinds [aria-current] { background: var(--white); color: var(--blue); margin-inline: -10px; padding-inline: 10px; }
 .narrow { display: flex; gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 16px; } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
@@ -47,8 +47,10 @@
   /* the prices of a row stand on one line, whatever the names and the words take */
   .homes > :is(.pair, .three) { display: grid; padding-bottom: var(--s1); }
   .homes > :is(.pair, .three) .card { display: flex; flex-direction: column; }
+  .homes > :is(.pair, .three) .ph { flex: none; min-height: 0; } /* its frame, not the photo's height */
   .homes > :is(.pair, .three) .price { margin-top: auto; padding-top: 5px; }
 }
+.homes > li.one .ph { aspect-ratio: 2 / 1; }
 .homes > li.one .card { display: grid; grid-template-columns: 1fr auto; column-gap: 32px; }
 .homes > li.one .ph { grid-column: 1 / -1; }
 .homes > li.one .price { grid-area: 2 / 2; margin: 0; padding-right: var(--m); text-align: right; }
@@ -65,7 +67,7 @@
 /* more than twelve homes: smaller words, and one alone in its parish has its photo beside it; on a phone, all of them do */
 .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
 .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
-.many .homes > li.one .price { grid-area: auto; margin-top: 5px; padding-right: 14px; }
+.many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: 5px; padding-right: 14px; text-align: left; }
 .many .card :is(h3, .price) { font-size: var(--size-lead); }
 .many .group > .parish { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
 
@@ -126,5 +128,5 @@
   .homes > li.one { grid-column: 1 / -1 !important; }
   .homes > li.one .card { grid-template: auto auto auto 1fr / 1fr 2fr; column-gap: var(--gap); }
   .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
-  .homes > li.one .price { grid-area: auto; margin-top: 5px; }
+  .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: 5px; text-align: left; }
 }
