@@ -54,10 +54,10 @@
     // Nothing can be booked: only the reason and the phone stay in sight. What was typed is kept, for another property.
     const close = html => { form.dataset.closed = ""; btn.disabled = true; status.innerHTML = html; };
     const RETRY = '<button class="linkbtn" type="button" data-retry>Try again</button>';
-    // The free times do not come. With nothing chosen or typed yet, only how to book without the form is left; otherwise it is said
-    // where they would be, and the rest stays as it was.
+    // The free times do not come. If they never have and nothing is typed, only how to book without the form is left; otherwise it is
+    // said where they would be, and the rest stays as it was.
     const down = () => {
-      if (kept.date || ["name", "email", "phone"].some(n => el[n].value)) { agents.innerHTML = `<div class="notice" role="alert"><p>We can’t see the free times right now. ${KEPT}: try again, or call ${CALL}.</p>${RETRY}</div>`; return; }
+      if (kept.id || ["name", "email", "phone"].some(n => el[n].value)) { agents.innerHTML = `<div class="notice" role="alert"><p>We can’t see the free times right now. ${KEPT}: try again, or call ${CALL}.</p>${RETRY}</div>`; return; }
       close(`<h3 class="heading">Book by phone</h3><p>Online booking is unavailable right now. Please call <a class="phone-lg num" href="tel:+441534727582">${TEL}</a></p>${whoAnswers(TEAM)}${tsKey ? RETRY : ""}`);
       form.dataset.closed = "all"; };
     // kept: the agent, the day and the time chosen, while others are asked for. unsure: a time asked for that got no answer.
