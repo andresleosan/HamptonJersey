@@ -2097,9 +2097,6 @@ async function viewingAvailability(browser) {
   await choice("parking_spaces", "unknown"); await choice("pets", "unknown"); await next.click();
   await form.locator('[name="budget_max_rent"]').fill("2000");
   await form.locator('[name="budget_max_buy"]').fill("500000");
-  await form.locator('[data-must="budget"]:visible').first().click();
-  assert.deepEqual(await form.locator('[data-must="budget"]:visible').evaluateAll(es=>es.map(e=>e.getAttribute('aria-checked'))),['true','true']);
-  assert.match(await form.locator('#budget-limit').textContent(),/£2,000 per month to rent; £500,000 to buy/);
   const add = form.locator('[data-add-slot]');
   await add.click(); await add.click();
   const slots = form.locator('[data-slot]');
@@ -2107,7 +2104,10 @@ async function viewingAvailability(browser) {
   await slots.nth(0).locator('[data-start]').fill('09:00'); await slots.nth(0).locator('[data-end]').fill('11:00');
   await slots.nth(1).locator('select').selectOption('3');
   await slots.nth(1).locator('[data-start]').fill('14:00'); await slots.nth(1).locator('[data-end]').fill('16:00');
-  await next.click(); await next.click();
+  await next.click();
+  await form.locator('[data-must="budget"]').check();
+  assert.match(await form.locator('#budget-limit').textContent(),/£2,000 per month to rent; £500,000 to buy/);
+  await next.click();
   await form.locator('[name="name"]').fill('REG17 Local Test');
   await form.locator('[name="email"]').fill('reg17-e2e@example.test');
   await form.locator('[name="phone"]').fill('07797001234');

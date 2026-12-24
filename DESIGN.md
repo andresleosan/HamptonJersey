@@ -123,6 +123,14 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
 - Un error solo se dice bajo su campo; si son dos o más, también en la lista de arriba.
 
+## El registro
+- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo.
+- Las respuestas de una pregunta son una rejilla con tantas columnas como respuestas (`n3`, `n5`…): ninguna queda sola y elegir no mueve nada.
+- Lo imprescindible se pregunta una vez, al final del paso 6, y solo de lo ya contestado.
+- Quitar algo no pide permiso: se hace, se dice y se ofrece «Undo».
+- Lo personal no se guarda en la pestaña: cada paso lo dice, y al recargar se vuelve al primero que lo ha perdido.
+- Un local no pasa por los pasos de una casa (`home` en `STEPS`).
+
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
 - Las cuatro opciones (Buy, Rent, Commercial, Outside Jersey) se excluyen. El número es lo que se verá al pulsar, contando los dormitorios elegidos. Buy, Rent y Commercial son «en Jersey»; una casa de huéspedes en venta sale en Buy y en Commercial.
