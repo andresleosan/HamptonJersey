@@ -4,6 +4,8 @@
 //   node scripts/web-photos.mjs --local|--remote [--persist-to DIR]            counts what is missing, writes nothing
 //   node scripts/web-photos.mjs --local|--remote [--persist-to DIR] --write    makes the missing copies
 //   node scripts/web-photos.mjs --local|--remote [--persist-to DIR] --undo     deletes every light copy, the panel's too
+// Only the photos of published listings; --all adds the archive's (thousands, hours: none of them is on the website). --undo
+// always covers all.
 // Safe to stop and repeat: a photo that has its copy is skipped. It prints counts only, never a name, listing or address.
 import { execFile } from "node:child_process";
 import { rmSync } from "node:fs";
@@ -20,8 +22,9 @@ import { publicMediaTypeAllowed, webKey } from "../server/visibility.js";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 // A file two rows share is one photo. External reference photos are never public, so they get no copy.
-const SQL = `SELECT r2_key, MAX(content_type) AS type, MAX(bytes) AS bytes, MAX(width) AS width, MAX(height) AS height
-  FROM media WHERE kind = 'photo' AND origin <> 'external' AND COALESCE(r2_key, '') <> '' GROUP BY r2_key ORDER BY r2_key`;
+const sql = all => `SELECT r2_key, MAX(content_type) AS type, MAX(bytes) AS bytes, MAX(width) AS width, MAX(height) AS height
+  FROM media WHERE kind = 'photo' AND origin <> 'external' AND COALESCE(r2_key, '') <> ''
+    ${all ? "" : "AND listing_id IN (SELECT id FROM listings WHERE published = 1 AND archived_at IS NULL)"} GROUP BY r2_key ORDER BY r2_key`;
 
 export async function lightCopy(original) {
   for (const quality of [78, 70, 60, 50]) {
@@ -35,10 +38,10 @@ export async function lightCopy(original) {
 }
 
 async function main(argv) {
-  const has = f => argv.includes(f), at = argv.indexOf("--persist-to"), known = ["--local", "--remote", "--write", "--undo", "--persist-to"];
+  const has = f => argv.includes(f), at = argv.indexOf("--persist-to"), known = ["--local", "--remote", "--all", "--write", "--undo", "--persist-to"];
   if (has("--local") === has("--remote") || (has("--write") && has("--undo")) || (at >= 0 && !argv[at + 1])
       || argv.some((a, i) => !known.includes(a) && (at < 0 || i !== at + 1)))
-    throw new Error("usage: web-photos.mjs --local|--remote [--persist-to DIR] [--write|--undo]");
+    throw new Error("usage: web-photos.mjs --local|--remote [--persist-to DIR] [--all] [--write|--undo]");
   const where = [has("--local") ? "--local" : "--remote", ...(at < 0 ? [] : ["--persist-to", argv[at + 1]])];
   const wrangler = (...args) => promisify(execFile)(process.execPath, [join(root, "node_modules/wrangler/bin/wrangler.js"), ...args, ...where],
     { cwd: root, maxBuffer: 64 * 1024 * 1024 });
@@ -53,7 +56,7 @@ async function main(argv) {
   const n = { photos: 0, already_light: 0, has_copy: 0, missing: 0, made: 0, deleted: 0, no_original: 0, failed: 0 };
   let before = 0, after = 0, biggest = 0;
   try {
-    const { stdout } = await wrangler("d1", "execute", "hampton", "--json", "--command", SQL);
+    const { stdout } = await wrangler("d1", "execute", "hampton", "--json", "--command", sql(has("--all") || has("--undo")));
     const queue = JSON.parse(stdout)[0].results.filter(r => !r.r2_key.startsWith(PRIVATE_DOCS) && publicMediaTypeAllowed(r.type));
     n.photos = queue.length;
     const one = async (row, file) => {
