@@ -56,8 +56,10 @@
 .copy .table + p { margin-top: 14px; font-size: var(--size-data); } /* its source: never larger than the table */
 .copy table { font-variant-numeric: tabular-nums; }
 .copy thead th { text-wrap: balance; }
-/* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. */
-.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: var(--soft); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+/* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. An image for each ground and
+   not one mask: Safari paints the mask of a piece of a line as a full box. */
+.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23566274' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+.sea a[href^="http"]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E"); }
 
 .copy a small, .friday a small { font-size: .8125rem; }
 
@@ -65,7 +67,7 @@
 .minute { margin-top: var(--s1); } .copy div.minute { margin-top: 10px; } .copy .minute p { max-width: none; margin: 0; border-block: 1px solid var(--rule); }
 .minute li { border-top: 1px solid var(--rule); }
 .minute :is(a, p) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 28px; align-items: start; padding: 14px 0 18px; text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
-.minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); }
+.minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); white-space: nowrap; }
 .minute span { padding-top: .2em; } /* its first line by the top of the figure */
 .minute a:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 
@@ -214,7 +216,7 @@
 } }
 .logo-letters { visibility: var(--letters, inherit); } /* the logo drawn without its name */
 .chapter { display: grid; grid-template-columns: var(--third) minmax(0, 1fr); align-content: start; margin-inline: var(--m); padding: var(--s1) 0 var(--s3); border-top: 1px solid var(--rule); scroll-margin-top: var(--bar); }
-@media (scripting: none) { .parts, .parts ul { position: static; } .parts { flex-wrap: wrap; } } /* nothing would close it over what it leads to */
+@media (scripting: none) { .parts, .parts ul { position: static; } .parts ul { max-height: none; overflow: visible; } } /* nothing would close it over what it leads to, and a list that scrolls brings WebKit down */
 .parts + .chapter { border-top: 0; padding-top: var(--s2); }
 :is(.voiced, .friday, .showing) + .chapter { border-top: 0; } /* the change of ground is the line */
 .chapter > .copy > .ledger:first-child { margin-top: 0; } .chapter > .copy > .ledger:first-child > li:first-child { border-top: 0; } .chapter > .copy > .ledger:first-child > li:first-child > a { padding-top: 0; } /* the part has just drawn its own line */
@@ -444,6 +446,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .sources li + li { margin-top: 0; } .sources li a { display: inline-block; padding-block: 8px; } .sources ol > li::before { top: 8px; }
 }
 @media (min-width: 600px) and (max-width: 899px) { /* a table of words takes the whole width, back to where the question begins */
+  .chapter .minute :is(a, p) { grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); gap: 4px 16px; }
   .chapter .more .table:has(.stack td:nth-child(3)) { margin-left: calc((100% * -.3 - 10px - var(--s1)) / .7); }
 }
 @media (max-width: 599px) {
@@ -479,7 +482,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .closing.with-who .closing-say { display: contents; }
   .closing.with-who .lead { grid-area: say; padding: var(--t2) 0 0; text-wrap: pretty; }
   .closing.with-who .btns { grid-area: act; padding: var(--t3) 0 var(--s1); }
-  .closing .who { grid-area: who; justify-self: stretch; gap: 14px; padding: 0; }
+  .closing .who { grid-area: who; justify-self: stretch; flex-wrap: wrap; gap: 14px; padding: 0; }
   .closing .who .face { flex: 1; }
   .closing .who .face .portrait { width: 96px; }
   .closing .who .face p { padding: 8px 0 0; }
@@ -623,7 +626,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .copy > section + section { border-top: 0; }
   .copy :is(h2, h3) { break-inside: avoid; break-after: avoid; }
   .copy a[href^="http"]::after, .friday a[href^="http"]::after { content: none; }
-  .copy .sources a[href^="http"]::after { content: " " attr(href); padding: 0; background: none; mask: none; }
+  .copy .sources a[href^="http"]::after { content: " " attr(href); padding: 0; background: none; }
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .friday { padding: 6mm 0; }
   .friday .split { margin: 0; }
