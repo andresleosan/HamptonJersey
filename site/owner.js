@@ -1,4 +1,3 @@
-import {heardOptions} from './requirements.js';
 // PUB-10: no personal data is written to browser storage or URLs. Retry keeps one request ID in memory.
 // The form is one for two places: /valuations, where the server draws it (server/content/services.js) with the valuation
 // already chosen, and the old /#/owners, which e-mails and printed QR codes still carry.
@@ -12,7 +11,6 @@ export const ownerForm=(valuation=false)=>`<form class="owner-form tour apply" m
  ${field('address','Property address','required','<textarea rows="2" maxlength="400" minlength="5" required></textarea>')}
  ${field('operation','What would you like to do?','required','<select required><option value="">Choose one</option><option value="sale">Sell</option><option value="rent">Let</option></select>')}
  <div class="consent"><label><input type="checkbox" name="valuation_requested"${valuation?' checked':''}> I would like a valuation</label></div>
- ${field('heard','How did you hear about us?','optional',`<select >${heardOptions}</select>`)}
  <p class="hint">See our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice (opens in a new tab)</a>.</p>
  <div class="ts"></div><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>Send request</button></form>`;
 
@@ -70,7 +68,7 @@ function mount(box,heading,availability,{tsKey,tsReady,alive}) {
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(pending||!form.reportValidity())return;
   const data=new FormData(form),token=widget===null?'':turnstile.getResponse(widget);
-  const payload={request_id:requestId,name:data.get('name'),phone:data.get('phone'),email:data.get('email'),address:data.get('address'),operation:data.get('operation'),valuation_requested:data.has('valuation_requested'),privacy_version:availability.privacy_version,...(data.get('heard')&&{heard:data.get('heard')}),token};
+  const payload={request_id:requestId,name:data.get('name'),phone:data.get('phone'),email:data.get('email'),address:data.get('address'),operation:data.get('operation'),valuation_requested:data.has('valuation_requested'),privacy_version:availability.privacy_version,token};
   const withoutToken=JSON.stringify({...payload,token:undefined});
   if(frozen&&frozen!==withoutToken){status.textContent='A previous request may have been sent. Restore those details and retry, or contact the office.';return;}
   if(!token){status.textContent='Please complete the verification.';return;}

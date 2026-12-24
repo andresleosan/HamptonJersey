@@ -62,8 +62,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.keyboard.type("12 Example Road, St Helier"); await page.keyboard.press("Tab");
       await page.keyboard.type("Sell"); await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement.name), "valuation_requested"); await page.keyboard.press("Tab");
-      if (width !== 390) await page.keyboard.type("ChatGPT");
-      await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
+      await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement.textContent), "Send request");
       await page.shot("valuations-filled");
       const answer = page.waitForResponse(r => r.url().endsWith("/api/owner-requests"));
@@ -75,7 +74,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       const { id, data, ...stored } = row;
       assert.deepEqual(stored, { name: "Keyboard Owner", phone: "+447700900123", email: email.toLowerCase(), address: "12 Example Road, St Helier", operation: "sale",
         valuation_requested: 1, privacy_version: "2026-12-11", status: "new", title: "Contact property owner · valuation requested" });
-      assert.deepEqual(JSON.parse(data), { operation: "sale", valuation_requested: 1, ...(width !== 390 && { heard: "ai" }) });
+      assert.deepEqual(JSON.parse(data), { operation: "sale", valuation_requested: 1 });
       page.owner = id;
 
       // Register, to the last step and sent.
@@ -89,34 +88,32 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await next.click(); // with nothing written: the errors keep the hint of the phone
       assert.equal(await reg.locator("[name=phone]").getAttribute("aria-describedby"), "e-phone h-phone");
       await reg.locator("[name=name]").fill("Page Applicant"); await reg.locator("[name=email]").fill(`applicant-${width}@example.test`);
-      await reg.locator("[name=phone]").fill(`07700 900${width === 1280 ? 201 : width}`); await reg.locator("[name=heard]").selectOption("friend");
+      await reg.locator("[name=phone]").fill(`07700 900${width === 1280 ? 201 : width}`);
       assert.equal(await reg.locator("[name=phone]").getAttribute("aria-describedby"), "h-phone");
       await reg.locator("[name=privacy]").check(); await page.full("register-last");
       assert.ok(await fits(page));
-      assert.ok(!(await page.evaluate(() => JSON.stringify(sessionStorage))).includes("friend"));
       const saved = page.waitForResponse(r => r.url().endsWith("/api/applicants"));
       await next.click(); assert.equal((await saved).status(), 201); await page.locator(".confirm").waitFor(); await page.shot("register-sent");
       const [search] = sql(`SELECT a.id,a.operation,a.budget_max,a.bedrooms_min,a.source,e.data FROM applicants a JOIN contacts c ON c.id=a.contact_id
         JOIN events e ON e.entity_type='applicant' AND e.entity_id=CAST(a.id AS TEXT) AND e.type='applicant.created' WHERE c.email='applicant-${width}@example.test'`);
-      assert.deepEqual({ ...search, id: 0, data: JSON.parse(search.data) }, { id: 0, operation: "rent", budget_max: 2000, bedrooms_min: 2, source: "web", data: { operation: "rent", source: "web", heard: "friend" } });
+      assert.deepEqual({ ...search, id: 0, data: JSON.parse(search.data) }, { id: 0, operation: "rent", budget_max: 2000, bedrooms_min: 2, source: "web", data: { operation: "rent", source: "web" } });
 
-      // The viewing form of the home page sends the answer too.
+      // The viewing form of the home page.
       if (width === 1280) {
         await page.goto(BASE); const book = page.locator("#book-slot form"); await book.waitFor(); await book.scrollIntoViewIfNeeded();
         await page.waitForFunction(() => document.querySelector("#book-slot form [name=time]:checked") && window.widget);
-        await book.locator("[name=name]").fill("Viewer"); await book.locator("[name=email]").fill("viewer@example.test"); await book.locator("[name=heard]").selectOption("board");
+        await book.locator("[name=name]").fill("Viewer"); await book.locator("[name=email]").fill("viewer@example.test");
         await page.shot("viewing");
         const booked = page.waitForResponse(r => r.url().endsWith("/api/viewings"));
         await book.getByRole("button", { name: "Request viewing" }).click(); assert.equal((await booked).status(), 201);
-        const [v] = sql("SELECT v.id,json_extract(e.data,'$.heard') heard FROM viewing_requests v JOIN events e ON e.entity_type='viewing' AND e.entity_id=CAST(v.id AS TEXT) AND e.type='viewing.requested' WHERE v.email='viewer@example.test'");
-        assert.equal(v.heard, "board");
+        const [v] = sql("SELECT v.id FROM viewing_requests v JOIN events e ON e.entity_type='viewing' AND e.entity_id=CAST(v.id AS TEXT) AND e.type='viewing.requested' WHERE v.email='viewer@example.test'");
         // Where the team reads the three.
         const { signSession, COOKIE } = await import("../server/auth.js");
         const secret = parseEnv(readFileSync(process.env.E2E_VARS, "utf8")).SESSION_SECRET;
         await page.context().addCookies([{ name: COOKIE, value: await signSession("admin@example.test", secret), domain: new URL(BASE).hostname, path: "/", secure: true, httpOnly: true, sameSite: "Strict" }]);
-        for (const [hash, text] of [[`owners/${page.owner}`, "ChatGPT or another AI assistant"], [`viewings?viewing=${v.id}`, "A board or our window"], [`applicants/${search.id}/timeline`, "A friend"]]) {
+        for (const [hash, text] of [[`owners/${page.owner}`, "Keyboard Owner"], [`viewings?viewing=${v.id}`, "Viewer"], [`applicants/${search.id}/timeline`, "Page Applicant"]]) {
           await page.goto("about:blank"); await page.goto(`${BASE}admin/#/${hash}`);
-          await page.getByText("How they heard about us").first().waitFor(); await page.shot(`panel-${hash.split(/\W/)[0]}`);
+          await page.getByText(text).first().waitFor(); await page.shot(`panel-${hash.split(/\W/)[0]}`);
           assert.ok((await page.locator("body").innerText()).includes(text), hash);
         }
       }

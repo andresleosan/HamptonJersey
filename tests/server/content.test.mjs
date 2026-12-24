@@ -261,7 +261,7 @@ test("a category when D1 fails: 503, never stored", async t => {
 test("/valuations: the form is in the HTML with the valuation chosen, what is required said, and the phone beside it", () => {
   const d = doc(PAGES.find(p => p.path === "/valuations")), form = d.querySelector("#request form.owner-form");
   assert.equal(form.querySelector("[name=valuation_requested]").checked, true);
-  for (const name of ["name", "phone", "email", "address", "operation", "heard"]) {
+  for (const name of ["name", "phone", "email", "address", "operation"]) {
     const c = form.elements.namedItem(name), label = d.querySelector(`label[for="${c.id}"]`).textContent;
     assert.ok(label.endsWith(c.required ? "(required)" : "(optional)"), label);
     if (c.hasAttribute("aria-describedby")) assert.ok(d.getElementById(c.getAttribute("aria-describedby")));
@@ -272,9 +272,10 @@ test("/valuations: the form is in the HTML with the valuation chosen, what is re
   assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
 });
 
-test("the viewing form repeats the shared «How did you hear about us?» list, and the old addresses lead to pages that exist", async () => {
-  const html = readFileSync(at("site/index.html"), "utf8"), { heardOptions } = await import("../../site/requirements.js");
-  assert.ok(html.includes(`<select name="heard">${heardOptions}</select>`));
+test("the old addresses lead to pages that exist", async () => {
+  const html = readFileSync(at("site/index.html"), "utf8");
+  // «How did you hear about us?» is not asked until the privacy notice names it. To ask it: revert the commit of this line.
+  for (const file of ["site/index.html", "site/owner.js", "site/apply.js"]) assert.doesNotMatch(readFileSync(at(file), "utf8"), /heard/);
   const moved = JSON.parse(html.match(/const to = (\{.*?\})\[location\.hash\]/)[1]);
   assert.deepEqual(Object.keys(moved), ["#/apply", "#/privacy", "#/alerts"]);
   for (const path of Object.values(moved)) assert.ok(PAGES.some(p => p.path === path), path);

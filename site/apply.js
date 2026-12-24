@@ -1,4 +1,4 @@
-import { CRITERIA, heardOptions, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, budgetLimitNote } from "./requirements.js";
+import { CRITERIA, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, budgetLimitNote } from "./requirements.js";
 // "Register your search" (spec §5), on its page /register (server/content/forms.js draws the page; form-page.js imports
 // this module). Values from the API or the visitor reach the page only through esc() or textContent.
 
@@ -20,7 +20,7 @@ export function showRegistrationConfirmation(body) {
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
 const PRIVATE = ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "housing_status", "privacy",
-  "marketing", "viewing_availability", "preferred_language", "household_adults", "household_children", "household_children_status", "household_children_ages", "heard"];
+  "marketing", "viewing_availability", "preferred_language", "household_adults", "household_children", "household_children_status", "household_children_ages"];
 const STEPS = [
   { title: "What are you looking for?", fields: ["operation", "search_category", "commercial_kind"] },
   { title: "Where?", fields: ["area_answer", "parishes_wanted", "preferred_parish", "parishes_excluded", "near"] },
@@ -30,12 +30,12 @@ const STEPS = [
   { title: "Budget and timing", fields: ["viewing_availability", "budget_max", "budget_min", "budget_stretch", "budget_max_rent", "budget_max_buy", "move_in_date",
     "lease_term_months", "buyer_position", "mortgage_aip", "commercial_purchase", "commercial_rent", "commercial_rent_period", "commercial_premium", "commercial_expenses"] },
   { title: "Living in Jersey", fields: ["housing_status", "household_adults", "household_children_status", "household_children", "household_children_ages"] },
-  { title: "About you", fields: ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "preferred_language", "heard",
+  { title: "About you", fields: ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "preferred_language",
     "privacy", "marketing"] },
 ];
 const FIELDS = new Set(STEPS.flatMap(s => s.fields));
 const ONLY = { rent: ["furnished", "lease_term_months"], buy: ["buyer_position", "mortgage_aip"] };
-const CHOICES = ["operation", "furnished", "buyer_position", "mortgage_aip", "housing_status", "household_children_status", "preferred_channel", "search_category", "commercial_kind", "area_unit", "commercial_rent_period", "area_answer", "preferred_parish", "heard"];
+const CHOICES = ["operation", "furnished", "buyer_position", "mortgage_aip", "housing_status", "household_children_status", "preferred_channel", "search_category", "commercial_kind", "area_unit", "commercial_rent_period", "area_answer", "preferred_parish"];
 const TEXT = ["near", "move_in_date", "name", "email", "phone", "best_time", "requirements", "commercial_use", "preferred_language"];
 const LISTS = ["parishes_wanted", "parishes_excluded", "property_types", "outdoor"];
 const INTS = ["bedrooms_min", "bedrooms_max", "bedrooms_ideal", "bathrooms_min", "parking_spaces", "lease_term_months",
@@ -256,7 +256,6 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
       + input("preferred_language", "Preferred language (optional)", `maxlength="80"`)
       + `<div class="field"><div class="req-heading"><label for="f-requirements">Anything else that matters? <i>(optional)</i></label>${must("requirements")}</div>
         <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea>${err("requirements")}</div>
-      <div class="field"><label for="f-heard">How did you hear about us? <i>(optional)</i></label><select id="f-heard" name="heard">${heardOptions}</select></div>
       <div class="consent">
         <label><input type="checkbox" name="privacy" value="yes" required><span>I have read the
           <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>${err("privacy")}

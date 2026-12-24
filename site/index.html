@@ -792,8 +792,7 @@ function bookingForm(pre = {}) {
     <div class="when"></div>
     <div class="row"><label class="field"><span>Full name</span><input name="name" autocomplete="name" required></label>
       <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
-      <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" autocomplete="tel" placeholder="07797 123456"></label>
-      <label class="field"><span>How did you hear about us? (optional)</span><select name="heard"><option value="">Choose one</option><option value="google">Google</option><option value="ai">ChatGPT or another AI assistant</option><option value="social">Facebook or Instagram</option><option value="friend">A friend</option><option value="board">A board or our window</option><option value="other">Other</option></select></label></div>
+      <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" autocomplete="tel" placeholder="07797 123456"></label></div>
     ${TS_KEY ? `<div class="ts"></div>` : ""}
     <div><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p>
       <button class="btn" type="submit" disabled>Request viewing</button>
@@ -903,7 +902,7 @@ function mountBooking(slot, pre = {}) {
     try {
       const r = await fetch("/api/viewings", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({
         listing_id: el.prop.value || null, negotiator_id: n.id, kind: v("kind"), date, time,
-        name: el.name.value, email: el.email.value, phone: el.phone.value || null, ...(el.heard.value && {heard: el.heard.value}), turnstile: token})});
+        name: el.name.value, email: el.email.value, phone: el.phone.value || null, turnstile: token})});
       const data = await r.json().catch(() => ({}));
       // 400: the time or the agent is no longer offered (hours or exceptions changed, agent made inactive).
       const gone = r.status === 400 && (data.fields?.time || data.fields?.negotiator_id || data.fields?.listing_id);
