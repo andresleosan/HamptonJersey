@@ -183,6 +183,9 @@
 .this-home .price { margin-top: 2px; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.2; }
 .viewing:has(.this-home) .viewing-home { display: none; }
 .viewing .viewing-title { font-size: clamp(2.25rem, 1.2rem + 2.6vw, 4.25rem); }
+/* no word left alone on its line */
+:is(.opening .place, .viewing-title, .viewing .stay > .hint, .fold .answer .hint) { text-wrap: balance; }
+.listing .facts dd { text-wrap: pretty; }
 .if-shut, .viewing:has([data-closed]) .if-open { display: none; }
 .viewing:has([data-closed]) .if-shut { display: block; }
 .own-home a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--fg); font-weight: 500; }
@@ -193,7 +196,7 @@
 /* ---------- the photo viewer: water so deep that it does not tint the photo ---------- */
 .lightbox.sea { --bg: #0e1b27; --chart: #1d3345; }
 html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's own bar */
-.lightbox { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; transition: opacity var(--quick) var(--ease); }
+.lightbox { width: 100%; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; transition: opacity var(--quick) var(--ease); }
 .lightbox[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr); }
 @starting-style { .lightbox[open] { opacity: 0; } }
 .lb-top { display: flex; align-items: center; gap: 0 28px; padding: 8px var(--m); padding-top: max(8px, env(safe-area-inset-top, 0px)); }
@@ -241,8 +244,9 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .opening .crumbs { padding-inline: var(--m); }
   .opening h1 { padding: 14px var(--m) 0; }
   .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s))); }
-  /* the first screen: the photo gives way to the name (--l-s lines) and the price, whole over the bar */
-  .opening { --name: max(1.75rem, (100vw - 2 * var(--m)) / var(--w-s, 9.7)); --under: calc(var(--l-s) * .92 * var(--name) + var(--place, 26px) + 230px); }
+  /* the first screen: the photo gives way to the name (--l-s lines), what the home is (--h, its width in em: one line or two) and the price, whole over the bar */
+  .opening { --name: max(1.75rem, (100vw - 2 * var(--m)) / var(--w-s, 9.7)); --place: clamp(26px, 26px + 99 * (var(--h) * var(--size-text) - 100vw + 2 * var(--m)), 52px);
+    --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 230px); }
   .stage, .upright .stage { max-height: max(11rem, 100svh - var(--top) - var(--under)); }
   .stage-frame { --most: 1.8; }
   .stage > img, .stage-frame img { object-position: 50% 0; }
@@ -308,6 +312,11 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .viewing .stay > .this-home { display: block; grid-area: 1 / 1 / span 7; }
   .viewing .this-home .ph { margin-bottom: 14px; }
   .only-one { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 var(--s2); }
+  .lb-top { gap: 0 20px; } .lb-home { gap: 14px; } .lb-top p { gap: 0 12px; }
+}
+@media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) { /* from edge to edge, the arrows under it */
+  .lb-stage { padding: 0 0 76px; }
+  .lb-nav { top: auto; bottom: 10px; height: 56px; }
 }
 @media (max-width: 599px) {
   .opening .crumbs li:last-child { display: none; } /* the way back is enough: its name is the next thing written */
@@ -327,7 +336,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .lb-top { gap: 0 18px; }
   .lb-top p { flex: 1; flex-direction: column; line-height: 1.3; font-size: var(--size-hint); }
   .lb-home { position: fixed; z-index: 1; inset: auto 0 0; justify-content: space-between; margin: 0; padding: 9px var(--m); padding-bottom: calc(9px + env(safe-area-inset-bottom, 0px)); border-top: 1px solid var(--rule); background: var(--bg); }
-  .lb-home .price { font-weight: 500; font-size: clamp(1.0625rem, 4.6vw, 1.5rem); letter-spacing: -.02em; }
+  .lb-home .price { flex-shrink: 1; white-space: normal; line-height: 1.15; font-weight: 500; font-size: clamp(1.0625rem, 4.6vw, 1.5rem); letter-spacing: -.02em; }
   .lb-home .btn { width: auto; min-height: 48px; }
   .lb-stage { padding: 0 0 calc(132px + env(safe-area-inset-bottom, 0px)); }
   .lb-nav { top: auto; bottom: calc(70px + env(safe-area-inset-bottom, 0px)); height: 56px; }
@@ -339,7 +348,6 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 }
 @media (max-width: 899px) and (max-height: 480px) { .stage, .upright .stage { max-height: 74svh; } } /* a phone on its side */
 @media (max-width: 374px) {
-  .opening { --place: 52px; }
   .mbar .unpriced { display: none; } /* no figure to show */
 }
 @media (max-width: 299px) {
@@ -352,13 +360,15 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .again, .rows, .after, .fold, .only-here, .only-one, .similar, .viewing, .listing .first { display: none; }
   .paper { display: block; }
   body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
-  .stage-frame img { object-position: 0 0; }
+  .stage .stage-frame img, .stage .stage-frame[style] img { width: 100%; height: 100%; object-fit: cover; }
   .opening:not(.long) h1, .opening.upright:not(.long) h1 { --size: 28pt; }
   .opening h1 { padding: 5mm 0 2mm; }
   .summary-data, .chapter, .details > :is(h2, div, dl) { padding: 0 0 4mm; }
   .details { padding: 3mm 0 0; }
   .listing .facts, .specs.groups, .specs:not(.groups) :is(dl, ul) { columns: 2; column-gap: 8mm; }
-  .listing .facts { margin-top: 0; }
+  .listing .stay { display: flex; gap: 3mm; } .listing .facts { margin-top: 0; } .facts dd a { display: none; } /* nobody follows a link on paper */
+  .listing .who, .listing .agent-mini { display: flex; align-items: flex-end; gap: 0 8mm; margin: 0; } .listing .agent-mini { gap: 4mm; } .ways-in a { min-height: 0; }
+  .floors > div { padding-block: 1.5mm; } .floors .sum { margin-top: 0; }
   .detail .facts > div { padding: 1.2mm 0 1.4mm; }
   .listing > .side { padding-bottom: 3mm; }
   .listing .portrait { width: 16mm; }

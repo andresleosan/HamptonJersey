@@ -573,7 +573,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div><p class="lead">Tell us what you are looking for and we will be in touch.</p><a class="btn" href="/register">Register your search</a></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;
-  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""} sea" style="${[name.style, `--l-s:${Math.ceil(widthOf(p.title) / (name.narrow ?? 9.7))}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
+  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""} sea" style="${[name.style, `--l-s:${Math.ceil(widthOf(p.title) / (name.narrow ?? 9.7))}`, `--h:${(widthOf(headline(p)) + .035 * headline(p).length).toFixed(2)}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
   ${crumbs(listingCrumbs(p, categories))}
   <div class="listing-media">
     ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>

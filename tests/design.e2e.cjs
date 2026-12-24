@@ -219,8 +219,9 @@ async function shot(page, name, width) {
         // On a phone the price and the button stay at hand until the booking comes up, and come back after it.
         if (width === 390) {
           // On a short screen the price under the name is whole over the bar, which says it only once that one has gone by.
-          await page.setViewportSize({width, height: 664}); await page.evaluate(() => scrollTo(0, 0));
-          assert.ok(await page.evaluate(() => document.querySelector('.summary-data .price').getBoundingClientRect().bottom <= document.querySelector('.mbar').getBoundingClientRect().top), 'the bar does not cut the price');
+          await page.evaluate(() => scrollTo(0, 0)); // at some of these widths what the home is takes two lines
+          for (const w of [320, 345, 360, 375, 412, width]) { await page.setViewportSize({width: w, height: 664});
+            assert.ok(await page.evaluate(() => document.querySelector('.summary-data .price').getBoundingClientRect().bottom <= document.querySelector('.mbar').getBoundingClientRect().top), `the bar does not cut the price at ${w}`); }
           const said = want => page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .price')).visibility === want, want, {timeout: 3000});
           await said('hidden'); await page.evaluate(() => scrollTo(0, 1200)); await said('visible'); await page.setViewportSize({width, height: 844});
           const bar = () => page.$eval('.mbar .btn', el => getComputedStyle(el).visibility);
