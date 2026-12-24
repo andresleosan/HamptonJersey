@@ -2,9 +2,9 @@
 // Jersey law or the market carries its source.
 import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, homePhoto, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
-import team from "../team.cjs";
 import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
+import team from "../team.cjs";
 
 const ON_OFFER = "<!--on offer-->", PHOTO = "<!--photo-->", HOMES = "<!--homes-->"; // where today's listings go
 const updated = "2026-12-23";
