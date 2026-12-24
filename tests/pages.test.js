@@ -2,10 +2,7 @@
 // the markup site/pages.js gave the server. The real rewrite (HTMLRewriter) is tests/ssr.e2e.cjs's.
 const {test, afterEach} = require("node:test");
 const strict = require("node:assert/strict");
-// The words that do not part at the end of a line (nb, in lib.js) are the same words: both sides are read with ordinary spaces and hyphens.
-const loose = v => typeof v === "string" ? v.replace(/\u00a0|&nbsp;/g, " ").replace(/\u2011/g, "-") : Array.isArray(v) ? v.map(loose) : v;
-const assert = Object.assign((...a) => strict(...a), strict, {equal: (a, b, m) => strict.equal(loose(a), loose(b), m),
-  deepEqual: (a, b, m) => strict.deepEqual(loose(a), loose(b), m), match: (a, re, m) => strict.match(loose(a), re, m)});
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {JSDOM, VirtualConsole} = require("jsdom");

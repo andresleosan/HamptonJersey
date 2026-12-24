@@ -1,7 +1,7 @@
 // The pages as the server sends them, in a real browser: readable without JavaScript, then taken over without a redraw,
 // a jump or a flash of the wrong page. Isolated fixture only (npm run test:e2e:isolated with E2E_SCRIPT=tests/ssr.e2e.cjs).
 const {chromium} = require(process.env.PW || "playwright-core");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const BASE = process.env.BASE;
 const photo = readFileSync("tests/fixtures/photo.jpg");

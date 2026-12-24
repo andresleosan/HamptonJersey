@@ -13,7 +13,7 @@
 // the fake Drive this script starts on port 8799: DRIVE_API=http://localhost:8799, DRIVE_TOKEN_URL=http://localhost:8799/token
 // and GOOGLE_SERVICE_ACCOUNT='{"client_email":"e2e@example.iam.gserviceaccount.com","private_key":"<any RSA PKCS8 PEM, \n escaped>"}'.
 const {chromium} = require(process.env.PW || "playwright-core");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {execFileSync} = require("node:child_process");
 const {readFileSync} = require("node:fs");
 const BASE = process.env.BASE || "http://localhost:8788/";
