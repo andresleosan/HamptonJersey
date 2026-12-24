@@ -57,8 +57,8 @@
   globalThis.whoAnswers = (people, call = false) => `<div class="who-answers">${people.map(t => `<div class="agent-mini">${/^\/assets\/team\/[\w-]+\.jpg$/.test(t.photo) ?
     `<div class="ink portrait small"><img src="${t.photo}" alt="" width="400" height="500"></div>` : ""}<p><b>${esc(t.name)}</b>${t.role ? `<br>${esc(t.role)}` : ""}${call ? `<br>${CALL}` : ""}</p></div>`).join("")}</div>`;
   // The one ending of every form, in place of it: thanks, what comes next, what was asked for and who answers. title and facts are plain
-  // text; lead and next, our own HTML. who: the people (call: with the
-  // number); "team", everyone in the office, who appear once their file comes.
+  // text; lead and next, our own HTML. who: the people, or "team", everyone in the office, who appear once their file comes. call: with
+  // the telephone under them.
   globalThis.thanks = (box, {title, lead, facts = {}, who = [], call = false, next = ""}, tag = "h2") => {
     const rows = Object.entries(facts);
     box.innerHTML = `<div class="confirm" role="status" tabindex="-1"><${tag} class="heading">${esc(title)}</${tag}><p class="lead">${lead}</p>${

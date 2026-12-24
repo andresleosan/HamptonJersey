@@ -70,8 +70,9 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.shot("valuations-filled");
       const answer = page.waitForResponse(r => r.url().endsWith("/api/owner-requests"));
       await page.keyboard.press("Enter"); assert.equal((await answer).status(), 201);
-      await page.getByText("Thank you. Hampton Estates will contact you.").waitFor(); await page.shot("valuations-sent");
-      assert.equal(await page.evaluate(() => document.activeElement.textContent), "Request received");
+      await page.getByRole("heading", { name: "Thank you, Keyboard Owner." }).waitFor(); await page.shot("valuations-sent");
+      assert.ok(await page.evaluate(() => document.activeElement.matches(".confirm")), "the thanks are read out");
+      assert.match(await page.locator(".confirm .facts").innerText(), /12 Example Road, St Helier/);
       const [row] = sql(`SELECT o.id,name,phone,email,address,operation,valuation_requested,privacy_version,status,e.data,n.title FROM owner_requests o
         JOIN events e ON e.entity_id='owner-request:'||o.id AND e.type='owner.requested' JOIN notifications n ON n.event_id=e.id WHERE email='${email.toLowerCase()}'`);
       const { id, data, ...stored } = row;
