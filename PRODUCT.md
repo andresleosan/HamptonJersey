@@ -10,7 +10,7 @@ The Hampton Estates team manages applicants, listings, viewings and agency work 
 
 ## Character and boundaries
 
-A discreet, warm, established family agency in St Helier. Property photography leads the public site. The panel prioritizes concrete decisions, readable information and clear next actions. Preserve the existing Tenor Sans/Montserrat typography and warm neutral palette in DESIGN.md; avoid new decorative dashboards, gradients, unrelated product imitations and invented metrics.
+A discreet, warm, established family agency in St Helier. Property photography leads the public site. The panel prioritizes concrete decisions, readable information and clear next actions. The website and the panel each keep their own typography and palette, both in DESIGN.md; avoid new decorative dashboards, gradients, unrelated product imitations and invented metrics.
 
 ## Accessibility and trust
 

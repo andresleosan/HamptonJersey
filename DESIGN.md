@@ -1,320 +1,149 @@
----
-name: Hampton Estates Jersey
-description: Public property site and staff panel of a family estate agency in St Helier, Jersey.
-colors:
-  # Existe hoy. Two copies of the palette drift apart; see "Colors" for the recommended single set.
-  site-ink: "#151515"
-  site-paper: "#ffffff"
-  site-mist: "#f4f3f0"
-  site-line: "#e3e0da"
-  site-stone: "#77736c"
-  site-bronze: "#a56b3d"
-  site-bronze-dk: "#86542d"
-  site-ok: "#2f6b4f"
-  site-field-bg: "#fbfaf8"
-  site-team-bg: "#1f1f1f"
-  panel-ink: "#141414"
-  panel-paper: "#ffffff"
-  panel-mist: "#f2efe9"
-  panel-line: "#e2ddd4"
-  panel-stone: "#6b665e"
-  panel-bronze: "#8a6a3b"
-  panel-ok: "#1f6b3a"
-  panel-err: "#a32020"
-  panel-warn-bg: "#fff6e5"
-typography:
-  display:
-    fontFamily: "Tenor Sans, Gill Sans, Optima, sans-serif"
-    fontSize: "clamp(28px, 4vw, 52px)"
-    fontWeight: 400
-    lineHeight: 1.12
-    letterSpacing: "0.01em"
-  headline:
-    fontFamily: "Tenor Sans, Gill Sans, Optima, sans-serif"
-    fontSize: "clamp(24px, 3vw, 34px)"
-    fontWeight: 400
-    letterSpacing: "0.01em"
-  title:
-    fontFamily: "Tenor Sans, Gill Sans, Optima, sans-serif"
-    fontSize: "17px"
-    fontWeight: 400
-    lineHeight: 1.3
-  body:
-    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
-    fontSize: "15px"
-    fontWeight: 400
-    lineHeight: 1.65
-  label:
-    fontFamily: "Montserrat, Helvetica Neue, Arial, sans-serif"
-    fontSize: "11px"
-    fontWeight: 600
-    letterSpacing: "0.22em"
-  panel-body:
-    fontFamily: "Montserrat, system-ui, sans-serif"
-    fontSize: "14px"
-    fontWeight: 400
-    lineHeight: 1.5
-  panel-h1:
-    fontFamily: "Tenor Sans, Georgia, serif"
-    fontSize: "26px"
-    fontWeight: 400
-rounded:
-  pill: "999px"
-  site-r: "16px"
-  site-r-lg: "24px"
-  site-field: "12px"
-  panel-r: "14px"
-  panel-r-sm: "10px"
-  thumb: "8px"
-spacing:
-  wrap: "1240px"
-  gutter: "clamp(16px, 4vw, 40px)"
-  section: "clamp(56px, 8vw, 104px)"
-  panel-page: "24px 16px 120px"
-components:
-  button-primary:
-    backgroundColor: "{colors.site-ink}"
-    textColor: "{colors.site-paper}"
-    rounded: "{rounded.pill}"
-    padding: "13px 28px"
-  button-primary-hover:
-    backgroundColor: "{colors.site-bronze}"
-  panel-button-primary:
-    backgroundColor: "{colors.panel-ink}"
-    textColor: "{colors.panel-paper}"
-    rounded: "{rounded.pill}"
-    padding: "10px 20px"
-  field:
-    backgroundColor: "{colors.site-field-bg}"
-    rounded: "{rounded.site-field}"
-    padding: "13px 14px"
-  panel-card:
-    backgroundColor: "{colors.panel-paper}"
-    rounded: "{rounded.panel-r}"
-    padding: "24px"
----
+# Diseño de Hampton Estates Jersey
 
-# Design System: Hampton Estates Jersey
+Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/admin` (parte 2). Desde diciembre de 2026 no comparten paleta ni letra, y `tests/design.test.js` vigila cada una por su lado. Todo texto visible va en inglés británico; este documento explica en español.
 
-Documento de referencia para todo plan de implementación. Describe lo que **existe hoy** en el código (con `archivo:línea`) y separa lo que es **propuesta**. Si una regla no lleva la marca *Propuesta*, existe en el código. Nunca cites un token propuesto como si ya estuviera en el CSS: primero hay que añadirlo.
+# 1. La web pública
 
-Fuentes: web pública `site/index.html` (CSS en líneas 12-321, JS en 341-841) y `site/lib.js`; panel `admin/src/styles.css` y `admin/src/*.jsx`. Ignora `site/admin/` (es el build).
+## La idea: doce parroquias
+*El mar se queda, la tierra pasa.* El azul del papel de cartas de la agencia guarda lo que tiene que estar a la vista: dónde, cuánto, quién. Lo claro es lo que se lee. Y cada casa lleva por delante lo primero que pregunta un isleño: su parroquia.
 
-Regla D19: todo texto visible (web, panel, mensajes de la API) va en inglés. Este documento explica en español; tokens, clases y ejemplos de copy van en inglés.
+## Las reglas
+1. **Una página es mar o tierra.** Cada franja a todo el ancho lleva `.sea` o `.land`; esas dos clases fijan los colores de todo lo que hay encima (`--bg --fg --soft --rule --btn --btn-fg --here --chart`). Ninguna regla dice «sobre azul»: usa esas variables. Lo que no lleva fondo es tierra.
+2. **Un solo corte**: un tercio que se queda y dos que pasan (`.split`). Por debajo de 900 px, el mar pasa de estar al lado a estar arriba y abajo.
+3. **La parroquia es el titular en portada y listado; el nombre propio, en la ficha.** Nunca los dos en grande a la vez.
+4. **El granito (`--granite`) solo dice «aquí»**: la parroquia encendida y el botón, y solo sobre el mar. En tierra, las dos cosas son azules. Nunca es color de texto ni tiñe un bloque.
+5. **La isla, dos veces por página como mucho**: una que trabaja y la del pie.
+6. **La cursiva (`.voice`) es la agencia hablando, y solo en el mar.** En tierra se dan datos, en recta.
+7. **Un botón sólido por pantalla.** Lo demás son palabras con una raya debajo (`.btn.ghost`, `.link`).
+8. **Esquinas rectas, sin sombras, sin degradados.** Nada viaja: cambios de color de 0,2 s y nada más.
 
-## Overview
+## Dónde está cada cosa
+| Archivo | Qué lleva |
+|---|---|
+| `site/base.css` | Valores y piezas comunes. La primera hoja de todas las páginas; `site/404.html` la enlaza |
+| `site/home.css`, `catalog.css`, `listing.css` | Portada, listado, ficha. Solo en la app (`data-app`); las categorías piden además `catalog.css` |
+| `site/content.css` | Páginas de texto (`data-content`) |
+| `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
+| `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
+| `site/pages.js` | Las piezas en HTML. Las usan el servidor y el navegador, y tienen que dar **el mismo HTML**: nada de hora, azar ni ancho de pantalla |
 
-**Creative North Star: "The Bath Street Gallery"**
+`server/seo.js` mete las hojas dentro de la página al servirla: son archivos aparte para trabajar, no peticiones. Una zona no toca `:root`, `.btn`, `.card` ni otra pieza de la base; sus selectores empiezan por su raíz (`.hero …`, `.catalog …`).
 
-El comentario de cabecera del CSS lo dice (`site/index.html:13`): galería monocroma estilo Heider, imagen a sangre, titulares en sentence case con Tenor Sans y el bronce reservado para la acción y el precio. Es una agencia familiar desde 1982: la sensación es discreta, cálida y de oficio, no de portal inmobiliario. La foto de la casa es la protagonista; la interfaz se aparta.
+## Valores
+Todos son variables de `:root` en `base.css`. Un color, un tamaño o un espacio que no esté ahí no se usa.
 
-Dos superficies, un mismo mundo:
+| Color | Valor | Para |
+|---|---|---|
+| `--blue` | #2b6ca3 | El mar. En un negocio, #1b4a76 |
+| `--blue-deep` | #1f5485 | Pasar por encima, sobre claro |
+| `--blue-chart`, `--chart-light`, `--chart-lit` | #17436a, #c5d3df, #8db2cf | La isla en el mar, en tierra, y una parroquia con casas mientras se lee otra |
+| `--blue-ink` | #17436a | La tinta de los retratos y de lo ya vendido |
+| `--granite` | #f0c7b8 | «Aquí» |
+| `--shore`, `--white` | #f8efeb, #fff | Suelo de lectura; campos y letra sobre el mar |
+| `--ink`, `--ink-soft` | #323644, #566274 | Texto y segunda voz en tierra |
+| `--line`, `--line-sea` | #d5cbc7, blanco al 35 % | Rayas |
+| `--alert` | #a12b1f | Errores de formulario |
 
-- **Web pública (modo Persuade/Experience):** aireada, fotos grandes, tarjetas redondeadas (16-24px), botones píldora en mayúsculas espaciadas, revelado suave al hacer scroll. Densidad baja.
-- **Panel `/admin` (modo Operate):** misma tipografía y paleta, sin mayúsculas en titulares, cuerpo 14px, tablas y listas densas, fondo `mist` con tarjetas blancas. El último restyle (commit `3818771`) lo acercó a la web: píldoras, sombras suaves, barra de guardado flotante.
+Contraste AA medido en las dos paletas (mar y negocio) por la prueba. Dos letras propias, con su licencia en `site/assets/fonts/`: **Land** (Special Gothic, 400 a 600) para todo y **Sea** (Libre Caslon Condensed cursiva) para `.voice`. Un archivo de letra cambiado necesita un nombre nuevo (se guarda un año). Las dos tienen un repuesto con sus mismas medidas: al llegar la buena, nada salta.
 
-**Key Characteristics:**
-- Neutros cálidos (ink, paper, mist, line, stone) más **un** acento: bronce.
-- Tenor Sans para display, Montserrat para todo lo demás. Nada más.
-- Interactivos en píldora (`999px`); contenedores con radio medio; fotos siempre recortadas con `object-fit:cover`.
-- Movimiento corto y con propósito; todo se apaga con `prefers-reduced-motion`.
-- Solo tema claro (`color-scheme:light`, `site/index.html:17`). No hay modo oscuro.
+| Tamaño | 1440 / 390 px | Para |
+|---|---|---|
+| `--size-parish`, `--size-group` | 204 / 66, 101 / 58 | Parroquia como titular; sobre sus casas en el listado |
+| `--size-voice` | 58 / 36 | La agencia hablando |
+| `--size-heading`, `--size-title` | 42 / 30, 31 / 24 | Capítulo; nombre en una tarjeta |
+| `--size-lead`, `--size-text`, `--size-data` | 23 / 19, 18 / 17, 17 / 16 | Entradilla; texto; datos y tablas |
+| `--size-hint`, `--size-small` | 15, 14 | Ayudas; línea legal. Nada baja de 13 px |
 
-## Colors
+Espacio: `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `--s2` entre piezas · `--s3` entre capítulos · `--m` margen de página. `--column` es la línea de texto más larga; `--hit` (44 px), lo mínimo que se toca; `--field` (54 px), alto de campos y botones.
 
-Paleta cálida de galería: casi negro, blanco, un gris piedra y un bronce. El verde y el rojo solo comunican estado.
+| Ancho | Qué cambia |
+|---|---|
+| 1339 o menos | En la portada, el mapa y la lista dejan de ir al lado (`home.css`) |
+| 1240 o menos | El menú es un botón. `nav.js` usa el mismo número (hay prueba) |
+| 899 o menos | Una columna |
+| 599 o menos | Botones a todo el ancho; las tablas `.stack` se apilan |
+| 374 o menos | «Call» en vez del número |
+| 259 o menos | Un teléfono con zoom al 200 %: la casa sola, «Call» y «Menu» |
 
-### Primary
-- **Bronce Bath Street** (`site-bronze`, `site/index.html:15`; `panel-bronze`, `admin/src/styles.css:1`): hover de botones, precio, foco, pestaña activa, pill "Under offer". **Ojo:** la web y el panel usan dos bronces distintos (#a56b3d cobrizo frente a #8a6a3b dorado-oliva).
-- **Bronce profundo** (`site-bronze-dk`, `site/index.html:15`): definido pero hoy no se usa en ninguna regla.
+No añadas otros cortes sin motivo escrito.
 
-### Neutral
-- **Ink** (`site-ink` / `panel-ink`): texto, botón primario, fondos de chip seleccionado, pill "Sold".
-- **Paper** (#ffffff): fondo de la web; tarjetas del panel.
-- **Mist** (`site-mist` / `panel-mist`): bandas alternas de la web (reserva, calculadora, footer); fondo de página del panel.
-- **Line** (`site-line` / `panel-line`): bordes de 1px, separadores, borde de inputs.
-- **Stone** (`site-stone` / `panel-stone`): texto secundario, etiquetas, metadatos.
-- **Field bg** (#fbfaf8): fondo de inputs en ambas apps (`site/index.html:193`, `admin/src/styles.css:37`).
+## Las piezas
+Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 
-### Estado
-- **OK** (`site-ok`, `panel-ok`): confirmación de reserva (`site/index.html:221`), badge Published, switch activo.
-- **Error** (`panel-err`, `admin/src/styles.css:1`): solo existe en el panel. La web muestra errores en texto `stone` dentro de `.form-status`.
-- **Aviso** (`panel-warn-bg` #fff6e5 + borde izquierdo bronce, `admin/src/styles.css:65`): color suelto, no tokenizado.
-- Colores sueltos sin token: `#cfcac2` / `#cfc9bf` (hover de input), `#faf8f4` (hover de fila), `#fbf6ee` y `#c9c3b8` (dropzone), `#a9a49b`, `#cfcac2`, `#2b2b2b` (sección Team oscura, `site/index.html:148-165`).
+| Pieza | Cómo | Cuándo no |
+|---|---|---|
+| Foto de una casa | `foto(f, "wide" \| "half", {alt, first})` dentro de `<div class="ph">` | Nunca un `<img>` a mano. `first` solo para la única foto que espera la primera pantalla. El original, solo en el visor |
+| Tarjeta | `card(p, {place, parish, note, first})` | Con `parish` solo si la lista no va ya por parroquias. Dentro no se pone nada que se pulse |
+| Casas por parroquia | `byParish(PUB)`, `leadHome(PUB)`, `placeOf(p)` | |
+| Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
+| La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
+| Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
+| Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos | Solo en la ficha y en la cubierta de `/sell` |
+| Icono | `icono("left")`; los 18 están en `index.html` (`#i-…`), 24 × 24, trazo de 1,7, sin cerrar del todo | Nada de «‹», «×» ni emoji |
+| Retrato | `portrait(t)`; `portrait(t, true)` pequeño, junto a su nombre | |
+| Precio | `priceText(p)` | En títulos y descripciones, `titlePrice` |
+| Migas | `crumbs([[nombre, ruta], …])` | |
+| Lista con rayas | `ledger([[ruta, título, texto], …])` | |
+| Botón | `.btn`; segunda opción `.btn.ghost`; en grupo, `.btns` | Dos sólidos en la misma pantalla |
+| Enlaces sueltos | `.link`, `.linkbtn` (si es un `<button>`), `.phone-lg` | |
+| Texto | `.voice`, `.heading`, `.title`, `.lead`, `.hint`, `.prose` | `.voice` en tierra |
+| Datos | `<dl class="facts">`; tablas con `caption` y `th scope`. `.stack` en las de palabras; las de cifras siguen siendo tablas | |
+| Personas | `.people`, `.people-say`, `.person`; `.agent-mini` | |
+| Avisos | `.notice`, `.confirm`, `.empty` | |
+| Página o casa que ya no está | `.lost` | |
 
-### Contraste medido (WCAG 2.2, texto normal necesita 4.5:1)
-| Par | Ratio | Uso real | Veredicto |
-|---|---|---|---|
-| site-stone sobre paper | 4.72 | hints, meta | pasa |
-| site-stone sobre site-mist | **4.25** | footer 13px (`:292`), hints de `#book` | **falla AA** |
-| site-bronze sobre paper | **4.40** | `.price` 20px, `.specs h4` 11px, pestaña activa | **falla AA** (20px regular no es "texto grande") |
-| blanco sobre site-bronze | **4.40** | hover de `.btn`, `.pill.offer` 10px | **falla AA** |
-| site-bronze sobre #1f1f1f | **3.74** | `.agent .role` 11px | **falla AA** |
-| site-bronze-dk sobre paper / mist | 6.33 / 5.70 | (sin uso) | pasa |
-| panel-stone sobre panel-mist / paper | 4.96 / 5.70 | `.muted` | pasa |
-| panel-bronze sobre paper | 4.99 | `.unsaved`, hover | pasa |
-| panel-ok / panel-err sobre paper | 6.52 / 7.54 | mensajes | pasa |
-| line sobre paper (borde de input) | 1.32 | bordes de campos y chips | por debajo de 3:1 (WCAG 1.4.11) |
+`titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
 
-### Propuesta: una sola paleta para las dos apps
-Verificación 7-nov-2026 (EST-09): el panel ya usa este set en `admin/src/styles.css:1`, incluidos `--bronze-dk` y `--field-line`. La cabecera YAML y las mediciones anteriores conservan el estado del análisis original; para cambios del panel se toman los valores de este apartado y del CSS vigente.
+## Añadir una página
+1. Una entrada nueva en `server/content/` (con `page()` de `layout.js`) y su Function de una línea en `functions/`. Sale sola en el mapa del sitio.
+2. Franjas `.sea` y `.land`; un `<h1>` sin atributos; `.split` para lo que se queda y lo que pasa.
+3. Piezas de la tabla. Si de verdad falta una, va a `base.css` y aquí; si es de una sola zona, a su hoja.
+4. Míralo a 1440, 390, 820, 1920 y 320, con zoom al 200 %, sin JavaScript, sin movimiento y en papel (`@media print` en cada hoja que use fondos o `sticky`).
 
-Al tocar una pantalla, migra sus colores a este set (y nada nuevo fuera de él):
-- `--ink #151515`, `--paper #ffffff`, `--mist #f4f3f0`, `--line #e3e0da` (los de la web).
-- `--stone #6b665e` (el del panel: 5.13 sobre mist, arregla el footer y los hints).
-- `--bronze #a56b3d` solo para no-texto (foco, borde activo, `accent-color`) y display de 24px o más; `--bronze-dk #86542d` para texto bronce pequeño y para fondos con texto blanco (hover de botón, pill "Under offer"). El panel abandona #8a6a3b.
-- `--ok #2f6b4f`, `--err #a32020` (nuevo en la web), `--warn-bg #fff6e5`.
-- `--bronze-on-dark #c9a27e` (7.03 sobre #1f1f1f) para texto bronce en la sección Team.
-- `--field-line #8f8a82` (3.29 sobre #fbfaf8) para el borde de campos y chips no seleccionados en pantallas nuevas.
+## Lo que se comprueba siempre
+- AA, foco visible (3 px del color del texto), 44 px, 13 px, 320 px sin desborde.
+- **Se lee entera sin JavaScript.** Controles nativos primero; ARIA solo donde no llegan.
+- Una opción es siempre `input + span`: las pruebas pulsan el `span`.
+- Todo dato pasa por `esc()`; direcciones, por su validador (`safeMedia`, `safeHttps`, `embedUrl`). Sin `onclick=` y sin `style=` que no sea una variable (`--w`, `--photo`, `--r`).
+- Datos personales, nunca en el navegador (`localStorage`, dirección); el registro guarda en la pestaña solo lo no personal.
+- Nada de terceros hasta que el visitante lo pida (formulario, visita 3D). Ninguna librería.
+- Una foto en la primera pantalla. Salto (CLS) por debajo de 0,1.
+- Solo hechos que la agencia haya confirmado. Un cambio de aspecto no mueve la fecha `updated`.
 
-**The One Accent Rule.** El bronce marca la acción principal, el precio y el foco. Nunca fondos grandes, nunca iconos decorativos, nunca dos tonos de bronce compitiendo en una misma pantalla.
+# 2. El panel `/admin`
 
-**The Text-Not-Color Rule.** Un estado nunca se comunica solo con color: siempre lleva su etiqueta en texto (como el switch "Visible/Hidden", `admin/src/Listings.jsx:98`).
+Conserva su aspecto: galería cálida y neutra, densa y sobria. Referencias a `admin/src/styles.css` y `admin/src/*.jsx`. `site/requirements.css` se compila dentro del panel: tocarla lo cambia. Los iconos de la pestaña son los de la web.
 
-## Typography
+## Valores
+- **Color**: `--ink #151515`, `--paper #ffffff`, `--mist #f4f3f0` (fondo de página), `--line #e3e0da`, `--stone #6b665e` (texto secundario), `--bronze #a56b3d` solo para lo que no es texto (foco, borde activo, `accent-color`) y titulares de 24 px o más, `--bronze-dk #86542d` para texto pequeño y fondos con texto blanco, `--ok #2f6b4f`, `--err #a32020`, `--warn-bg #fff6e5`, `--field-line #8f8a82` (borde de campos). Nada nuevo fuera de este juego.
+- **Un solo acento.** El bronce marca la acción principal y el foco. Nunca fondos grandes ni iconos decorativos.
+- **Texto y no color.** Un estado lleva siempre su etiqueta escrita (como «Visible/Hidden»).
+- **Letra**: Tenor Sans para titulares (sin mayúsculas), Montserrat para lo demás, desde Google Fonts (`admin/index.html`). H1 26 px, H2 19 px, cuerpo 14 px/1,5, `.muted` y `label` 12 px. Cabeceras de tabla y `dt` en minúscula, 12 px/600 en `--stone`. Pesos 400, 500 y 600.
+- **Medidas**: contenedor de 1240 px (`.page`), 120 px abajo para la barra de guardado. Tarjetas de 14 px de radio, campos de 10 px, botones en píldora. Cortes en 760, 820 y 900 px.
+- **Capas**: menú de fila 3, barra de guardado 4, barra superior 5, ventana 20. El desenfoque, solo en las dos barras.
 
-**Display Font:** Tenor Sans (fallback web: Gill Sans, Optima, sans-serif; panel: Georgia, serif)
-**Body Font:** Montserrat (fallback web: Helvetica Neue, Arial; panel: system-ui)
+## Piezas
+- **Botones**: primario en tinta, píldora, mayúsculas 600, 10 × 20 px; `.sm` 6 × 14; `.ghost` con borde; `.danger` en rojo; apagado al 45 %. Enlace con aspecto de texto: `.linkish`.
+- **Tarjeta** `.card`: blanca, borde, sombra suave, 24 px.
+- **Campos**: `label` envuelve; foco con borde bronce y halo; error con `aria-invalid` y `<small id="e-…" class="err">` enlazado por `aria-describedby`.
+- **Navegación**: barra oscura con píldoras y `aria-current="page"`.
+- **Segmentado** `.seg` con `aria-pressed` y contador; **filtros** `.filters` con recuento `aria-live`.
+- **Tabla** `table.list`: bajo 760 px cada fila es una tarjeta. Acciones de fila en `<details class="row-menu">`. Reordenar: arrastre y botones ↑ ↓ (`.nudge`).
+- **Bandeja** `.inbox` (340 px y detalle) y **editor** `.editor` (lateral de 280 px).
+- **Estados** `.badge` en contorno; interruptor `role="switch"` con su texto.
+- **Ventanas**: `role="dialog"` y el resto `inert`; confirmar con `window.confirm`; borrar del todo pide teclear el número.
+- **Mensajes**: sin avisos flotantes. `<p role="status" class="ok">` o `role="alert" class="err"` junto a la acción.
+- **Barra de guardado** `.actionbar`: fija abajo, «Unsaved changes», aviso al salir (`unsaved.js`).
+- **Vacío**: `.empty.card` con la causa y un botón. **Cargando**: texto que dice qué.
 
-**Character:** Tenor Sans en sentence case y con tracking `.01em` da el tono discreto de agencia; Montserrat a 15px con interlineado amplio la legibilidad. Carga: la web, desde `site/assets/fonts/` con `font-display:swap` (`site/index.html`); el panel, desde Google Fonts (`admin/index.html`).
-
-### Hierarchy (web)
-- **Display** (400, `clamp(28px,4vw,52px)`, lh 1.12, máx. 28ch): títulos del hero, con un máximo de dos líneas a 1280px para el título actual más largo. El H1 del carrusel es el título accesible de la galería; cada propiedad lleva H2.
-- **Headline** (400, `clamp(24px,3vw,34px)`, sentence case, `.01em`): H2 de sección (`:27-28`). H1 de ficha `clamp(24px,2.6vw,32px)` (`:249`).
-- **Title** (400, 17px, lh 1.3): título de tarjeta (`:133`); agente 22px (`:155`).
-- **Body** (400, 15px, lh 1.65): todo el texto (`:21`); prosa a 68ch máx. (`:265`).
-- **Label** (600, 11px, `.22em`, mayúsculas, stone): `.eyebrow` (`:29`). Etiquetas de campo 10px `.18em` (`:192`). Botón 12px `.16em` (`:30`).
-- **Numérico:** precio en Tenor 20px bronce (`:135`), 30px en ficha (`:250`); cifras con `.num` (tabular-nums, `:36`).
-
-### Hierarchy (panel)
-- H1 26px, H2 19px, Tenor sin mayúsculas (`admin/src/styles.css:6-7`); cuerpo 14px/1.5 (`:5`); `.muted` y `label` 12px stone (`:29`, `:36`); cabeceras de tabla, `dt` y días en sentence case, 12px/600 stone, sin tracking; botón 12px `.08em` (`:22`).
-
-**The Two Fonts Rule.** No se añade ninguna familia nueva. Pesos permitidos: 400, 500, 600.
-
-**Propuesta:** quitar el peso 300 de la URL de la web (se carga y no se usa) y cambiar los `font-weight:700` del panel (`styles.css:95`, `:139`) a 600, porque 700 no se carga y el navegador lo sintetiza.
-
-## Layout
-
-- **Contenedor:** 1240px en ambas apps (`site/index.html:17` `--wrap`, `admin/src/styles.css:17` `.page`). Gutter web `clamp(16px,4vw,40px)` (`:26`); panel 16px lateral y 120px abajo para no tapar con la barra de guardado.
-- **Ritmo web:** sección `clamp(56px,8vw,104px)` (`:104`); cabecera de sección con 36px debajo (`:107`); rejilla de tarjetas `auto-fill minmax(280px,1fr)`, gap 40px/28px (`:118`).
-- **Escala de espacios observada:** 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 28, 32, 36, 40, 48, 64. *Propuesta:* en código nuevo usar solo **4, 8, 12, 16, 24, 32, 48, 64** (más el `clamp` de sección).
-- **Detalle web:** media + resumen fijo de 360px (`.d-top`, `:233`), luego 1.3fr/1fr (`.detail`, `:262`); en móvil una columna y barra fija inferior con precio y CTA (`.mbar`, `:311-313`).
-- **Panel lista/detalle:** bandeja 340px + detalle (`.inbox`, `styles.css:88`); editor con lateral fijo de 280px + secciones en tarjetas (`.editor`, `:55-56`).
-- **Breakpoints observados:** web 480, 560, 640, 720, 760, 820, 860, 900, 980; panel 760, 820, 900. *Propuesta:* en código nuevo solo **480** (teléfono pequeño), **760** (apilar columnas, tabla a tarjetas) y **980** (dos columnas de detalle). Mobile-first: estilos base para móvil, `min-width` para ampliar.
-- **Z-index observado:** web hero 1/2, `.mbar` 15, header 20, skip 50; panel row-menu 3, actionbar 4, bar 5, modal 20. No inventes valores fuera de estos niveles.
-
-**The Density Split Rule.** La web respira (secciones de 56-104px, tarjetas sin borde); el panel es compacto (celdas 10-12px, gaps 8-16px). Una pantalla nueva hereda la densidad de su app, no la de la otra.
-
-## Elevation & Depth
-
-Casi plano. La profundidad la dan las bandas `mist` y la foto; la sombra solo marca lo que flota o responde al hover.
-
-- **Web `--shadow`** `0 24px 60px -30px rgba(21,21,21,.28)` (`site/index.html:17`): hover de foto de tarjeta, formulario de reserva, confirmación, tour 3D.
-- **Panel `--shadow`** `0 1px 2px rgba(20,20,20,.04), 0 12px 32px -18px rgba(20,20,20,.22)` (`styles.css:3`): tarjetas, tablas, bandeja.
-- **Flotantes del panel:** actionbar `0 18px 40px -16px rgba(20,20,20,.3)` (`:66`), menú de fila `0 12px 32px rgba(20,20,20,.14)` (`:110`).
-- **Vidrio:** solo dos piezas con `backdrop-filter: blur(8px)`: barra superior y actionbar del panel (`:12`, `:66`).
-
-**The Flat-By-Default Rule.** En la web, una superficie solo lleva sombra si flota sobre otra o responde al hover. Nada de blur nuevo: los dos usos actuales son el tope.
-
-## Shapes
-
-- **Píldora 999px:** botones (`site:30`, `styles.css:22`), chips de opción (`site:200`), pills de estado (`site:129`), segmentado y nav del panel (`styles.css:14`, `:31`), badges (`:48`).
-- **Tarjeta:** web 16px (`--r`), contenedores grandes 24px (`--r-lg`: feature, agente, formulario, tour, calculadora); panel 14px (`--r`).
-- **Campo y tarjeta de opción:** web 12px fijo en el CSS (`site:193`) y 16px para `.opt`; panel 10px (`--r-sm`). Chip de día 14px (`site:215`). Miniaturas 8-10px.
-- **Restos cuadrados en la web:** `.tabs button` (`:110`), `.chips span` (`:144`), `.tag` (`:275`), `.menu-btn` (`:47`), `.lb-close` (`:307`), `.empty` (`:136`), `.cancelled` (`:227`).
-
-*Propuesta* (escala única): píldora para todo lo que se pulsa; **12px** campos y tarjetas de opción; **16px** tarjetas; **24px** superficies grandes de la web; **8px** miniaturas e ítems de menú. Los restos cuadrados pasan a píldora o 12px cuando se toque su pantalla.
-
-## Components
-
-### Buttons
-- **Primario:** ink con texto blanco, píldora, mayúsculas 600; hover a bronce; `:active` `scale(.98)` (`site:30-32`, `styles.css:22-24`). Web `13px 28px`; panel `10px 20px`; `.sm` `6px 14px` 11px.
-- **Ghost:** transparente con borde ink; hover se rellena de ink (`site:33-34`, `styles.css:26`). **Light** (blanco) sobre fotos (`site:35`).
-- **Danger** (solo panel): texto y borde `err`, hover relleno (`styles.css:27`).
-- **Disabled:** el panel lo tiene (`opacity:.45`, `styles.css:25`); la web **no** (su `.btn:hover` se aplica aunque esté deshabilitado). Pantallas nuevas de la web deben añadir el estado.
-- **Texto-enlace:** `.linkbtn` web (`:115`), `.linkish` panel (`styles.css:61`).
-
-### Chips y opciones (radio/checkbox reales)
-- **`.opts`** (`site:197-220`): `<label><input type=radio><span>…</span></label>`; el input queda oculto, el `span` es una píldora 9px 18px; marcado = ink con texto blanco; foco visible con `:focus-visible + span`.
-- **Tarjeta de opción `.opts.cards .opt`** (`:203-212`): icono 46px, título 600 14px, `small` stone; marcado = borde ink doble y check circular arriba a la derecha.
-- **Chip de día `.opts.days .day`** (`:213-217`): fila con scroll-snap horizontal, día de semana / número / mes; `aria-label` con la fecha completa (`:387`).
-- **Chips informativos `.chips`** (`:143`): no interactivos.
-
-### Cards / Containers
-- **Tarjeta de propiedad** (`site:118-135`, marcado en `card()` `:361-368`): foto 4:3 con radio 16px, pill de estado arriba a la izquierda, "3D tour" a la derecha, lugar (eyebrow), título, meta, precio. Hover: sube 4px, sombra y zoom de foto 1.04. Sin foto: "Photo unavailable" (`:126-128`).
-- **Tarjeta del panel `.card`** (`styles.css:18`): blanco, borde line, radio 14px, sombra, padding 24px.
-
-### Inputs / Fields
-- Web `.field` (`site:190-195`): etiqueta encima (10px mayúsculas stone), campo de 13px 14px, radio 12px, fondo #fbfaf8; foco = borde bronce + halo `0 0 0 3px rgba(165,107,61,.15)`.
-- Panel (`styles.css:36-41`): `label` envuelve (grid, 12px stone); foco igual con su bronce; error con `aria-invalid` (borde err) y `<small id="e-…" class="err">` enlazado por `aria-describedby` (`ListingEditor.jsx:76-79`).
-
-### Navigation
-- Web: header sticky de 72px, nav en mayúsculas 12px, menú desplegable bajo 860px con `aria-expanded` y Escape (`site:39-63`, `:777`); skip link (`:64-65`).
-- Panel: barra oscura translúcida, nav en píldoras con `aria-current="page"` (`styles.css:12-16`, `App.jsx:50-55`). No tiene skip link.
-
-### Tabs, segmentados y filtros
-- **Filtro web `.tabs`** (`site:109-111`): botones con `aria-pressed` dentro de `role="group"` (`:482-483`).
-- **Pestañas de medios `.media-tabs`** (`site:235-237`): ARIA tablist real, `aria-selected`, tabindex itinerante y flechas (`:625-626`, `:745`); activa con subrayado bronce.
-- **Segmentado del panel `.seg`** (`styles.css:31-34`): píldoras con `aria-pressed` y contador (`Listings.jsx:60-61`).
-- **Filtros del panel `.filters`** (`styles.css:35`): fila flex de `label > select/input`, con recuento vivo `aria-live` (`Listings.jsx:71`).
-
-### Tables y listas
-- `table.list` (`styles.css:42-47`): cabecera 12px/600 en sentence case, celdas 10px 12px, hover #faf8f4; bajo 760px cada fila pasa a tarjeta en grid (`:53`).
-- Acciones de fila en `<details class="row-menu">` (`:106-112`, `Listings.jsx:101-106`).
-- Reordenar: arrastre más botones ↑ ↓ `.nudge` como alternativa sin arrastre (`styles.css:133-136`).
-- Bandeja `.inbox-list` (`:88-99`): botones con `aria-current`, borde izquierdo bronce en el activo, nombre en negrita si es nuevo.
-
-### Status
-- **Web `.pill`** sobre la foto (`site:129-132`): blanco por defecto, `sold` ink, `offer` bronce, `tour` ink.
-- **Panel `.badge`** en contorno (`styles.css:48-49`): `published` ok, `draft` stone, `archived` bronce.
-- **Switch** `role="switch"` con texto "Visible/Hidden" (`styles.css:121-126`).
-
-### Dialogs, mensajes y barra de guardado
-- **Web:** lightbox con `<dialog>` nativo y bloqueo de scroll (`site:303-310`).
-- **Panel:** modal de sesión caducada como `div role="dialog" aria-modal` y el resto con `inert` (`App.jsx:48`, `:60-64`); confirmaciones con `window.confirm` (`Listings.jsx:18`); borrado permanente pidiendo teclear el ID (`ListingEditor.jsx:161-164`).
-- **Mensajes:** no hay toasts. Patrón `<p role="status" class="ok">` o `role="alert" class="err"` junto a la acción (`Listings.jsx:73`). Web: `.form-status` con `aria-live="polite"` (`site:395`) y confirmación `.confirm` que recibe el foco (`:428`).
-- **Barra de guardado `.actionbar`** (`styles.css:66-67`, `:100`; `ListingEditor.jsx:152-165`): fija abajo, centrada, blanca translúcida; "Unsaved changes" en bronce, Save deshabilitado si no hay cambios, aviso al salir (`unsaved.js`).
-
-### Empty, loading y error
-- **Vacío:** web `.empty` con borde discontinuo y la acción en el texto (`site:136`, `:586`); panel `.empty.card` con causa y botón ("No listings match these filters." + "Clear filters", `Listings.jsx:108-111`; copy por pestaña en `Viewings.jsx:6-7`).
-- **Cargando:** texto simple "Loading listings…" (`Listings.jsx:45`). No hay skeletons.
-- **Error de carga:** web `role="alert"` con "Try again" (`site:837-838`); panel `<p role="alert" class="err">` (`Listings.jsx:44`).
-
-## Do's and Don'ts
-
-### Do:
-- **Do** mantener títulos y direcciones en sentence case; reservar la voz en mayúsculas para logo, navegación y botones de la web, y botones del panel.
-- **Do** separar los metadatos en elementos `.meta > span` cuando hay tres o más hechos (R1); como máximo un «·» en una línea. En un `<option>` nativo, usar comas.
-- **Do** usar cabeceras de tabla, `dt` y días de panel en sentence case, 12px/600 stone y sin tracking (R2). Rangos con guion corto; «—» solo como valor vacío.
-- **Do** usar scroll-snap nativo para las galerías, sin autoplay; flechas, contador y teclado acompañan al gesto. Con hasta cinco propiedades no se repiten bloques Featured; con seis o más, máximo dos.
-- **Do** usar las clases existentes antes de crear otras: `.btn`, `.opts`, `.field`, `.card`, `.seg`, `table.list`, `.badge`, `.empty`, `.actionbar`.
-- **Do** construir cada pantalla del panel alrededor de la decisión que se toma en ella (qué revisar, a quién llamar), no del esquema "stats + gráfico + tabla".
-- **Do** usar fotos reales de la propiedad con `object-fit:cover` dentro de un contenedor con `aspect-ratio`.
-- **Do** dar a cada vacío su causa y su siguiente acción, y distinguir "sin datos todavía" de "filtrado a nada".
-- **Do** poner el campo decisivo pronto en tablas (en Applicants: Stage, cola y Matches antes que el email).
-- **Do** escribir copy funcional en inglés, en sentence case, sin exclamaciones ("Couldn't save. Try again.").
-
-### Don't:
-- **Don't** añadir un segundo acento (azul, morado, verde decorativo) ni degradados; el verde y el rojo son solo estado.
-- **Don't** usar emoji en la interfaz, tampoco para ✅ ❌ ❓ de requisitos: usa texto ("Meets", "Fails", "Unknown") con un glifo simple.
-- **Don't** poner un eyebrow encima de cada titular. La portada tiene como máximo dos; los títulos de sección y de ficha se sostienen solos.
-- **Don't** añadir animaciones en bucle; el único bucle existente (anillo del tour 3D, `site:177`) no es un patrón a copiar.
-- **Don't** inventar datos de relleno ("John Doe", cifras con deltas): campos vacíos o placeholders honestos ("Your name", "name@example.com").
-- **Don't** usar "—" como separador en frases nuevas; sí se mantiene como celda vacía en el panel (`format.js` `priceText`, `fmtDate`).
-- **Don't** introducir modo oscuro parcial ni secciones invertidas nuevas; si llega, será una decisión de toda la app.
+## Reglas
+- Cada pantalla gira alrededor de la decisión que se toma en ella, no de «cifras, gráfico y tabla». El campo decisivo, pronto.
+- Clases existentes antes que nuevas. Rangos con guion corto; «—» solo como valor vacío.
+- Sin emoji, degradados, segundo acento, modo oscuro parcial ni datos inventados.
+- Lo que se arrastra tiene botones. Objetivo de 32 px como mínimo. Todo movimiento se apaga con `prefers-reduced-motion`.
+- Nunca `dangerouslySetInnerHTML`; enlaces por `safeHref` (`format.js`); los errores de la API, como texto; subidas reducidas con `resizeImage`.
 
 ## Patrones para pantallas nuevas (propuesta)
-
-Todo este apartado es propuesta construida con piezas que existen; donde hace falta algo nuevo se dice.
-
-### Densidad
-| | Web pública | Panel |
-|---|---|---|
-| Cuerpo | 15px/1.65 (16px en inputs del asistente) | 14px/1.5 |
-| Objetivo táctil | 44px mínimo | 32px mínimo (24px absoluto, WCAG 2.5.8) |
-| Separación de bloques | 24-48px | 12-16px |
-| Titulares | Tenor en sentence case, `.01em` | Tenor en sentence case |
-
 ### Lista + detalle (Applicants, Properties, Action inbox)
 - Cabecera: `.head` con H1 y una acción primaria a la derecha (`New applicant`). Debajo `.seg` para la dimensión principal con contadores (Applicants: `To Let` / `To Buy` / `All`; Inbox: `Needs action` / `For info`), luego `.filters` y el recuento `aria-live`.
 - Applicants: `table.list` (o tarjetas bajo 760px). Columnas: Name, Phone, Applied, Stage, Queue, Matches ("12 found · 3 confirmed · 2 available"), Last contact, Assigned to. Orden por fecha con un `<button>` en la cabecera y `aria-sort`.
@@ -329,17 +158,6 @@ Todo este apartado es propuesta construida con piezas que existen; donde hace fa
 - Reject abre el selector de motivo (price, area, size, condition, other) elegible con 1-5 o con clic; Escape cancela.
 - Tras cada acción: mensaje `role="status"` ("Approved. 14 left.") con `Undo` disponible hasta la siguiente acción; el foco vuelve a la tarjeta siguiente.
 - Aprobación en lote por umbral con confirmación que dice cuántas.
-
-### Asistente de registro (web, mobile-first)
-- Una pregunta por pantalla: H2 con la pregunta (`What are you looking for?`), opciones con `.opts` (píldoras) o `.opts.cards` (To Let / To Buy), multi-selección con checkboxes en el mismo estilo (parroquias).
-- Progreso: texto "Step 2 of 6" siempre visible más una barra fina sin pista de fondo; anunciado al cambiar de paso.
-- Al avanzar: foco al H2 del paso (`tabindex="-1"`), como hace la confirmación de reserva.
-- Acciones abajo, fijas en móvil como `.mbar` (con `safe-area-inset-bottom`): `Continue` primario a todo el ancho y `Back` como texto. Nada se pierde al volver.
-- Inputs de 16px (evita el zoom de iOS), `autocomplete` correcto (`name`, `email`, `tel`), `inputmode` numérico en presupuesto.
-- Validación al pulsar `Continue`: mensaje bajo el campo con `aria-describedby`, `aria-invalid`, foco al primer error. Errores de la API en `.form-status` (texto, `role="alert"`).
-- Turnstile en el último paso, con `render=explicit` y el mismo plan B que la reserva: si no carga en 6s, mostrar el teléfono (`site:403-406`).
-- Consentimiento: casillas sin marcar; tratamiento necesario separado del marketing opcional; enlace al aviso de privacidad junto a la casilla.
-- Al enviar: confirmación como `.confirm` (verde, foco) con el resultado ("We found 7 homes that match right now…").
 
 ### Badges de estado (aplicante, match, propiedad)
 Un único componente `.badge` en contorno con cinco tonos, siempre con texto:
@@ -358,42 +176,3 @@ Un único componente `.badge` en contorno con cinco tonos, siempre con texto:
 - Cargando: texto que dice qué carga ("Loading applicants…"); si la carga pasa de ~300ms en listas, filas fantasma con la altura real de la fila, sin shimmer en bucle bajo reduced motion.
 - Vacío: tres variantes distintas (primera vez con la acción que lo llena; filtrado a nada con "Clear filters"; sin permiso con a quién pedirlo).
 - Error: qué falló y qué hacer, junto a la acción que lo causó; conserva lo escrito ("Your details are still here", `site:422`).
-
-## Requisitos verificables
-
-### Accesibilidad
-- [ ] Texto normal ≥ 4.5:1 y solo el texto de 24px o más puede bajar a 3:1; bordes de controles y foco ≥ 3:1. Comprobar con la tabla de Colors; bronce pequeño = `bronze-dk`.
-- [ ] Foco visible en todo: `:focus-visible` 2px bronce con offset 2px (`site:25`, `styles.css:9`); nunca `outline:none` sin sustituto.
-- [ ] Controles nativos primero (`button`, `input type=radio/checkbox`, `dialog`, `details`); ARIA solo para tablist, switch y live regions como ya se hace.
-- [ ] Cada input con `<label>` asociado; errores con `aria-invalid` + `aria-describedby`; el placeholder nunca es la etiqueta.
-- [ ] Mensajes dinámicos con `role="status"` / `role="alert"` o `aria-live="polite"`.
-- [ ] Todo lo que se arrastra tiene alternativa con botones (como `.nudge`).
-- [ ] Atajos de una tecla solo con el foco en su componente.
-- [ ] Imágenes con significado con `alt` descriptivo; decorativas `alt=""`.
-- [ ] Todo funciona con teclado y a 200% de zoom; nada queda tapado por la barra sticky o la actionbar (`scroll-margin`).
-- [ ] Movimiento: todo `transition`/`animation` nuevo desactivado bajo `prefers-reduced-motion: reduce`. El panel ya lo hace global (`styles.css:128`); la web va por componentes (`site:83`, `:86`, `:186`, JS `:543`, `:552`, `:793`) y hoy se le escapan `scroll-behavior:smooth` (`:20`), el zoom de foto de tarjeta (`:124-125`) y el gris del agente (`:152`).
-
-### Rendimiento
-- [ ] Ninguna fuente, peso o librería nueva sin una razón escrita en el plan; preferir CSS y JS nativos.
-- [ ] Toda `<img>` nueva va en un contenedor con `aspect-ratio` o con `width`/`height` (CLS < 0.1); `loading="lazy"` fuera del primer pantallazo.
-- [ ] Listados usan miniaturas (`/media/<id>?thumb`, o `wix(url,w,h)` al tamaño mostrado); nunca el original en una lista.
-- [ ] Subidas redimensionadas en el navegador con `resizeImage` (`admin/src/image.js`).
-- [ ] Animar solo `transform` y `opacity`, 150-350ms para estados de UI; revelados con IntersectionObserver, nunca con `scroll` listeners.
-- [ ] Scripts de terceros `async` y solo donde se usan (Turnstile en formularios).
-
-### Seguridad frontend
-- [ ] En la web, todo dato interpolado en HTML pasa por `esc()` (`site/lib.js:2`); para texto suelto, `textContent`. Nada de `innerHTML` con datos sin escapar.
-- [ ] En el panel, nunca `dangerouslySetInnerHTML`.
-- [ ] URLs solo tras su validador: `safeMedia`, `safeHttps`, `embedUrl`, `safeUrl` (`site/lib.js:4-16`), `safeHref` en el panel (`format.js`). Iframes solo de `EMBED_HOSTS`.
-- [ ] Compatible con una CSP futura: **sin handlers inline** (`onclick=`; el único que existe es `site:838`), sin `javascript:` y sin atributos `style=` nuevos (usa clases; `el.style.setProperty` sí vale). El sitio todavía no envía CSP (`site/_headers`).
-- [ ] Enlaces `target="_blank"` con `rel="noopener noreferrer"`.
-- [ ] Datos personales (nombre, email, móvil, estatus de vivienda) nunca en `localStorage`; el asistente solo guarda en el navegador respuestas no personales.
-- [ ] Validación del cliente solo para ayudar; Turnstile y reglas se verifican en el servidor.
-- [ ] Mensajes de error de la API mostrados como texto, nunca como HTML.
-
-
-### Public catalogue and hero update · 7 November 2026
-
-The catalogue photo choices are Rent, Buy, Commercial and International. Commercial keeps the existing business operation filter; International selects the existing international region and persists in shared URLs even with a small catalogue. Changing between these choices clears the other category filter. Empty categories offer the existing search registration and Show all actions.
-
-At desktop widths, a hovered or keyboard-focused category widens; the photograph also zooms. Tablet uses two columns, phones stacked bands, and reduced motion keeps widths stable without animation. Hero arrows and one progress bar per property sit over the photograph; a hidden live counter supplies the same information to assistive technology. Native swipe and keyboard navigation remain available, with no autoplay.
