@@ -46,7 +46,7 @@ async function shot(page, name, width) {
         const photo = await box(page, '.hero .ph'), name = await box(page, '.hero-home');
         assert.ok(photo.width >= width * (width === 390 ? 1 : .66) - 16 && photo.bottom < 844 && name.top < 844, `the first screen shows the home and its name: ${JSON.stringify([photo, name])}`);
         assert.equal(await page.$eval('.hero', el => [...el.querySelectorAll('.btn')].length), 1, 'one solid button');
-        assert.deepEqual(await page.locator('.parishes h3').allTextContents(), ['St Saviour', 'Outside Jersey']);
+        assert.deepEqual(await page.locator('.parishes h3').allTextContents(), ['St Saviour', 'Normandy', 'And yours?Free valuation']);
         // The parish of the line being read stays lit on the island; pressing the photo opens the home.
         assert.equal(await page.locator('.index .lit a').count(), 1);
         const lit = () => page.$eval('.index .p-st-saviour', el => getComputedStyle(el).fill);
@@ -92,7 +92,7 @@ async function shot(page, name, width) {
       if (cases.includes('catalog')) {
         const {ctx, page} = await open(browser, width, [listing(), {...listing(1), operation:'business', use:'commercial'}, {...listing(2), region:'international'}, {...listing(3), region:'international', operation:'rent'}], 'properties');
         await page.waitForSelector('.op-buttons a');
-        assert.deepEqual(await page.locator('.op-buttons a').allTextContents(), ['Buy1','Rent0','Commercial1','Outside Jersey2']);
+        assert.deepEqual(await page.locator('.op-buttons a').allTextContents(), ['Homes for sale1','Homes to rent0','Businesses for sale1','Outside Jersey2']);
         // The first home shows on the first screen, under its parish; on a wide one the sea with the filters and the island stays.
         assert.equal(await page.locator('.group h2').first().textContent(), 'St Saviour');
         assert.ok((await page.locator('#grid .card .ph').first().boundingBox()).y < 844 - 200, 'the first home is on the first screen');

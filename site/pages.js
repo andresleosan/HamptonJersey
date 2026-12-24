@@ -139,11 +139,14 @@ function isla({on = [], counts = null, pick = false, office = false, label = ""}
 const placeOf = p => area(p) || REGIONS[p.region];
 // The homes by parish: that of the home the front page opens with, the others from A to Z, and last those without one and those
 // abroad. [{key: "st-helier", name: "St Helier", homes}], each list in the order it came.
+// name says only what is known: "Jersey" without a parish; abroad, the place when all of them are in the same one ("Normandy, France").
 const groupOf = p => p.region !== "jersey" ? "Outside Jersey" : p.parish || "Elsewhere in Jersey";
+const abroad = p => [...new Set([area(p), p.country])].filter(Boolean).join(", ");
 function byParish(list) {
   const first = leadHome(list), rank = name => first && name === groupOf(first) ? 0 : name === "Outside Jersey" ? 3 : name === "Elsewhere in Jersey" ? 2 : 1;
   const names = [...new Set(list.map(groupOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
-  return names.map(name => ({key: slug(name), name, homes: list.filter(p => groupOf(p) === name)}));
+  return names.map(group => { const homes = list.filter(p => groupOf(p) === group), places = [...new Set(homes.map(abroad))];
+    return {key: slug(group), name: group === "Elsewhere in Jersey" ? "Jersey" : group === "Outside Jersey" && places.length === 1 && places[0] || group, homes}; });
 }
 // The home the front page opens with: the first star of the panel still on the market or, without stars, the newest.
 const leadHome = PUB => { const free = PUB.filter(p => !isSold(p));
@@ -210,12 +213,16 @@ const cardLine = p => { const line = (p.summary[0] || "").replace(/^[-•]\s*/, 
   return line && line !== line.toUpperCase() && line.toLowerCase() !== p.title.toLowerCase() ? line : headline(p); };
 // "Under offer", "Sold", "Let agreed": said beside the price. "For sale" and "To let" go without saying.
 const statusOf = p => { const s = String(p.status ?? "").trim(); return isSold(p) || /offer/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""; };
+const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
+// What rules a home in or out before opening it: its rooms and, to rent, who may live there. Nothing where the panel says nothing.
+const LETS = {qualified: "Qualified", registered: "Registered, open to every status"};
+const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(" · ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
 // the name, where the list is not already by parish. note: a few words after the price ("9% less").
 function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
-  const f = coverOf(p), size = sizeOf(f), status = statusOf(p);
+  const f = coverOf(p), size = sizeOf(f), status = statusOf(p), keys = keysOf(p);
   return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: p.title, first})}</div>
-    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>
+    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>${keys && `<p class="keys">${keys}</p>`}
     <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}${note && ` <span class="compare">${esc(note)}</span>`}</p></a>`;
 }
 
@@ -226,9 +233,14 @@ const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER
   || PUB.some(p => matches(p, {...NO_FILTER, ...(key === "max" && {op: filter.op}), [key]: v})));
 const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
 const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
-  .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("");
-const maxOptions = (PUB, filter) => `<option value="0">No limit</option>` +
-  offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
+  .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+ bedrooms" : "Any bedrooms"}</option>`).join("");
+const maxOptions = (PUB, filter) => `<option value="0">Any price</option>` +
+  offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>Up to ${short(n, filter.op).replace(" pcm", "")}</option>`).join("");
+
+// The kinds of property, by the names they have on every page; each with its own page, or /properties with the choice made.
+const KINDS = [["sale", "Homes for sale"], ["rent", "Homes to rent"], ["business", "Businesses for sale"], ["international", "Outside Jersey"]];
+const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all"};
+const kindPath = (op, categories = {}) => categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`;
 
 // ---------- home ----------
 // ponytail: with only a few listings /properties has no filters; they come back at FEW_MAX + 1.
@@ -236,64 +248,71 @@ const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
 // A photo that can fill two thirds of the page: landscape and not small. Without a known size, it is taken as one.
 const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0] > size[1] && size[0] >= 1000; };
 const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) + (status && ` <span class="status">${esc(status)}</span>`); };
-// One home opens the page; every home has a line, by parish, beside the island; and the four newest of the others are shown.
-function homeHtml({PUB, TEAM, savedSearches}) {
-  const lead = leadHome(PUB), rooms = lead && [[lead.beds, "bedroom"], [lead.baths, "bathroom"]].filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`).join(", ");
-  const groups = byParish(PUB), inJersey = groups.filter(g => PARISHES[g.name]);
-  // Two rows: a small one and a large one, a large one and a small one. The large places go to the photos that can fill them.
-  const [large1, large2, small1, small2] = homePicks(PUB.filter(p => p !== lead), 4).sort((a, b) => fillsPage(b) - fillsPage(a))
-    .map((p, i) => card(p, {place: i < 2 ? "wide" : "half", parish: true}));
-  const say = (text, links) => `<div class="latest-say"><p class="lead">${text}</p><div class="btns">${links}</div></div>`;
-  const now = say("Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.", '<a class="btn ghost" href="/properties">View all properties</a>');
-  const wanted = say("Not seeing the right home? Register your search and our team will be in touch.", `<a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}`);
-  // A parish with many homes shows four and says how many more; the list has them all.
+// Which photos take the large places: one that can fill them, of a home for sale, and that the panel says is good to look at:
+// its caption names the outside, or staff starred the home. Equal, in the panel's order.
+const OUTSIDE = /exterior|front|fa[cç]ade|fachada|garden/i;
+const showing = p => 4 * fillsPage(p) + 2 * (p.operation === "sale" && !isTrade(p)) + (!!p.featured || OUTSIDE.test(coverOf(p).caption || ""));
+const bestFirst = list => [...list].sort((a, b) => showing(b) - showing(a));
+// A parish in one line, for a phone: its only home, or how many and from what price.
+function inShort(homes) {
+  if (homes.length === 1) return `${titled(homes[0].title)}, ${withStatus(homes[0])}`;
+  const prices = homes.filter(p => p.operation === "sale" && !isSold(p) && p.currency === "GBP" && p.salePrice != null).map(p => p.salePrice);
+  return `${homes.length} properties${prices.length > 1 ? `, from ${money(Math.min(...prices), "GBP")}` : ""}`;
+}
+// One home opens the page; two of the newest follow, with the ways in for whoever buys, rents or looks for a business; then every
+// home, by parish, beside the island; and two more.
+function homeHtml({PUB, TEAM, savedSearches, categories}) {
+  const lead = leadHome(PUB), keys = lead && keysOf(lead), groups = byParish(PUB), inJersey = groups.filter(g => PARISHES[g.name]);
+  const picks = homePicks(PUB.filter(p => p !== lead), 4), large = bestFirst(picks).slice(0, 2), small = picks.filter(p => !large.includes(p));
+  const shown = (p, size) => p ? `<div class="${size}">${card(p, {place: size === "large" ? "wide" : "(max-width: 599px) 45vw, 34vw", parish: true})}</div>` : "";
+  const kinds = KINDS.slice(0, 3).map(([op, word]) => [kindPath(op, categories), word, PUB.filter(p => matches(p, {...NO_FILTER, ...kindFilter(op)})).length]);
+  const now = `<div class="latest-say">${lead ? '<p class="lead">Come and see one. We show homes Monday to Saturday, in person or by live video.</p>' : ""}
+    <ul class="ways-in">${kinds.map(([path, word, n]) => `<li><a href="${esc(path)}"><span>${word}</span><span class="num">${n || ""}</span></a></li>`).join("")}</ul></div>`;
+  const wanted = `<div class="latest-say wanted"><p class="lead">Not seeing the right home? Tell us what you want and we will look for it.</p>
+    <div class="btns"><a class="btn ghost" href="/register">Register your search</a><a class="btn ghost" href="/properties">See our properties</a>${savedSearchLink(savedSearches)}</div></div>`;
+  const row = (cls, ...parts) => `<div class="latest land"><div class="latest-row ${cls}">${parts.join("")}</div></div>`;
+  // A parish with many homes shows three and says how many more; the list has them all.
   const line = (g, href, inside) => `<li><a href="${href}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}>${inside}</a></li>`;
-  const lines = g => { const shown = g.homes.length > 5 ? g.homes.slice(0, 4) : g.homes, more = g.homes.length - shown.length;
-    return shown.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
-      + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${/^(Outside|Elsewhere)/.test(g.name) ? g.name.replace(/^./, c => c.toLowerCase()) : `in ${g.name}`}</span>`) : ""); };
-  const rows = large2 ? [[now, small1, large1], [large2, wanted, small2]] : [[now, wanted, large1]];
-  const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting.",
+  const lines = g => { const some = g.homes.length > 4 ? g.homes.slice(0, 3) : g.homes, more = g.homes.length - some.length;
+    return some.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
+      + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${g.name === "Outside Jersey" ? "outside Jersey" : `in ${esc(g.name)}`}</span>`) : ""); };
+  const bios = ["Founded the firm in 1982 and has guided generations of Jersey families through buying, selling and letting.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
   return `<section class="hero sea">
     <h1 class="voice">Family-run estate agents in&nbsp;Jersey since&nbsp;1982</h1>
     ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
     <div class="hero-here"><p class="parish" style="--w:${widthOf(placeOf(lead)).toFixed(2)}">${esc(placeOf(lead))}</p>
-      <a class="hero-home" href="/p/${lead.id}"><h2>${titled(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${rooms && `<p class="meta">${rooms}</p>`}</a></div>` : ""}
-    <div class="hero-does"><p>We sell and let homes, and sell businesses, across Jersey, Channel Islands, from 42 Bath Street, St&nbsp;Helier. Valuations are free.</p>
-      <a class="btn" href="/valuations">Book a free valuation</a></div>
+      <a class="hero-home" href="/p/${lead.id}"><h2>${titled(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${keys && `<p class="meta">${keys}</p>`}<span class="see">See this ${isTrade(lead) ? "property" : "home"}</span></a></div>` : ""}
+    <div class="hero-does"><p>We sell and let homes across Jersey, and we sell businesses too. Come and see us at 42&nbsp;Bath&nbsp;Street, St&nbsp;Helier. Valuations are free.</p>
+      <a class="btn" href="/valuations">Ask for a free valuation</a></div>
   </section>
 
-  <section id="portfolio" tabindex="-1" aria-label="Latest properties">
+  <section id="portfolio" tabindex="-1" aria-label="On our books today">
+    ${lead ? row("", now, shown(large[0], "large"), large[1] ? shown(small[0], "small") : wanted) : row("", now, wanted)}
     ${lead ? `<div class="index sea lights">
-      <h2 class="voice">Latest properties, parish by parish</h2>
-      <ul class="parishes">${groups.map(g => `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}>${esc(g.name)}</h3><ul>${lines(g)}</ul></li>`).join("")}
-        <li class="yours"><a href="/valuations"><span>And yours?</span><span>Free valuation</span></a></li></ul>
+      <h2 class="voice">On our books today, parish by parish</h2>
+      <ul class="parishes">${groups.map(g => { const best = bestFirst(g.homes)[0];
+        return `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}><a href="/properties#${g.key}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}>${esc(g.name)}</a></h3>
+          <div class="ph${isSold(best) ? " ink" : ""}">${foto(coverOf(best), "150px", {alt: ""})}</div><p class="short num">${inShort(g.homes)}</p><ul>${lines(g)}</ul></li>`; }).join("")}
+        <li class="yours"><h3><a href="/valuations"><span>And yours?</span><span class="free">Free valuation</span></a></h3>
+          <p class="owners"><a href="/sell">Selling your home</a><a href="/landlords">Letting your property</a><a href="/sell-a-business">Selling a business</a></p></li></ul>
       <div class="chart">${isla({counts: Object.fromEntries(inJersey.map(g => [g.name, g.homes.length]))})}${OSM}</div>
     </div>` : ""}
-    <div class="latest land">${rows.map(row => `<div class="latest-row">${row.filter(Boolean).join("")}</div>`).join("")}</div>
-  </section>
-
-  <section class="split land" id="services" aria-labelledby="services-h">
-    <div class="side sea"><div class="stay"><h2 class="voice" id="services-h">Selling or letting in Jersey</h2>
-      <p>You deal with the same family team on Bath Street, from the first viewing through to completion.</p></div></div>
-    <div class="body">${ledger([["/sell", "Selling your home", "Start with a free valuation. We advertise your home and show buyers round."],
-      ["/landlords", "Letting your property", "Find out what rent to ask, then let us show your property to tenants."],
-      ["/sell-a-business", "Selling a business", "We sell restaurants, cafés, lodging houses and commercial premises."],
-      ["/valuations", "Free valuations", "Ask what your home, rental or business premises could be worth."]])}</div>
+    ${large[1] ? row("flip", shown(large[1], "large"), shown(small[1], "small"), wanted) : ""}
   </section>
 
   <section class="people land" id="team" tabindex="-1" aria-labelledby="team-h">
     <div class="people-say"><h2 class="heading" id="team-h">A family firm on Bath Street</h2>
-      <p>Established in St Helier in 1982. Free local and international valuations.</p>
-      ${TEAM.length ? "" : `<p>Team details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
-      <a class="btn ghost" href="/about">About our family firm</a></div>
+      <p>Call and you speak to one of us.</p>
+      ${TEAM.length ? "" : `<p>Our details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
+      <a class="btn ghost" href="/about">More about us</a></div>
     ${TEAM.map((t, i) => `<article class="person">${portrait(t) || '<div class="ink portrait"></div>'}<h3>${esc(t.name)}</h3><p class="role">${esc(t.role)}</p>${bios[i] ? `<p>${bios[i]}</p>` : ""}
       <div class="phones num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}</div></article>`).join("")}
   </section>
 
   <section class="split land" id="guides" aria-labelledby="guides-h">
-    <div class="side sea"><div class="stay"><h2 class="voice" id="guides-h">Jersey property guides</h2>
-      <p>Plain answers for buyers, tenants and landlords, with links to the official rules.</p></div></div>
+    <div class="side"><h2 class="heading" id="guides-h">Jersey property guides</h2>
+      <p>Plain answers for buyers, tenants and landlords, with links to the official rules.</p></div>
     <div class="body">${ledger([["/guides/jersey-housing-qualifications", "What can you rent or buy?", "What each residential status allows in Jersey."],
       ["/guides/buying-property-in-jersey", "Buying property in Jersey", "The steps, the costs and the Royal Court."],
       ["/guides/jersey-landlord-rules", "Landlord rules in 2026", "Licences, notice, deposits and condition reports."]])}</div>
@@ -303,29 +322,42 @@ function homeHtml({PUB, TEAM, savedSearches}) {
 // ---------- /properties and its categories ----------
 // The four kinds are one choice; press again to show all. Each is a link to its own page, or to this one with the choice made
 // when it has none: the browser filters in place instead (site/catalog.js).
-const KINDS = [["sale", "Buy"], ["rent", "Rent"], ["business", "Commercial"], ["international", "Outside Jersey"]];
-const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all"};
 const isFiltered = filter => Object.entries(NO_FILTER).some(([k, v]) => filter[k] !== v);
 const opPressed = (op, filter) => op === "international" ? filter.region === op : op === filter.op && !["uk", "international"].includes(filter.region);
 const countText = list => `${list.length} ${list.length === 1 ? "property" : "properties"}`;
-// What an empty list says, by kind.
-const EMPTY = {sale: "We have no homes for sale in Jersey on the website today.", rent: "We have no homes to rent in Jersey on the website today.",
-  business: "We have no businesses or commercial property for sale in Jersey on the website today.", international: "We have no property outside Jersey on the website today.",
-  all: "We have no property on the website today."};
-const emptyText = filter => { const kind = isFiltered(filter) ? KINDS.map(([op]) => op).find(op => opPressed(op, filter)) : "all";
-  return !kind || filter.beds || filter.max || (filter.op !== "all" && filter.region !== "all") ? "Nothing on the website matches this search today." : EMPTY[kind]; };
+// What an empty list says: what was asked for, in words.
+const NONE = {sale: "homes for sale in Jersey", rent: "homes to rent in Jersey", business: "businesses or commercial property for sale in Jersey", international: "property outside Jersey"};
+const kindOf = filter => KINDS.map(([op]) => op).find(op => opPressed(op, filter));
+const emptyText = filter => !kindOf(filter) && filter.region !== "all" ? "Nothing on the website matches this search today."
+  : `We have no ${NONE[kindOf(filter)] || (filter.beds ? "homes" : "property")}${filter.beds ? ` with ${filter.beds} or more bedrooms` : ""}${filter.max ? ` for ${short(filter.max, filter.op)} or less` : ""} on the website today.`;
+// How the homes of a list are set on a wide page: one, wide; the rest in threes, after the one or two pairs that it takes to close
+// every row (2, 4, 5 = 2 + 3, 7 = 2 + 2 + 3). edge: the first of its row.
+const homesHtml = cards => { const n = cards.length, pairs = [0, 4, 2][n % 3];
+  return `<ul class="homes">${cards.map((html, i) => `<li class="${n === 1 ? "one" : i < pairs ? "pair" : "three"}${(i < pairs ? i % 2 : (i - pairs) % 3) ? "" : " edge"}">${html}</li>`).join("")}</ul>`; };
+// Under those words, the way to the same kind without what narrowed it, and the three homes nearest to what was asked.
+function emptyHtml(PUB, filter, categories) {
+  const op = kindOf(filter), free = PUB.filter(p => !isSold(p)), same = free.filter(p => op && matches(p, {...NO_FILTER, ...kindFilter(op)}));
+  const far = p => (same.includes(p) ? 0 : 100) + Math.abs((p.beds || 0) - filter.beds) * !!filter.beds, near = [...free].sort((a, b) => far(a) - far(b)).slice(0, 3);
+  return `<div class="empty"><p class="title">${emptyText(filter)}</p><p>Tell us what you want and we will look for it.</p>
+      <div class="btns"><a class="btn ghost" href="/register">Register your search</a>${(filter.beds || filter.max) && same.length ? `<a class="btn ghost" href="${esc(kindPath(op, categories))}">All our ${KINDS.find(([k]) => k === op)[1].replace(/^./, c => c.toLowerCase())}</a>` : ""}</div></div>
+    ${near.length ? `<section class="near" aria-labelledby="near-h"><h2 class="heading" id="near-h">On our books today</h2>${homesHtml(near.map(p => card(p, {place: "(max-width: 599px) 75vw, 34vw", parish: true})))}</section>` : ""}`;
+}
 // The order of the list, on the page and in its ItemList: by parish and, in each, homes before businesses.
 const inGroups = list => byParish([...list.filter(p => !isTrade(p)), ...list.filter(isTrade)]);
 const inOrder = list => inGroups(list).flatMap(g => g.homes);
-// One parish after another. How many homes go in a row is site/catalog.css's; here, only the width it gives each photo.
-function catalogGrid(list, empty = EMPTY.all) {
-  const many = list.length > 12, first = inOrder(list)[0];
+// One parish after another. How many homes go in a row is homesHtml's; here, the width that gives each photo.
+// On a phone and a tablet, a low bar stays on top as the parishes go by: the island, the one being read (site/catalog.js) and,
+// opened, the way to the others. Without JavaScript it opens and leads there all the same.
+const strip = groups => groups.length < 2 ? "" : `<details class="strip sea"><summary>${isla({on: groups.map(g => g.name)})}<span class="reading">Go to a parish</span>${icono("down")}</summary>
+    <ul>${groups.map(g => `<li><a href="#${g.key}"><span>${esc(g.name)}</span><span class="num">${g.homes.length}</span></a></li>`).join("")}</ul></details>`;
+function catalogGrid(list, empty) {
+  const many = list.length > 12, first = inOrder(list)[0], groups = inGroups(list);
   // An upright photo first of all: on a phone its small copy is enough, and the large one kept the first screen waiting.
   const place = (i, n, p) => { const half = i < [0, 4, 2][n % 3], phone = many ? 38 : p === first && shape(coverOf(p)) < 1 ? 60 : 75;
     return `(max-width: ${n === 1 && !many ? "899" : "599"}px) ${phone}vw, ${n === 1 && !many ? 67 : half ? 34 : 23}vw`; };
-  return `<div id="grid"${many ? ' class="many"' : ""}>${inGroups(list).map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}"><h2 class="parish">${esc(name)}</h2>
-    <ul class="homes">${homes.map((p, i) => `<li>${card(p, {place: place(i, homes.length, p), first: p === first})}</li>`).join("")}</ul></section>`).join("")
-    || `<div class="empty"><p class="title">${empty}</p><p>Register your search and our team will be in touch.</p><a class="btn ghost" href="/register">Register your search</a></div>`}</div>`;
+  return `<div id="grid"${many ? ' class="many"' : ""}>${strip(groups)}${groups.map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}">${PARISHES[name] ? `<h2 class="parish" style="--w:${widthOf(name).toFixed(2)}">` : '<h2 class="heading">'}${esc(name)}</h2>
+    ${homesHtml(homes.map((p, i) => card(p, {place: place(i, homes.length, p), first: p === first})))}</section>`).join("")
+    || empty()}</div>`;
 }
 // own: a category's own page, {op, h1, crumbs, intro}; without it, /properties with its filter.
 function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
@@ -336,16 +368,16 @@ function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
     <div class="side sea"><div class="stay">
       <div>${own ? crumbs(own.crumbs) : ""}<h1 class="voice">${own ? own.h1 : "Property for sale and to rent in Jersey"}</h1></div>
       <div class="filters"><div class="kinds op-buttons" role="group" aria-label="Property categories">${KINDS.map(([op, word]) =>
-        `<a href="${esc(categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`)}" data-op="${op}"${current(op)}><span>${word}</span><span class="num">${PUB.filter(shows(op)).length}</span></a>`).join("")}</div>
-        ${few(PUB) ? "" : `<div class="narrow"><label class="field"><span>Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
-          <label class="field"${MAX[filter.op] ? "" : " hidden"}><span>Max price</span><select id="c-max">${maxOptions(PUB, filter)}</select></label></div>`}
-        <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span>${own ? '<a class="linkbtn" href="/properties">Show all properties</a>'
-          : `<button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button>`}</p></div>
+        `<a href="${esc(kindPath(op, categories))}" data-op="${op}"${current(op)}><span>${word}</span><span class="num">${PUB.filter(shows(op)).length}</span></a>`).join("")}</div>
+        ${few(PUB) ? "" : `<div class="narrow"><label class="field"><span class="sr">Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
+          <label class="field"${MAX[filter.op] ? "" : " hidden"}><span class="sr">Max price</span><select id="c-max">${maxOptions(PUB, filter)}</select></label></div>`}
+        <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span>${own ? '<a class="linkbtn" href="/properties">Show all</a>'
+          : `<button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all</button>`}</p></div>
       <div class="guide">${isla({on: [...new Set(list.map(groupOf))]})}${OSM}</div>
     </div></div>
-    <div class="body">${catalogGrid(list, emptyText(filter))}
-      <div class="ask-us">${own && list.length ? `<p class="lead">${own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Register your search and our team will be in touch.</p>
-        <div class="btns"><a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div></div></div>
+    <div class="body">${catalogGrid(list, () => emptyHtml(PUB, filter, categories))}
+      <div class="ask-us">${own && list.length ? `<p class="lead">${own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Tell us what you want and we will look for it.</p>
+        <div class="btns"><a class="btn ghost" href="/register">Register your search</a>${savedSearchLink(savedSearches)}</div></div></div>
   </div>`;
 }
 
@@ -416,7 +448,7 @@ function linesHtml(lines, lead) {
   return html;
 }
 // The path to a listing, as shown and as in its BreadcrumbList. categories: the catalogue's own pages by choice, those that exist.
-const CATEGORY = {sale: "Homes for sale", rent: "Homes to let", business: "Commercial properties"};
+const CATEGORY = Object.fromEntries(KINDS);
 // What each of those pages shows. They all say "in Jersey", so nothing from elsewhere; commercial says "for sale", so
 // nothing to let; and a lodging house for sale is there too, whatever its use says.
 const inCategory = (p, op) => p.region === "jersey" && (op !== "business" ? L.catalogOp(p) === op
@@ -445,7 +477,7 @@ function whereHtml(p) {
 const EMAIL = "francopropertiesjersey@gmail.com";
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`, photos = photosOf(p), at = coverIndex(p), view = photoView(p, at), name = nameFit(p.title);
-  const agent = agentFor(p, TEAM), status = statusOf(p), count = (n, word) => n && `${n} ${word}${n === 1 ? "" : "s"}`;
+  const agent = agentFor(p, TEAM), status = statusOf(p);
   // A loan for a business or for a house abroad has other terms.
   const canCalc = p.region === "jersey" && p.operation === "sale" && !isTrade(p) && p.salePrice != null;
   // First-time buyer schemes concern purchases only.
@@ -480,7 +512,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const kin = free.filter(x => isTrade(x) === trade && (trade ? x.operation !== "rent" : x.operation === p.operation)).sort((a, b) => (b.region === p.region) - (a.region === p.region));
   const similar = [...new Set([...near, ...(kin.length ? kin : free)])].slice(0, 3);
   const similarTitle = near.length === similar.length ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : !kin.length ? "Current properties"
-    : trade ? "Other businesses for sale" : p.operation === "rent" ? "Other homes to let" : "Other homes for sale";
+    : trade ? "Other businesses for sale" : p.operation === "rent" ? "Other homes to rent" : "Other homes for sale";
   const gap = s => { const n = Math.round((amount(s) / amount(p) - 1) * 100); return n ? `${Math.abs(n)}% ${n < 0 ? "less" : "more"}` : "same price"; };
 
   return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""} sea" style="${[name.style, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">

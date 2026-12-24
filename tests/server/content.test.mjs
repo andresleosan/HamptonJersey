@@ -229,7 +229,7 @@ test("each category shows its Jersey listings: a lodging house for sale is comme
   // Beside each kind, how many its page shows.
   const { d } = await show(live, "business");
   assert.deepEqual([...d.querySelectorAll(".op-buttons a")].map(a => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
-    [["Buy2", "/properties/for-sale", null], ["Rent1", "/properties/to-rent", null], ["Commercial3", "/properties/commercial", "page"], ["Outside Jersey1", "/properties?region=international", null]]);
+    [["Homes for sale2", "/properties/for-sale", null], ["Homes to rent1", "/properties/to-rent", null], ["Businesses for sale3", "/properties/commercial", "page"], ["Outside Jersey1", "/properties?region=international", null]]);
 });
 
 test("a category with listings: one h1, cards that work without the app, an ItemList of the same cards, never stored", async () => {

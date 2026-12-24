@@ -213,6 +213,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .card:focus-visible { outline-offset: 5px; }
 .card .ph { aspect-ratio: 3 / 2; margin-bottom: 14px; }
 .card .meta { margin-top: 5px; font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
+.card .keys { margin-top: 5px; font-size: var(--size-data); font-weight: 500; line-height: 1.4; }
 .card .price { margin-top: 5px; font-size: var(--size-title); line-height: 1.2; letter-spacing: -.02em; }
 .card .parish { font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4.25rem); color: var(--blue); margin-bottom: .16em; }
 .sea .card .parish { color: inherit; }

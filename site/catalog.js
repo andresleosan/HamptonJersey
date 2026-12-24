@@ -1,16 +1,31 @@
 // The catalogue in the browser. A plain script: the app (index.html) uses its two functions on /properties; a category's own
 // page, which carries no app, runs the end of it.
-// The island beside the list lights the parish being read. Without this, every parish with a home stays lit.
+// The island beside the list, and the one in the bar of a phone, light the parish being read; the bar also says it. Without this,
+// every parish with a home stays lit.
 let reading;
 function lightIsland() {
   reading?.disconnect();
-  const guide = document.querySelector(".guide"), lit = guide.querySelectorAll(".on");
-  reading = new IntersectionObserver(seen => { for (const {isIntersecting, target} of seen) if (isIntersecting) {
-    lit.forEach(p => p.classList.toggle("now", p.classList.contains(`p-${target.dataset.parish}`)));
-    guide.classList.toggle("elsewhere", !guide.querySelector(".now")); // homes with no parish, or abroad: none is lit
-  } }, {rootMargin: "-30% 0px -65%"});
-  document.querySelectorAll("#grid [data-parish]").forEach(group => reading.observe(group));
+  const maps = document.querySelectorAll(".guide, .strip"), says = document.querySelector(".strip .reading"), groups = [...document.querySelectorAll("#grid [data-parish]")];
+  reading = new IntersectionObserver(() => {
+    // The last one that has reached the upper third; before any has, the first. A jump over several of them lands right too.
+    const at = groups.filter(group => group.getBoundingClientRect().top < innerHeight * .35).at(-1) || groups[0];
+    for (const map of maps) {
+      map.querySelectorAll(".on").forEach(p => p.classList.toggle("now", p.classList.contains(`p-${at.dataset.parish}`)));
+      map.classList.toggle("elsewhere", !map.querySelector(".now")); // homes with no parish, or abroad: none is lit
+    }
+    if (says) says.textContent = at.querySelector("h2").textContent;
+  }, {rootMargin: "-30% 0px -65%"});
+  groups.forEach(group => reading.observe(group));
 }
+// The bar's list closes when a parish is chosen, on a press outside it and with Escape.
+addEventListener("click", e => {
+  const strip = document.querySelector(".strip[open]"), to = strip && document.getElementById(e.target.closest(".strip a")?.hash.slice(1));
+  if (!strip || !to && strip.contains(e.target)) return;
+  strip.open = false;
+  if (!to) return;
+  e.preventDefault(); to.scrollIntoView(); to.tabIndex = -1; to.focus({preventScroll: true});
+});
+addEventListener("keydown", e => { const strip = e.key === "Escape" && document.querySelector(".strip[open]"); if (strip) { strip.open = false; strip.querySelector("summary").focus(); } });
 // next: the catalogue as pages.js draws it for the new choice. The homes that stay keep their place in memory, photo and all;
 // the filters stay too, with the visitor's focus. From far down the list, back to its start.
 function redrawCatalog(next) {
@@ -40,7 +55,7 @@ function redrawCatalog(next) {
   lightIsland();
 }
 
-if (/^\/properties\/./.test(location.pathname)) {
+if (/^\/properties\/./.test(location.pathname) && document.querySelector("#catalog")) { // without the database the page is a notice
   lightIsland();
   const own = location.pathname, op = document.querySelector(".op-buttons [aria-current]").dataset.op;
   const beds = document.querySelector("#c-beds"), max = document.querySelector("#c-max");

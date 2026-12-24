@@ -122,7 +122,8 @@ const catalogQuery = f => {
 // operation and the International choice; a max price only when offered for that operation.
 function catalogFilter(search, full, max) {
   const f = readCatalogQuery(search);
-  if (!full) return {op: f.op, region: f.region === "international" ? f.region : "all", beds: 0, max: 0};
+  if (!full) return {op: f.region === "international" ? "all" : f.op, region: f.region === "international" ? f.region : "all", beds: 0, max: 0};
+  if (f.region === "international") f.op = "all"; // one choice of the four on the page: an old address with two showed only this one
   return {...f, max: (max[f.op] || []).includes(f.max) ? f.max : 0};
 }
 // Only the filters actually shown after navigation, and an already loaded result set, may be measured.
