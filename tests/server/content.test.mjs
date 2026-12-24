@@ -324,6 +324,18 @@ test("/sell-a-business lists what we sell today and /landlords shows what we let
     assert.equal((await page(env, path)).querySelector("#now, .board, .shown, .showing"), null, path);
 });
 
+test("the buying guide: homes of ours between its parts, the price of the address in its calculator, and the same words without either", async () => {
+  const live = world(), p = PAGES.find(x => x.path === "/guides/buying-property-in-jersey");
+  const page = async (query = "") => new JSDOM(`<main>${await (await contentPage(req(p.path + query), live, p)).main()}</main>`).window.document;
+  const plain = await page(), priced = await page("?price=675000");
+  assert.deepEqual([plain, priced].map(d => d.querySelector("#duty-price").getAttribute("value")), ["500,000", "675,000"]);
+  assert.equal(priced.querySelectorAll(".shown").length, plain.querySelectorAll(".shown").length);
+  live.DB.raw.prepare("UPDATE listings SET published = 0").run();
+  const none = await page();
+  assert.deepEqual([none.querySelectorAll(".shown").length, none.querySelectorAll(".chapter").length], [0, plain.querySelectorAll(".chapter").length]);
+  for (const path of [p.path, "/guides/jersey-housing-qualifications"]) assert.ok(doc(PAGES.find(x => x.path === path)).querySelector(`[id^="who"] a[href="${SOURCES.highValue[1]}"]`), path);
+});
+
 test("the privacy notice: every heading has its link beside it", () => {
   const d = doc(PAGES.find(p => p.path === "/privacy")), links = [...d.querySelectorAll(".toc a")];
   assert.deepEqual(links.map(a => [a.textContent, a.getAttribute("href")]), [...d.querySelectorAll(".legal-page h2")].map(h => [h.textContent, `#${h.id}`]));

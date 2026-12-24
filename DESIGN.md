@@ -24,7 +24,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/home.css`, `catalog.css`, `listing.css` | Portada, listado, ficha. Solo en la app (`data-app`); las categorías piden además `catalog.css` |
 | `site/catalog.js` | Lo que el listado hace en el navegador: encender la parroquia que se lee y volver a dibujar la lista al filtrar, conservando las casas que siguen. `/properties` y las categorías |
 | `site/content.css` | Páginas de texto (`data-content`) |
-| `site/chapters.js` | En una página por capítulos: marca en la barra el que se está leyendo y lo mantiene a la vista |
+| `site/chapters.js` | En una página por capítulos: la barra dice el que se está leyendo, enseña la casa del logotipo al pegarse arriba y calla su botón cuando hay otro igual a la vista |
 | `site/cover.js` | La casa del dueño que abre `/sell`: su nombre a todo lo que da y lo que viaja a la tasación |
 | `site/arrival.js` | En `/valuations`, la casa que el dueño nombró en `/sell`, encima del formulario. Se ejecuta antes de dibujarlo: nada salta |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
@@ -111,7 +111,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Fuente | `src(clave, texto)`: enlaza al documento con su nombre corto y dice si es PDF. La flecha de los enlaces que salen de la web la pone `content.css` | «Government of Jersey» como texto de dos fuentes distintas |
 | Índice | `toc` corto (una a tres palabras) en cada apartado. Por capítulos es la barra que se queda arriba; en las demás, una columna o, en el teléfono, una línea que se abre | `index: false` en una página corta |
 | Calculadora | `dutyCalculator(pages, precio)`, de `site/duty.js`. Se llega con el precio puesto: `/guides/buying-property-in-jersey?price=675000#calculator`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
-| Cierre | `band`, en el mar y unido al pie: una frase nuestra en cursiva, pocas palabras y una acción; `who`, el retrato de quien atiende a tamaño de persona; `big`, algo más grande todavía | El teléfono al lado del botón: está justo debajo, en el pie |
+| Cierre | `band`, en el mar y unido al pie: una frase nuestra en cursiva, pocas palabras y una acción, todo en una pantalla a 1366 × 768; `who`, el retrato de quien atiende, nunca mayor que su archivo (360 × 450) y, en el teléfono, pequeño junto a las palabras; `big`, algo más grande todavía | El teléfono al lado del botón: está justo debajo, en el pie |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
@@ -122,7 +122,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
 
 ## Las páginas por capítulos
-`page({chapters: true, …})`, en `server/content/layout.js`. No hay columna azul al lado del texto: el mar que se queda es una barra fina con los nombres de los apartados y la acción de la página (`aside`), y todo lo demás es tierra. La pregunta ocupa el primer tercio y la respuesta los otros dos; desde 1600 px, lo que la acompaña pasa a una tercera columna. Cada apartado usa uno de cuatro moldes, según lo que traiga, y dos seguidos no repiten el mismo (salvo el primero; hay prueba):
+`page({chapters: true, …})`, en `server/content/layout.js`. No hay columna azul al lado del texto: el mar que se queda es una barra fina con los nombres de los apartados y la acción de la página (`aside`), y todo lo demás es tierra. Desde 1241 px los nombres van todos en una línea (hay prueba: si no caben, `toc` más corto); por debajo, solo el que se lee, entero, y al tocarlo se abre la lista. La pregunta ocupa el primer tercio y la respuesta los otros dos; desde 1600 px, lo que la acompaña pasa a una tercera columna. Cada apartado usa uno de cuatro moldes, según lo que traiga, y dos seguidos no repiten el mismo (salvo el primero; hay prueba):
 
 | Molde | Se pide con | Para |
 |---|---|---|
@@ -132,7 +132,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Voz | `say: "…"` y, si hay, `photo` | Una frase de la agencia, en el mar, con una casa al lado. Una o dos por página |
 
 - Bajo cada pregunta, `answer`: 40 a 60 palabras que se entienden solas (hay prueba).
-- Ni una pantalla y media sin foto, color, cara o cifra.
+- Ni una pantalla y media sin foto, color, cara o cifra. En las guías: una casa nuestra entre dos apartados (`homeHere`), la respuesta que es una cifra (`figureRow`), los tramos en barras (`bar`) y «Friday» en pequeño (`.friday.low`).
 - **Cada página abre con un gesto suyo** (`opening`): `/sell`, la casa del dueño; `/landlords`, Joshua; `/sell-a-business`, lo que vendemos hoy como una lista de precios; `/about`, los dos y «1982»; `/contact`, el teléfono con los dos encima. La foto del château abre la portada y su ficha, y ninguna más.
 - En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. `/valuations` los lee, los borra de ahí en ese momento y abre el formulario con ellos: el nombre a todo lo que da, su parroquia encendida y la dirección empezada (`site/arrival.js`). Nunca van en una dirección.
 

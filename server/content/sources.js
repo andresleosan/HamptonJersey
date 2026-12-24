@@ -3,6 +3,7 @@ const gov = "https://www.gov.je";
 export const SOURCES = {
   statuses: ["Government of Jersey: residential statuses and what they mean", `${gov}/Working/Contributions/RegistrationCards/Pages/ResidentialStatus.aspx`],
   housing: ["Government of Jersey: Control of Housing and Work Law, housing guidance", `${gov}/Home/RentingBuying/HousingLaws/Pages/ControlHousingWorkHousingGuidance.aspx`],
+  highValue: ["Government of Jersey: high value residency", `${gov}/Home/RentingBuying/HousingLaws/pages/highvalueresidency.aspx`],
   individuals: ["Government of Jersey: Control of Housing and Work Law, guidance for individuals", `${gov}/Working/Contributions/RegistrationCards/Pages/ControlHousingWorkIndividualGuidance.aspx`],
   housingNeeds: ["Statistics Jersey: Jersey's Future Housing Needs 2023 to 2025 (PDF)", `${gov}/SiteCollectionDocuments/Government%20and%20administration/R%20HousingNeedsSurvey2023%2020230524%20SJ.pdf`],
   chwNews: ["Government of Jersey: changes to the Control of Housing and Work Law, 15 September 2026", `${gov}/News/2026/Pages/ControlHousingWork.aspx`],

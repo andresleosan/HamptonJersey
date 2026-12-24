@@ -78,9 +78,11 @@ ${body}
 </div></div>`;
 
 // ---------- a page in chapters: a bar that stays at the top and, under it, one part after another on land ----------
-// The sea that stays: the parts of the page, on one line, and the one thing to do. site/chapters.js marks the part being read.
-const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On this page"><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul>
-<a class="btn" href="${href}">${text}</a></nav>`;
+// The sea that stays: the way home, the parts of the page and the one thing to do. On one line where they all fit; under that, the name
+// of the part being read, which opens the list. site/chapters.js says which part it is. On a phone the button says its first word.
+const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On this page"><a class="home" href="/" aria-label="Hampton Estates, home"><svg viewBox="0 0 664 666" fill="currentColor" aria-hidden="true" focusable="false"><use href="#logo" width="2153" height="666"/></svg></a>
+<details><summary><span class="reading">On this page</span>${pages.icono("down")}</summary><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></details>
+<a class="btn" href="${href}"><span>${text.replace(" your search", '<span class="rest">$&</span>')}</span></a></nav>`;
 // The four moulds. Two parts in a row do not use the same one; what each section brings says which it is:
 //   (nothing)  ask     the question in the first third, the answer in the other two; steps, tables and lists go in its body
 //   figures    figure  [["3 months", "what it means"], …]: large, under the question
