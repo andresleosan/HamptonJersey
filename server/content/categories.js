@@ -25,7 +25,7 @@ export const forSale = page({
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. ${link("/guides/jersey-housing-qualifications", "Check your residential status")} before you book a viewing.</p>` },
     { id: "costs", toc: "Costs", h2: "What costs should buyers plan for?",
-      figures: [["£8,000", "in stamp duty on a £500,000 home that you will live in."], ["£1,500", "for a first-time buyer who qualifies."]],
+      figures: [["£8,000", "in stamp duty on a £500,000 home that you will live in."], ["£1,500", "in stamp duty on the same £500,000 home for a first-time buyer who qualifies."]],
       answer: "The largest cost after the price is stamp duty, and a first-time buyer who qualifies pays less. Add your lawyer's fee, the searches and a survey if you want one. A mortgage can add duty too, usually above £600,000 or if you will not live there.",
       body: `<p>Bands from the ${src("ltt", "Government of Jersey rates page")}; the examples are our own arithmetic and leave out fixed charges. The full table is in our ${link("/guides/buying-property-in-jersey", "guide to buying property in Jersey")}.</p>` },
   ],

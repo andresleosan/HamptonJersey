@@ -471,7 +471,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: var(--chat); }
   th.num, td.num { padding-left: var(--t1); }
 }
 @media (max-width: 374px) {
-  .phones a { font-size: var(--size-hint); white-space: nowrap; }
+  .phones a { font-size: var(--size-hint); white-space: nowrap; } .people h3 { font-size: 1.375rem; } /* a name on one line beside its photo */
   .tel-no { display: none; } .tel-call { display: inline; }
   .logo svg { height: 38px; }
   .foot { gap: 0 var(--t2); } .foot nav a { font-size: 1rem; }
