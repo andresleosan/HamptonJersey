@@ -15,7 +15,7 @@ const safeTeamPhoto = u => typeof u === "string" && TEAM_PHOTOS.has(u) ? u : nul
 // Listing media come from our own /media endpoint.
 const safeMedia = u => (typeof u === "string" && /^\/media\/[A-Za-z0-9]+(\?thumb)?$/.test(u) ? u : null);
 const safeHttps = u => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : null; } catch { return null; } };
-// Tours we embed in an iframe; any other https tour is offered as a link.
+// Only for a cached older page, which embedded tours on the home page (tests/search-compat.e2e.cjs).
 const EMBED_HOSTS = ["my.matterport.com", "player.vimeo.com", "www.youtube-nocookie.com"];
 const embedUrl = u => { const s = safeHttps(u); return s && EMBED_HOSTS.includes(new URL(s).hostname) ? s : null; };
 

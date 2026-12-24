@@ -91,7 +91,6 @@ test("the fonts are the website's own and their licences travel with them", () =
 test("no decorative arrows in CSS content", () => {
   assert.doesNotMatch(SHEETS.map(read).join(""), /content:\s*"[^"]*[→↗]/);
 });
-test("home has at most two eyebrows", () => {
-  const home = read("site/pages.js").match(/function homeHtml\([\s\S]*?\n}\n/)[0];
-  assert.ok((home.match(/class="eyebrow"/g) || []).length <= 2);
+test("no title has a small label over it", () => {
+  for (const f of ["site/pages.js", "site/index.html", ...SHEETS]) assert.doesNotMatch(read(f), /eyebrow/, f);
 });

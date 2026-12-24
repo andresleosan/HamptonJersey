@@ -20,12 +20,26 @@
 /* Never cropped: the opening has the shape of its photo (--photo, width by height), up to the height of the screen, and what is left
    over is sea. The other photos fit inside it, so nothing moves from one to the next. */
 .stage { aspect-ratio: max(var(--photo), .8); width: 100%; max-height: calc(100svh - var(--top)); }
+/* The whole name is on the first screen: the photo takes the height that the name (--l lines) leaves, and there a landscape one
+   gives up to a quarter of its height, which is still in the viewer, before it leaves sea beside it. */
+@media (min-width: 900px) {
+  .opening:not(.upright) { --name: max(1.75rem, min((100vw - 2 * var(--m)) / var(--w), 26svh / var(--l))); --name-h: calc(var(--l) * .9 * var(--name) + clamp(36px, 3.5vw, 70px)); }
+  .opening.long:not(.upright) { --name: var(--size-voice); --name-h: calc(var(--l) * 1.04 * var(--name) + clamp(36px, 3.5vw, 70px)); }
+  .opening:not(.upright) h1 { --size: var(--name); }
+  .opening:not(.upright) .stage { --most: 1.3; max-height: max(22rem, 100svh - var(--top) - var(--name-h) - var(--tabs, 0px)); }
+  .listing-media:has(.media-tabs) { --tabs: 48px; }
+  /* and so do the words beside it: the island gives way */
+  .opening:not(.upright) .where { flex: 1 0 auto; }
+  .opening:not(.upright) .where .island { flex: 1 0 3.5rem; min-height: 0; max-height: min(171px, 11vw); width: auto; align-self: flex-start; }
+}
 .stage > img, .stage iframe { width: 100%; height: 100%; border: 0; object-fit: contain; object-position: 100% 0; }
 .stage-track { display: flex; height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .stage-track::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: no-preference) { .stage-track { scroll-behavior: smooth; } }
 .stage-frame { flex: 0 0 100%; min-width: 0; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; }
 .stage-frame img { width: 100%; height: 100%; object-fit: contain; object-position: 100% 0; cursor: pointer; }
+.stage .stage-frame[style] { container-type: size; }
+.stage .stage-frame[style] img { --cut: clamp(1, 1 + (var(--r) - 1) * 99, var(--most, 1.02)); width: min(100cqw, 100cqh * var(--r) * var(--cut)); height: min(100cqh, 100cqw / var(--r)); margin-left: auto; object-fit: cover; object-position: 50% 42%; }
 /* the ring goes over the photo, white and dark, so it shows on any of them */
 .stage-track:focus-visible { outline: none; }
 :is(.stage, .lb-stage):has(.stage-track:focus-visible) { position: relative; }
@@ -101,11 +115,8 @@
 .calc .big { font-size: var(--size-heading); font-weight: var(--weight-name); letter-spacing: -.03em; line-height: 1.1; }
 .calc .facts { margin: 14px 0; }
 
-.similar { padding: var(--s2) 0; }
-.similar > h2 { padding-inline: var(--m); }
-.similar-homes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--s1); }
-.similar-homes .card > :not(.ph) { padding-inline: var(--s1) 14px; }
-.similar-homes .card:first-child > :not(.ph) { padding-left: var(--m); }
+.own-home { padding: 0 var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); }
+.own-home a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--fg); font-weight: 500; }
 
 /* price and button, always at hand on a phone */
 .mbar { display: none; }
@@ -145,6 +156,7 @@
   .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s))); }
   .stage { max-height: 74svh; }
   .stage > img, .stage-frame img { object-position: 50% 0; }
+  .stage .stage-frame[style] img { margin-inline: auto; }
   .upright .stage { width: 34vw; margin-inline: auto; }
   .stage-bar { position: static; padding: 2px var(--m) 0 calc(var(--m) - 14px); }
   .stage-bar .linkbtn { margin-left: auto; }
@@ -176,8 +188,6 @@
   .row { display: contents; }
   .row figure:not(.tall:not(.alone)) { grid-column: 1 / -1; }
   .specs.groups, .specs:not(.groups) dl { columns: 1; }
-  .similar-homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
-  .similar-homes .card > :not(.ph) { padding-inline: var(--m); }
   .lb-top { gap: 0 18px; }
   .lb-top p { flex-direction: column; line-height: 1.3; font-size: var(--size-hint); }
   .lb-stage { padding: 0 0 72px; }
@@ -198,7 +208,7 @@
   .stage, .upright .stage { width: auto; height: 74mm; max-height: none; margin: 0; aspect-ratio: auto; }
   .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .again, .rows, .all-photos, .fold, .only-here, .similar, .viewing { display: none; }
   body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
-  .stage-frame img { object-position: 0 0; }
+  .stage-frame img { object-position: 0 0; } .stage .stage-frame[style] img { margin-left: 0; }
   .opening:not(.long) h1, .opening.upright:not(.long) h1 { --size: 28pt; }
   .opening h1 { padding: 5mm 0 2mm; }
   .summary-data, .chapter, .details > :is(h2, div) { padding: 0 0 4mm; }

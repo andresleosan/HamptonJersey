@@ -214,7 +214,7 @@ async function publicSite(browser) {
     VALUES ('In person', '${first.date}', '${first.time}', substr(time('${first.time}', '+30 minutes'), 1, 5), 'Quick Racer',
       'racer@example.je', 'requested', '2026-10-23T00:00:00.000Z', ${first.negotiator})`);
   await page.click("#detail-slot button[type=submit]");
-  await page.waitForSelector("#detail-slot .form-errors >> text=That time was just booked");
+  await page.waitForSelector("#detail-slot .field-err >> text=That time was just booked");
   assert.equal(await page.inputValue("#detail-slot input[name=name]"), "Jane Le Brocq");
   assert.equal(await page.getAttribute(`#detail-slot [name=time][value="${first.time}"]`, "aria-label"), `${first.time}, booked`);
   assert.equal((await chosen()).time, null);
@@ -227,7 +227,7 @@ async function publicSite(browser) {
   await page.click("#detail-slot button[type=submit]");
   assert.equal((await secondResponse).status(), 201, 'second available time is accepted');
   await page.waitForSelector("#detail-slot .confirm");
-  assert.match(await page.textContent("#detail-slot .confirm"), /Request received[\s\S]*Joshua Franco will contact you[\s\S]*Trinity rental/);
+  assert.match(await page.textContent("#detail-slot .confirm"), /Thank you, Jane Le Brocq\.[\s\S]*Joshua Franco will contact you[\s\S]*Trinity rental/);
   assert.deepEqual(JSON.parse(d1("SELECT listing_id, negotiator_id, date, time FROM viewing_requests WHERE name = 'Jane Le Brocq'"))[0].results,
     [{listing_id: "HE-R002", negotiator_id: +second.negotiator, date: second.date, time: second.time}]);
   // Booking another: the time Jane asked for shows as booked, with no one's details.

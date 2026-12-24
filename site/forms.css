@@ -13,7 +13,7 @@
 .money { position: relative; }
 .money::before { content: "£"; position: absolute; left: 14px; top: 0; line-height: var(--field); font-size: 1.0625rem; }
 .field .money input { padding-left: 30px; }
-.field select { padding-right: 46px; text-overflow: ellipsis; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%23323644' stroke-width='2'%3E%3Cpath d='M1 1.5l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.field.field select { padding-right: 46px; text-overflow: ellipsis; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%23323644' stroke-width='2'%3E%3Cpath d='M1 1.5l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center; } /* twice: the room for the arrow wins over the padding above */
 .field ::placeholder { color: var(--ink-soft); opacity: 1; }
 .field :is(input, select, textarea):hover { border-color: var(--blue); }
 .field :is(input, select, textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 0; }
@@ -60,8 +60,11 @@
 /* ---------- a form ---------- */
 .form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 26px; max-width: 46rem; }
 .form .row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 26px 20px; }
-.form-status { font-weight: 500; }
+/* what went wrong with the request, over the button that sends it: the same mark and lines as the errors of the fields */
+.form-status { position: relative; justify-self: stretch; padding: 14px 0 15px 2.1em; border-block: 2px solid var(--alert); font-weight: 500; }
+.form-status::before { content: "!"; position: absolute; left: 0; width: 1.35em; background: var(--alert); color: var(--white); text-align: center; line-height: 1.35; }
 .form-status:empty { display: none; }
+.form-status .linkbtn { display: inline; min-height: 0; padding: 0; text-align: left; }
 /* Room for the anti-spam check: nothing jumps when it arrives. It is 300 px wide; where they do not fit, fields.js asks for the small one. */
 .ts { width: 300px; min-height: 65px; background: var(--white); }
 @media (max-width: 339px) { .ts { width: 150px; min-height: 140px; } }
@@ -95,10 +98,15 @@
 .viewing-home b { font-weight: 500; }
 .tour > [data-viewing-summary]:empty { display: none; }
 .tour > .agents:has(> .hint) { min-height: 98px; } /* the room the agents, the days and the times will take */
-.tour > .when:empty { min-height: 270px; }
+.tour > .when:empty { --day: linear-gradient(var(--white), var(--white)); min-height: 270px; background: var(--day) 0 33px / calc(100% / 6 - 6px) 76px space no-repeat, var(--day) 0 115px / calc(100% / 6 - 6px) 76px space no-repeat; } /* still outlines of the two weeks of days, where they will be */
 /* nothing can be booked: only the home or the list of homes, why, and the phone */
 .tour[data-closed] > :is(fieldset, .agents, .when, .row-2, .ts, .form-errors), .tour[data-closed] .send > :not(.form-status) { display: none; }
-.tour[data-closed] .form-status { max-width: var(--column); padding: 16px 0 18px; border-block: 2px solid; font-weight: 400; }
+.tour[data-closed] .form-status { max-width: var(--column); padding: 16px 0 18px; border-color: currentColor; font-weight: 400; }
+.tour[data-closed] .form-status::before { content: none; }
+/* the service is down: only how to book by phone */
+.tour[data-closed=all] > :not(.send) { display: none; }
+.tour[data-closed=all] .form-status { display: grid; gap: 16px; justify-items: start; padding: 0; border: 0; }
+.tour[data-closed=all] .linkbtn { display: inline-flex; min-height: var(--hit); }
 .viewing-title { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.2rem + 3.6vw, 5.5rem); line-height: .94; letter-spacing: -.035em; }
 
 /* ---------- /register, /alerts ---------- */
@@ -180,7 +188,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .opts.tiles { display: grid; grid-template-columns: 1fr 1fr; }
   .apply-actions .btn { min-width: 0; width: auto; flex: 1; }
 }
-@media (max-width: 374px) { .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 352px; } }
+@media (max-width: 374px) { .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 352px; background-size: calc(100% / 4 - 6px) 76px; } }
 @media (max-width: 259px) { .slot { grid-template-columns: minmax(0, 1fr); } .apply-actions .btn { padding-inline: 10px; } .opts.seg:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } .opts.seg { grid-auto-flow: row; } }
 
 /* ---------- chat (chat.js draws it): the whole screen on a phone, a box in the corner from 600 px ---------- */
@@ -190,7 +198,8 @@ summary.linkbtn::-webkit-details-marker { display: none; }
 .chat-top { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 8px 20px; }
 .chat-body { overflow: auto; overscroll-behavior: contain; display: grid; align-content: start; gap: 20px; padding: 20px; }
 .chat-body form { display: grid; gap: 20px; }
-.chat .form-status { color: var(--alert); }
+.chat .form-status { padding: 0; border: 0; color: var(--alert); }
+.chat .form-status::before { content: none; }
 .chat :is(.form-status, .chat-load):empty { display: block; position: absolute; } /* takes no room, and a screen reader still hears it when it speaks */
 .chat :is(.field, .check) + :is(.hint, .field-err) { margin-top: -12px; }
 .chat .btn { width: 100%; }
@@ -208,4 +217,10 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .chat::backdrop { background: transparent; }
 }
 .confirm .num { white-space: nowrap; }
+.confirm { scroll-margin-top: 28px; }
+.confirm > .facts, .confirm > .btns { margin-top: 24px; }
+.confirm > .facts { border-bottom: 1px solid var(--rule); }
+.who-answers { display: flex; flex-wrap: wrap; gap: 20px 40px; }
+.confirm > .who-answers { margin-top: 32px; }
+.who-answers .portrait.small { width: 72px; }
 @media print { .viewing { display: none; } }

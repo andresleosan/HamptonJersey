@@ -44,7 +44,7 @@
 // Before the page's content: photos start loading, and may fail, before the scripts at the end run.
 addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
-  const ph = e.target.closest(".ph, .slide, .stage-frame, .stage, figure"); ph ? ph.classList.add("noimg") : (e.target.style.visibility = "hidden");
+  const ph = e.target.closest(".ph, .stage-frame, .stage, figure"); ph ? ph.classList.add("noimg") : (e.target.style.visibility = "hidden");
 }, true);
 // Three pages lived at /#/… and the general viewing form at /#book: e-mails and printed QR codes still carry those addresses, and
 // only the browser sees them. index.html's route() calls it too, for a link followed inside the site.
@@ -142,7 +142,6 @@ if (location.hash.startsWith("#/") && /^\/(p\/.*|properties\/?)?$/.test(location
 <script>
 // ---------- helpers (pure ones live in lib.js, the pages' markup in pages.js) ----------
 const $ = (s, el = document) => el.querySelector(s);
-const fmtDate = iso => new Date(iso + "T12:00").toLocaleDateString("en-GB", {day: "numeric", month: "long", year: "numeric"});
 // S7: shared links always point at SITE_URL, which the page reads from <meta name="site-url"> (static on the home page,
 // set by functions/p/[id].js on a listing); failing that, the canonical link built from it, then this host.
 const SITE = new URL($('meta[name="site-url"]')?.content || $('link[rel="canonical"]')?.href || location.origin).origin;
@@ -230,8 +229,7 @@ function properties() {
 // A photo is asked for when its frame or the next one comes up, never the forty at once. changed(i): another photo is showing.
 function photoStrip(track, photos, at, place, changed) {
   let cur = at, wait;
-  const frames = photos.map((_, i) => track.querySelector(`[data-photo="${i}"]`) || Object.assign(document.createElement("div"), {className: "stage-frame"}));
-  frames.forEach((frame, i) => { frame.dataset.photo = i; });
+  const frames = photos.map((_, i) => track.querySelector(`[data-photo="${i}"]`) || Object.assign(document.createElement("template"), {innerHTML: stageFrame(photos[i], i)}).content.firstChild);
   if (!frames[at].isConnected) track.append(frames[at]);
   frames[at].before(...frames.slice(0, at)); frames[at].after(...frames.slice(at + 1)); // around the one the page arrived with, which is not touched
   const fill = () => { for (const i of [cur, cur + 1, cur - 1]) if (frames[i] && !frames[i].firstChild) frames[i].innerHTML = foto(photos[i], place, {first: true}); };
@@ -262,7 +260,6 @@ function detail(id) {
   const drew = paint(detailHtml(pageState(), p));
   const shareUrl = `${SITE}/p/${p.id}`;
   const agent = agentFor(p, TEAM);
-  const canCalc = p.operation === "sale" && p.salePrice != null;
   const page = $(".detail"), stage = $("#stage"), bar = $("#stage-bar"), lb = $("#lightbox"), photos = photosOf(p);
   let idx = coverIndex(p), strip = null, viewer = null;
   const ends = box => box.querySelectorAll("[data-step]").forEach(b => b.setAttribute("aria-disabled", !photos[idx + +b.dataset.step])); // still focusable
@@ -365,7 +362,7 @@ function detail(id) {
   // then the mark leaves the address bar, so a reload or a shared link is not counted again.
   if (new URLSearchParams(location.search).get("src") === "qr") { track(p.id, "qr"); history.replaceState(null, "", `/p/${p.id}${location.hash}`); }
 
-  if (canCalc) {
+  if ($("#calc")) {
     const price = $("#c-price"), cur = p.currency || "GBP", money0 = n => money(n, cur), typed = () => +price.value.replace(/\D/g, "");
     const calc = () => {
       const dep = +$("#c-dep").value / 100, rate = +$("#c-rate").value / 100, yrs = +$("#c-term").value;
@@ -395,8 +392,32 @@ addEventListener("click", e => {
   const t = document.getElementById(a.dataset.scroll); if (!t) return;
   e.preventDefault(); t.scrollIntoView(); t.focus({preventScroll: true});
 });
-// Where the visitor was stays with the page they leave, for popstate below.
-const navigate = href => { history.replaceState({y: scrollY}, ""); history.pushState(null, "", href); route(); };
+// The photo of a home travels from the list to its page, and back. draw() changes the page: at once where the browser has no view
+// transitions, with reduced motion, or when the photo is not on screen (from()); otherwise a frame later, with nothing to wait for.
+let travelling = false;
+const seen = img => { const r = img?.naturalWidth && img.getBoundingClientRect(); return r && r.bottom > 0 && r.top < innerHeight ? img : null; };
+const photoOf = id => LISTING.exec(location.pathname)?.[1] === id ? $("#stage [aria-current=true] img") // on its page; or the first one of it in a list
+  : [...document.querySelectorAll(`.ph[href="/p/${id}"], .card[href="/p/${id}"] .ph`)].map(ph => $("img", ph)).find(seen);
+function travel(id, from, draw) {
+  if (!from || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) return draw();
+  const name = (img, value) => { if (img) img.style.viewTransitionName = value; };
+  let to; travelling = true; name(from, "home-photo");
+  const moving = document.startViewTransition(() => {
+    travelling = false; name(from, ""); draw();
+    to = photoOf(id); name(to, "home-photo");
+    // Until its larger copy arrives, the one that was pressed shows in its place.
+    if (to && !to.complete) { to.style.background = `url("${from.currentSrc}") 50% 42% / cover`; to.addEventListener("load", () => { to.style.background = ""; }, {once: true}); }
+  });
+  moving.ready.catch(() => {}); // skipped: a hidden tab, or another page asked for meanwhile
+  moving.finished.finally(() => name(to, "")).catch(() => {});
+}
+// Where the visitor was stays with the page they leave, for popstate below. Manual, or the browser would scroll on the way back
+// before the photo leaves; the page that opens keeps the browser's own way.
+const navigate = (href, id, from) => {
+  history.replaceState({y: scrollY}, ""); history.scrollRestoration = "manual";
+  history.pushState(null, "", href); history.scrollRestoration = "auto"; travel(id, from, route);
+};
+const putBack = state => { if (state?.y) scrollTo({top: state.y, behavior: "instant"}); history.scrollRestoration = "auto"; };
 // S1: the home page, /properties and each listing are real paths, opened without reloading (pushState + route); popstate below
 // brings them back. A link to a #section of the same path is left to the browser (hashchange routes it).
 addEventListener("click", e => {
@@ -408,8 +429,8 @@ addEventListener("click", e => {
   if (!PUB.length) return; // listings not here yet, or failed: the server draws the next page
   e.preventDefault();
   if (u.href === location.href) return scrollTo({top: 0}); // the logo on the home page: back to the top, as before
-  navigate(u.href);
-  if (a.hasAttribute("data-contact-team")) document.getElementById("team")?.focus({preventScroll: true});
+  const id = u.pathname.match(LISTING)?.[1], opening = a.closest(".hero");
+  navigate(u.href, id, id && seen($("img", a) || opening && $(".ph img", opening)));
 });
 
 const HOME_SECTIONS = ["portfolio", "team"];
@@ -479,9 +500,12 @@ const route = () => {
   at ? at.scrollIntoView() : first || scrollTo({top: 0, behavior: "instant"});
   if (!first) $("#app").focus({preventScroll: true}); // the link that was pressed is gone: the reader goes on from the new view
 };
-const navigated = () => { if (location.href !== routed) route(); };
+const navigated = () => { if (!travelling && location.href !== routed) route(); };
 addEventListener("hashchange", navigated);
-addEventListener("popstate", e => { navigated(); if (e.state?.y) scrollTo({top: e.state.y, behavior: "instant"}); }); // back to the home they were looking at
+addEventListener("popstate", e => { // back to the home they were looking at
+  const id = routed && new URL(routed).pathname.match(LISTING)?.[1], leaves = id && !LISTING.test(location.pathname);
+  travel(id, leaves && !e.hasUAVisualTransition && seen($("#stage [aria-current=true] img")), () => { navigated(); putBack(e.state); });
+});
 
 // ---------- data: pages.js validates it before anything reaches the HTML ----------
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
@@ -497,11 +521,13 @@ Promise.allSettled([getJSON("/api/listings"), getJSON("/data/team.json"), getJSO
   if (!PUB.length && location.pathname === "/properties") return claim(); // nothing on the website today: the server's page says it
   if (!PUB.length) { $("#app").replaceChildren(); throw new Error("no listings"); } // an empty website: nothing to keep
   route();
+  if (history.scrollRestoration === "manual") putBack(history.state); // back here from another site: a whole new load
 }).catch(() => {
   if (SIDE_PAGES[location.hash]) return route(); // they don't need the listings
   claim(); // a failed request leaves what the server drew, under the notice
-  $("#app").insertAdjacentHTML("afterbegin", `<div class="wrap empty" style="margin-block:80px" role="alert"><p>We couldn't load our properties right now.</p>
-    <button class="btn ghost" type="button" onclick="location.reload()">Try again</button></div>`);
+  $("#app").insertAdjacentHTML("afterbegin", `<div class="wrap empty block" role="alert"><p>We couldn't load our properties right now.</p>
+    <button class="btn ghost" type="button">Try again</button></div>`);
+  $("#app > [role=alert] button").addEventListener("click", () => location.reload());
 }).then(() => { $("#app").dataset.ready = ""; }); // the browser tests wait for it
 </script>
 

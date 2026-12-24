@@ -12,7 +12,6 @@ const UI_DIMENSIONS = L.SEARCH_DIMENSIONS || {
   max: {sale:[400000,600000,900000,1500000], rent:[1500,2500,3500], business:[100000,250000,500000]},
 };
 const REGIONS = {all: "All", ...Object.fromEntries(UI_DIMENSIONS.regions.map(k => [k, UI_DIMENSIONS.regionLabels[k]]))};
-const OPS = {all: "All", ...Object.fromEntries(UI_DIMENSIONS.operations.map(k => [k, UI_DIMENSIONS.operationLabels[k]]))};
 // J3: the Jersey fields, as server/listing.js stores them. The category is described, never advised on.
 const TENURE = {freehold: "Freehold", flying_freehold: "Flying freehold", share_transfer: "Share transfer", leasehold: "Leasehold"};
 // Registered is open to every status to rent or occupy; a Royal Court purchase still depends on the buyer's status.
@@ -55,6 +54,8 @@ const caption = (title, alt) => {
   return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? null : text;
 };
 const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
+// A title as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line. The data is not touched.
+const titled = t => esc(t).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
 
 // A photo's size, when it is known, and the size of its copy of at most `side` pixels a side.
 const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 0) ? [f.width, f.height] : null;
@@ -166,7 +167,8 @@ const narrowest = (words, lines) => lines === 1 || words.length === 1 ? widthOf(
   : Math.min(...words.map((_, i) => i ? Math.max(widthOf(words.slice(0, i).join(" ")), narrowest(words.slice(i), lines - 1)) : widthOf(words.join(" "))));
 function nameFit(title) {
   const name = String(title).trim(), words = name.split(/\s+/), up = n => Math.ceil(n * 10) / 10;
-  if (name.length >= 45) return {html: esc(name), cls: "named long", style: "", wide: null, narrow: null, lines: 2, long: true};
+  if (name.length >= 45) { const lines = Math.ceil(widthOf(name) / 22); // the em of a line at that size
+    return {html: titled(name), cls: "named long", style: `--l:${lines}`, wide: null, narrow: null, lines, long: true}; }
   // One line if it fits; if not, two. The break goes where staff wrote " - " or a comma; failing that, where the longer half is
   // shortest, never leaving a number alone at the end of a line ("St Clements / 3 Bedroom House").
   let cut = null;
@@ -186,7 +188,7 @@ function nameFit(title) {
   } else for (let n = 1; n <= 3; n++) { const w = narrowest(words, n); narrow = Math.max(w, [4.4, 5.4, 6.4][n - 1]); if (w <= 6.4) break; }
   narrow = up(narrow);
   const lines = cut ? 2 : 1;
-  return {html: (cut || [name]).map(esc).join(" <br>"), cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines}`, wide, narrow, lines, long: false};
+  return {html: (cut || [name]).map(titled).join(" <br>"), cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines}`, wide, narrow, lines, long: false};
 }
 
 // The way back, on one line whatever the name. rows: [name, path], the last one this page. The same as in its BreadcrumbList.
@@ -213,7 +215,7 @@ const statusOf = p => { const s = String(p.status ?? "").trim(); return isSold(p
 function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
   const f = coverOf(p), size = sizeOf(f), status = statusOf(p);
   return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: p.title, first})}</div>
-    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${esc(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>
+    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>
     <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}${note && ` <span class="compare">${esc(note)}</span>`}</p></a>`;
 }
 
@@ -244,6 +246,11 @@ function homeHtml({PUB, TEAM, savedSearches}) {
   const say = (text, links) => `<div class="latest-say"><p class="lead">${text}</p><div class="btns">${links}</div></div>`;
   const now = say("Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.", '<a class="btn ghost" href="/properties">View all properties</a>');
   const wanted = say("Not seeing the right home? Register your search and our team will be in touch.", `<a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}`);
+  // A parish with many homes shows four and says how many more; the list has them all.
+  const line = (g, href, inside) => `<li><a href="${href}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}>${inside}</a></li>`;
+  const lines = g => { const shown = g.homes.length > 5 ? g.homes.slice(0, 4) : g.homes, more = g.homes.length - shown.length;
+    return shown.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
+      + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${/^(Outside|Elsewhere)/.test(g.name) ? g.name.replace(/^./, c => c.toLowerCase()) : `in ${g.name}`}</span>`) : ""); };
   const rows = large2 ? [[now, small1, large1], [large2, wanted, small2]] : [[now, wanted, large1]];
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
@@ -251,7 +258,7 @@ function homeHtml({PUB, TEAM, savedSearches}) {
     <h1 class="voice">Family-run estate agents in&nbsp;Jersey since&nbsp;1982</h1>
     ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
     <div class="hero-here"><p class="parish" style="--w:${widthOf(placeOf(lead)).toFixed(2)}">${esc(placeOf(lead))}</p>
-      <a class="hero-home" href="/p/${lead.id}"><h2>${esc(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${rooms && `<p class="meta">${rooms}</p>`}</a></div>` : ""}
+      <a class="hero-home" href="/p/${lead.id}"><h2>${titled(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${rooms && `<p class="meta">${rooms}</p>`}</a></div>` : ""}
     <div class="hero-does"><p>We sell and let homes, and sell businesses, across Jersey, Channel Islands, from 42 Bath Street, St&nbsp;Helier. Valuations are free.</p>
       <a class="btn" href="/valuations">Book a free valuation</a></div>
   </section>
@@ -259,8 +266,7 @@ function homeHtml({PUB, TEAM, savedSearches}) {
   <section id="portfolio" tabindex="-1" aria-label="Latest properties">
     ${lead ? `<div class="index sea lights">
       <h2 class="voice">Latest properties, parish by parish</h2>
-      <ul class="parishes">${groups.map(g => `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}>${esc(g.name)}</h3><ul>${g.homes.map(p =>
-        `<li><a href="/p/${p.id}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}><span>${esc(p.title)}</span><span class="num">${withStatus(p)}</span></a></li>`).join("")}</ul></li>`).join("")}
+      <ul class="parishes">${groups.map(g => `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}>${esc(g.name)}</h3><ul>${lines(g)}</ul></li>`).join("")}
         <li class="yours"><a href="/valuations"><span>And yours?</span><span>Free valuation</span></a></li></ul>
       <div class="chart">${isla({counts: Object.fromEntries(inJersey.map(g => [g.name, g.homes.length]))})}${OSM}</div>
     </div>` : ""}
@@ -314,10 +320,11 @@ const inOrder = list => inGroups(list).flatMap(g => g.homes);
 // One parish after another. How many homes go in a row is site/catalog.css's; here, only the width it gives each photo.
 function catalogGrid(list, empty = EMPTY.all) {
   const many = list.length > 12, first = inOrder(list)[0];
-  const place = (i, n) => { const half = i < [0, 4, 2][n % 3];
-    return n === 1 && !many ? "wide" : `(max-width: 599px) ${many ? 38 : 75}vw, ${half ? 34 : 23}vw`; };
+  // An upright photo first of all: on a phone its small copy is enough, and the large one kept the first screen waiting.
+  const place = (i, n, p) => { const half = i < [0, 4, 2][n % 3], phone = many ? 38 : p === first && shape(coverOf(p)) < 1 ? 60 : 75;
+    return `(max-width: ${n === 1 && !many ? "899" : "599"}px) ${phone}vw, ${n === 1 && !many ? 67 : half ? 34 : 23}vw`; };
   return `<div id="grid"${many ? ' class="many"' : ""}>${inGroups(list).map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}"><h2 class="parish">${esc(name)}</h2>
-    <ul class="homes">${homes.map((p, i) => `<li>${card(p, {place: place(i, homes.length), first: p === first})}</li>`).join("")}</ul></section>`).join("")
+    <ul class="homes">${homes.map((p, i) => `<li>${card(p, {place: place(i, homes.length, p), first: p === first})}</li>`).join("")}</ul></section>`).join("")
     || `<div class="empty"><p class="title">${empty}</p><p>Register your search and our team will be in touch.</p><a class="btn ghost" href="/register">Register your search</a></div>`}</div>`;
 }
 // own: a category's own page, {op, h1, crumbs, intro}; without it, /properties with its filter.
@@ -355,13 +362,15 @@ const photosOf = p => p.photos.length ? p.photos : [coverOf(p)];
 const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image)); // open on the chosen cover
 // Without the photo's caption until every published one is in English (HE-R1196's are in Spanish).
 const photoNote = ({photos}, i) => photos.length > 1 ? `<span class="sr">Photo </span>${i + 1} of ${photos.length}` : "";
+// The place of one photo in a track. --r, width by height, lets the opening take a little off a photo rather than leave a gap beside it.
+const stageFrame = (f, i, inside = "") => `<div class="stage-frame"${sizeOf(f) ? ` style="--r:${shape(f).toFixed(3)}"` : ""} data-photo="${i}">${inside}</div>`;
 // The Photos view, open on photo idx, and the bar under it. The page arrives with that photo alone, so nothing competes with it;
 // the browser adds the others to the track, each when its turn comes (photoStrip in site/index.html).
 function photoView(p, idx) {
   const photos = photosOf(p), step = (d, side, name, icon) =>
     `<button type="button" class="stage-nav ${side}" data-step="${d}" aria-label="${name} photo" aria-disabled="${!photos[idx + d]}">${icono(icon)}</button>`;
-  return {stage: `<div class="stage-track" tabindex="0" role="region" aria-label="Property photos"><div class="stage-frame" data-photo="${idx}">${
-      foto(photos[idx], isUpright(p) ? "half" : "wide", {first: true})}</div></div>`,
+  return {stage: `<div class="stage-track" tabindex="0" role="region" aria-label="Property photos">${
+      stageFrame(photos[idx], idx, foto(photos[idx], isUpright(p) ? "half" : "wide", {first: true}))}</div>`,
     bar: photos.length < 2 ? "" : `<div class="stage-bar" id="stage-bar">${step(-1, "prev", "Previous", "left")}${step(1, "next", "Next", "right")}<span class="num" id="stage-note" aria-live="polite">${
       photoNote(p, idx)}</span><button type="button" class="linkbtn" data-all>View all<span class="sr"> ${photos.length} photos</span></button></div>`};
 }
@@ -437,7 +446,8 @@ const EMAIL = "francopropertiesjersey@gmail.com";
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`, photos = photosOf(p), at = coverIndex(p), view = photoView(p, at), name = nameFit(p.title);
   const agent = agentFor(p, TEAM), status = statusOf(p), count = (n, word) => n && `${n} ${word}${n === 1 ? "" : "s"}`;
-  const canCalc = p.operation === "sale" && p.salePrice != null;
+  // A loan for a business or for a house abroad has other terms.
+  const canCalc = p.region === "jersey" && p.operation === "sale" && !isTrade(p) && p.salePrice != null;
   // First-time buyer schemes concern purchases only.
   const restriction = p.restriction === "first_time_buyer" && p.operation !== "sale" ? null : RESTRICTION[p.restriction];
   // VIS-03 (§5.9): the real count of people interested, which the server sends only from 2. A sold house takes no viewings.
@@ -536,12 +546,13 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="body"><div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
       <div class="phones">${telLink(agent?.office || OFFICE)}<a href="mailto:${EMAIL}?subject=${esc(encodeURIComponent(`${p.title} (${p.id})`))}">${EMAIL}</a></div></div></div></section>`}
   </article>
-  ${otherHomes(similarTitle, similar, s => card(s, {note: near.includes(s) ? gap(s) : ""}))}`;
+  ${otherHomes(similarTitle, similar, s => card(s, {note: near.includes(s) ? gap(s) : ""}))}
+  <p class="own-home land">Do you have a property of your own to sell or let? <a href="/valuations">Book a free valuation</a></p>`;
 }
 
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
-  card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, photosOf, coverIndex, photoView, photoRows, rowsHtml, detailHtml};
+  card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, otherHomes, photosOf, coverIndex, stageFrame, photoView, photoRows, rowsHtml, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
