@@ -24,8 +24,8 @@
 }
 .interest b { font-weight: 600; }
 
-/* Never cropped: the opening has the shape of its photo (--photo, width by height), up to the height of the screen, and what is left
-   over is sea. The other photos fit inside it, so nothing moves from one to the next. Its left edge is always the cut. */
+/* The opening has the shape of its photo (--photo, width by height), up to the height of the screen, and what is left over is sea.
+   The other photos fit inside it, so nothing moves from one to the next. Its left edge is always the cut. */
 .stage { aspect-ratio: max(var(--photo), .8); width: 100%; max-height: calc(100svh - var(--top)); }
 /* The whole name is on the first screen: the photo takes the height that the name (--l lines) leaves, and there a landscape one
    gives up to a third of its height, which is still in the viewer, before it leaves sea beside it. */
@@ -151,10 +151,9 @@
 
 /* ---------- mortgage calculator, folded ---------- */
 .fold { border-block: 1px solid var(--rule); }
-.fold > summary { display: flex; align-items: center; gap: 14px; min-height: 64px; list-style: none; cursor: pointer; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; }
+.fold > summary { display: flex; align-items: center; gap: 14px; min-height: 64px; padding: 16px 0 18px; list-style: none; cursor: pointer; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; }
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:hover h2 { text-decoration: underline 2px; text-underline-offset: .2em; }
-.fold > summary { padding: 16px 0 18px; }
 .fold .answer { margin-left: auto; font-size: var(--size-data); text-align: right; letter-spacing: 0; line-height: 1.35; }
 .fold .hint { font-weight: 400; }
 .fold .answer b { display: block; font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; }
@@ -163,15 +162,14 @@
 @media (scripting: none) { .fold { display: none; } } /* it only works with it */
 .calc { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1) var(--s2); padding: 8px 0 var(--s1); }
 .calc-fields { display: grid; gap: 20px; align-content: start; }
-.calc .lbl { display: flex; justify-content: space-between; gap: 14px; }
+.calc .lbl { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: var(--hit); margin-bottom: 0; }
 .calc .big { font-size: var(--size-heading); font-weight: var(--weight-name); letter-spacing: -.03em; line-height: 1.1; }
 .calc .facts { margin: 14px 0; }
 .calc .facts > div { grid-template-columns: 1fr auto; }
 .fine { display: flex; align-items: center; gap: 2px; font-weight: 500; }
 .fine button { width: var(--hit); height: var(--hit); padding: 0 0 3px; border: 0; background: none; font-size: 1.5rem; cursor: pointer; }
 .fine button:hover { background: var(--chart); }
-.calc .fine input[type=text] { width: 4em; min-height: 40px; padding: 4px 6px 5px; text-align: right; font-weight: 500; }
-.calc .lbl { align-items: center; min-height: var(--hit); margin-bottom: 0; }
+.calc .fine input[type=text] { width: 4em; min-height: var(--hit); padding: 4px 6px 5px; text-align: right; font-weight: 500; }
 
 .own-home { display: flex; flex-wrap: wrap; gap: 0 48px; padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); }
 .similar + .own-home { padding-top: 0; }
