@@ -212,16 +212,16 @@ async function shot(page, name, width) {
         await shot(page, 'lightbox', width);
         await page.evaluate(() => { window.galleryClosed = new Promise(done => document.querySelector('#lightbox').addEventListener('close', () => done(true), {once: true})); });
         await page.keyboard.press('Escape'); await page.evaluate(() => window.galleryClosed);
-        await page.focus('.stage-track');
-        const focused = await page.locator('#stage').screenshot();
-        const ring = await page.evaluate(async src => {
+        // Without and with focus: the ring changes the pixels just inside the edge of the photo.
+        const edge = async () => page.evaluate(async src => {
           const photo = new Image(); photo.src = src; await photo.decode();
           const canvas = document.createElement('canvas'); canvas.width = photo.width; canvas.height = photo.height;
           const ctx = canvas.getContext('2d'); ctx.drawImage(photo, 0, 0);
-          const pixels = ctx.getImageData(40, 2, 1, 8).data;
-          return Array.from({length: 8}, (_, i) => [...pixels.slice(i * 4, i * 4 + 3)]);
-        }, `data:image/png;base64,${focused.toString('base64')}`);
-        assert.ok(ring.some(rgb => rgb[0] === 165 && rgb[1] === 107 && rgb[2] === 61), 'keyboard focus is painted above the photo');
+          return [...ctx.getImageData(40, 2, 1, 8).data];
+        }, `data:image/png;base64,${(await page.locator('#stage').screenshot()).toString('base64')}`);
+        await page.evaluate(() => document.activeElement.blur()); const bare = await edge();
+        await page.focus('.stage-track'); const ringed = await edge();
+        assert.ok(ringed.some((v, i) => Math.abs(v - bare[i]) > 60), 'keyboard focus is painted above the photo');
         await page.keyboard.press('ArrowLeft');
         await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 4 of 17'));
         assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, 'listing', width); await ctx.close();

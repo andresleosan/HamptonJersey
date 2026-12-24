@@ -62,7 +62,7 @@ test("the not-found page stays out of search, has one heading and links only to 
   assert.equal(html.match(/<h1/g).length, 1);
   const links = [...html.matchAll(/<a [^>]*href="([^"]+)"/g)].map(([, href]) => href);
   for (const wanted of ["/", "/properties", "tel:+441534727582"]) assert.ok(links.includes(wanted), wanted);
-  for (const href of links) assert.ok(href.startsWith("tel:") || answers(href), href);
+  for (const href of links) assert.ok(/^(tel:|mailto:|#app$|https:\/\/www\.openstreetmap\.org\/copyright$|\/admin\/$)/.test(href) || answers(href), href);
 });
 
 test("the not-found page has the website's menu", () => {

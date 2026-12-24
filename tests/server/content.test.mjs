@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
-import { sitemapResponse, withSheets } from "../../server/seo.js";
+import { sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
 import { longDate } from "../../server/content/layout.js";
 import { HSTS, publicPage } from "../../server/public-page.js";
@@ -157,15 +157,13 @@ test("the stamp duty bands and examples agree with the law", () => {
   }
 });
 
-test("head: canonical, unique description, content.css and JSON-LD by the organisation", async () => {
+test("head: canonical, unique description and JSON-LD by the organisation", async () => {
   for (const p of FIXED) {
     const page = await contentPage(req(p.path), env, p), d = new JSDOM(`<head>${page.head}</head>`).window.document;
     assert.equal(page.shell, true);
     assert.equal(page.headers.get("cache-control"), "public, max-age=300");
     assert.equal(page.headers.get("x-robots-tag"), null);
     assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
-    // Last in <head>, so it wins a tie with index.html's own sheets.
-    assert.equal(page.headEnd, '<link rel="stylesheet" href="/content.css">\n');
     const graph = JSON.parse(d.querySelector("script").textContent)["@graph"], agency = { "@id": `${SITE}/#agency` };
     assert.deepEqual(graph[0].publisher, agency);
     if (p.type === "Article") {
@@ -256,11 +254,6 @@ test("a category when D1 fails: 503, never stored", async t => {
   const r = await onRequestGet({ request: req("/properties/for-sale"), env: env503, next: () => assert.fail("the page exists") });
   assert.deepEqual([r.status, r.headers.get("cache-control")], [503, "no-store"]);
   assert.equal(errors.mock.callCount(), 1);
-});
-
-test("a style sheet goes inside the page, and its link stays when it cannot be read", async () => {
-  const link = href => `<link rel="stylesheet" href="${href}">`, css = "a::after{content:'$& $1'}";
-  assert.equal(await withSheets(`${link("/a.css")}\n${link("/b.css")}`, async href => (href === "/a.css" ? css : null)), `<style>${css}</style>\n${link("/b.css")}`);
 });
 
 // ---------- the forms with a page of their own ----------

@@ -27,6 +27,7 @@ async function open(browser, width = 1280, o = {}) {
 // The page asks nobody else for anything until the visitor chooses to (a form, a tour).
 const offSite = page => { const urls = []; page.on("request", r => { if (new URL(r.url()).origin !== new URL(BASE).origin) urls.push(r.url()); }); return urls; };
 // The style sheets travel inside the page (server/seo.js withPageHead): a link left in it is one more wait before anything shows.
+// Each kind of page carries its own sheets and not the others' (site/index.html, data-app and data-content).
 const sheetLinks = page => page.locator('link[rel="stylesheet"]').count();
 const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached"});
 
@@ -37,6 +38,16 @@ const shifts = [];
     // Without JavaScript: one H1, the listings as links, and the listing's own text. Chromium only: the test container's
     // WebKit crashes with JavaScript off on any sideways-scrolling box, like the carousel's.
     const plain = await open(browser, 1280, {javaScriptEnabled: false});
+    // A phone without JavaScript: no button that does nothing, and the menu's links in its place, on every kind of page.
+    if (browser.browserType().name() === "chromium") {
+      const phone = await open(browser, 390, {javaScriptEnabled: false});
+      for (const path of ["", "sell", "nothing-here"]) {
+        await phone.goto(BASE + path);
+        assert.deepEqual([await phone.locator(".menu-btn").isVisible(), await phone.locator("#main-nav a:visible").count()], [false, 9], `/${path}`);
+        assert.ok(await phone.locator("h1").first().isVisible(), `/${path}`);
+      }
+      await phone.context().close();
+    }
     if (browser.browserType().name() === "chromium") for (const [path, h1, cards] of [["", "Family-run estate agents in Jersey since 1982", 5], ["properties", "Property for sale and to rent in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
       await plain.goto(BASE + path);
       assert.deepEqual(await plain.locator("h1").allTextContents(), [h1], path);
@@ -58,7 +69,7 @@ const shifts = [];
         {same: true, focus: true, y: at}, `${width}px: nothing redrawn or moved`);
       assert.equal(await sheetLinks(page), 0, "no style sheet is asked for apart");
       if (width === 390) assert.deepEqual(asked, [], "no request leaves the website; the anti-spam check waits for the form");
-      assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("16px Montserrat") && document.fonts.check("16px 'Tenor Sans'"))), "its own fonts");
+      assert.deepEqual(await page.evaluate(async () => (await Promise.all([document.fonts.load("16px Land"), document.fonts.load("italic 16px Sea")])).map(f => f.length)), [1, 1], "its own fonts");
       await page.waitForSelector("#book-slot [name=time]");
       assert.equal(await page.locator("#book-slot form").count(), 1, "the booking form is on the server's page");
       await page.evaluate(() => scrollTo({top: 0, behavior: "instant"}));
@@ -67,6 +78,16 @@ const shifts = [];
       assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px: CLS ${await page.evaluate(() => window.cls)}`);
       shifts.push(`${width} / ${(await page.evaluate(() => window.cls)).toFixed(4)}`);
       assert.deepEqual(page.errors, []);
+
+      // The menu open: the page behind takes neither focus nor a press, and a link closes it.
+      if (width === 390) {
+        await page.click(".menu-btn");
+        assert.deepEqual(await page.evaluate(() => [".skip", "main", "footer"].map(s => document.querySelector(s).inert)), [true, true, true]);
+        assert.deepEqual(await page.evaluate(() => { const r = document.querySelector("#main-nav").getBoundingClientRect(); return [r.top, r.bottom === innerHeight]; }), [0, true], "it takes the whole screen");
+        assert.equal(await page.getByRole("button", {name: "Close", exact: true}).count(), 1);
+        await page.keyboard.press("Escape");
+        assert.equal(await page.evaluate(() => document.querySelector("main").inert), false);
+      }
 
       for (const path of ["properties?op=sale", "p/HE-R001", "p/HE-R999"]) {
         const free = await hold(page, "/api/tours");
@@ -104,6 +125,13 @@ const shifts = [];
       assert.equal(await side.evaluate(() => window.sameDocument), 1);
       if (width === 390) assert.equal(await side.getAttribute(".menu-btn", "aria-expanded"), "false");
       await page.context().close(); await side.context().close();
+    }
+    const kinds = await open(browser), has = (path, rules) => kinds.goto(BASE + path).then(() => kinds.evaluate(rules => { const css = [...document.querySelectorAll("style")].map(s => s.textContent).join("");
+      return rules.map(r => new RegExp(`\\${r}\\b`).test(css)); }, rules));
+    const marks = [".hero", ".catalog", ".lightbox", ".steps", ".form-status"]; // a class of each sheet, in their order, that no other names
+    for (const [path, want] of [["", [1, 1, 1, 0, 1]], ["sell", [0, 0, 0, 1, 1]], ["properties/for-sale", [0, 1, 0, 1, 1]]]) {
+      assert.deepEqual(await has(path, marks), want.map(Boolean), `/${path}`);
+      assert.equal(await sheetLinks(kinds), 0, `/${path}`);
     }
     console.log("server-drawn pages e2e OK; layout shift:", shifts.join(", "));
   } finally { await browser.close(); }

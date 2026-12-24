@@ -32,10 +32,10 @@ export async function contentPage(request, env, p) {
   // A listing can be withdrawn at any moment; the words can wait five minutes.
   headers.set("cache-control", p.op ? "no-store" : "public, max-age=300");
   const listings = p.op ? (await publicListings(env)).filter(x => pages.inCategory(x, p.op)) : [];
-  return { status: 200, headers, siteUrl, title: p.title, shell: true, headEnd: `<link rel="stylesheet" href="/content.css">\n`, main: p.op ? withCards(p, listings) : p.html,
+  return { status: 200, headers, siteUrl, title: p.title, shell: true, sheets: p.op ? ["/catalog.css"] : [], main: p.op ? withCards(p, listings) : p.html,
     // An empty category still answers, but a search result should not lead to it.
     head: (p.op && !listings.length ? '<meta name="robots" content="noindex">\n' : "") + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
-      image: `${siteUrl}/og-image.jpg`, imageAlt: "A country house in Jersey with a courtyard garden and a conservatory",
+      image: `${siteUrl}/og-image.jpg`, imageAlt: "The Hampton Estates logo on a map of Jersey",
       jsonLd: JSON.stringify(contentLd(p, siteUrl, listings)).replace(/</g, "\\u003c") }) + PREFETCH };
 }
 

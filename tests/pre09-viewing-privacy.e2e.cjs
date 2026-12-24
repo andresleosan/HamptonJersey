@@ -26,7 +26,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
         const privacy = await opened;
         await privacy.getByRole('heading', { name: 'Privacy notice', exact: true }).waitFor();
         assert.equal(new URL(privacy.url()).pathname, '/privacy');
-        const notice = privacy.locator('.legal');
+        const notice = privacy.locator('.legal-page');
         await notice.getByRole('heading', { name: 'Landlords and tenants of homes we manage', exact: true }).waitFor();
         await notice.getByRole('heading', { name: 'Property alerts', exact: true }).waitFor();
         const text = (await notice.innerText()).replace(/\s+/g, ' ');

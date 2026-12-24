@@ -1,5 +1,4 @@
-/* The home page. Linked by index.html after its own <style>, which holds the tokens and the shared pieces; content pages don't
-   load it (data-app). The app moves between home, catalogue and listing without reloading, so the three sheets go together. */
+/* The home page. After base.css, which holds the values and the shared pieces; content pages don't load it (data-app). The app moves between home, catalogue and listing without reloading, so the three sheets go together. */
 /* home: who we are, above the carousel; what we do and the guides, two ruled lists */
 .intro{padding-block:clamp(24px,3.4vw,48px)}
 .intro .wrap{display:grid;gap:16px clamp(32px,6vw,96px)}
@@ -8,13 +7,6 @@
 .split-head{display:grid;gap:24px clamp(32px,6vw,96px)}
 .split-head>div>p{margin:12px 0 0;max-width:46ch;color:var(--stone)}
 #services{padding-top:0}
-.ledger{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
-.ledger li{display:grid;gap:4px 32px;padding-block:24px;border-bottom:1px solid var(--line)}
-.ledger h3{font-size:22px;line-height:1.25}
-.ledger h3 a{display:block;width:fit-content;padding-block:8px;text-decoration:underline 1px var(--field-line);text-underline-offset:6px;transition:color .2s}
-.ledger h3 a:hover{color:var(--bronze-dk);text-decoration-color:currentColor}
-.ledger p{margin:0;max-width:56ch}
-@media (min-width:760px){.ledger li{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);align-items:baseline}}
 @media (min-width:980px){
   .intro .wrap{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);align-items:end}
   .split-head{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}
@@ -43,6 +35,7 @@
 @media (prefers-reduced-motion:reduce){.hero-track{scroll-behavior:auto}}
 .hero h1,.hero h2{font-size:clamp(28px,4vw,52px);line-height:1.12;max-width:28ch;text-transform:none;letter-spacing:.01em}
 .hero p{max-width:52ch;margin:18px 0 28px;font-size:16px;opacity:.92}
+.hero .meta,.feature .meta{display:flex;flex-wrap:wrap;gap:4px 16px}
 .hero .eyebrow{color:#fff;opacity:.85}
 .hero h1,.hero h2,.hero p,.hero .place{text-shadow:0 1px 14px rgba(0,0,0,.55)}
 .search{display:grid;grid-template-columns:repeat(4,minmax(0,1fr)) auto;background:var(--paper);color:var(--ink);max-width:980px;border-radius:var(--r);overflow:hidden}
@@ -90,5 +83,4 @@
 .tour3d figcaption b{font-size:14px;font-weight:600;color:var(--ink)}
 .tour3d .opts span{padding:7px 16px;font-size:13px}
 @media (prefers-reduced-motion:reduce){.tour3d-play .ring::before{animation:none}}
-@media (prefers-reduced-motion:reduce){.ledger h3 a{transition:none}}
 @media print{.hero-nav{display:none!important}}

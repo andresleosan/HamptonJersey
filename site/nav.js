@@ -2,10 +2,12 @@
 {
   const btn = document.querySelector(".menu-btn"), nav = document.querySelector("#main-nav");
   const isOpen = () => nav.classList.contains("open");
-  const set = open => { btn.setAttribute("aria-expanded", open); nav.classList.toggle("open", open); };
+  // Open, it covers the page: what is behind it takes no focus, no press and no reading.
+  const set = open => { btn.setAttribute("aria-expanded", open); nav.classList.toggle("open", open);
+    document.querySelectorAll(".skip, main, footer, .chat-btn").forEach(el => { el.inert = open; }); };
   btn.addEventListener("click", () => { set(!isOpen()); if (isOpen()) nav.querySelector("a").focus(); });
   addEventListener("keydown", e => { if (e.key === "Escape" && isOpen()) { set(false); btn.focus(); } });
-  // A link in the header, a click outside it, Back and a wider window close it.
+  // A link in the header, a press outside it, Back and a wider window close it.
   addEventListener("click", e => { if (isOpen() && (e.target.closest("a") || !e.target.closest("header.top"))) set(false); });
   addEventListener("popstate", () => set(false));
   matchMedia("(min-width:1241px)").addEventListener("change", () => set(false));

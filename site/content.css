@@ -1,7 +1,4 @@
-/* Content pages (services, about, contact, guides): added only by server/seo.js, at the end of <head>: after index.html's
-   own <style>, where the tokens come from, and forms.css. A rule here wins a tie with those. */
-/* index.html hides <main> while the browser draws /#/owners; here nothing draws it. */
-html[data-side] main{visibility:visible}
+/* Content pages (services, about, contact, guides): base.css and this, then forms.css, which wins a tie. */
 .page-head{padding-block:clamp(16px,3vw,40px) clamp(24px,4vw,48px)}
 .page-head h1{font-size:clamp(30px,4vw,48px);line-height:1.12;max-width:22ch}
 @media (max-width:300px){.page-head h1{font-size:22px}}
@@ -24,7 +21,7 @@ html[data-side] main{visibility:visible}
 .form-page>*{max-width:720px}
 .form-page .page-head{padding-block:clamp(8px,2vw,24px) 0}
 .form-page .apply-body{margin-block:24px 48px}
-.legal-page{padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,104px)}
+.legal-page-page{padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,104px)}
 .page-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-bottom:clamp(56px,8vw,104px)}
 section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 /* On /about the portraits are in colour from the start: a phone has no hover. */
@@ -39,8 +36,6 @@ section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 .contact-box address{margin-top:8px;font-style:normal;font-size:14px}
 .contact-box p{margin:0 0 8px}
 .contact-box .btn{width:100%;margin-top:8px}
-.phone-lg{display:inline-block;padding-block:8px;font:400 24px/1.2 var(--display);font-variant-numeric:tabular-nums;text-decoration:none}
-.phone-lg:hover{color:var(--bronze-dk)}
 @media (min-width:980px){
   .page-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:32px clamp(48px,6vw,96px)}
   .copy{grid-column:1;grid-row:1/span 2}
@@ -80,10 +75,10 @@ section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 .cta-band p{margin:8px 0 0;max-width:52ch}
 @media (min-width:980px){.cta-band .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
 /* The privacy notice. */
-.legal{max-width:720px}
-.legal h1{font-size:clamp(28px,4vw,40px);margin-bottom:16px}
-.legal h2{font-size:18px;margin:32px 0 8px}
-.legal ul{padding-left:18px}
+.legal-page{max-width:720px}
+.legal-page h1{font-size:clamp(28px,4vw,40px);margin-bottom:16px}
+.legal-page h2{font-size:18px;margin:32px 0 8px}
+.legal-page ul{padding-left:18px}
 @media print{
   @page{margin:18mm}
   .toc,.cta,.cta-band,.contact-box .btn,.ask{display:none!important}

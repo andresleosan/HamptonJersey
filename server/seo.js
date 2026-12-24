@@ -63,7 +63,7 @@ export async function listingPage(request, env, id) {
   const m = listingMeta(live.find(x => x.id === id), env.SITE_URL);
   return { status: 200, headers, siteUrl, title: m.title,
     head: headTags(m) + "\n" + ldScript({ "@context": "https://schema.org", ...crumbsLd(siteUrl, pages.listingCrumbs(p, categories())) }),
-    main: pages.detailHtml({ PUB, TEAM, site: siteUrl, categories: categories() }, p) };
+    trade: pages.isTrade(p), main: pages.detailHtml({ PUB, TEAM, site: siteUrl, categories: categories() }, p) };
 }
 
 // PUB-22: what /properties puts into index.html. The canonical of ?op=… is that category's page while it has
@@ -82,49 +82,44 @@ export async function propertiesPage(request, env) {
   headers.set("cache-control", "no-store"); // it carries listings: a withdrawn one must go at once
   return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter, categories: categories() }),
     head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`, imageSize: [1200, 630],
-      imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
+      imageAlt: "The Hampton Estates logo on a map of Jersey", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
 }
 
 // Tags the static page carries for the home page (S4); a page's own replace them. HTMLRewriter only exists on Workers:
 // the pages that use this are tested by the e2e against `wrangler pages dev`.
 const HOME_TAGS = 'meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"]';
 // html: the Response of index.html (HTMLRewriter transforms a Response).
-// page: { status, headers, siteUrl, title, head, headEnd, main, shell }
+// page: { status, headers, siteUrl, title, head, main, trade, shell, sheets }
 //   head   absent: the page keeps the home page's own tags.
-//   headEnd  goes last in <head>, after index.html's own style sheets: a sheet here wins their ties.
 //   main   what goes inside <main id="app">: a string, or a function returning one (or its promise), so HEAD reads nothing.
+//   trade  true: the page of a business, in the darker blue (.trade in site/base.css).
 //   shell  true: a content page. The website's app is left out: its scripts, except those marked data-shell, and the sheets
-//          only it uses, marked data-app.
+//          only it uses, marked data-app, except those named in sheets. The app's pages leave out the content pages' one.
 // sheet: href → the text of that style sheet, or null. The sheets are separate files to work on and travel inside the page:
 // as links, the first paint waited for one more round trip (0.4 s on a slow phone).
 export function withPageHead(html, page, sheet = async () => null) {
   const rw = new HTMLRewriter();
   if (page.head) rw.on(HOME_TAGS, { element: e => e.remove() });
-  if (page.shell) rw.on("body script:not([data-shell]), .chat-btn, link[data-app]", { element: e => e.remove() });
-  if (page.headEnd) rw.on("head", { async element(e) { e.append(await withSheets(page.headEnd, sheet), { html: true }); } });
+  if (page.shell) rw.on("body script:not([data-shell]), .chat-btn", { element: e => e.remove() });
   rw.on('link[rel="stylesheet"][href^="/"]', { async element(e) {
-    const css = e.removed ? null : await sheet(e.getAttribute("href"));
+    const href = e.getAttribute("href");
+    if (e.hasAttribute(page.shell ? "data-app" : "data-content") && !page.sheets?.includes(href)) return e.remove();
+    const css = await sheet(href);
     if (css) e.replace(`<style>${css}</style>`, { html: true });
   } });
+  if (page.trade) rw.on("body", { element: e => e.setAttribute("class", "trade") })
+    .on('meta[name="theme-color"]', { element: e => e.setAttribute("content", pages.THEME.trade) });
   // Any page that answers 200 lets a search result show its photos large.
   const head = [page.status === 200 && '<meta name="robots" content="max-image-preview:large">', page.head].filter(Boolean).join("\n");
   if (page.main) rw.on("main#app", { element: e => e.setInnerContent(streamed(page.main), { html: true }) });
   const body = rw
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
-    // near the top of <head>: some preview robots read only the first bytes, and the CSS below is some 50 KB.
+    // near the top of <head>: some preview robots read only the first bytes, and the CSS below is some 60 KB.
     .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (head) e.after(head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");
   return new Response(body, { status: page.status, headers: page.headers });
-}
-// The same for the links in a string of ours, which the rewriter does not read again.
-export async function withSheets(markup, sheet) {
-  for (const [link, href] of markup.matchAll(/<link rel="stylesheet" href="(\/[^"]+)">/g)) {
-    const css = await sheet(href);
-    if (css) markup = markup.replace(link, () => `<style>${css}</style>`);
-  }
-  return markup;
 }
 // Read once per deployment: a new one starts with this empty.
 const SHEETS = new Map();

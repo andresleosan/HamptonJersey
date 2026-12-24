@@ -1,4 +1,4 @@
-/* /properties. The categories are content pages: they use the shared cards and content.css, not this sheet. See home.css. */
+/* /properties and its categories. After base.css and home.css. */
 .tabs{display:flex;gap:4px;flex-wrap:wrap}
 .tabs button{min-height:44px;border:1px solid var(--field-line);border-radius:999px;background:none;padding:0 20px;font-size:13px;font-weight:600;cursor:pointer}
 .tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}

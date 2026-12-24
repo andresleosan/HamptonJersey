@@ -1,26 +1,31 @@
 // Run: node --test tests/design.test.js
+// The website and the staff panel are two looks since the redesign: each palette is watched on its own (DESIGN.md).
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-// The website's CSS: index.html's own <style>, then the sheets it links, in that order, and the content pages' one.
-const index = read("site/index.html");
+// The website's CSS: the sheets index.html links, in that order.
+const index = read("site/index.html"), lost = read("site/404.html");
 const SHEETS = [...index.matchAll(/<link rel="stylesheet" href="(\/[\w-]+\.css)"/g)].map(m => "site" + m[1]);
-const FILES = { site: [index, ...[...SHEETS, "site/content.css"].map(read)].join("\n"), panel: read("admin/src/styles.css") };
+const base = read("site/base.css"), panel = read("admin/src/styles.css");
 
-const PALETTE = {
+const SITE = {
+  "--blue": "#2b6ca3", "--blue-deep": "#1f5485", "--blue-chart": "#17436a", "--blue-ink": "#17436a", "--granite": "#f0c7b8", "--shore": "#f8efeb",
+  "--ink": "#323644", "--ink-soft": "#566274", "--line": "#d5cbc7", "--chart-lit": "#8db2cf", "--chart-light": "#c5d3df", "--alert": "#a12b1f",
+};
+const PANEL = {
   "--ink": "#151515", "--paper": "#ffffff", "--mist": "#f4f3f0", "--line": "#e3e0da", "--stone": "#6b665e",
   "--bronze": "#a56b3d", "--bronze-dk": "#86542d", "--ok": "#2f6b4f", "--err": "#a32020", "--warn-bg": "#fff6e5",
   "--field-line": "#8f8a82",
 };
 
-// Colour tokens (--name:#hex) of the first :root{…} block in a file.
-function tokens(src) {
-  const root = src.match(/:root\s*\{([^}]*)\}/);
-  assert.ok(root, "no :root block");
-  return Object.fromEntries([...root[1].matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{6})\b/gi)].map(m => [m[1], m[2].toLowerCase()]));
+// Colour tokens (--name:#hex) of the first rule of a selector.
+function tokens(src, selector = ":root") {
+  const rule = src.match(new RegExp(`(?:^|\\n)${selector.replace(".", "\\.")}\\s*\\{([^}]*)\\}`));
+  assert.ok(rule, `no ${selector} block`);
+  return Object.fromEntries([...rule[1].matchAll(/(--[\w-]+)\s*:\s*(#[0-9a-f]{3,6})\b/gi)].map(m => [m[1], m[2].toLowerCase().replace(/^#(.)(.)(.)$/, "#$1$1$2$2$3$3")]));
 }
 
 // WCAG 2.x contrast ratio between two #rrggbb colours.
@@ -33,36 +38,32 @@ function contrast(a, b) {
   const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x);
   return (hi + 0.05) / (lo + 0.05);
 }
-
-test("site and panel share the palette", () => {
-  const site = tokens(FILES.site), panel = tokens(FILES.panel);
-  for (const [name, hex] of Object.entries(PALETTE)) {
-    assert.equal(site[name], hex, `site ${name}`);
-    assert.equal(panel[name], hex, `panel ${name}`);
+function assertPairs(t, pairs, where) {
+  for (const [fg, bg, min] of pairs) {
+    assert.ok(t[fg] && t[bg], `${where} ${fg} on ${bg}: token missing`);
+    assert.ok(contrast(t[fg], t[bg]) >= min, `${where} ${fg} on ${bg}: ${contrast(t[fg], t[bg]).toFixed(2)} < ${min}`);
   }
+}
+
+test("each palette is the agreed one: the website's, from the agency's letterhead, and the panel's", () => {
+  const site = tokens(base), staff = tokens(panel);
+  for (const [name, hex] of Object.entries(SITE)) assert.equal(site[name], hex, `site ${name}`);
+  for (const [name, hex] of Object.entries(PANEL)) assert.equal(staff[name], hex, `panel ${name}`);
 });
 
-test("text pairs meet WCAG AA", () => {
-  const t = { ...tokens(FILES.panel), ...tokens(FILES.site) };
-  const pairs = [
-    ["--stone on mist", t["--stone"], t["--mist"], 4.5],
-    ["--stone on paper", t["--stone"], t["--paper"], 4.5],
-    ["--bronze-dk on paper", t["--bronze-dk"], t["--paper"], 4.5],
-    ["paper on --bronze-dk", t["--paper"], t["--bronze-dk"], 4.5],
-    ["--bronze-on-dark on #1f1f1f", t["--bronze-on-dark"], "#1f1f1f", 4.5],
-    ["--field-line on #fbfaf8", t["--field-line"], "#fbfaf8", 3],
-  ];
-  for (const [label, fg, bg, min] of pairs) {
-    assert.ok(fg && bg, `${label}: token missing`);
-    assert.ok(contrast(fg, bg) >= min, `${label}: ${contrast(fg, bg).toFixed(2)} < ${min}`);
-  }
+test("text pairs meet WCAG AA, on the pages of a business too", () => {
+  const site = tokens(base);
+  for (const [where, t] of [["site", site], ["trade", { ...site, ...tokens(base, ".trade") }]]) assertPairs(t, [
+    ["--white", "--blue", 4.5], ["--white", "--blue-chart", 4.5], ["--white", "--blue-deep", 4.5], ["--ink", "--granite", 4.5], ["--ink", "--shore", 4.5], ["--ink-soft", "--shore", 4.5],
+    ["--ink", "--white", 4.5], ["--ink-soft", "--white", 4.5], ["--ink", "--chart-light", 4.5], ["--blue", "--shore", 4.5], ["--alert", "--shore", 4.5], ["--alert", "--white", 4.5],
+    ["--granite", "--blue", 3], ["--granite", "--blue-chart", 3], ["--blue", "--chart-light", 3],
+  ], where);
+  assertPairs({ ...tokens(panel), "field": "#fbfaf8" }, [["--stone", "--mist", 4.5], ["--stone", "--paper", 4.5], ["--bronze-dk", "--paper", 4.5], ["--field-line", "field", 3]], "panel");
 });
 
-test("bronze is never used as text colour", () => {
-  for (const [name, src] of Object.entries(FILES)) {
-    const hits = src.split("\n").filter(l => /(^|[;{\s])color:\s*var\(--bronze\)/m.test(l));
-    assert.deepEqual(hits, [], `${name} uses --bronze as text colour`);
-  }
+test("the light accent of each palette is never a text colour", () => {
+  for (const f of SHEETS) assert.doesNotMatch(read(f), /(^|[;{\s])color:\s*var\(--granite\)/m, f);
+  assert.doesNotMatch(panel, /(^|[;{\s])color:\s*var\(--bronze\)/m);
 });
 
 // Guard the site's editorial copy; comments are not visible UI.
@@ -71,11 +72,24 @@ test("visible copy has no en or em dash", () => {
   for (const f of ["site/index.html", ...SHEETS, "site/pages.js", "site/apply.js"]) assert.doesNotMatch(code(read(f)), /[–—]/, f);
 });
 test("the script closes the menu at the width where the CSS unfolds it", () => {
-  const folded = +index.match(/@media \(max-width:(\d+)px\)\{\s*\.menu-btn\{display:inline-flex\}/)[1];
+  const folded = +base.match(/@media \(max-width: (\d+)px\) \{\s*\.menu-btn, nav\.main \.nav-more \{ display: inline-flex; \}/)[1];
   assert.ok(read("site/nav.js").includes(`(min-width:${folded + 1}px)`));
 });
+test("the not-found page is a copy of the website's sprite, header and footer, on the same sheet", () => {
+  for (const [from, to] of [['<svg class="sprite"', "</svg>\n"], ['<header class="top sea">', "</header>"], ['<footer class="foot sea">', "</footer>"], ['<meta name="theme-color"', "crossorigin>"]]) {
+    const piece = html => { const i = html.indexOf(from); assert.ok(i > 0, from); return html.slice(i, html.indexOf(to, i)); };
+    assert.equal(piece(lost), piece(index), from);
+  }
+  assert.deepEqual([...lost.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]), ["/base.css"]);
+});
+test("the fonts are the website's own and their licences travel with them", () => {
+  const files = [...base.matchAll(/url\(\/assets\/fonts\/([\w-]+)\.woff2\)/g)].map(m => m[1]), there = fs.readdirSync(path.join(__dirname, "../site/assets/fonts"));
+  assert.deepEqual(there.sort(), files.flatMap(f => [`${f}-OFL.txt`, `${f}.woff2`]).sort(), "no file without a use, none missing");
+  for (const f of files) assert.match(read(`site/assets/fonts/${f}-OFL.txt`), /SIL Open Font License, Version 1\.1/);
+  assert.doesNotMatch(SHEETS.map(read).join(""), /https?:\/\/(?!www\.w3\.org)/, "nothing from a third party");
+});
 test("no decorative arrows in CSS content", () => {
-  assert.doesNotMatch(FILES.site, /content:\s*"[^"]*[→↗]/);
+  assert.doesNotMatch(SHEETS.map(read).join(""), /content:\s*"[^"]*[→↗]/);
 });
 test("home has at most two eyebrows", () => {
   const home = read("site/pages.js").match(/function homeHtml\([\s\S]*?\n}\n/)[0];

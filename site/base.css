@@ -1,0 +1,410 @@
+/* The base of every public page, its first sheet: values, type, header, footer, buttons, cards, the island, tables, print.
+   What each piece is for, and when not to use it: DESIGN.md. server/seo.js sends it inside the page; site/404.html links it.
+   The sea stays, the land goes by: blue holds what stays put (where, how much, who), light holds what you read.
+   Every colour, size and space is a variable of :root. The zone sheets come after it: home, catalog, listing, content, forms. */
+
+@font-face { font-family: Land; src: url(/assets/fonts/land.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: Sea; src: url(/assets/fonts/sea.woff2) format("woff2"); font-weight: 400 500; font-style: italic; font-display: swap; }
+/* the system letter wears the same measures until ours arrives: nothing moves */
+@font-face { font-family: "Land fallback"; src: local("Arial"), local("Liberation Sans"); size-adjust: 95%; ascent-override: 105.8%; descent-override: 31%; line-gap-override: 0%; }
+@font-face { font-family: "Sea fallback"; src: local("Times New Roman Italic"), local("Liberation Serif Italic"); font-style: italic; size-adjust: 96.8%; ascent-override: 106.5%; descent-override: 27.9%; line-gap-override: 0%; }
+
+:root {
+  /* colour */
+  --blue: #2b6ca3;        /* the blue of the letterheads, exactly */
+  --blue-deep: #1f5485;   /* pressed and hover on light */
+  --blue-chart: #17436a;  /* the island on the sea */
+  --blue-ink: #17436a;    /* the one ink of the portraits and of homes already sold */
+  --granite: #f0c7b8;     /* only "here": the lit parish and the button on the sea */
+  --shore: #f8efeb;       /* ground for reading */
+  --white: #fff;          /* fields and type on the sea */
+  --ink: #323644;
+  --ink-soft: #566274;
+  --line: #d5cbc7;        /* rules on light */
+  --line-sea: #ffffff59;  /* rules on the sea */
+  --chart-lit: #8db2cf;   /* a parish with homes, while another one is being read */
+  --chart-light: #c5d3df; /* the island on light */
+  --alert: #a12b1f;
+  /* type */
+  --land: Land, "Land fallback", Arial, sans-serif;
+  --sea-voice: Sea, "Sea fallback", Georgia, serif;
+  --weight-name: 430;
+  --size-parish: 14.2vw;                                      /* a parish as headline */
+  --size-group: 7vw;                                          /* a parish over its homes in the list */
+  --size-voice: clamp(2.25rem, 1rem + 2.9vw, 4.75rem);
+  --size-heading: clamp(1.875rem, 1.2rem + 1.6vw, 3.25rem);
+  --size-title: clamp(1.5rem, 1.15rem + .85vw, 2.375rem);
+  --size-lead: clamp(1.1875rem, 1.05rem + .42vw, 1.5625rem);
+  --size-text: clamp(1.0625rem, 1rem + .12vw, 1.1875rem);
+  --size-data: clamp(1rem, .95rem + .12vw, 1.125rem);
+  --size-hint: .9375rem;
+  --size-small: .875rem;
+  /* measure */
+  --m: clamp(20px, 3.2vw, 64px);     /* page margin */
+  --s1: clamp(20px, 2.2vw, 36px);    /* inside a piece */
+  --s2: clamp(40px, 4.6vw, 80px);    /* between pieces */
+  --s3: clamp(64px, 7.6vw, 144px);   /* between chapters */
+  --gap: 8px;                        /* between photos of one home */
+  --column: 38rem;                   /* longest line of text */
+  --top: 88px;                       /* header */
+  --hit: 44px;                       /* smallest target */
+  --field: 54px;                     /* height of a field and a button */
+  /* movement */
+  --ease: cubic-bezier(.2, .7, .1, 1);
+  --quick: .2s;
+}
+/* A ground sets what everything on it uses. Nothing else in the files says "on blue" or "on light". */
+.sea { --bg: var(--blue); --fg: var(--white); --soft: var(--white); --rule: var(--line-sea); --btn: var(--granite); --btn-fg: var(--ink); --btn-over: var(--white); --chart: var(--blue-chart); --here: var(--granite); --here-fg: var(--ink); }
+/* Without a ground of its own, the page is land. */
+.land, body { --bg: var(--shore); --fg: var(--ink); --soft: var(--ink-soft); --rule: var(--line); --btn: var(--blue); --btn-fg: var(--white); --btn-over: var(--blue-deep); --chart: var(--chart-light); --here: var(--blue); --here-fg: var(--white); }
+.sea, .land, body { background: var(--bg); color: var(--fg); }
+/* businesses: deeper water */
+.trade { --blue: #1b4a76; --blue-deep: #143a5e; --blue-chart: #3a78ac; }
+
+*, *::before, *::after { box-sizing: border-box; }
+html { color-scheme: light; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: #1f548533; background: var(--blue); }
+body { margin: 0; font: 400 var(--size-text)/1.52 var(--land); -webkit-font-smoothing: antialiased; overflow-wrap: break-word; }
+h1, h2, h3, h4, p, ul, ol, dl, dd, figure, fieldset, legend, address { margin: 0; padding: 0; font: inherit; }
+ul, ol { list-style: none; }
+fieldset { border: 0; min-width: 0; }
+img, svg { display: block; max-width: 100%; }
+img { height: auto; }
+button, input, select, textarea { font: inherit; color: inherit; }
+a { color: inherit; text-decoration: underline 1px; text-underline-offset: .22em; }
+a:hover { text-decoration-thickness: 2px; }
+b, strong { font-weight: 600; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+[tabindex="-1"]:focus { outline: none; } /* where a script puts the reader, not a control */
+::selection { background: var(--here); color: var(--here-fg); }
+body:has(dialog[open], nav.main.open) { overflow: hidden; }
+html:has(dialog[open], nav.main.open) { scrollbar-gutter: stable; } /* the page does not jump sideways as its bar goes */
+main#app:empty { min-height: 100vh; }
+[data-side] main { visibility: hidden; } /* set by index.html's first script until the page is drawn */
+:target { scroll-margin-top: var(--s1); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 30; padding: 14px 18px; background: var(--white); color: var(--ink); }
+.skip:focus { top: 12px; }
+.sprite { position: absolute; width: 0; height: 0; }
+.icon { flex: none; width: 1.375em; height: 1.375em; fill: none; stroke: currentColor; stroke-width: 1.7; }
+.num { font-variant-numeric: tabular-nums; }
+a.num, p a[href^="tel:"], time { white-space: nowrap; }
+.wrap { padding-inline: var(--m); }
+
+/* ---------- voices ---------- */
+/* A listing's name. nameFit (pages.js) gives its container --w (wide screen), --w-s (phone) and --l (lines). */
+.named h1, .name { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w, 6.6))); font-size: var(--size); font-weight: var(--weight-name); line-height: .9; letter-spacing: -.035em; text-wrap: balance; }
+.named.long h1 { --size: var(--size-voice); line-height: 1.04; letter-spacing: -.025em; max-width: 26em; }
+/* A parish. ss20 raises the t of "St", as on old charts; the text stays "St Martin". */
+.parish { font-weight: var(--weight-name); font-feature-settings: "ss20"; font-size: var(--size-parish); line-height: .88; letter-spacing: -.035em; }
+/* The agency speaking: only on the sea. */
+.voice { font-family: var(--sea-voice); font-style: italic; font-size: var(--size-voice); line-height: 1.04; letter-spacing: -.012em; text-wrap: balance; }
+.heading { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; }
+.title { font-weight: 500; font-size: var(--size-title); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.lead { font-size: var(--size-lead); line-height: 1.38; letter-spacing: -.006em; text-wrap: pretty; }
+.hint { font-size: var(--size-hint); line-height: 1.45; color: var(--soft); }
+.phone-lg { display: inline-flex; align-items: center; min-height: var(--hit); font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; text-decoration: none; }
+.phone-lg:hover { text-decoration: underline 2px; text-underline-offset: .16em; }
+.osm { font-size: var(--size-small); line-height: 1.4; color: var(--soft); }
+.osm a { display: inline-flex; align-items: center; min-height: var(--hit); text-decoration-color: transparent; }
+
+/* ---------- the cut: one third sea, two thirds land ---------- */
+.split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.split > .side { padding: var(--s2) var(--s1) var(--s2) var(--m); }
+.split > .body { padding: var(--s2) var(--m) var(--s2) var(--s2); }
+.stay { display: flex; flex-direction: column; gap: var(--s1); }
+@media (min-height: 720px) { .stay { position: sticky; top: var(--s2); } }
+
+/* ---------- buttons ---------- */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--field); padding: 6px 26px 7px; border: 0; border-radius: 0; background: var(--btn); color: var(--btn-fg); font: 500 1.0625rem/1.2 var(--land); text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease); }
+@media (hover: hover) { .btn:not(.ghost, :disabled):hover { background: var(--btn-over); } } /* a finger leaves no hover behind */
+.btn:not(.ghost, :disabled):active { background: var(--ink); color: var(--white); }
+.btn:focus-visible { outline-color: var(--fg); }
+/* second choice: words and a line */
+.btn.ghost { min-height: 48px; padding: 6px 0 5px; background: none; color: inherit; border-bottom: 2px solid; }
+.btn.ghost:hover { border-bottom-width: 4px; padding-bottom: 3px; }
+.btn.ghost:active { opacity: .7; }
+.btn:disabled { background: color-mix(in srgb, var(--fg) 14%, var(--bg)); color: color-mix(in srgb, var(--fg) 74%, var(--bg)); cursor: not-allowed; }
+.btn[aria-busy=true] { cursor: progress; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.link { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); font-weight: 500; }
+.linkbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline 1px; text-underline-offset: .22em; cursor: pointer; }
+.linkbtn:hover { text-decoration-thickness: 2px; }
+
+/* ---------- header ---------- */
+.top { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(14px, 2.2vw, 40px); min-height: var(--top); padding: 8px var(--m); }
+.top a { text-decoration: none; }
+.top a:hover, .menu-btn:hover { text-decoration: underline 2px; text-underline-offset: .35em; }
+.logo { flex: none; display: flex; align-items: center; min-height: var(--hit); margin-right: auto; overflow: hidden; }
+.logo svg { flex: none; height: 56px; width: auto; max-width: none; }
+nav.main { display: flex; gap: clamp(18px, 2vw, 36px); }
+nav.main a, .tel, .nav-cta, .menu-btn { display: inline-flex; align-items: center; min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; }
+nav.main [aria-current] { text-decoration: underline 2px; text-underline-offset: .35em; }
+nav.main .nav-more, .tel-call, .menu-btn { display: none; }
+.menu-btn { gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.menu-btn i { width: 20px; height: 9px; border: solid currentColor; border-width: 2px 0; }
+.menu-btn .when-open, .menu-btn[aria-expanded=true] .when-shut { display: none; }
+.menu-btn[aria-expanded=true] .when-open { display: inline; }
+.menu-btn[aria-expanded=true] i { height: 0; border-bottom-width: 0; }
+@media (max-width: 1240px) {
+  .menu-btn, nav.main .nav-more { display: inline-flex; }
+  .nav-cta { display: none; }
+  /* open, it takes the whole screen behind the header's own line, wherever the page was */
+  nav.main { display: none; position: fixed; z-index: -1; inset: 0; padding: calc(var(--top) + 8px) var(--m) 32px; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); flex-direction: column; align-items: flex-start; gap: 2px; }
+  nav.main.open { display: flex; transition: opacity var(--quick) var(--ease); }
+  @starting-style { nav.main.open { opacity: 0; } }
+  nav.main a { min-height: 50px; padding: 2px 0; font-size: clamp(1.625rem, 1.2rem + 2vw, 2.25rem); font-weight: 460; letter-spacing: -.025em; line-height: 1.1; white-space: normal; }
+}
+
+/* without JavaScript there is no button to press: the links are there, in lines under the logo */
+@media (max-width: 1240px) and (scripting: none) {
+  .menu-btn { display: none; }
+  nav.main { display: flex; position: static; order: 1; flex: 1 0 100%; flex-flow: row wrap; gap: 0 20px; padding: 0; }
+  nav.main a { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
+}
+
+/* ---------- breadcrumbs: one line, whatever the name ---------- */
+.crumbs { font-size: var(--size-hint); }
+.crumbs ol { display: flex; gap: 0 18px; min-width: 0; }
+.crumbs li { display: flex; align-items: center; min-height: var(--hit); white-space: nowrap; }
+.crumbs a { display: inline-flex; align-items: center; min-width: var(--hit); min-height: var(--hit); }
+.crumbs li:last-child { flex: 0 1 auto; display: block; min-width: 0; line-height: var(--hit); overflow: hidden; text-overflow: ellipsis; }
+
+/* ---------- the island: drawn once per page (#isle), used at most twice ---------- */
+.island { width: 100%; overflow: visible; }
+.island use { fill: var(--chart); stroke: var(--bg); stroke-width: 2.2; transition: fill var(--quick) var(--ease); }
+.island .on { fill: var(--here); }
+.island text { font: 500 18px var(--land); text-anchor: middle; fill: var(--white); pointer-events: none; }
+.island .on-text { fill: var(--here-fg); }
+.island .count { font-size: 34px; letter-spacing: -.03em; }
+.island a { text-decoration: none; }
+/* a parish lights up from anything inside .lights that carries its key: a link, a radio, a checkbox */
+.lights:has([data-p="grouville"]:is(:hover, :focus-visible, :checked)) .p-grouville,
+.lights:has([data-p="st-brelade"]:is(:hover, :focus-visible, :checked)) .p-st-brelade,
+.lights:has([data-p="st-clement"]:is(:hover, :focus-visible, :checked)) .p-st-clement,
+.lights:has([data-p="st-helier"]:is(:hover, :focus-visible, :checked)) .p-st-helier,
+.lights:has([data-p="st-john"]:is(:hover, :focus-visible, :checked)) .p-st-john,
+.lights:has([data-p="st-lawrence"]:is(:hover, :focus-visible, :checked)) .p-st-lawrence,
+.lights:has([data-p="st-martin"]:is(:hover, :focus-visible, :checked)) .p-st-martin,
+.lights:has([data-p="st-mary"]:is(:hover, :focus-visible, :checked)) .p-st-mary,
+.lights:has([data-p="st-ouen"]:is(:hover, :focus-visible, :checked)) .p-st-ouen,
+.lights:has([data-p="st-peter"]:is(:hover, :focus-visible, :checked)) .p-st-peter,
+.lights:has([data-p="st-saviour"]:is(:hover, :focus-visible, :checked)) .p-st-saviour,
+.lights:has([data-p="trinity"]:is(:hover, :focus-visible, :checked)) .p-trinity { fill: var(--lit, var(--here)); }
+
+/* ---------- photographs ---------- */
+.ph { display: block; overflow: clip; background: var(--chart); }
+.ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.ph.tall img { object-position: 50% 24%; }
+/* a photo that did not load: index.html's first script marks its frame */
+.noimg { display: grid; place-items: center; padding: 8px; background: var(--chart); text-align: center; }
+.noimg img { display: none; }
+.noimg::after { content: "Photo unavailable"; font-size: var(--size-hint); color: var(--fg); }
+/* one blue ink: the family, and homes already sold */
+.ink { display: block; overflow: clip; isolation: isolate; background: var(--blue-ink); }
+.ink img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.08); mix-blend-mode: screen; }
+.portrait { width: min(100%, 300px); aspect-ratio: 4 / 5; }
+.portrait.small { flex: none; width: 84px; }
+
+/* ---------- a home in a list: one link, its name in an h3 ---------- */
+.card { display: block; text-decoration: none; }
+.card h3 { font-weight: 500; font-size: var(--size-title); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+.card:hover h3 { text-decoration: underline 2px; text-underline-offset: .16em; }
+.card:focus-visible { outline-offset: 5px; }
+.card .ph { aspect-ratio: 3 / 2; margin-bottom: 14px; }
+.card .meta { margin-top: 5px; font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
+.card .price { margin-top: 5px; font-size: var(--size-title); line-height: 1.2; letter-spacing: -.02em; }
+.card .parish { font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4.25rem); color: var(--blue); margin-bottom: .16em; }
+.sea .card .parish { color: inherit; }
+.price small { font-size: .66em; letter-spacing: 0; }
+.status { font-size: var(--size-data); font-weight: 600; letter-spacing: 0; }
+.status::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .4em; background: currentColor; border-radius: 50%; }
+.compare { font-size: var(--size-data); letter-spacing: 0; color: var(--soft); }
+
+/* ---------- a ruled list of links ---------- */
+.ledger li { border-top: 1px solid var(--rule); }
+.ledger li:last-child { border-bottom: 1px solid var(--rule); }
+.ledger a { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px 32px; align-items: baseline; padding: clamp(16px, 1.7vw, 30px) 0 clamp(18px, 1.9vw, 32px); text-decoration: none; }
+.ledger :is(h2, h3, b) { font-weight: 460; font-size: var(--size-heading); line-height: 1.04; letter-spacing: -.028em; text-wrap: balance; }
+.ledger a:hover :is(h2, h3, b) { text-decoration: underline 2px; text-underline-offset: .14em; }
+
+/* ---------- facts ---------- */
+.facts > div { display: grid; grid-template-columns: minmax(7.5em, 1fr) 1.9fr; gap: 2px 18px; padding: 10px 0 11px; border-top: 1px solid var(--rule); font-size: var(--size-data); line-height: 1.42; }
+.facts dt { color: var(--soft); }
+.facts dd { font-weight: 500; }
+
+/* ---------- people: the words in the first third, a person in each of the others ---------- */
+.people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--s3) 0; }
+.people-say { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 0 var(--s1) 0 var(--m); }
+.people .person { padding: 0 var(--m) 0 var(--s2); }
+.agent-mini { display: flex; gap: 16px; align-items: flex-end; font-size: var(--size-data); line-height: 1.4; }
+.agent-mini a { display: inline-flex; align-items: center; min-height: var(--hit); margin-bottom: -10px; }
+.person h3 { margin-top: 16px; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.15; }
+.person .role { color: var(--soft); }
+.person p:not(.role) { margin-top: 10px; }
+.person .phones { margin-top: 8px; }
+.phones a { display: flex; align-items: center; min-height: var(--hit); width: max-content; max-width: 100%; font-weight: 500; }
+
+/* ---------- running text ---------- */
+.prose { max-width: var(--column); }
+.prose > * + * { margin-top: 1em; }
+.prose > :is(h2, h3) { margin-top: 2em; }
+.prose > :is(h2, h3):first-child { margin-top: 0; }
+.prose > :is(h2, h3) + * { margin-top: .7em; }
+.prose ul, .bullets { display: grid; gap: .45em; }
+.prose ul > li, .bullets li { position: relative; padding-left: 1.25em; }
+.prose ul > li::before, .bullets li::before { content: ""; position: absolute; left: 0; top: .72em; width: .6em; border-top: 2px solid var(--here); }
+.prose a { overflow-wrap: anywhere; }
+
+/* ---------- tables: a wide one stacks on a phone and every cell keeps its column's name; a table of figures stays a table ---------- */
+table { width: 100%; border-collapse: collapse; font-size: var(--size-data); line-height: 1.4; }
+caption { padding-bottom: 12px; text-align: left; font-weight: 600; }
+th, td { padding: 11px 20px 12px 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
+thead th { border-top: 0; padding-top: 0; color: var(--soft); vertical-align: bottom; }
+tbody th { font-weight: 500; }
+th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
+.num + :is(th, td):not(.num) { padding-left: 32px; }
+
+/* ---------- messages ---------- */
+.confirm, .empty, .notice { max-width: var(--column); }
+.confirm > * + *, .empty > * + *, .notice > * + * { margin-top: 16px; }
+.confirm:focus { outline: none; }
+.notice { padding: 16px 0 18px; border-block: 2px solid; }
+
+/* ---------- footer: the office, on its island ---------- */
+.foot { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 0 var(--s1); padding: 0 var(--m); }
+.foot-place { position: relative; grid-column: 1 / -1; display: flex; align-items: center; height: 38vw; margin: 0 calc(-1 * var(--m)) var(--s2); padding: 0 var(--m); overflow: hidden; }
+.foot-place .island { position: absolute; max-width: none; width: 104vw; left: 16vw; top: -27vw; }
+.foot-place use { stroke-width: 1.3; }
+.foot-place .ring { fill: none; stroke: var(--ink); stroke-width: 2.4; }
+.office { position: relative; width: min-content; font-size: 12.4vw; font-weight: var(--weight-name); line-height: .88; letter-spacing: -.035em; }
+.office span { white-space: nowrap; }
+.foot h2 { font-weight: 600; font-size: var(--size-data); }
+.foot a { text-decoration: none; }
+.foot a:hover { text-decoration: underline 1px; }
+.foot :is(address, nav) a { display: flex; align-items: center; min-height: var(--hit); width: fit-content; overflow-wrap: anywhere; }
+.foot .big { font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; }
+.foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--s2) calc(-1 * var(--m)) 0; padding: 8px var(--m) 14px; border-top: 1px solid var(--rule); font-size: var(--size-small); }
+.foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
+.foot .legal a:last-child { margin-left: auto; }
+
+/* ---------- a page or a home that is not here: also site/404.html ---------- */
+.lost { padding-bottom: var(--s3); }
+.lost h1 { padding: clamp(14px, 3vw, 60px) var(--m) var(--s2); font-weight: var(--weight-name); font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
+.lost .split > :is(.side, .body) { padding-block: 0; }
+
+/* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */
+.btn.chat-btn { position: fixed; right: var(--m); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 15; --btn: var(--ink); --btn-fg: var(--white); --btn-over: var(--blue-deep); width: auto; min-height: 48px; }
+.chat-btn[aria-expanded=true] { visibility: hidden; }
+/* room under the page for it: it never covers the last links or a focused control */
+html:has(.chat-btn:not([hidden])) { scroll-padding-bottom: 80px; }
+body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
+
+/* ---------- widths ---------- */
+@media (max-width: 899px) { .island.named-map text:not(.count) { display: none; } .island.named-map .count { font-size: 52px; } }
+@media (max-width: 1023px) { :root { --top: 72px; } .logo svg { height: 46px; } }
+@media (max-width: 899px) {
+  :root { --size-parish: 17vw; --size-group: 15vw; --m: clamp(14px, 5.128vw, 44px); }
+  .named h1, .name { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s, 4.4))); }
+  .split { grid-template-columns: minmax(0, 1fr); }
+  .split > .side { padding: var(--s2) var(--m); }
+  .split > .body { padding: var(--s2) var(--m); }
+  .stay { position: static; }
+  .foot { grid-template-columns: 1fr 1fr; gap: 24px var(--s1); }
+  .foot-place { height: auto; margin-bottom: 0; padding-top: 58vw; }
+  .foot-place .island { width: 196vw; left: -54vw; top: -56vw; }
+  .office { width: auto; font-size: 17vw; }
+  .foot address { grid-column: 1 / -1; }
+  .foot .legal { margin-top: 12px; }
+  .foot .legal a:last-child { margin-left: 0; }
+  .lost .split > .body { padding-top: 24px; }
+  body:has(.mbar) .btn.chat-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (max-width: 899px) {
+  .people { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s2); padding: var(--s2) 0; }
+  .people-say { grid-column: 1 / -1; padding-right: var(--m); }
+  .people .person { padding-inline: var(--m); }
+}
+@media (max-width: 599px) {
+  .people { grid-template-columns: minmax(0, 1fr); }
+  .people .person { display: grid; grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 18px; }
+  .people .portrait { grid-row: 1 / -1; }
+  .people h3 { margin-top: 0; }
+  .btn { width: 100%; }
+  .btn.ghost { width: auto; }
+  .ledger a { grid-template-columns: minmax(0, 1fr); }
+  .logo svg { height: 42px; }
+  .menu-btn i { display: none; }
+  .tel, .menu-btn { font-size: 1rem; }
+  table.stack, table.stack :is(caption, tbody, tr, th, td) { display: block; }
+  table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  table.stack tr { padding: 12px 0 13px; border-top: 1px solid var(--rule); }
+  table.stack :is(th, td) { padding: 0; border: 0; }
+  table.stack td { margin-top: 3px; }
+  table.stack td::before { content: attr(data-label) ": "; color: var(--soft); }
+  th.num, td.num { padding-left: 8px; }
+}
+@media (max-width: 374px) {
+  .tel-no { display: none; } .tel-call { display: inline; }
+  .logo svg { height: 38px; }
+  table { font-size: var(--size-hint); }
+}
+/* a phone of 390 at 200 %: the house alone, "Call" and "Menu" */
+@media (max-width: 259px) {
+  .logo-letters { display: none; }
+  .logo { width: 44px; }
+  .logo svg { height: 44px; }
+  .foot { grid-template-columns: minmax(0, 1fr); }
+  .facts > div { grid-template-columns: minmax(0, 1fr); }
+  .agent-mini, .crumbs ol { flex-wrap: wrap; }
+  .crumbs li { white-space: normal; }
+  .table { overflow-x: auto; }
+  .island .count { display: none; }
+}
+
+/* ---------- movement: colour changes, nothing travels ---------- */
+/* one page fades into the next one the browser loads; between home, list and listing the app changes the view at once */
+@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; } }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .2s; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+
+/* ---------- paper ---------- */
+@media print {
+  @page { margin: 16mm 14mm; }
+  :root { --size-text: 10.5pt; --size-data: 10pt; --size-hint: 9pt; --size-small: 8.5pt; --size-lead: 12pt; --size-title: 14pt; --size-heading: 18pt; --size-voice: 20pt; --size-parish: 30pt; --size-group: 24pt; --s1: 5mm; --s2: 7mm; --s3: 10mm; --m: 0px; }
+  .sea, .land, body { --bg: var(--white); --fg: var(--ink); --soft: var(--ink); --rule: #999; --chart: #ddd; --here: var(--ink); --here-fg: var(--white); }
+  html, body { background: var(--white); }
+  .skip, nav.main, .tel, .nav-cta, .menu-btn, .crumbs, .btns, .share, form, .stage-bar, .mbar, .chat-btn, .toc, .foot nav, .foot-place .island, .foot .legal, dialog { display: none !important; }
+  .top { min-height: 0; padding: 0 0 6mm; color: var(--blue); }
+  .named h1, .name { --size: 30pt; line-height: 1; }
+  .split, .foot { display: block; }
+  .stay { position: static; }
+  .split > .side, .split > .body { padding: 0 0 6mm; }
+  .foot { padding: 6mm 0 0; border-top: 1pt solid; }
+  .foot-place { display: block; height: auto; margin: 0; padding: 0; } .office { width: auto; font-size: 14pt; letter-spacing: 0; }
+  .people { grid-template-columns: repeat(2, 1fr); padding: 4mm 0; } .people-say { grid-column: 1 / -1; } .portrait { width: 35mm; }
+  .ink { background: none; } .ink img { mix-blend-mode: normal; }
+  h1, h2, h3 { break-after: avoid; } figure, tr, .card, .facts > div { break-inside: avoid; }
+  .sources a[href^="http"]::after { content: " " attr(href); overflow-wrap: anywhere; }
+}
+
+/* ---------- OLD: only for the zones not redone yet. Nothing new may use a name of this block; delete it with its last user ---------- */
+:root { --paper: var(--white); --mist: var(--shore); --stone: var(--ink-soft); --field-line: var(--ink-soft); --bronze: var(--blue); --bronze-dk: var(--blue-deep); --bronze-on-dark: var(--granite); --ok: var(--blue-deep); --err: var(--alert); --display: var(--land); --body: var(--land); --r: 0px; --r-lg: 0px; --shadow: none; }
+:where(.block, .cta-band, .detail, .page-head, .apply, .chat, .confirm) :where(h1, h2, h3) { font-weight: 460; font-size: var(--size-heading); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
+:where(.block, .cta-band, .apply, .copy, .prose) :where(p, ul, dl) { margin-block: 12px; }
+.block { padding-block: var(--s2); }
+.eyebrow { font-weight: 600; }
+.head { display: flex; justify-content: space-between; align-items: end; flex-wrap: wrap; gap: 24px; margin-bottom: 36px; }
+.cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(280px, 100%), 1fr)); gap: 40px 28px; }
+@media (min-width: 760px) { .grid.balanced { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.tag { display: inline-block; padding: 2px 8px; border: 1px solid var(--rule); font-size: var(--size-hint); }
+.team { background: var(--blue-ink); color: var(--white); }
+.team-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 500px), 1fr)); gap: 20px; margin-top: 40px; }
+.agent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); }
+.agent img { width: 100%; height: 100%; object-fit: cover; }
+.agent .info { display: grid; align-content: start; gap: 20px; min-width: 0; padding: 28px; }
+.agent .contact { display: grid; justify-items: start; gap: 4px; }
+.agent .contact a { overflow-wrap: anywhere; }
+@media (max-width: 560px) { .agent { grid-template-columns: minmax(0, 1fr); } }
+/* ---------- end of OLD ---------- */

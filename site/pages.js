@@ -56,20 +56,9 @@ const caption = (title, alt) => {
 };
 const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
 
-// A photo's light copy (?web; without one the server answers with the original) and its size, when known, so nothing moves
-// as it loads. The lightbox keeps the original.
+// A photo's size, when it is known, and the size of its copy of at most `side` pixels a side.
 const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 0) ? [f.width, f.height] : null;
-const webImg = (src, f) => { const size = sizeOf(f);
-  return `src="${esc(src.replace(/(\?.*)?$/, "?web"))}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""}`; };
-const coverOf = p => p.photos.find(f => f.src === p.image);
-// The size of a photo's copy that is at most `side` pixels a side.
 const copySize = (size, side) => size.map(n => Math.round(n * Math.min(1, side / Math.max(...size))));
-// The gallery on a phone: its screen chooses between the thumbnail (640 px, about 60 KB) and the light copy (1,600 px, about
-// 230 KB). "75vw" is a little less than the photo's width there, so a screen of 2 dots per pixel takes the thumbnail (at least
-// 84% of the dots it could show) and a sharper one the light copy. Wider than a phone, "1600px" makes it always the light copy.
-const phoneSet = f => { const size = sizeOf(f); if (!size || !f.thumb) return "";
-  const [small, large] = [640, 1600].map(side => copySize(size, side)[0]);
-  return small < large ? ` srcset="${esc(f.thumb)} ${small}w, ${esc(f.src)}?web ${large}w" sizes="(max-width:640px) 75vw, 1600px"` : ""; };
 // Stamp duty on a home in Jersey that will be the buyer's main home, 2026: [from this price, % on the part above it]. Land
 // transaction tax has the same bands. tests/server/home-duty.test.mjs checks them against the guide's table and the law's totals.
 const HOME_DUTY = [[0, 0.5], [50e3, 1.5], [300e3, 2], [500e3, 3], [700e3, 3.5], [1e6, 4.5], [1.5e6, 5.5], [2e6, 7.5], [3e6, 10], [6e6, 11]];
@@ -98,8 +87,105 @@ const publicTeam = raw => (Array.isArray(raw) ? raw : []).filter(a => a && a.nam
 const publicTours = raw => (Array.isArray(raw) ? raw : []).filter(x => x && typeof x.title === "string" && embedUrl(x.url))
   .map(x => ({title: x.title, url: embedUrl(x.url), caption: typeof x.caption === "string" ? x.caption : ""}));
 
-// ---------- pieces ----------
-const pillCls = s => /^(sold|let)$/i.test(s) ? "sold" : /offer|let agreed/i.test(s) ? "offer" : "";
+// ---------- the common pieces: every page is drawn with these, and their CSS is site/base.css (DESIGN.md) ----------
+// The width of a photo's place, for the browser to choose the copy. On a phone "75vw", a little less than the truth, so that a
+// screen of 2 dots per pixel takes the thumbnail (640 px, about 60 KB) and only a sharper one the light copy (1,600 px, 230 KB).
+const SIZES = {wide: "(max-width: 899px) 75vw, 67vw", half: "(max-width: 599px) 75vw, 34vw"};
+// A photo of a listing: the only way to draw one. f: one of p.photos, or coverOf(p). place: "wide" (two thirds of the page),
+// "half" (a third, or half of the two thirds) or a `sizes` of its own. first: the one photo the first screen waits for.
+// Without a known size there is no choice of copies, and 4:3 keeps its place. The viewer alone asks for the original.
+function foto(f, place = "wide", {alt = f.alt, first = false} = {}) {
+  const size = sizeOf(f), [small, large] = size ? [640, 1600].map(side => copySize(size, side)[0]) : [0, 0], [w, h] = size || [640, 480];
+  return `<img src="${esc(f.src)}?web"${f.thumb && small < large ? ` srcset="${esc(f.thumb)} ${small}w, ${esc(f.src)}?web ${large}w" sizes="${SIZES[place] || place}"` : ""} width="${w}" height="${h}" alt="${esc(alt)}" ${first ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
+}
+const coverOf = p => p.photos.find(f => f.src === p.image) || {src: p.image, thumb: p.thumb, alt: p.title};
+// Someone of the team, in the one blue ink. small: beside their name and phone, which say who it is.
+const portrait = (t, small = false) => !t.photo ? "" :
+  `<div class="ink portrait${small ? " small" : ""}"><img src="${esc(t.photo)}" alt="${small ? "" : esc(t.name)}" width="400" height="500" loading="lazy"></div>`;
+// An icon of index.html's sprite: left right down check close plus call mail share whatsapp photos house video tour plan key shop alert.
+const icono = name => `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
+
+// The parishes and where the name of each goes on the island (its units are index.html's #isle).
+const PARISHES = {"Grouville": [845, 460], "St Brelade": [232, 436], "St Clement": [774, 563], "St Helier": [585, 396], "St John": [492, 112], "St Lawrence": [462, 276],
+  "St Martin": [868, 271], "St Mary": [338, 130], "St Ouen": [150, 154], "St Peter": [284, 312], "St Saviour": [702, 449], "Trinity": [672, 198]};
+const slug = name => name.toLowerCase().replace(/[^a-z]+/g, "-"); // "St Helier" → "st-helier": .p-st-helier, data-p, #isle-st-helier
+const OSM = '<p class="osm"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>';
+// Jersey, with some parishes lit. Two on a page at most: this one and the footer's, whose line gives the map's credit on every
+// page; a large one has OSM beside it too.
+//   on      the parishes lit: ["St Helier"]. In a .lights, whatever carries data-p="st-helier" lights it as well
+//   counts  {"St Helier": 4}: the names of the twelve, and on these, lit, how many homes, linked to their group in /properties
+//   pick    the twelve apart, none lit: for choosing one inside .lights
+//   office  the ring on 42 Bath Street; a text is written beside it
+//   label   what a screen reader says. Without it the island is silent: only where the words beside it say the same
+function isla({on = [], counts = null, pick = false, office = false, label = ""} = {}) {
+  const use = (name, cls) => `<use class="${cls}p-${slug(name)}" href="#isle-${slug(name)}"/>`, text = (cls, x, y, t) => `<text${cls && ` class="${cls}"`} x="${x}" y="${y}">${t}</text>`;
+  const lit = (counts ? Object.keys(counts) : on).filter(name => PARISHES[name]);
+  return `<svg class="island${counts ? " named-map" : ""}" viewBox="-6 -6 1012 640" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${
+    pick ? Object.keys(PARISHES).map(name => use(name, lit.includes(name) ? "on " : "")).join("") : '<use href="#isle"/>'}${
+    counts ? Object.entries(PARISHES).filter(([name]) => !lit.includes(name)).map(([name, [x, y]]) => text("", x, y + 11, name)).join("") : ""}${
+    pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement"; // too low a parish for two lines
+      return !counts ? use(name, "on ") : `<a href="/properties#${slug(name)}" tabindex="-1">${use(name, "on ")}${text("on-text", low ? x - 14 : x, low ? y + 11 : y - 9, name)}${
+        text("on-text count", low ? x + 56 : x, low ? y + 16 : y + 25, counts[name])}</a>`; }).join("")}</g>`}${
+    office ? `<circle class="ring" cx="621" cy="483" r="9"/>${typeof office === "string" ? text("", 478, 522, esc(office)) : ""}` : ""}</svg>`;
+}
+// Where a home is, for the line over its name: its parish; abroad, the place its address ends in ("Normandy").
+const placeOf = p => area(p) || REGIONS[p.region];
+// The homes by parish: that of the home the front page opens with, the others from A to Z, and last those without one and those
+// abroad. [{key: "st-helier", name: "St Helier", homes}], each list in the order it came.
+const groupOf = p => p.region !== "jersey" ? "Outside Jersey" : p.parish || "Elsewhere in Jersey";
+function byParish(list) {
+  const first = leadHome(list), rank = name => first && name === groupOf(first) ? 0 : name === "Outside Jersey" ? 3 : name === "Elsewhere in Jersey" ? 2 : 1;
+  const names = [...new Set(list.map(groupOf))].sort((a, b) => rank(a) - rank(b) || a.localeCompare(b));
+  return names.map(name => ({key: slug(name), name, homes: list.filter(p => groupOf(p) === name)}));
+}
+// The home the front page opens with: the first star of the panel still on the market or, without stars, the newest.
+const leadHome = PUB => { const free = PUB.filter(p => !isSold(p));
+  return free.filter(p => p.featured).sort((a, b) => a.featured - b.featured)[0] || free[0] || PUB[0]; };
+// The page of a business or a lodging house goes in the darker blue: "trade" on the body and the colour of the phone's own bar.
+const isTrade = p => L.catalogOp(p) === "business" || p.operation === "business" || /lodging house/i.test(p.type || "");
+const THEME = {sea: "#2b6ca3", trade: "#1b4a76"};
+
+// A price in words for the pages. Not in titles or descriptions: titlePrice leaves it out there.
+const priceText = p => amount(p) == null ? "Ask us for the price" : priceLabel(p);
+
+// How large a listing's name can be set: numbers worked out from its letters, nothing measured in the browser, so the server and
+// the page write the same. A container takes cls and style; its <h1>, html and no attributes. From 45 letters it is an ordinary
+// heading that wraps. wide, narrow: the width of the longest line in em, on a wide screen and on a phone; lines, on a wide screen.
+// The advance of each letter of land.woff2 at weight 430, rounded up; one that is not here counts as an "m".
+const WIDTHS = [[.24, " .,:;'’|iIjl!íì·"], [.37, "frt()-/·*°"], [.46, "Jszçx"], [.52, "acekvy?LFéèêëàâäáã"], [.57, "bdghnopquEZT£ñòóôöùúûü$05"],
+  [.63, "PRUSXYBK&34689"], [.69, "AHNCDVOÀÂÉÈG"], [.74, "wQÔÖ"], [.92, "mMW"]];
+const widthOf = t => [...t].reduce((sum, c) => sum + (WIDTHS.find(([, set]) => set.includes(c))?.[0] ?? .92) - .035, 0); // .035: its letter-spacing
+// The narrowest way to set some words in at most `lines` lines: the width of its longest line.
+const narrowest = (words, lines) => lines === 1 || words.length === 1 ? widthOf(words.join(" "))
+  : Math.min(...words.map((_, i) => i ? Math.max(widthOf(words.slice(0, i).join(" ")), narrowest(words.slice(i), lines - 1)) : widthOf(words.join(" "))));
+function nameFit(title) {
+  const name = String(title).trim(), words = name.split(/\s+/), up = n => Math.ceil(n * 10) / 10;
+  if (name.length >= 45) return {html: esc(name), cls: "named long", style: "", wide: null, narrow: null, lines: 2, long: true};
+  // One line if it fits; if not, two. The break goes where staff wrote " - " or a comma; failing that, where the longer half is
+  // shortest, never leaving a number alone at the end of a line ("St Clements / 3 Bedroom House").
+  let cut = null;
+  if (widthOf(name) > 11.6) {
+    cut = name.match(/^(.{4,}?(?: -|,)) (.+)$/)?.slice(1);
+    if (!cut) for (let i = 1, min = Infinity; i < words.length; i++) {
+      const pair = [words.slice(0, i).join(" "), words.slice(i).join(" ")], longer = Math.max(...pair.map(widthOf));
+      if (longer < min && !/\d$/.test(pair[0])) { min = longer; cut = pair; }
+    }
+  }
+  // More lines, smaller letters: the name never fills the screen.
+  const wide = up(cut ? Math.max(...cut.map(widthOf), 11.6) : Math.max(widthOf(name), 6.6));
+  let narrow;
+  if (cut) {
+    const [a, b] = cut.map(part => part.split(" "));
+    narrow = Math.max(Math.min(Math.max(narrowest(a, 2), narrowest(b, 1)), Math.max(narrowest(a, 1), narrowest(b, 2))), 6.4);
+  } else for (let n = 1; n <= 3; n++) { const w = narrowest(words, n); narrow = Math.max(w, [4.4, 5.4, 6.4][n - 1]); if (w <= 6.4) break; }
+  narrow = up(narrow);
+  const lines = cut ? 2 : 1;
+  return {html: (cut || [name]).map(esc).join(" <br>"), cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines}`, wide, narrow, lines, long: false};
+}
+
+// The way back, on one line whatever the name. rows: [name, path], the last one this page. The same as in its BreadcrumbList.
+const crumbs = rows => `<nav class="wrap crumbs" aria-label="Breadcrumb"><ol>${rows.map(([name, path], i) =>
+  i < rows.length - 1 ? `<li><a href="${esc(path)}">${esc(name)}</a></li>` : `<li aria-current="page">${esc(name)}</li>`).join("")}</ol></nav>`;
 // 07797 718199 → tel:+447797718199
 const telLink = (n, label = "") => `<a href="tel:+44${esc(String(n).replace(/\D/g, "").replace(/^(44|0)/, ""))}">${label}${esc(n)}</a>`;
 const OFFICE = "01534 727582";
@@ -107,17 +193,24 @@ const OFFICE = "01534 727582";
 const bookByPhone = `<p>Call ${telLink(OFFICE)} to book a viewing, Monday to Saturday.</p>`;
 const agentFor = (p, TEAM) => TEAM[(amount(p) ?? 0) > 1e6 ? 0 : 1] || TEAM[0] || null;
 
-const facts = p => [priceLabel(p), p.beds && `${p.beds} bedroom${p.beds === 1 ? "" : "s"}`,
+const facts = p => [priceText(p), p.beds && `${p.beds} bedroom${p.beds === 1 ? "" : "s"}`,
   p.baths && `${p.baths} bathroom${p.baths === 1 ? "" : "s"}`, !/bed/i.test(p.type || "") && p.type].filter(Boolean);
 // REG-15: «Save this search» is offered only while /api/config says so.
 const savedSearchLink = on => on ? '<a class="btn ghost" href="/alerts">Email me new homes</a>' : "";
-function card(p, extra = "") {
-  return `<a class="card" href="/p/${p.id}">
-    <div class="ph"><img loading="lazy" src="${esc(p.thumb || p.image)}" alt="${esc(p.title)}" width="640" height="480">
-      <span class="pill ${pillCls(p.status)}">${esc(p.status)}</span>${p.tourUrl ? '<span class="pill tour">3D tour</span>' : ""}</div>
-    <div><div class="place">${esc(p.place)}</div><h3>${esc(p.title)}</h3></div>
-    <div class="meta">${facts(p).slice(1).map(f => `<span>${esc(f)}</span>`).join("")}</div>
-    <div class="price num">${extra}${esc(priceLabel(p))}</div></a>`;
+// A ruled list of links, each with a line that says what is behind it: [path, title, text].
+const ledger = rows => `<ul class="ledger">${rows.map(([href, title, text]) => `<li><a href="${href}"><h3>${title}</h3><p>${text}</p></a></li>`).join("")}</ul>`;
+// The line under a home's name: the first of its summary, unless there is none, it shouts or it only repeats the name.
+const cardLine = p => { const line = (p.summary[0] || "").replace(/^[-•]\s*/, "").trim();
+  return line && line !== line.toUpperCase() && line.toLowerCase() !== p.title.toLowerCase() ? line : headline(p); };
+// "Under offer", "Sold", "Let agreed": said beside the price. "For sale" and "To let" go without saying.
+const statusOf = p => { const s = String(p.status ?? "").trim(); return isSold(p) || /offer/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""; };
+// A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
+// the name, where the list is not already by parish. note: a few words after the price ("9% less").
+function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
+  const f = coverOf(p), size = sizeOf(f), status = statusOf(p);
+  return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: p.title, first})}</div>
+    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${esc(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>
+    <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}${note && ` <span class="compare">${esc(note)}</span>`}</p></a>`;
 }
 const gridHtml = (list, empty = "") => `<div class="grid${list.length <= 4 && list.length % 2 === 0 ? " balanced" : ""}" id="grid">${list.map(p => card(p)).join("") || empty}</div>`;
 
@@ -133,8 +226,6 @@ const maxOptions = (PUB, filter, none = "Choose Rent, Buy or Commercial") => `<o
   offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 
 // ---------- home ----------
-// A ruled list of links, each with a line that says what is behind it: [path, title, text].
-const ledger = rows => `<ul class="ledger">${rows.map(([href, title, text]) => `<li><h3><a href="${href}">${title}</a></h3><p>${text}</p></li>`).join("")}</ul>`;
 // ponytail: with only a few listings the home is a showcase and /properties has no filters; they come back at FEW_MAX + 1.
 const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
 // The hero is always the property carousel: starred ones first (panel order), then the rest.
@@ -157,7 +248,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <div class="hero-track" tabindex="0" aria-label="Property gallery">
       ${slides.map((p, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
-        <img ${webImg(p.image, coverOf(p))} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+        ${foto(coverOf(p), "wide", {alt: "", first: !i})}
         <div class="wrap"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
           <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
           <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">See ${esc(p.title)}</a>
@@ -194,7 +285,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
       ["/valuations", "Free valuations", "Ask what your home, rental or business premises could be worth."]])}
   </div></section>
 
-  ${spots.map(p => `<section class="feature"><img ${webImg(p.image, coverOf(p))} alt="${esc(p.title)}" loading="lazy">
+  ${spots.map(p => `<section class="feature">${foto(coverOf(p), "wide", {alt: p.title})}
     <div class="txt"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
       <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
       <div class="chips">${featChips(p).map(c => `<span>${c}</span>`).join("")}</div>
@@ -263,11 +354,11 @@ function catalogHtml({PUB, savedSearches, filter, categories}) {
 
 // ---------- a listing ----------
 // The same way on as site/404.html.
-const notFoundHtml = () => `<section class="wrap lost"><h1>This property is no longer available</h1>
-    <p>It may have been sold or let, or the link may be incomplete. You can carry on from here.</p>
-    <ul><li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
+const notFoundHtml = () => `<section class="lost sea"><h1>This property is no longer available</h1>
+    <div class="split"><div class="side"><p class="lead">It may have been sold or let, or the link may be incomplete. You can carry on from here.</p></div>
+    <ul class="body ledger"><li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
-      <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></section>`;
+      <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></div></section>`;
 const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image)); // open on the chosen cover
 // Without the photo's caption until every published one is in English (HE-R1196's are in Spanish). To show them: revert this commit.
 const photoNote = ({photos}, i) => photos.length > 1 ? `Photo ${i + 1} of ${photos.length}` : "";
@@ -275,7 +366,7 @@ const photoNote = ({photos}, i) => photos.length > 1 ? `Photo ${i + 1} of ${phot
 function photoView(p, idx) {
   const photos = p.photos.length ? p.photos : [{src: p.image, alt: p.title}], many = photos.length > 1;
   return {many, stage: `<div class="stage-track" tabindex="0" aria-label="Property photos">${photos.map((f, i) =>
-      `<div class="stage-frame" data-photo="${i}"><img ${webImg(f.src, f)}${phoneSet(f)} alt="${esc(f.alt)}"${i === idx ? ' fetchpriority="high"' : ' loading="lazy"'}></div>`).join("")}</div>` + (many ? `
+      `<div class="stage-frame" data-photo="${i}">${foto(f, "wide", {first: i === idx})}</div>`).join("")}</div>` + (many ? `
         <button type="button" class="stage-nav prev" data-step="-1" aria-label="Previous photo">‹</button>
         <button type="button" class="stage-nav next" data-step="1" aria-label="Next photo">›</button>` : ""),
     note: (photoNote(p, idx) && `<span>${esc(photoNote(p, idx))}</span>`) + (many ? `<button type="button" class="linkbtn" data-all>View all ${photos.length} photos</button>` : ""),
@@ -315,8 +406,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     ...(p.videoUrl ? [["video", "Video"]] : []), ...(p.aerial ? [["aerial", "Aerial"]] : [])];
   const photos = photoView(p, coverIndex(p)), opening = sizeOf(p.photos[coverIndex(p)]); // the stage opens at that photo's shape
 
-  return `<nav class="wrap crumbs" aria-label="Breadcrumb"><ol>${listingCrumbs(p, categories).map(([name, href], i) =>
-    i < 2 ? `<li><a href="${esc(href)}">${name}</a></li>` : `<li aria-current="page">${esc(name)}</li>`).join("")}</ol></nav>
+  return `${crumbs(listingCrumbs(p, categories))}
   <div class="wrap d-top">
     <div class="listing-media">
       ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
@@ -334,7 +424,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <section class="summary" aria-label="Summary">
       <h1>${esc(p.title)}</h1>
       <p class="place">${esc(headline(p))}</p>
-      <p class="price num">${esc(priceLabel(p))}</p>
+      <p class="price num">${esc(priceText(p))}</p>
       ${dutyHtml(p)}
       ${restriction ? `<span class="tag restrict">${esc(restriction)}</span>` : ""}
       ${p.tags.length ? `<div aria-label="Property features">${p.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join(" ")}</div>` : ""}
@@ -379,15 +469,16 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   ${similar.length ? `<section class="block" style="background:var(--mist)"><div class="wrap">
     <div class="head"><div><h2>Around ${esc(priceLabel(p))} in ${esc(REGIONS[p.region])}</h2>
       <p>Compared only with other ${p.use} listings ${{sale: "for sale", rent: "to let", business: "offered as businesses"}[p.operation]} in the same market.</p></div></div>
-    <div class="grid">${similar.map(s => card(s, `<span class="hint" style="font-family:var(--body);margin-right:8px">${amount(s) >= amount(p) ? "+" : "−"}${Math.round(Math.abs(amount(s) / amount(p) - 1) * 100)}%</span>`)).join("")}</div>
+    <div class="grid">${similar.map(s => { const gap = Math.round((amount(s) / amount(p) - 1) * 100); return card(s, {note: gap ? `${Math.abs(gap)}% ${gap < 0 ? "less" : "more"}` : "same price"}); }).join("")}</div>
   </div></section>` : ""}
-  ${!canBook(p) ? "" : `<div class="mbar"><span class="price num">${esc(priceLabel(p))}</span><a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a></div>`}
+  ${!canBook(p) ? "" : `<div class="mbar"><span class="price num">${esc(priceText(p))}</span><a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a></div>`}
   ${!canBook(p) ? "" : `<section class="block" id="detail-book" tabindex="-1"><div class="wrap book">
     <div><h2>Book a viewing</h2><p class="hint booking-hint">Choose your agent, the type of viewing and a slot that suits you.</p></div>
     <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
 }
 
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
+  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
   card, gridHtml, heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
