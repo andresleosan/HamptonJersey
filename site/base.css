@@ -408,7 +408,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .split, .foot { display: block; }
   .stay { position: static; }
   .split > .side, .split > .body { padding: 0 0 6mm; }
-  .foot { padding: 6mm 0 0; border-top: 1pt solid; }
+  .foot { padding: 6mm 0 0; border-top: 1pt solid; } .foot address { columns: 2; }
   .foot-place { display: block; height: auto; margin: 0; padding: 0; } .office { width: auto; font-size: 14pt; letter-spacing: 0; }
   .people { grid-template-columns: repeat(2, 1fr); padding: 4mm 0; } .people-say { grid-column: 1 / -1; } .portrait { width: 35mm; }
   .ink { background: none; } .ink img { mix-blend-mode: normal; }

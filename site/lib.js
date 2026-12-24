@@ -15,6 +15,9 @@ const safeTeamPhoto = u => typeof u === "string" && TEAM_PHOTOS.has(u) ? u : nul
 // Listing media come from our own /media endpoint.
 const safeMedia = u => (typeof u === "string" && /^\/media\/[A-Za-z0-9]+(\?thumb)?$/.test(u) ? u : null);
 const safeHttps = u => { try { const x = new URL(u); return x.protocol === "https:" ? x.href : null; } catch { return null; } };
+// Only for a cached older page, which embedded tours on the home page (tests/search-compat.e2e.cjs).
+const EMBED_HOSTS = ["my.matterport.com", "player.vimeo.com", "www.youtube-nocookie.com"];
+const embedUrl = u => { const s = safeHttps(u); return s && EMBED_HOSTS.includes(new URL(s).hostname) ? s : null; };
 
 // Today on the office's calendar (Jersey), as the server counts it.
 const jerseyToday = (d = new Date()) => new Intl.DateTimeFormat("en-CA", {timeZone: "Europe/Jersey"}).format(d);
@@ -137,4 +140,4 @@ function searchAction(f, visible, loaded) {
 // Only for a cached older page, whose categories still had a photo (tests/search-compat.e2e.cjs).
 const buttonPhoto = (pub, op) => { const p = [...pub].sort(newestFirst).find(p => op === "international" ? p.region === op : catalogOp(p) === op); return p?.thumb || p?.image || null; };
 
-if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, safeUrl, safeTeamPhoto, safeMedia, safeHttps, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};
+if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};
