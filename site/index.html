@@ -386,7 +386,7 @@ function detail(id) {
       $("#r-month").textContent = sum ? money0(m) : "Enter a price";
       put("#r-loan", loan); put("#r-int", tot - loan); put("#r-tot", tot); put("#r-duty", duty); put("#r-start", paid + duty);
       $("#r-fold").textContent = sum ? monthly(sum, {deposit: dep, rate, years}) : "";
-      $("#r-with").textContent = loanWith({deposit: dep, rate: trim(rate), years});
+      $("#r-with").textContent = (typeof nb === "function" ? nb : String)(`With a ${dep}% deposit over ${years} years, at ${trim(rate)}% as an example`);
     };
     // The exact rate is the one in its box: the slider and the two buttons write there, and what is typed there moves the slider.
     const setRate = n => { exact.value = n.toFixed(2); slide.value = n; };

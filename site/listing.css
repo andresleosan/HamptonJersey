@@ -11,7 +11,7 @@
 .tell { display: contents; }
 .summary-data .btns { margin-top: 12px; }
 .summary-data .place { max-width: 22em; margin-top: auto; padding-top: var(--s1); }
-.summary-data .price { font-size: var(--size-heading); font-weight: var(--weight-name); line-height: 1.1; letter-spacing: -.03em; }
+.summary-data .price { overflow-wrap: normal; font-size: var(--size-heading); font-weight: var(--weight-name); line-height: 1.1; letter-spacing: -.03em; }
 .summary-data .status { display: inline-block; }
 .where { order: -2; display: flex; flex-direction: column; gap: 10px; } /* after the price for whoever reads the page aloud */
 /* its own line, in our voice, over the price; the same words over the text (.told) are then only read aloud */
@@ -366,7 +366,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .tell > * { grid-column: 1; }
   .summary-data .place { grid-column: 1 / -1; }
   .summary-data .where { grid-area: 2 / 2 / span 8; align-self: start; margin: 8px 0 0; }
-  .where .island { width: 180px; }
+  .where .island { width: clamp(128px, 22vw, 180px); }
   .where .parish { font-size: 2.5rem; white-space: nowrap; }
   .where .street { max-width: 13em; }
   .listing .stay { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 var(--s2); align-items: start; }

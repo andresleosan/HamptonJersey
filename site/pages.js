@@ -233,8 +233,8 @@ function nameFit(title) {
   // How many lines it takes on a phone: each of its parts, in the fewest it fits.
   const small = (each <= 7.4 ? parts : cut || [name]).reduce((sum, part) => sum + ([1, 2].find(n => room(narrowest(part.split(" "), n)) <= narrow) || 3), 0);
   const lines = cut ? 2 : 1, shift = cut ? +(lineOf(cut[1]).lsb - lsb).toFixed(3) : 0; // the second line starts on the margin too
-  const html = each <= 7.4 ? parts.map(titled).join(' <br class="thin">') : !cut ? titled(name) : `${titled(cut[0])} <br>${Math.abs(shift) > .01 ? `<span style="--lsb:${shift}">${titled(cut[1])}</span>` : titled(cut[1])}`;
-  return {html, cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines};--lsb:${lsb}`, wide, narrow, small, lines, long: false};
+  const html = !cut ? titled(name) : `${titled(cut[0])} <br>${Math.abs(shift) > .01 ? `<span style="--lsb:${shift}">${titled(cut[1])}</span>` : titled(cut[1])}`;
+  return {html: each <= 7.4 ? parts.map(titled).join(' <br class="thin">') : html, cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines};--lsb:${lsb}`, wide, narrow, small, lines, long: false};
 }
 
 // The way back, on one line whatever the name. rows: [name, path], the last one this page. The same as in its BreadcrumbList.
@@ -587,7 +587,6 @@ function whereHtml(p) {
 // ---------- the page of a listing ----------
 const EMAIL = "francopropertiesjersey@gmail.com", mailAbout = p => `mailto:${EMAIL}?subject=${esc(encodeURIComponent(`${p.title} (${p.id})`))}`;
 const LOAN = {deposit: 25, rate: 4.6, years: 25}; // what the calculator starts from: an example
-const loanWith = ({deposit, rate, years} = LOAN) => nb(`With a ${deposit}% deposit over ${years} years, at ${rate}% as an example`);
 const monthly = (price, {deposit, rate, years} = LOAN) => `About ${money(Math.round(pmt(price * (1 - deposit / 100), rate / 100, years) / 10) * 10, "GBP")} a month`;
 const OWNER = 'Do you have a property of your own to sell or let? <a href="/valuations">Ask for a free valuation</a>';
 // The home itself, small, where it is asked for: nobody has to remember which one it was.
@@ -639,7 +638,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const similarTitle = similar.every(x => near.includes(x)) ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : `Other ${trade ? "businesses" : "homes"} ${rent ? "to rent" : "for sale"}`;
   const gap = s => { const n = Math.round((amount(s) / amount(p) - 1) * 100); return n ? `${Math.abs(n)}% ${n < 0 ? "less" : "more"}` : "same price"; };
   const only = similar.length || isSold(p) ? "" : `<section class="only-one sea"><p class="voice">This is our only ${p.region === "jersey" ? `${thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today.</p>
-    <div><p class="lead">Tell us what you are looking for and we will be in touch.</p><a class="btn" href="/register">Register your search</a>
+    <div><p class="lead">Tell us what you want and we will look for one.</p><a class="btn" href="/register">Register your search</a>
       <p class="owner">${OWNER}</p></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;
@@ -679,7 +678,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
         <a class="link" href="https://wa.me/?text=${esc(encodeURIComponent(`${p.title} ${shareUrl}`))}" target="_blank" rel="noopener">${icono("whatsapp")}Share on WhatsApp</a>
         <p class="hint" id="share-status" role="status" aria-live="polite"></p></div></div>
     ${canCalc ? `<div class="chapter"><details class="fold" id="mortgage"><summary><h2>Mortgage calculator</h2><span class="answer"><b class="num" id="r-fold">${monthly(p.salePrice)}</b>
-        <span class="hint" id="r-with">${loanWith()}</span></span>${icono("down")}</summary>
+        <span class="hint" id="r-with">With a ${LOAN.deposit}% deposit over ${LOAN.years} years, at ${LOAN.rate}% as an example</span></span>${icono("down")}</summary>
       <div class="calc" id="calc"><div class="calc-fields">
           <label class="field"><span>Purchase price</span><input id="c-price" type="text" inputmode="decimal" maxlength="14" autocomplete="off" value="${esc(money(p.salePrice, p.currency || "GBP"))}"></label>
           <div class="field"><div class="lbl"><label for="c-dep">Deposit</label><output id="o-dep" for="c-dep" class="num"></output></div><input id="c-dep" type="range" min="5" max="60" value="${LOAN.deposit}"></div>
@@ -707,7 +706,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
     <div class="body" id="detail-slot">${bookByPhone}</div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}${isSold(p)
-      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will be in touch.</p><p><a class="btn" href="/register">Register your search</a></p>`
+      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will look for one.</p><p><a class="btn" href="/register">Register your search</a></p>`
       : `<h2 class="viewing-title" id="detail-ask-h">Ask about this ${thing}</h2><p>We are not taking online bookings for this ${thing}. Call us on <a class="num" href="tel:+441534727582">${OFFICE}</a>, or email us, and we will tell you more.</p>`}</div></div>
     <div class="body"><div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
       <div class="phones">${telLink(agent?.office || OFFICE)}<a href="${mailAbout(p)}">${EMAIL}</a></div></div></div></section>`}
@@ -728,7 +727,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
 const tied = draw => (...args) => nbHtml(draw(...args));
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, fillsPage, crumbs, ledger, cardLine, statusOf,
-  card, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, sheetHtml, monthly, loanWith, detailHtml: tied(detailHtml)};
+  card, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, sheetHtml, monthly, detailHtml: tied(detailHtml)};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
