@@ -387,6 +387,9 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
   .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */
   .similar-homes .price { margin-top: auto; padding-top: 5px; }
 }
+@media (min-width: 600px) and (max-width: 899px) { /* no room for two things on the line: a second one for the three, so the first is the same */
+  .similar-homes .price { min-height: calc(2.4em + 5px); } .similar-homes .compare { display: block; }
+}
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */
 .btn.chat-btn { position: fixed; right: var(--m); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 15; --btn: var(--ink); --btn-fg: var(--white); --btn-over: var(--blue-deep); width: auto; min-height: 48px; }
