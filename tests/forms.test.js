@@ -113,7 +113,7 @@ test("an empty answer and a wrong one are two messages; the list gets the focus 
   assert.equal(p.w.document.activeElement, p.$(".form-errors"));
   assert.match(p.$(".form-errors p").textContent, /^Please check these 5 answers$/);
   p.fill(); p.write("phone", "077"); p.write("email", "alex@example"); await p.send();
-  assert.deepEqual([...p.w.document.querySelectorAll(".form-errors li")].map(li => li.textContent), ["Check your phone number: it looks too short", "Check your email address: it should look like name@example.com"]);
+  assert.deepEqual([...p.w.document.querySelectorAll(".form-errors li")].map(li => li.textContent), ["Check your email address: it should look like name@example.com", "Check your phone number: it looks too short"]);
 });
 
 test("a request that takes long says so, and is given up after 20 seconds", async () => {

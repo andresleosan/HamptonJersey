@@ -10,8 +10,8 @@ export const ownerForm=(valuation=false)=>`<form class="form owner-form" method=
  ${field('address','Property address','<textarea rows="2" autocomplete="street-address" maxlength="400" minlength="5" required></textarea>')}
  <fieldset class="field"><legend>What would you like to do?</legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
  <div class="row-2">${field('name','Full name','<input autocomplete="name" autocapitalize="words" maxlength="120" required>')}
- ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','Outside the UK and Channel Islands? Start with your country code, like +33.')}
- ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}</div>
+ ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}
+ ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','Outside the UK and Channel Islands? Start with your country code, like +33.')}</div>
  <div class="consent"><label class="check"><input type="checkbox" name="valuation_requested"${valuation?' checked':''}><span>Include a free valuation</span></label></div>
  <div class="ts"></div>
  <div class="send"><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>${valuation?ASK:SEND}</button></div></form>`;

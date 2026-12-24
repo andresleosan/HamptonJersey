@@ -36,7 +36,7 @@
 .opts input + span { position: relative; display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-width: 50px; min-height: 50px; padding: 8px 15px 9px; border: 1px solid var(--ink); font-weight: 500; line-height: 1.2; text-align: center; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease); }
 .opts input:hover + span { border-color: var(--blue); box-shadow: inset 0 0 0 1px var(--blue); color: var(--blue); }
 .opts input:checked + span { background: var(--blue); border-color: var(--blue); box-shadow: none; color: var(--white); }
-.opts input[type=radio]:checked + span::after { content: ""; position: absolute; right: 7px; top: 5px; width: 6px; height: 11px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 42deg; }
+.opts input[type=radio]:checked + span::after { content: ""; position: absolute; right: 6px; top: 4px; width: 5px; height: 9px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 42deg; }
 .opts input:active + span { background: var(--blue-deep); color: var(--white); }
 .opts input:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
 .opts input:disabled + span { cursor: not-allowed; background: transparent; box-shadow: none; color: var(--ink-soft); border: 1px dashed var(--ink-soft); }
@@ -45,7 +45,7 @@
 .opts input[type=checkbox] + span::before, .check input { content: ""; flex: none; width: 22px; height: 22px; background: var(--white) center / 16px no-repeat; border: 2px solid var(--ink); }
 .opts input[type=checkbox]:checked + span::before { border-color: var(--white); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%232b6ca3' stroke-width='2.4'%3E%3Cpath d='M2 8.5l4 4 8-9'/%3E%3C/svg%3E"); }
 .opts input[type=checkbox]:disabled + span::before { border-style: dashed; border-color: var(--ink-soft); background-color: transparent; }
-.opts small { font-size: var(--size-hint); font-weight: 400; }
+.opts :is(small, small span) { font-size: var(--size-hint); font-weight: 400; }
 .opts.cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .opts.cards input + span { justify-content: flex-start; min-height: 68px; padding: 10px 30px 10px 14px; text-align: left; }
 .opts.cards .words { display: grid; gap: 1px; font-size: inherit; }
@@ -54,7 +54,7 @@
 .opts.days input + span { flex-direction: column; gap: 0; min-width: 0; min-height: 76px; padding: 8px 2px; }
 .opts.days b { font-size: 1.375rem; line-height: 1.1; font-weight: 500; }
 .opts.pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.opts:is(.cards, .pair) input:checked + span::after { top: 50%; right: 16px; height: 12px; translate: 0 -60%; }
+.opts:is(.cards, .pair) input:checked + span::after { top: 50%; right: 16px; width: 6px; height: 12px; translate: 0 -60%; }
 .opts.times { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); }
 .opts.times:empty { display: none; }
 .opts.times input + span { min-width: 0; padding-inline: 4px; }
@@ -81,6 +81,7 @@
 /* Until its form arrives, its place is as tall as the window: what comes after it does not jump. */
 @media (scripting: enabled) { :is([data-form], .ask):not(:has(form, .confirm, [role=alert], .notice[role])) { min-height: 100vh; } }
 .send { display: grid; gap: 14px; justify-items: start; }
+.send > .hint:first-child { color: var(--fg); font-size: var(--size-text); } /* what becomes of the answers reads as well as what is asked */
 .still:empty { position: absolute; } /* takes no room, and is heard when it speaks */
 .send .btn { min-width: min(11rem, 100%); } /* as wide while it says "Sending…" */
 .btn[aria-busy=true]:disabled { color: var(--fg); }
@@ -98,7 +99,10 @@
 .with-form .page-head > * { padding-inline: var(--m) var(--s1); }
 .with-form h1, .form-page h1 { font-weight: var(--weight-name); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
 .with-form h1 { font-size: clamp(2.125rem, 1rem + 2.15vw, 4.25rem); }
-.with-form .page-head > h1:first-child { padding-top: var(--s2); } /* no breadcrumbs over it: /#/owners */
+/* /#/owners: nothing to keep beside the form, so the heading goes over it */
+.with-form:not(:has(.asked)) { display: block; }
+.with-form:not(:has(.asked)) .page-head { padding-block: var(--s2); }
+.with-form:not(:has(.asked)) .ask { padding-left: var(--m); }
 .ask { grid-area: 1 / 2 / span 3; padding: var(--s2) var(--m) var(--s2) var(--s2); }
 .ask > h2 { margin-bottom: 8px; }
 .ask > * + :is(.form, .notice), .ask noscript > .notice { margin-top: 24px; }
@@ -120,6 +124,8 @@
 .tour > [data-viewing-summary]:empty { display: none; }
 .next-free { min-height: var(--hit); display: flex; flex-wrap: wrap; align-items: center; gap: 0 .35em; margin-block: -10px; }
 .next-free .linkbtn { text-align: left; }
+.agents:has(.notice) ~ .when, .next-free:has(+ .agents .notice) { display: none; } /* no times came: only that is said, where they would be */
+.tour .when .field > .hint:empty { margin: 0; }
 .tour > .agents:has(> .hint) { min-height: 98px; } /* the room the agents, the days and the times will take */
 .tour > .when:empty { --day: linear-gradient(var(--white), var(--white)); min-height: 270px; background: var(--day) 0 33px / calc(100% / 6 - 6px) 76px space no-repeat, var(--day) 0 115px / calc(100% / 6 - 6px) 76px space no-repeat; } /* still outlines of the two weeks of days, where they will be */
 /* nothing can be booked: only the home or the list of homes, why, and the phone */
@@ -140,7 +146,14 @@
 .form-page h1 { font-size: clamp(2.25rem, 1rem + 3.4vw, 5rem); }
 .apply-body { grid-area: 1 / 2; padding: var(--s2) var(--m) var(--s2) var(--s2); }
 .form-page .copy { grid-area: 2 / 2; padding: 0 var(--m) var(--s3) var(--s2); }
-.form-page:has(.confirm) .copy { display: none; }
+.form-page:has(.confirm):not(.beside) .copy { display: none; }
+/* /alerts: how they work is read beside the form, under the heading */
+@media (min-width: 900px) {
+  .form-page.beside > .page-head { grid-area: 1 / 1; padding-bottom: var(--s1); }
+  .form-page.beside > .apply-body { grid-area: 1 / 2 / span 2; }
+  .form-page.beside > .copy { grid-area: 2 / 1; padding: 0 var(--s1) var(--s2) var(--m); }
+  .form-page.beside .heading { font-weight: 600; font-size: var(--size-data); letter-spacing: 0; }
+}
 .apply-progress { scroll-margin-top: 24px; display: flex; align-items: center; gap: 18px; max-width: 46rem; margin: 18px 0 var(--s2); }
 .apply-progress p { flex: none; font-weight: 500; }
 .pbar { flex: 1; height: 2px; background: var(--rule); }
@@ -195,7 +208,6 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .faces .agent-mini { flex-direction: row; align-items: center; gap: 12px; line-height: 1.25; }
   .faces .portrait.small { width: 56px; }
   .ask .form { max-width: 38rem; }
-  .with-form .page-head > h1:first-child { padding-top: 12px; }
   .with-form .page-head > *, .form-page .page-head :is(h1, .lead) { padding-inline: var(--m); }
   .form-page .page-head > div { gap: 10px; }
   .with-form h1, .form-page h1 { font-size: clamp(2rem, 1.2rem + 3.4vw, 3rem); }
@@ -250,7 +262,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   body:has(.chat[open]):not(:has(dialog:modal, nav.main.open)) { overflow: visible; }
 }
 /* in the bar of a listing (index.html puts it there): the icon, and how many replies there are */
-.mbar .btn.chat-btn { position: relative; flex: none; width: 48px; margin-left: auto; padding: 0; background: none; color: inherit; font-size: 0; }
+body .mbar .btn.chat-btn { position: relative; inset: auto; flex: none; width: 48px; margin-left: auto; padding: 0; background: none; color: inherit; font-size: 0; }
 .mbar .chat-btn::before { content: ""; width: 26px; height: 26px; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7'%3E%3Cpath d='M9 18.5L4.5 21v-4.5h-1v-12h17v14H12M8 9.5h8M8 13h5'/%3E%3C/svg%3E") center / contain no-repeat; }
 .mbar .chat-btn[data-call]::before { mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.7'%3E%3Cpath d='M8.5 4H5.2C4.5 12.8 11.2 19.5 20 18.8v-3.3l-4.4-1.7-2.2 2.2c-2.3-1.2-4.2-3.1-5.4-5.4l1.4-1.4'/%3E%3C/svg%3E"); } /* the chat did not load */
 .mbar .chat-btn[data-new]::after { content: attr(data-new); position: absolute; right: 0; top: 2px; min-width: 20px; background: var(--here); color: var(--here-fg); font-size: .875rem; line-height: 20px; }

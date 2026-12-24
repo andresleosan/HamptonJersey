@@ -55,7 +55,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.waitForFunction(() => !document.querySelector(".owner-form button").disabled);
       await form.getByRole("button", { name: "Ask for a free valuation" }).focus(); await page.keyboard.press("Enter");
       assert.ok(await page.evaluate(() => { const l = document.activeElement, r = l.getBoundingClientRect(); return l.matches(".form-errors") && r.top >= 0 && r.bottom <= innerHeight; }), "the list is seen and has the focus");
-      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter your phone number", "Enter your email address"]);
+      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter your email address", "Enter your phone number"]);
       await page.shot("valuations-errors");
       const email = `Owner-${width}@example.test`;
       await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); // its first link
@@ -63,8 +63,8 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.keyboard.type("12 Example Road, St Helier"); await page.keyboard.press("Tab");
       await page.keyboard.press("Space"); await page.keyboard.press("Tab"); // Sell, the first of the two
       await page.keyboard.type("Keyboard Owner"); await page.keyboard.press("Tab");
-      await page.keyboard.type("07700 900123"); await page.keyboard.press("Tab");
       await page.keyboard.type(email); await page.keyboard.press("Tab");
+      await page.keyboard.type("07700 900123"); await page.keyboard.press("Tab");
       assert.equal(await form.locator(".form-errors").textContent(), "", "every answered field left the list");
       assert.equal(await page.evaluate(() => document.activeElement.name), "valuation_requested"); await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");

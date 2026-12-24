@@ -311,7 +311,7 @@ test("a category when D1 fails: 503, never stored", async t => {
 test("/valuations: the form is in the HTML with the valuation chosen, what is required said, and the phone beside it", () => {
   const d = doc(PAGES.find(p => p.path === "/valuations")), form = d.querySelector("#request form.owner-form");
   assert.equal(form.querySelector("[name=valuation_requested]").checked, true);
-  assert.deepEqual([...new Set([...form.elements].map(c => c.name).filter(Boolean))], ["address", "operation", "name", "phone", "email", "valuation_requested"], "the home first");
+  assert.deepEqual([...new Set([...form.elements].map(c => c.name).filter(Boolean))], ["address", "operation", "name", "email", "phone", "valuation_requested"], "the home first");
   for (const name of ["name", "phone", "email", "address", "operation"]) {
     const c = form.querySelector(`[name=${name}]`), label = (d.querySelector(`label[for="${c.id}"]`) ?? c.closest("fieldset").querySelector("legend")).textContent;
     assert.deepEqual([c.required, /\((required|optional)\)/.test(label)], [true, false], label); // only what can be left out is marked
@@ -320,6 +320,10 @@ test("/valuations: the form is in the HTML with the valuation chosen, what is re
   assert.equal(form.querySelector("button").disabled, true, "nothing can be sent before the script is there");
   assert.equal(form.method, "post");
   assert.ok(d.querySelector('#request a[href="tel:+441534727582"]'));
+  // Who answers is seen before the first field, and what comes after sending is said, without a time nobody has promised.
+  const faces = d.querySelector("#people");
+  assert.equal(faces.querySelectorAll("img").length, 2); assert.ok(faces.compareDocumentPosition(form) & 4);
+  assert.doesNotMatch(d.querySelector(".asked.next").textContent, /day|hour|visit/);
   assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
 });
 

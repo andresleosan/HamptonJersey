@@ -28,7 +28,7 @@ export const valuations = page({
 ${ownerForm(true)}
 </section>
 <section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
-${steps(["Tell us about the property, here or by phone.", "One of us gets in touch with you.", "We tell you what we think it could sell or let for, free of charge.", "You decide whether to sell, let or stay where you are."])}</section>
+${steps(["One of us gets in touch with you.", "We tell you what we think it could sell or let for, free of charge.", "You decide whether to sell, let or stay where you are."])}</section>
 ${FORM_SCRIPT}`,
   sections: [
     { id: "included", h2: "What do you get from a free valuation?", toc: "What you get",
