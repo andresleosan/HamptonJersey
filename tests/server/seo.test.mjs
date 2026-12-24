@@ -90,7 +90,7 @@ test("head tags escape every value for its attribute", () => {
     assert.ok(html.includes(t), t);
 });
 
-test("sitemap: home, catalogue and each listing with its lastmod; robots keeps out /admin/ and /api/ but the page's reads", () => {
+test("sitemap: home, catalogue and each listing with its lastmod; robots keeps out /api/ but the page's reads, and lets /admin/ say noindex", () => {
   const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z" }, { id: "HE-C002", updated_at: "2026-10-21T09:00:00.000Z" }], SITE);
   assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
   assert.ok(xml.includes(`<url><loc>${SITE}/</loc><lastmod>2026-10-21</lastmod></url>\n<url><loc>${SITE}/properties</loc><lastmod>2026-10-21</lastmod></url>`),
@@ -100,14 +100,16 @@ test("sitemap: home, catalogue and each listing with its lastmod; robots keeps o
   assert.ok(xml.includes(`<url><loc>${SITE}/p/HE-C002</loc><lastmod>2026-10-21</lastmod></url>`));
   // A search engine renders the pages, so the public reads they are built from stay open (the longest rule wins).
   assert.equal(robotsTxt(SITE + "/"), "User-agent: *\nAllow: /api/listings\nAllow: /api/config\nAllow: /api/tours\n" +
-    `Disallow: /admin/\nDisallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\n`);
+    `Disallow: /api/\n\nSitemap: ${SITE}/sitemap.xml\nSitemap: ${SITE}/sitemap-old-addresses.xml\n`);
 });
 
-test("sitemap: content pages with their review date, categories with their newest listing or not at all", () => {
+test("sitemap: content pages with their review date, categories with the newer of their text and their listings, or not at all", () => {
   const content = [{ path: "/sell", updated: "2026-12-23" }, { path: "/properties/for-sale", op: "sale", updated: "2026-12-23" }, { path: "/properties/to-rent", op: "rent", updated: "2026-12-23" }];
   const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z", ops: ["sale"] }, { id: "HE-R002", updated_at: "2026-10-18T09:00:00.000Z", ops: ["sale", "business"] }], SITE, content);
   assert.ok(xml.includes(`<loc>${SITE}/sell</loc><lastmod>2026-12-23</lastmod>`));
-  assert.ok(xml.includes(`<loc>${SITE}/properties/for-sale</loc><lastmod>2026-10-20</lastmod>`));
+  assert.ok(xml.includes(`<loc>${SITE}/properties/for-sale</loc><lastmod>2026-12-23</lastmod>`), "the text is newer");
+  assert.ok(sitemapXml([{ id: "HE-R001", updated_at: "2026-12-24T09:00:00.000Z", ops: ["sale"] }], SITE, content)
+    .includes(`<loc>${SITE}/properties/for-sale</loc><lastmod>2026-12-24</lastmod>`), "the listing is newer");
   assert.ok(!xml.includes("to-rent"), "no homes to rent now");
 });
 

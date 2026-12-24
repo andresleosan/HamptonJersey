@@ -1,13 +1,16 @@
 // The guides. Every figure and rule was read again in its official source on the date in `updated`. When a rule changes
 // on a known date, both dates are given. Before editing: the rent cap has no fixed figure here because it follows RPI.
-import { page, table, steps, list, link, src, OWNERS, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
+import { page, longDate, table, steps, list, link, src, OWNERS, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
 
 const updated = "2026-12-23";
+// A guide also says when it first came out, after the date of its last check; `published` never changes.
+const guide = entry => { const p = page(entry), end = "</p>\n</header>";
+  return { ...p, html: p.html.replace(end, `<span>First published <time datetime="${p.published}">${longDate(p.published)}</time>.</span>${end}`) }; };
 const notAdvice = "This guide is general information, not legal or tax advice. Rules change, so check the official page before you act.";
 const crumbs = (name, path) => [["Home", "/"], ["Guides", "/guides"], [name, path]];
 
-export const qualifications = page({
-  path: "/guides/jersey-housing-qualifications", type: "Article", updated,
+export const qualifications = guide({
+  path: "/guides/jersey-housing-qualifications", type: "Article", published: "2026-12-23", updated,
   title: "Jersey Housing Qualifications Explained | Hampton Estates",
   description: "Entitled, Licensed, Entitled for Work Only or Standard? See which homes each status lets you rent or buy in Jersey, with links to the official rules.",
   h1: "Jersey housing qualifications: what can you rent or buy?",
@@ -53,8 +56,8 @@ export const qualifications = page({
     links: [[REGISTER, "Register your search"], ["/contact", "Contact the office"]] },
 });
 
-export const buying = page({
-  path: "/guides/buying-property-in-jersey", type: "Article", updated,
+export const buying = guide({
+  path: "/guides/buying-property-in-jersey", type: "Article", published: "2026-12-23", updated,
   title: "Buying Property in Jersey: Steps and Costs | Hampton Estates",
   description: "How buying a home in Jersey works: who can buy, freehold and share transfer, stamp duty, lawyers and the Royal Court on a Friday. A plain guide.",
   h1: "Buying property in Jersey: the steps and the costs",
@@ -101,8 +104,8 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First-time buye
     links: [[REGISTER, "Register your search"], [FOR_SALE, "See homes for sale"]] },
 });
 
-export const landlordRules = page({
-  path: "/guides/jersey-landlord-rules", type: "Article", updated,
+export const landlordRules = guide({
+  path: "/guides/jersey-landlord-rules", type: "Article", published: "2026-12-23", updated,
   title: "Jersey Landlord Rules 2026: A Plain Guide | Hampton Estates",
   description: "What Jersey landlords need in 2026: the rented dwelling licence, the tenancy law in force since 15 April, condition reports, deposits and notice.",
   h1: "Jersey landlord rules in 2026",

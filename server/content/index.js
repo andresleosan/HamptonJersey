@@ -5,6 +5,7 @@
 //   title, description,         unique across the site
 //   h1,                         the page's only <h1>
 //   updated: "2026-12-23",      the last real review: shown on the page, dateModified and <lastmod>
+//   published: "2026-12-23",    guides only: the day it first came out, shown on the page and datePublished
 //   crumbs: [["Home", "/"], ["Sell", "/sell"]],
 //   type: "Service" | "AboutPage" | "ContactPage" | "Article" | "CollectionPage",
 //   summary,                    one plain sentence for /llms.txt and for links from other pages

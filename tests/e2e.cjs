@@ -326,8 +326,17 @@ async function listingUrls(browser) {
   assert.ok(sitemap.includes(`<loc>${SITE}/</loc>`) && sitemap.includes(`<loc>${SITE}/p/HE-R001</loc>`));
   assert.ok(!sitemap.includes("HE-R003"), "drafts stay out of the sitemap");
   const robots = await (await raw.get(BASE + "robots.txt")).text();
-  for (const t of ["Allow: /api/listings", "Allow: /api/config", "Allow: /api/tours", "Disallow: /admin/", "Disallow: /api/",
+  for (const t of ["Allow: /api/listings", "Allow: /api/config", "Allow: /api/tours", "Disallow: /api/",
     `Sitemap: ${SITE}/sitemap.xml`]) assert.ok(robots.includes(t), t);
+  assert.ok(!robots.includes("/admin"), "a robot must reach /admin/ to read its noindex");
+  for (const path of ["admin/", "admin/nothing-here"]) assert.equal((await raw.get(BASE + path)).headers()["x-robots-tag"], "noindex", path);
+  // One address for each page: the final slash goes in one step, with the query kept.
+  for (const path of ["about", "properties", "properties/for-sale", "guides", "p/HE-R001"]) {
+    r = await raw.get(`${BASE}${path}/?a=1`, {maxRedirects: 0});
+    assert.deepEqual([r.status(), r.headers().location], [301, `${BASE}${path}?a=1`], path);
+    r = await raw.get(BASE + path, {maxRedirects: 0});
+    assert.deepEqual([r.status(), r.headers()["content-language"]], [200, "en-GB"], path);
+  }
   // HEAD (link checkers, some preview robots): the same status and type as GET, no body.
   for (const [path, status, type] of [["p/HE-R001", 200, "text/html"], ["p/HE-R999", 404, "text/html"], ["sitemap.xml", 200, "application/xml"], ["robots.txt", 200, "text/plain"]]) {
     r = await raw.head(BASE + path, bot);

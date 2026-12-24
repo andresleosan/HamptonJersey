@@ -2,7 +2,8 @@
 // D1, for their listings. An address that is not in PAGES goes on to the static files, which answer 404.
 import { PAGES } from "./content/index.js";
 import { withCards } from "./content/categories.js";
-import { headTags, publicListings, seoHeaders, servePage } from "./seo.js";
+import { headTags, publicListings, seoHeaders } from "./seo.js";
+import { publicPage } from "./public-page.js";
 import { agencyId, crumbsLd, itemListLd } from "./ld.js";
 import pages from "../site/pages.js";
 
@@ -14,13 +15,17 @@ export function contentLd(p, siteUrl, listings = []) {
     { "@type": "Service", "@id": `${url}#service`, name: p.h1, serviceType: p.service, description: p.description, url, provider: agency,
       areaServed: { "@type": "Place", name: "Jersey, Channel Islands" } }]
     : p.type === "Article" ? [
-    { "@type": "Article", "@id": `${url}#article`, headline: p.h1, ...about, author: agency, mainEntityOfPage: url, image: `${site}/og-image.jpg` }]
+    { "@type": "Article", "@id": `${url}#article`, headline: p.h1, ...about, author: agency, datePublished: p.published, mainEntityOfPage: url, image: `${site}/og-image.jpg` }]
     : [{ "@type": p.type, "@id": `${url}#page`, url, name: p.title, ...about,
       ...(p.type === "CollectionPage" ? {} : { mainEntity: agency }),
       ...(p.op && { mainEntity: itemListLd(site, listings) }),
       ...(p.parts && { hasPart: p.parts.map(([name, path]) => ({ "@type": "Article", name, url: site + path })) }) }];
   return { "@context": "https://schema.org", "@graph": [...nodes, crumbsLd(site, p.crumbs)] };
 }
+
+// From these pages a listing or the catalogue is a new page (they carry no app), so it is worth fetching when the link is
+// pressed. The rules for links to these pages are in index.html, for the whole site.
+const PREFETCH = `\n<script type="speculationrules">{"prefetch":[{"where":{"or":[{"href_matches":"/p/*"},{"href_matches":"/properties"}]},"eagerness":"conservative"}]}</script>`;
 
 export async function contentPage(request, env, p) {
   const siteUrl = env.SITE_URL.replace(/\/+$/, ""), headers = seoHeaders(request, env);
@@ -31,11 +36,11 @@ export async function contentPage(request, env, p) {
     // An empty category still answers, but a search result should not lead to it.
     head: (p.op && !listings.length ? '<meta name="robots" content="noindex">\n' : "") + `<link rel="stylesheet" href="/content.css">\n` + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
       image: `${siteUrl}/og-image.jpg`, imageAlt: "A country house in Jersey with a courtyard garden and a conservatory",
-      jsonLd: JSON.stringify(contentLd(p, siteUrl, listings)).replace(/</g, "\\u003c") }) };
+      jsonLd: JSON.stringify(contentLd(p, siteUrl, listings)).replace(/</g, "\\u003c") }) + PREFETCH };
 }
 
 export async function onRequestGet(ctx) {
-  const path = new URL(ctx.request.url).pathname.replace(/\/$/, ""), p = PAGES.find(x => x.path === path);
-  return p ? servePage(ctx, "content page", () => contentPage(ctx.request, ctx.env, p)) : ctx.next();
+  const path = new URL(ctx.request.url).pathname.replace(/\/+$/, ""), p = PAGES.find(x => x.path === path);
+  return p ? publicPage(ctx, "content page", () => contentPage(ctx.request, ctx.env, p)) : ctx.next();
 }
 export const onRequestHead = async ctx => new Response(null, await onRequestGet(ctx));

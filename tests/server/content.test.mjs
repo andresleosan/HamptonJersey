@@ -7,6 +7,7 @@ import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
 import { longDate } from "../../server/content/layout.js";
+import { HSTS, publicPage } from "../../server/public-page.js";
 import { contentLd, contentPage, onRequestGet } from "../../server/content-page.js";
 import { llmsTxt, onRequestGet as llms } from "../../functions/llms.txt.js";
 
@@ -34,6 +35,21 @@ test("an address without a page goes on to the static 404", async () => {
     const r = await onRequestGet({ request: req(path), env, next: () => new Response("", { status: 404 }) });
     assert.equal(r.status, 404, path);
   }
+});
+
+test("a final slash goes in one 301 on the same host, with the query; an address without a page is not redirected", async () => {
+  for (const [from, to] of [["/about/", "/about"], ["/guides/", "/guides"], ["/properties/for-sale//?a=1", "/properties/for-sale?a=1"]]) {
+    const r = await onRequestGet({ request: req(from), env, next: () => assert.fail(from) });
+    assert.deepEqual([r.status, r.headers.get("location"), r.headers.get("strict-transport-security")], [301, SITE + to, HSTS], from);
+  }
+  assert.equal((await onRequestGet({ request: req("/guides/zzz/"), env, next: () => new Response("", { status: 404 }) })).status, 404);
+  const r = await publicPage({ request: req("//evil.example/"), env }, "test", () => assert.fail());
+  assert.equal(new URL(r.headers.get("location")).origin, SITE);
+});
+
+test("pages made by a Function carry the same HSTS as the static files, for this host only", () => {
+  assert.ok(readFileSync(at("site/_headers"), "utf8").includes(`\n  Strict-Transport-Security: ${HSTS}\n`));
+  assert.match(HSTS, /^max-age=\d+$/);
 });
 
 test("titles, descriptions and headings are unique and fit a search result", () => {
@@ -113,7 +129,7 @@ test("every source listed is cited in the text, over https", () => {
 
 // Facts that are wrong, out of date or not confirmed by Hampton Estates (plan, "NO PUBLICAR").
 const FORBIDDEN = [/[–—]/, /TO CONFIRM/, /registered (residential )?status/i, /four (residential )?statuses/i, /no sale/i, /no fee/i, /10% deposit/i,
-  /maximum deposit/i, /3 (percentage )?points/i, /£144,500|£429,500/, /£1,090,000|£502,000/, /business broker/i, /\bbroker/i, /commission/i,
+  /maximum deposit/i, /3 (percentage )?points/i, /£144,500|£429,500/, /£1,090,000|£502,000/, /business broker/i, /\bbroker/i, /(?<!agent's fee or )commission/i,
   /rent safe/i, /accredited/i, /hamptons/i, /belfast/i, /property management/i, /collect (the )?rent/i, /opening hours|9 ?am|5 ?pm/i, /portuguese/i, /ombudsman/i,
   /three to five weeks/i, /binds? (you|the seller) to sell/i, /recommend (us|hampton)/i, /\b(best|leading|trusted|seamless|stunning|nestled)\b/i];
 test("nothing forbidden or unconfirmed in any page, its metadata or llms.txt", () => {
@@ -151,7 +167,12 @@ test("head: canonical, unique description, content.css and JSON-LD by the organi
     assert.ok(d.querySelector('link[rel=stylesheet][href="/content.css"]'));
     const graph = JSON.parse(d.querySelector("script").textContent)["@graph"], agency = { "@id": `${SITE}/#agency` };
     assert.deepEqual(graph[0].publisher, agency);
-    if (p.type === "Article") assert.deepEqual(graph[0].author, agency);
+    if (p.type === "Article") {
+      assert.deepEqual(graph[0].author, agency);
+      assert.ok(graph[0].datePublished === p.published && p.published <= p.updated, p.path);
+      const shown = doc(p).querySelectorAll(".byline time")[1];
+      assert.deepEqual([shown.getAttribute("datetime"), shown.textContent], [p.published, longDate(p.published)], "and it is shown");
+    }
     if (p.type === "Service") assert.deepEqual(graph.find(n => n["@type"] === "Service").provider, agency);
     assert.ok(graph.some(n => n["@type"] === p.type), p.path);
     assert.doesNotMatch(JSON.stringify(graph), /FAQPage|HowTo|Rating|Review|undefined/);
@@ -215,7 +236,7 @@ test("a category with listings: one h1, cards that work without the app, an Item
 test("an empty category: 200, its words, the register link and noindex; out of the sitemap until it has a listing", async () => {
   const live = world(), map = async () => (await sitemapResponse(req("/sitemap.xml"), live)).text();
   assert.match(await map(), /\/properties\/to-rent<\/loc>/);
-  assert.ok((await map()).includes(`${SITE}/properties/commercial</loc><lastmod>2026-12-05</lastmod>`), "the lodging house counts here too");
+  assert.ok((await map()).includes(`${SITE}/properties/commercial</loc><lastmod>2026-12-23</lastmod>`), "its text is newer than its lodging house");
   live.DB.raw.prepare("UPDATE listings SET published = 0 WHERE id = 'HE-R003'").run();
   const { page, d } = await show(live, "rent");
   assert.equal(page.status, 200);

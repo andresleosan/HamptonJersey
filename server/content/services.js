@@ -51,7 +51,7 @@ export const sell = page({
   h1: "Sell your home in Jersey",
   summary: "How a home is sold in Jersey: the steps, who pays what, how long it takes and what happens at the Royal Court.",
   crumbs: [["Home", "/"], ["Sell", "/sell"]],
-  lead: "A freehold house sale in Jersey completes in the Royal Court, and there is no exchange of contracts before it. This page sets out the steps, the costs and the timing, and what Hampton Estates does along the way.",
+  lead: "A freehold house sale in Jersey, Channel Islands, completes in the Royal Court, and there is no exchange of contracts before it. This page sets out the steps, the costs and the timing, and what Hampton Estates does along the way.",
   actions: [["/valuations", "Book a free valuation"], [TEL, `Call ${PHONE}`]],
   sections: [
     { id: "process", h2: "How does selling a house in Jersey work?",
@@ -61,7 +61,7 @@ export const sell = page({
     { id: "costs", h2: "What does it cost to sell a house in Jersey?",
       answer: "A seller in Jersey normally pays an estate agent and a lawyer. Fees are agreed with each of them, so ask for both in writing before you commit. The buyer pays the stamp duty. If you have a mortgage, it is repaid from the sale price before the balance reaches you.",
       body: `${table("t-costs", "Who pays for what in a Jersey sale", ["Cost", "Who pays", "How it is set"], [
-        ["Estate agent", "Seller", "Agreed with your agent. Ask for a written quote"],
+        ["Estate agent's fee or commission", "Seller", "Agreed with your agent. Ask for a written quote"],
         ["Seller's lawyer", "Seller", "Agreed with the lawyer at the start"],
         ["Existing mortgage", "Seller", "Repaid from the sale price"],
         ["Parish and Island rates", "Shared", "Divided between buyer and seller in the contract"],
@@ -103,7 +103,7 @@ export const landlords = page({
   h1: "Let your property in Jersey",
   summary: "How to let a home in Jersey through Hampton Estates, and what a landlord needs in place first.",
   crumbs: [["Home", "/"], ["Landlords", "/landlords"]],
-  lead: "We let homes across Jersey for owners, from our office on Bath Street, St Helier. Here is how it works, who can rent your property and what the law asks of you before a tenant moves in.",
+  lead: "We are letting agents in St Helier, Jersey, Channel Islands, and we let homes across the island for their owners. Here is how it works, who can rent your property and what the law asks of you before a tenant moves in.",
   actions: [[OWNERS, "Tell us about your property"], [TEL, `Call ${PHONE}`]],
   sections: [
     { id: "how", h2: "How does letting with Hampton Estates work?",
@@ -162,7 +162,7 @@ export const sellABusiness = page({
 <p>A food business has to be registered by its new owner, 28 days before trading starts (${src("food", "Government of Jersey")}). If you sell alcohol, ask about the licence early, as the rules are due to change in 2027. Write to liquorlicensing@gov.je.</p>` },
     { id: "lodging-house", h2: "How do you sell a lodging house in Jersey?",
       answer: "Buyers will want to see the registration, the number of units and lodgers it allows, the income from each unit and the state of the building. A registered lodging house has limits on how many people can stay, must meet set standards and must have a named keeper, so have those papers ready.",
-      body: `<p>Those duties are set out in the Government's ${src("housing", "housing guidance")}. Say plainly which units are self-contained and which share a kitchen or bathroom, because the occupiers' rights differ. Ask your lawyer what the buyer must do to take over the registration.</p>` },
+      body: `<p>Those duties are set out in the Government's ${src("housing", "housing guidance")}. Say plainly which units are self-contained and which share a kitchen or bathroom, because the occupiers' rights differ. If you call your property a guest house, check how it is registered before you advertise it. Ask your lawyer what the buyer must do to take over the registration.</p>` },
     { id: "confidential", h2: "Can you keep the sale of a business confidential?",
       answer: "Tell us what you want kept private before anything is advertised. An advert can give the type of business, the part of town and the price without naming it, and invite buyers to ask for the rest in confidence. That way staff, suppliers and customers can hear about it from you.",
       body: `<p>Decide early who may see the accounts and at what point. You could release them only once a buyer has viewed and shown how they would pay.</p>` },

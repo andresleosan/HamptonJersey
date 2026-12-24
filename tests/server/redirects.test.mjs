@@ -49,6 +49,13 @@ test("the old Wix pages land where a visitor can carry on", () => {
   for (const live of ["/", "/properties", "/properties/commercial", "/p/HE-C005", "/admin/", "/presentation"]) assert.equal(target(live), undefined, live);
 });
 
+test("every address of the temporary sitemap is an old one that redirects, and every exact rule is in it", () => {
+  const old = [...read("site/sitemap-old-addresses.xml").matchAll(/<loc>https:\/\/www\.hamptonestatesjersey\.com([^<]+)<\/loc>/g)].map(m => m[1]);
+  for (const path of old) assert.ok(target(path), path);
+  assert.equal(new Set(old).size, old.length);
+  for (const [from] of rules) if (!from.endsWith("*")) assert.ok(old.includes(from), from);
+});
+
 test("the not-found page stays out of search, has one heading and links only to pages that exist", () => {
   const html = read("site/404.html");
   assert.match(html, /<meta name="robots" content="noindex">/);

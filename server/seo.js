@@ -128,19 +128,22 @@ export async function servePage({ request, env }, label, build) {
 
 // S6: the home page, the catalogue, the content pages and each live listing. listings: [{id, updated_at, ops}], ops the
 // categories that show it. A page made of
-// listings changed when the newest of them did; a category without any is left out.
+// listings changed when the newest of them did, a category also when its text did; a category without any is left out.
 export function sitemapXml(listings, siteUrl, content = PAGES) {
   const newest = list => list.map(l => l.updated_at.slice(0, 10)).sort().at(-1);
   const url = (path, day) => `<url><loc>${esc(base(siteUrl) + path)}</loc>${day ? `<lastmod>${esc(day)}</lastmod>` : ""}</url>`;
   const urls = [url("/", newest(listings)), url("/properties", newest(listings)),
-    ...content.map(p => [p.path, p.op ? newest(listings.filter(l => l.ops?.includes(p.op))) : p.updated]).filter(([, day]) => day).map(p => url(...p)),
+    ...content.map(p => { const shown = listings.filter(l => l.ops?.includes(p.op));
+      return !p.op ? url(p.path, p.updated) : shown.length ? url(p.path, [newest(shown), p.updated].sort().at(-1)) : ""; }).filter(Boolean),
     ...listings.map(l => url(`/p/${l.id}`, l.updated_at.slice(0, 10)))];
   return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 // The public reads the pages are built from stay open, so a search engine can render them (the longest rule wins).
+// /admin/ is not here: every answer under it says noindex, and a robot kept out could not read that.
+// Until 31 March 2027: sitemap-old-addresses.xml, the Wix addresses that redirect. Then delete its line and its file.
 export const robotsTxt = siteUrl => `User-agent: *\nAllow: /api/listings\nAllow: /api/config\nAllow: /api/tours\n` +
-  `Disallow: /admin/\nDisallow: /api/\n\nSitemap: ${base(siteUrl)}/sitemap.xml\n`;
+  `Disallow: /api/\n\nSitemap: ${base(siteUrl)}/sitemap.xml\nSitemap: ${base(siteUrl)}/sitemap-old-addresses.xml\n`;
 
 // S6: the listings the website shows, with their last change.
 const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub))
