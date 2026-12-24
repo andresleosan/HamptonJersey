@@ -7,7 +7,7 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
   let a = await ask(); // without an answer, form-page.js says so and offers another try
   if (!a.available) { wrap.closest("article")?.querySelectorAll(".lead, .copy").forEach(e => e.remove()); // they promise what is not there yet
     wrap.innerHTML = '<p class="notice" role="status">We are not sending these emails at the moment. Please <a href="/register">register your search</a> instead, or call us on ' + CALL + ".</p>"; return; }
-  const boxes = (name, list) => `<div class="opts tiles">${list.map(([v, l]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join("")}</div>`;
+  const boxes = (name, list) => `<div class="opts tiles">${list.map(([v, l]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(l).replace(/^St /, "St&nbsp;")}</span></label>`).join("")}</div>`;
   const o = a.options, WORD = { rent: "To rent", buy: "To buy" }; // the panel says "To Let" and "To Buy"
   const PRICE = { rent: "Maximum rent per month", buy: "Maximum price" };
   wrap.innerHTML = `<form class="form alerts-form" method="post" novalidate>

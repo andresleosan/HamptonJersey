@@ -23,8 +23,8 @@ export const valuations = page({
 <div class="faces">${team.map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div></section>
 <section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
 <h2 class="title" id="request-h">Ask for your free valuation</h2>
-<p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
 <noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
+<p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
 ${ownerForm(true)}
 </section>
 <section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
