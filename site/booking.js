@@ -24,7 +24,7 @@
   // Agents, days and times are filled in once the availability arrives.
   const formHtml = (home, chosen, PUB) => { const say = k => `<span data-say="${k}">${SAY[k][home || chosen ? 0 : 1]}</span>`;
     return `<form class="form tour" method="post" novalidate>
-    ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${tie(esc(home.title))}</b> <span class="num">${esc(priceText(home))}</span></p>`
+    ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${typeof titled === "function" ? titled(home.title) : esc(home.title)}</b> <span class="num">${esc(priceText(home))}</span></p>`
       : `<div class="field"><label for="v-prop">Property</label><select id="v-prop" name="prop"><option value="">General enquiry or valuation</option>${PUB.filter(canBook).map(p =>
         `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.title)}, ${esc(priceText(p))}</option>`).join("")}</select>
         <small class="hint">Only have a question? Call ${CALL}: there is no need to book a time.</small></div>`}
