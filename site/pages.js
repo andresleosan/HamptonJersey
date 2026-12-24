@@ -273,7 +273,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const row = (cls, ...parts) => `<div class="latest land"><div class="latest-row ${cls}">${parts.join("")}</div></div>`;
   // A parish with many homes shows three and says how many more; the list has them all.
   const line = (g, href, inside) => `<li><a href="${href}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}>${inside}</a></li>`;
-  const lines = g => { const some = g.homes.length > 4 ? g.homes.slice(0, 3) : g.homes, more = g.homes.length - some.length;
+  const lines = g => { const some = g.homes.length > 5 ? g.homes.slice(0, 3) : g.homes, more = g.homes.length - some.length;
     return some.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
       + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${g.name === "Outside Jersey" ? "outside Jersey" : `in ${esc(g.name)}`}</span>`) : ""); };
   const bios = ["Founded the firm in 1982 and has guided generations of Jersey families through buying, selling and letting.",

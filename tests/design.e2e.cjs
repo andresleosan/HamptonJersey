@@ -42,7 +42,7 @@ async function shot(page, name, width) {
       if (cases.includes('home')) {
         const box = (page, selector) => page.$eval(selector, el => { const r = el.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, width: r.width, height: r.height}; });
         const {ctx, page} = await open(browser, width, [...fixture, {...listing(5), region: 'international', parish: null, place: 'La Haye, Manche, Normandy'}]);
-        await page.waitForFunction(() => document.querySelectorAll('.parishes li li').length === 5); // three of the five, «2 more», and the one abroad
+        await page.waitForFunction(() => document.querySelectorAll('.parishes li li').length === 6);
         const photo = await box(page, '.hero .ph'), name = await box(page, '.hero-home');
         assert.ok(photo.width >= width * (width === 390 ? 1 : .66) - 16 && photo.bottom < 844 && name.top < 844, `the first screen shows the home and its name: ${JSON.stringify([photo, name])}`);
         assert.equal(await page.$eval('.hero', el => [...el.querySelectorAll('.btn')].length), 1, 'one solid button');

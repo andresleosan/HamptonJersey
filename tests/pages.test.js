@@ -94,12 +94,12 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
 });
 
-test("home: a parish with more than four homes shows three, and leads to the rest", () => {
+test("home: a parish with more than five homes shows three, and leads to the rest", () => {
   const lines = (n, o) => [...home(Array.from({length: n}, (_, i) => listing(i + 1, {parish: "St Helier", featured: null, ...o}))).querySelectorAll(".parishes li li a")].map(a => [a.getAttribute("href"), a.textContent]);
-  assert.equal(lines(4).length, 4);
+  assert.equal(lines(5).length, 5);
   assert.deepEqual([lines(40).length, lines(40).at(-1)], [4, ["/properties#st-helier", "37 more in St Helier"]]);
   assert.deepEqual(lines(6, {region: "uk", parish: null, place: "Bath"}).at(-1), ["/properties#outside-jersey", "3 more in Bath"]);
-  const raw = pages.publicProps(Array.from({length: 5}, (_, i) => listing(i + 1, {parish: "<b>St X"})));
+  const raw = pages.publicProps(Array.from({length: 6}, (_, i) => listing(i + 1, {parish: "<b>St X"})));
   assert.doesNotMatch(pages.homeHtml({PUB: raw, TEAM: [], savedSearches: false}), /<b>St X/, "a parish is written as text, whatever the data holds");
   assert.doesNotMatch(pages.catalogHtml({PUB: raw, savedSearches: false, categories, filter: pages.NO_FILTER}), /<b>St X/);
 });
