@@ -147,6 +147,9 @@
   .parishes > li { display: block; } .parishes .ph { display: none; } .parishes .yours h3 a { flex-wrap: wrap; }
 }
 
+/* On a phone the photos under the first screen wait a second, as in the list (catalog.css): the first one gets the line to itself. */
+@media (max-width: 599px) { #app:not([data-ready]) :is(.latest, .parishes) .ph img { animation: wait 1s; } }
+
 /* The one gesture: homes light up on the island as it comes into view (under half a second of scroll). The list beside it
    says the same and never waits. Without support, or with reduced motion, they are lit from the start. */
 @media (prefers-reduced-motion: no-preference) {
