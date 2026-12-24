@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const React=require('react');
 const {createRoot}=require('react-dom/client');
+require('../site/fields.js'); // as form-page.js does
 
 async function environment(run){
   const dom=new JSDOM('<main id="root"></main>',{url:'http://localhost/',pretendToBeVisual:true});

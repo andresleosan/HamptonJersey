@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const {JSDOM}=require('jsdom');
 const React=require('react');
 const {createRoot}=require('react-dom/client');
+require('../site/fields.js'); // as form-page.js does
 const tick=()=>new Promise(resolve=>setTimeout(resolve,20));
 const escape=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('"','&quot;');
 async function environment(run){

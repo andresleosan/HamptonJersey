@@ -1,4 +1,4 @@
-// The forms on real addresses: /valuations, /register, /alerts and /privacy, their old /#/ addresses, and what a sent
+// The forms on real addresses: /valuations, /register, /alerts, /contact and /privacy, their old /#/ addresses, and what a sent
 // request leaves in the local D1 and in the panel. Isolated fixture only (npm run test:e2e:isolated).
 const assert = require("node:assert/strict");
 const { execFileSync } = require("node:child_process");
@@ -16,7 +16,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
   const open = async (width, options = {}) => {
     const ctx = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: "reduce", ...options });
     await ctx.route("https://challenges.cloudflare.com/turnstile/v0/api.js*", route => route.fulfill({ contentType: "text/javascript",
-      body: `window.turnstile={render(el){el.innerHTML='<input type="hidden" name="cf-turnstile-response" value="offline-test">';window.widget=true;return "w"},getResponse:()=>"offline-test",reset(){},remove(){}};window.onTurnstile();` }));
+      body: `window.turnstile={render(el,o){el.innerHTML='<input type="hidden" name="cf-turnstile-response" value="offline-test">';window.widget=true;window.widgetSize=o.size;return "w"},getResponse:()=>"offline-test",reset(){},remove(){}};window.onTurnstile();` }));
     const page = await ctx.newPage(); page.errors = []; page.on("pageerror", e => page.errors.push(e.message));
     page.shot = name => page.screenshot({ path: `${shots}/${name}-${width}.png` });
     page.full = name => page.screenshot({ path: `${shots}/${name}-${width}-full.png`, fullPage: true });
@@ -50,17 +50,20 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       const form = page.locator("#request form");
       await page.shot("valuations"); await page.full("valuations");
       assert.ok(await fits(page));
-      const top = await form.locator("[name=name]").evaluate(e => e.getBoundingClientRect().bottom);
+      const top = await form.locator("[name=address]").evaluate(e => e.getBoundingClientRect().bottom);
       assert.ok(top < 844, `the first field is in view at ${width}: ${top}`);
       await page.waitForFunction(() => !document.querySelector(".owner-form button").disabled);
       await form.getByRole("button", { name: "Send request" }).focus(); await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => document.activeElement.name), "name", "the first missing answer gets the focus");
+      assert.equal(await page.evaluate(() => document.activeElement.name), "address", "the first missing answer gets the focus");
+      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter a valid telephone number", "Enter a valid email address"]);
+      await page.shot("valuations-errors");
       const email = `Owner-${width}@example.test`;
+      await page.keyboard.type("12 Example Road, St Helier"); await page.keyboard.press("Tab");
+      await page.keyboard.press("Space"); await page.keyboard.press("Tab"); // Sell, the first of the two
       await page.keyboard.type("Keyboard Owner"); await page.keyboard.press("Tab");
       await page.keyboard.type("07700 900123"); await page.keyboard.press("Tab");
       await page.keyboard.type(email); await page.keyboard.press("Tab");
-      await page.keyboard.type("12 Example Road, St Helier"); await page.keyboard.press("Tab");
-      await page.keyboard.type("Sell"); await page.keyboard.press("Tab");
+      assert.equal(await form.locator(".form-errors").textContent(), "", "every answered field left the list");
       assert.equal(await page.evaluate(() => document.activeElement.name), "valuation_requested"); await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
       assert.equal(await page.evaluate(() => document.activeElement.textContent), "Send request");
@@ -80,9 +83,18 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       // Register, to the last step and sent.
       await page.goto(BASE + "register"); const reg = page.locator(".apply form"); await reg.waitFor(); await page.shot("register");
       assert.equal(await page.evaluate(() => scrollY), 0, "the page opens at its top");
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("input:not([type=radio],[type=checkbox]),select,textarea")].filter(e => parseFloat(getComputedStyle(e).fontSize) < 16).map(e => e.name)), [], "an iPhone enlarges the page for less than 16 px");
       const next = reg.locator("button[type=submit]"), pick = (name, value) => reg.locator(`input[name="${name}"][value="${value}"] + span`).click();
       await pick("search_category", "residential"); await pick("operation", "rent"); await next.click();
-      await pick("area_answer", "any"); await next.click(); await pick("bedrooms_min", "2"); await next.click();
+      // Pressing the island ticks the parish, and so does its checkbox: the same answer.
+      await pick("area_answer", "selected");
+      const isle = name => reg.locator(`.pick-map use[href="#isle-${name}"]`), fill = name => isle(name).evaluate(e => getComputedStyle(e).fill), off = await fill("trinity");
+      await isle("trinity").scrollIntoViewIfNeeded(); const at = await isle("trinity").boundingBox(); await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
+      await reg.locator('[name=parishes_wanted][value="St Helier"]').focus(); await page.keyboard.press("Space"); await page.mouse.move(0, 0);
+      assert.deepEqual(await reg.locator("[name=parishes_wanted]:checked").evaluateAll(es => es.map(e => e.value)), ["St Helier", "Trinity"]);
+      assert.ok(await fill("trinity") !== off && await fill("st-helier") !== off && await fill("st-ouen") === off, "and lights on the map");
+      assert.ok(await fits(page)); await page.full("register-where");
+      await next.click(); await pick("bedrooms_min", "2"); await next.click();
       await pick("parking_spaces", "unknown"); await pick("pets", "unknown"); await next.click();
       await reg.locator("[name=budget_max]").fill("2000"); await next.click(); await next.click();
       await next.click(); // with nothing written: the errors keep the hint of the phone
@@ -98,10 +110,17 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
         JOIN events e ON e.entity_type='applicant' AND e.entity_id=CAST(a.id AS TEXT) AND e.type='applicant.created' WHERE c.email='applicant-${width}@example.test'`);
       assert.deepEqual({ ...search, id: 0, data: JSON.parse(search.data) }, { id: 0, operation: "rent", budget_max: 2000, bedrooms_min: 2, source: "web", data: { operation: "rent", source: "web" } });
 
-      // The viewing form of the home page.
+      // The general viewing form: from the old address, on /contact, with the anti-spam check that fits.
+      await page.goto(`${BASE}?utm_source=mail#book`); await page.waitForURL("**/contact?utm_source=mail#viewing");
+      const book = page.locator("#viewing form"); await book.locator("[name=date]:not(:disabled)").first().waitFor({ state: "attached" });
+      assert.deepEqual([await page.locator("h1").textContent(), await book.locator("[name=date]:checked, [name=time]:checked").count()], ["Contact Hampton Estates Jersey", 0]);
+      await book.locator(".ts").scrollIntoViewIfNeeded(); await page.waitForFunction(() => window.widget);
+      assert.equal(await page.evaluate(() => window.widgetSize), width === 320 ? "compact" : "normal"); assert.ok(await fits(page));
+      await book.getByRole("button", { name: "Request viewing" }).click();
+      assert.deepEqual(await book.locator(".form-errors li").allTextContents(), ["Choose a day", "Enter your name", "Enter a valid email address"]);
+      assert.equal(await page.evaluate(() => document.activeElement.name), "date"); await page.shot("viewing-errors");
       if (width === 1280) {
-        await page.goto(BASE); const book = page.locator("#book-slot form"); await book.waitFor(); await book.scrollIntoViewIfNeeded();
-        await page.waitForFunction(() => document.querySelector("#book-slot form [name=time]:checked") && window.widget);
+        await book.locator("[name=date]:not(:disabled) + span").first().click(); await book.locator("[name=time]:not(:disabled) + span").first().click();
         await book.locator("[name=name]").fill("Viewer"); await book.locator("[name=email]").fill("viewer@example.test");
         await page.shot("viewing");
         const booked = page.waitForResponse(r => r.url().endsWith("/api/viewings"));
@@ -123,7 +142,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
     // Without JavaScript: the notice reads whole, and where there is a form there is the phone.
     const plain = await open(390, { javaScriptEnabled: false });
     await plain.goto(BASE + "privacy"); assert.match(await plain.locator("main").innerText(), /Last updated 11 December 2026\.[\s\S]*or call 01534 727582\./);
-    for (const path of ["valuations", "register", "alerts"]) {
+    for (const path of ["valuations", "register", "alerts", "contact"]) {
       await plain.goto(BASE + path); await plain.shot(`nojs-${path}`);
       assert.ok(await plain.locator('main a[href="tel:+441534727582"]').first().isVisible(), path);
       assert.equal(await plain.locator("main form:visible").count(), 0, path);
@@ -139,7 +158,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
     await down.route("**/api/owner-requests/availability", route => route.abort());
     await down.goto(BASE + "valuations"); await down.getByText("We cannot check availability right now.").waitFor();
     await down.unroute("**/api/owner-requests/availability"); await down.route("**/api/config", route => route.abort());
-    await down.goto(BASE + "valuations"); await down.getByText("Our anti-spam check didn't load.").waitFor();
-    console.log("forms on their own pages: old addresses, keyboard, D1, panel, no JavaScript, 1280/390/320 PASS");
+    await down.goto(BASE + "valuations"); await down.getByText("We can’t take your details online right now.").waitFor();
+    console.log("forms on their own pages: old addresses, keyboard, the island, D1, panel, no JavaScript, 1280/390/320 PASS");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

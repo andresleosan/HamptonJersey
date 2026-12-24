@@ -166,14 +166,15 @@
 .friday .split > * { padding-block: 0; }
 
 /* ---------- /contact: the telephone is the headline ---------- */
-.call-us { display: grid; grid-template: "crumbs isle" auto "say isle" 1fr "phone phone" auto / minmax(0, 1fr) minmax(0, 1fr); }
+.call-us { display: grid; grid-template: "crumbs isle" auto "say isle" 1fr "phone phone" auto "email email" auto / minmax(0, 1fr) minmax(0, 1fr); }
 .call-us .crumbs { grid-area: crumbs; }
 .call-us .say { grid-area: say; align-self: center; display: grid; gap: 20px; justify-items: start; padding: var(--s1) var(--s1) var(--s2) var(--m); }
 .call-us .island { grid-area: isle; padding: var(--s1) var(--m) 0 0; }
 .call-us .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
 .call-us .island text { font-size: 27px; letter-spacing: -.02em; text-anchor: end; }
-.phone-name { grid-area: phone; min-height: var(--hit); padding: 0 var(--m) clamp(22px, 2.4vw, 48px); font-size: calc((100vw - 2 * var(--m)) / 6.4); font-weight: var(--weight-name); line-height: .95; letter-spacing: -.045em; text-decoration: none; margin-left: -.03em; }
+.phone-name { grid-area: phone; min-height: var(--hit); padding: 0 var(--m) clamp(8px, 1vw, 20px); font-size: calc((100vw - 2 * var(--m)) / 6.4); font-weight: var(--weight-name); line-height: .95; letter-spacing: -.045em; text-decoration: none; margin-left: -.03em; }
 .phone-name:hover { text-decoration: underline .03em; text-underline-offset: .1em; }
+.email-name { grid-area: email; padding: 0 var(--m) clamp(26px, 2.6vw, 52px); font-size: clamp(1rem, (100vw - 2 * var(--m)) / 16.5, var(--size-heading)); letter-spacing: -.02em; overflow-wrap: anywhere; }
 
 /* ---------- privacy ---------- */
 .legal-page h2 { margin-top: 2em; font-weight: 500; font-size: var(--size-title); line-height: 1.15; letter-spacing: -.018em; }
@@ -248,9 +249,10 @@
   .copy > section + section { border-top: 0; }
   .copy :is(h2, h3) { break-inside: avoid; break-after: avoid; }
   .copy a[href^="http"]::after, .friday a[href^="http"]::after { content: none; }
+  .copy .sources a[href^="http"]::after { content: " " attr(href); padding: 0; background: none; mask: none; }
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .pictured .say { padding-top: 4mm; }
   .friday { padding: 6mm 0; }
   .friday .split { margin: 0; }
-  .cta-band, .contact-box, .cover-maker, .duty, .friday-word, .call-us .island { display: none; }
+  .page-grid > .side, .cta-band, .cover-maker, .duty, .friday-word, .call-us .island { display: none; }
 }

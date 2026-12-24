@@ -25,6 +25,8 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/catalog.js` | Lo que el listado hace en el navegador: encender la parroquia que se lee y volver a dibujar la lista al filtrar, conservando las casas que siguen. `/properties` y las categorías |
 | `site/content.css` | Páginas de texto (`data-content`) |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
+| `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía y el control antispam |
+| `site/booking.js` | El formulario de visitas: en la ficha, para esa casa; en `/contact#viewing`, para cualquiera |
 | `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
 | `site/pages.js` | Las piezas en HTML. Las usan el servidor y el navegador, y tienen que dar **el mismo HTML**: nada de hora, azar ni ancho de pantalla |
 
@@ -99,6 +101,8 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Índice | `toc` corto (una a tres palabras) en cada apartado. En el teléfono es una línea que se abre | `index: false` en una página corta |
 | Calculadora | `dutyCalculator(pages)`, de `site/duty.js`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
 | Cierre | `band`: una acción y el teléfono; `who`, el retrato de quien atiende | `who` si la página ya enseña a los dos arriba |
+| Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
+| Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
 | Página o casa que ya no está | `.lost` | |
 
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.

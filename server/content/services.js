@@ -17,14 +17,14 @@ export const valuations = page({
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
   lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge.",
   // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
-  form: `<section class="ask" id="request" aria-labelledby="request-h" data-form="owner">
-<h2 id="request-h">Ask for your free valuation</h2>
+  form: `<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
+<h2 class="heading" id="request-h">Ask for your free valuation</h2>
 <p>Send us the details and the team will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
-<noscript><style>.owner-form{display:none!important}</style><p>The form needs JavaScript. Please call us instead.</p></noscript>
+<noscript><style>.owner-form{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us instead.</p></noscript>
 ${ownerForm(true)}
 </section>
 ${FORM_SCRIPT}`,
-  feature: people("people", "You deal with the family directly", steps(["Send us the address, or call.", "We contact you.", "We tell you what it could sell or let for, free of charge."])),
+  feature: people("people", "You deal with the family directly", steps(["Tell us about the property, or call.", "We contact you.", "We tell you what it could sell or let for, free of charge."])),
   sections: [
     { id: "included", h2: "What do you get from a free valuation?", toc: "What you get",
       answer: "You get our view of the price your property could sell for in Jersey, or the rent it could let for, free of charge. Ask us how we reached it: a figure is easier to judge when you can see what it rests on. Then decide whether to sell, let or stay where you are." },
@@ -38,7 +38,7 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
       answer: "No. An agent's valuation, like ours, is an opinion of the price a property should reach on the market, used to set an asking price or a rent. A surveyor's valuation is a formal report, usually paid for, which a mortgage lender or a court may ask for. A survey also looks at the building's condition.",
       body: `<p>You may meet both in one sale: ours at the start, and the one the buyer's lender may want once you have accepted an offer (${src("consultation", "consultation paper, October 2026")}). For a court case, an estate or a loan, ask your lawyer or lender what kind of report they accept before you order one.</p>` },
     { id: "ready", h2: "What should you have ready for a valuation?", toc: "What to have ready",
-      answer: "Nothing is essential: you can ask for a valuation with only the address. If you have them to hand, bring the papers that show how you own the property, the plans and guarantees for past building work and, for a flat or a let home, the service charge or the tenancy agreement." },
+      answer: "You do not need any papers to ask for a valuation. We need your name, phone and email, the property's address and whether you want to sell or let. If you have them to hand, the papers that show how you own it, any building guarantees and the service charge or tenancy agreement help us too." },
     { id: "rental-business", h2: "Can you value a rental or a business?", toc: "Rentals and businesses",
       answer: "Yes, and property outside the island too. We can suggest a rent for a home you plan to let, as well as a sale price. We also value cafés, restaurants, shops, lodging houses and other business premises. Tell us whether you own the building, hold a lease or run the business from it.",
       body: list([link("/sell", "How selling a home works"), link("/landlords", "Letting your property"), link("/sell-a-business", "Selling a business")]) },
@@ -125,7 +125,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end",
   ],
   sources: ["consultation", "mourantSale", "registry", "chambers", "licence", "tenancyGuide"], note: notAdvice,
   aside: ["/valuations", "Free valuation"],
-  band: { h2: "Start with a free valuation", text: "Send us the address of your home. We will tell you what it could sell for and answer your questions about the next step.",
+  band: { h2: "Start with a free valuation", text: "We will tell you what your home could sell for and answer your questions about the next step.",
     links: [[OWNERS, "Tell us about your home"]] },
 }), PHOTO, homePhoto);
 
@@ -141,7 +141,7 @@ export const landlords = withToday(page({
   sections: [
     { id: "how", h2: "How does letting with Hampton Estates work?", toc: "How it works",
       answer: "In five steps, shared between you and us. We suggest the rent and show the home from Monday to Saturday, in person or by live video. You choose the tenant and sign the agreement. Joshua Franco handles day-to-day lettings and is your first call for rental enquiries.",
-      body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent, and you agree it and a start date with us.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
+      body: `${steps(["You tell us about the home, with our form or by telephone.", "We suggest a rent, and you agree it and a start date with us.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
 <p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>
 ${ON_OFFER}` },
     { id: "rent", h2: "How much rent could you ask in Jersey?", toc: "Rent",
@@ -161,7 +161,7 @@ ${ON_OFFER}` },
   ],
   sources: ["prices", "tenancyGuide", "landlordCards", "licence", "deposits"], note: notAdvice,
   aside: [OWNERS, "Tell us about it"],
-  band: { id: "talk", h2: "Talk to us about your property", text: "Send us the address and the date it will be free. We will suggest a rent and tell you what to put in place first.",
+  band: { id: "talk", h2: "Talk to us about your property", text: "We will suggest a rent, free of charge, and tell you what to put in place first.",
     who: ["Joshua Franco"], links: [[OWNERS, "Tell us about your property"]] },
 }), ON_OFFER, PUB => { const homes = offered(PUB, "rent"); return homes.length ? `<h3 class="label">Letting now</h3>\n${onOffer(homes)}` : ""; });
 

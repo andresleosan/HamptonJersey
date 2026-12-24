@@ -1,8 +1,10 @@
 // The company: who it is and where it is.
-import { page, people, link, src, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
+import { page, people, link, src, byline, crumbsNav, grid, phrases, FORM_SCRIPT, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
 import pages from "../../site/pages.js";
 
 const updated = "2026-12-23";
+const EMAIL = link("mailto:francopropertiesjersey@gmail.com", "francopropertiesjersey@gmail.com");
+
 export const about = page({
   path: "/about", type: "AboutPage", updated,
   title: "About Hampton Estates Jersey | Family Agency since 1982",
@@ -30,31 +32,40 @@ export const about = page({
     links: [["/contact", "Find our office"]] },
 });
 
-export const contact = page({
-  path: "/contact", type: "ContactPage", updated,
+// /contact is laid out apart from the other pages: the phone is its headline, with the email under it, and the general viewing form
+// comes before the text. The address is said once in full, where the page opens, and once beside the text.
+const contactPage = { path: "/contact", type: "ContactPage", updated,
   title: "Contact Hampton Estates Jersey | 42 Bath Street, St Helier",
   description: "Call 01534 727582 or visit Hampton Estates Jersey at 42 Bath Street, St Helier, JE2 4ST. Book a viewing or ask for a free valuation.",
   h1: "Contact Hampton Estates Jersey",
   summary: "Address, telephone and how to book a viewing or a valuation.",
-  crumbs: [["Home", "/"], ["Contact", "/contact"]],
-  lead: `Call <a class="num" href="${TEL}">${PHONE}</a> or visit us at 42 Bath Street, St Helier, Jersey JE2 4ST, Channel Islands. We are a family estate agency, established in 1982.`,
-  actions: [[TEL, `Call ${PHONE}`], [OWNERS, "Sell or let your property"]],
-  sections: [
-    { id: "where", h2: "Where are we?",
-      answer: "Our office is at 42 Bath Street in St Helier, Jersey, in the Channel Islands. The postcode is JE2 4ST. If you are calling from outside the UK and the Channel Islands, dial +44 1534 727582. It is worth calling before you come in, so that someone is free to see you.",
-      body: `<p><b>Hampton Estates Jersey</b><br>42 Bath Street<br>St Helier<br>Jersey JE2 4ST<br>Channel Islands</p>
-<p>Office: <a class="num" href="${TEL}">${PHONE}</a><br>Email: <a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a></p>
-<p>${link("https://www.google.com/maps/search/?api=1&amp;query=42%20Bath%20Street%2C%20St%20Helier%2C%20Jersey%20JE2%204ST", "Open the address in Google Maps")}</p>` },
-    { id: "viewing", h2: "How do you book a viewing?",
-      answer: "Open the property on our website and choose Book a viewing. Pick a time and whether you want to go in person or watch by live video. Viewings run Monday to Saturday. You can also call the office, tell us which property you would like to see and agree a time.",
-      body: `<p>Start with ${link("/properties", "our current properties")}. If you plan to rent, check ${link("/guides/jersey-housing-qualifications", "which homes your residential status allows")} first, and have your registration card to hand.</p>` },
-    { id: "valuation", h2: "How do you ask for a valuation?",
-      answer: "Fill in the Sell or let form with the address of the property and your contact details, and tick the box to ask for a valuation. The team will contact you. Valuations are free, whether you are thinking of selling or letting. You can also ask for one by telephone.",
-      body: `<p>${link(OWNERS, "Open the Sell or let form")}, or read what a ${link("/valuations", "free property valuation")} tells you. Selling a café, shop or lodging house? See ${link("/sell-a-business", "selling a business in Jersey")}.</p>` },
-    { id: "register", h2: "If we do not have the right home yet",
-      body: `<p>${link(REGISTER, "Register your search")} with your budget and the parishes you prefer, and our team will be in touch. You can also ${link("/about#team", "meet the team")} before you call.</p>` },
-  ],
-  aside: ["/properties", "See properties"],
-  band: { h2: "Do you own a property in Jersey?", text: "Tell us whether you want to sell or let it. Valuations are free.",
-    links: [[OWNERS, "Sell or let your property"], ["/valuations", "How valuations work"]] },
-});
+  crumbs: [["Home", "/"], ["Contact", "/contact"]] };
+export const contact = { ...contactPage, html: `<header class="call-us sea">${crumbsNav(contactPage.crumbs)}
+<div class="say"><h1 class="voice">${phrases(contactPage.h1)}</h1>
+<p class="lead">Call us, write to us, book a viewing here, or visit us at 42 Bath Street, St Helier, Jersey JE2 4ST, Channel Islands.</p>
+<div class="btns"><a class="btn" href="#viewing">Book a viewing</a><a class="btn ghost" href="${OWNERS}">Sell or let your property</a></div></div>
+${pages.isla({ on: ["St Helier"], office: "42 Bath Street" })}
+<a class="phone-name num" href="${TEL}">${PHONE}</a>
+<p class="email-name">${EMAIL}</p></header>
+<section class="split viewing land" id="viewing" tabindex="-1" aria-labelledby="viewing-h">
+<div class="side sea"><div class="stay"><h2 class="viewing-title" id="viewing-h">Book a viewing</h2>
+<p>Choose the property, or leave it as a general enquiry, then your agent and a slot that suits you. Viewings run Monday to Saturday, in person or by live video.</p>
+<p class="hint">Start with ${link("/properties", "our current properties")}. If you plan to rent, check ${link("/guides/jersey-housing-qualifications", "which homes your residential status allows")} first, and have your registration card to hand.</p></div></div>
+<div class="body" id="book-slot" data-form="booking"><p class="notice">Call <a class="num" href="${TEL}">${PHONE}</a> or email ${EMAIL} to book a viewing, Monday to Saturday.</p></div>
+</section>
+${grid('<address class="voice">42 Bath Street<br>St Helier<br>Jersey JE2 4ST</address>', `<section id="where">
+<h2>Where are we?</h2>
+<p class="answer">Our office is at number 42 on Bath Street, in St Helier. It is worth calling before you come in, so that someone is free to see you. Viewings start from here, Monday to Saturday, or we can show you a property by live video. From abroad, dial +44 1534 727582.</p>
+<p>${link("https://www.google.com/maps/search/?api=1&amp;query=42%20Bath%20Street%2C%20St%20Helier%2C%20Jersey%20JE2%204ST", "Open the address in Google Maps")}</p>
+</section>
+<section id="valuation">
+<h2>How do you ask for a valuation?</h2>
+<p class="answer">Tell us about the property on our valuations page, and we will contact you. Valuations are free, whether you are thinking of selling or letting, and there is nothing to prepare before you ask. If you would rather talk, call the office and ask for Gilberto Franco or Joshua Franco.</p>
+<p>${link(OWNERS, "Ask for a free valuation")}. Selling a café, shop or lodging house? See ${link("/sell-a-business", "selling a business in Jersey")}.</p>
+</section>
+<section id="register">
+<h2>If we do not have the right home yet</h2>
+<p>${link(REGISTER, "Register your search")} with your budget and the parishes you prefer, and we will be in touch. You can also ${link("/about#team", "meet the team")} before you call.</p>
+${byline(updated)}
+</section>`)}
+${FORM_SCRIPT}` };

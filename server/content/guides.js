@@ -164,7 +164,7 @@ export const landlordRules = guide({
   ],
   sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
-  band: { id: "help", h2: "Letting a home in Jersey?", text: `We are ${link("/landlords", "letting agents in Jersey")}. Send us the address and the date it will be free, and we will suggest a rent, free of charge.`,
+  band: { id: "help", h2: "Letting a home in Jersey?", text: `We are ${link("/landlords", "letting agents in Jersey")}. We will suggest a rent for yours, free of charge.`,
     who: ["Joshua Franco"], links: [[OWNERS, "Tell us about your property"]] },
 });
 

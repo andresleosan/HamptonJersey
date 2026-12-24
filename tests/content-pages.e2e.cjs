@@ -33,7 +33,9 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
 
     const guide = BASE + "guides/buying-property-in-jersey";
     await page.goto(guide); await page.waitForLoadState("networkidle"); asked.length = 0;
-    assert.equal(await page.locator(".toc a").first().isVisible(), true, "beside the text, always open");
+    // isVisible() takes any closed <details> for hidden in WebKit: what the visitor would touch there is asked of the page.
+    const listShown = () => page.locator(".toc a").first().evaluate(a => { a.scrollIntoView({ block: "center", behavior: "instant" }); const r = a.getBoundingClientRect(); return r.height > 0 && a.contains(document.elementFromPoint(r.left + 9, r.top + r.height / 2)); });
+    assert.equal(await listShown(), true, "beside the text, always open");
     const examples = await page.locator("table:has(#t-examples) tbody tr").evaluateAll(rows => rows.map(r => [...r.children].map(c => c.textContent)));
     for (const [price, ...sums] of examples) for (const [i, label] of ["I will live in it", "first home", "not be my main home"].entries()) {
       await page.fill("#duty-price", price.replace(/\D/g, "")); await page.locator(".duty .pick label", { hasText: label }).click();
@@ -50,7 +52,7 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
     await page.setViewportSize({ width: 1920, height: 1080 }); await page.fill("#duty-price", "99999999"); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent.length > 10);
     assert.ok(await page.locator(".duty-sum b").evaluate(b => b.offsetHeight < 1.5 * parseFloat(getComputedStyle(b).fontSize) && b.scrollWidth <= b.clientWidth), "the sum, on one line");
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide);
-    assert.equal(await page.locator(".toc a").first().isVisible(), false);
+    assert.equal(await listShown(), false);
     await page.locator(".toc summary").click(); await page.locator(".toc a", { hasText: "Stamp duty" }).click();
     assert.equal(new URL(page.url()).hash, "#stamp-duty");
     const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(guide);

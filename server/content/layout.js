@@ -40,7 +40,7 @@ export const byline = (date, text = "Last reviewed", published) => `<p class="by
   published && published !== date ? `<span>First published ${day(published)}.</span>` : ""}</p>`;
 export const buttons = (links, more = "") => `<div class="btns">${links.map(([href, text], i) => `<a class="btn${i ? " ghost" : ""}" href="${href}">${text}</a>`).join("")}${more}</div>`;
 // "Buying property in Jersey: the steps and the costs": a title breaks first after its colon, and never inside our name.
-const phrases = title => (title.includes(": ") ? title.split(/(?<=:) /).map(t => `<span class="phrase">${t}</span>`).join(" ") : title)
+export const phrases = title => (title.includes(": ") ? title.split(/(?<=:) /).map(t => `<span class="phrase">${t}</span>`).join(" ") : title)
   .replace("Hampton Estates", '<span class="ours">$&</span>');
 
 const BIOS = {

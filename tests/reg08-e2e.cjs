@@ -33,7 +33,10 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       assert.equal(await form.getByRole('switch',{name:'Pets must-have',exact:true}).count(),0);
       await park.click();assert.equal(await form.locator('[name=parking_spaces]:checked').inputValue(),'2');await park.click();
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-      const box=await park.boundingBox(), header=await park.locator('..').boundingBox();assert.ok(Math.abs(box.x+box.width-header.x-header.width)<3,'switch aligned right');
+      const box=await park.boundingBox(), header=await park.locator('..').boundingBox(), question=await park.locator('xpath=preceding-sibling::*[1]').boundingBox();
+      // Beside its question the switch goes to the right edge; where they do not fit on one line, under the question's first letter.
+      const under=box.y>=question.y+question.height-1;
+      assert.ok(under?Math.abs(box.x-header.x)<3:Math.abs(box.x+box.width-header.x-header.width)<3,`switch aligned ${JSON.stringify({box,header,question})}`);if(width===1280)assert.equal(under,false);
       await page.screenshot({path:`${shots}/public-parking-${width}.png`,fullPage:true});
       await form.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await beds.getAttribute('aria-checked'),'true');await next.click();assert.equal(await park.getAttribute('aria-checked'),'true');
       await next.click();await form.locator('[name=budget_max]').fill('2000');await form.locator('[name=budget_stretch]').fill('2200');

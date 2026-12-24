@@ -87,7 +87,7 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
         const draft=await page.evaluate(()=>Object.fromEntries(Object.entries(sessionStorage)));
         await ctx.close();ctx=null;await newPage(width);
         await page.goto(BASE);
-        await page.waitForFunction(()=>{const e=document.querySelector('#book-slot .agents');return e && !e.textContent.includes('Loading available times');});
+        await page.waitForSelector('#app[data-ready]',{state:'attached'});
         await page.evaluate(entries=>{for(const [key,value] of Object.entries(entries))sessionStorage.setItem(key,value);},draft);
         await page.goto(BASE+'register');
         form=page.locator('.apply form');await form.waitFor();next=form.locator('button[type=submit]');

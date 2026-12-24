@@ -1,86 +1,74 @@
 // PUB-10: no personal data is written to browser storage or URLs. Retry keeps one request ID in memory.
 // The form is one for two places: /valuations, where the server draws it (server/content/services.js) with the valuation
 // already chosen, and the old /#/owners, which e-mails and printed QR codes still carry.
-const TEL='01534 727582', CALL=`<a class="num" href="tel:+441534727582">${TEL}</a>`;
-const field=(name,label,note,control,hint='')=>`<div class="field"><label for="owner-${name}">${label} <i>(${note})</i></label>${control.replace(' ',` id="owner-${name}" name="${name}"${hint?` aria-describedby="owner-hint-${name}"`:''} `)}${hint?`<small class="hint" id="owner-hint-${name}">${hint}</small>`:''}</div>`;
-// The button waits for the script: without it the form cannot be sent, and nothing typed may end in an address.
-export const ownerForm=(valuation=false)=>`<form class="owner-form tour apply" method="post">
- ${field('name','Name','required','<input autocomplete="name" maxlength="120" required>')}
- ${field('phone','Telephone','required','<input type="tel" autocomplete="tel" maxlength="40" required>','For example 07797 123456. If it is not a UK or Channel Islands number, start with + and the country code.')}
- ${field('email','Email','required','<input type="email" autocomplete="email" maxlength="254" required>')}
- ${field('address','Property address','required','<textarea rows="2" maxlength="400" minlength="5" required></textarea>')}
- ${field('operation','What would you like to do?','required','<select required><option value="">Choose one</option><option value="sale">Sell</option><option value="rent">Let</option></select>')}
- <div class="consent"><label><input type="checkbox" name="valuation_requested"${valuation?' checked':''}> I would like a valuation</label></div>
- <p class="hint">See our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice (opens in a new tab)</a>.</p>
- <div class="ts"></div><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>Send request</button></form>`;
+const CALL='<a class="num" href="tel:+441534727582">01534 727582</a>';
+const field=(name,label,control,hint='')=>`<div class="field"><label for="owner-${name}">${label} <i>(required)</i></label>${control.replace(' ',` id="owner-${name}" name="${name}"${hint?` aria-describedby="h-${name}"`:''} `)}${hint?`<small class="hint" id="h-${name}">${hint}</small>`:''}</div>`;
+// The home first, then the person. The button waits for the script: without it the form cannot be sent, and nothing typed may end in
+// an address.
+export const ownerForm=(valuation=false)=>`<form class="form owner-form" method="post" novalidate>
+ ${field('address','Property address','<textarea rows="2" autocomplete="street-address" maxlength="400" minlength="5" required></textarea>')}
+ <fieldset class="field"><legend>What would you like to do? <i>(required)</i></legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
+ ${field('name','Full name','<input autocomplete="name" autocapitalize="words" maxlength="120" required>')}
+ ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','If it is not a UK or Channel Islands number, start with + and the country code.')}
+ ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}
+ <div class="consent"><label class="check"><input type="checkbox" name="valuation_requested"${valuation?' checked':''}><span>I would like a valuation</span></label></div>
+ <div class="ts"></div>
+ <div class="send"><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>Send request</button></div></form>`;
 
 // null: we could not ask.
 const readAvailability=()=>fetch('/api/owner-requests/availability',{cache:'no-store'}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(()=>null);
-const closedText=a=>a?'Online requests are not available yet. Please contact the office.':'We cannot check availability right now. Please contact the office.';
+const closed=a=>`<p class="notice" role="status">${a?'Online requests are not available yet. Please contact the office.':'We cannot check availability right now. Please contact the office.'} Call ${CALL}.</p>`;
 
 // /#/owners, drawn over the home page by index.html.
 export async function renderOwner(root,{tsKey,tsReady}) {
  let active=true; const alive=()=>active&&location.hash==='#/owners';
  const stop=()=>{active=false;removeEventListener('hashchange',stop)};addEventListener('hashchange',stop,{once:true});
- root.innerHTML='<section class="block"><div class="wrap"><h1>Sell or let your property</h1><p role="status">Checking availability…</p></div></section>';
- const availability=await readAvailability();
+ root.innerHTML=`<div class="with-form sea"><header class="page-head"><h1>Sell or let your property</h1><p class="lead">Tell us about your property and the team will contact you. If you would rather talk, call ${CALL}.</p></header>
+  <section class="ask land"><p class="hint" role="status">Checking availability…</p></section></div>`;
+ const box=root.querySelector('.ask'),availability=await readAvailability();
  if(!alive())return;
- const box=root.querySelector('.wrap');
- if(!availability?.available){box.querySelector('[role=status]').innerHTML=`${closedText(availability)} Call ${CALL}.`;return;}
- box.innerHTML=`<h1>Sell or let your property</h1><p>Tell us about your property and the team will contact you.</p>${ownerForm()}`;
- mount(box,'h1',availability,{tsKey,tsReady,alive});
+ if(!availability?.available){box.innerHTML=closed(availability);return;}
+ box.innerHTML=ownerForm();
+ mount(box,availability,{tsKey,tsReady,alive});
 }
 
 // /valuations: box is the block the server drew, with its form.
 export async function mountOwner(box,{tsKey,tsReady}) {
  const availability=await readAvailability();
- if(!availability?.available){box.querySelector('form').outerHTML=`<p role="status">${closedText(availability)} Call ${CALL}.</p>`;return;}
- mount(box,'h2',availability,{tsKey,tsReady,alive:()=>true});
+ if(!availability?.available){box.querySelector('form').outerHTML=closed(availability);return;}
+ mount(box,availability,{tsKey,tsReady,alive:()=>true});
 }
 
-function mount(box,heading,availability,{tsKey,tsReady,alive}) {
- const form=box.querySelector('form'),status=form.querySelector('[role=alert]'),button=form.querySelector('button');
- const fieldNames=['name','phone','email','address','operation','valuation_requested'];
- const hintOf=name=>form.querySelector(`#owner-hint-${name}`)?.id;
- const clearFieldError=name=>{const field=form.elements.namedItem(name),message=form.querySelector(`#owner-error-${name}`),hint=hintOf(name);if(!field)return;field.removeAttribute('aria-invalid');if(hint)field.setAttribute('aria-describedby',hint);else field.removeAttribute('aria-describedby');message?.remove();};
- const clearFieldErrors=()=>fieldNames.forEach(clearFieldError);
- const showFieldErrors=(errors,submitted)=>{
-  clearFieldErrors();let first=null;
-  if(!errors||typeof errors!=='object'||Array.isArray(errors))return false;
-  for(const name of fieldNames){const field=form.elements.namedItem(name),text=errors[name];if(!field||typeof text!=='string'||!text.trim())continue;
-   const current=field.type==='checkbox'?field.checked:field.value;
-   if(current!==submitted[name])continue; // A late response belongs to the value actually submitted.
-   const message=document.createElement('span');message.id=`owner-error-${name}`;message.className='field-err';message.textContent=text;
-   field.setAttribute('aria-invalid','true');field.setAttribute('aria-describedby',[message.id,hintOf(name)].filter(Boolean).join(' '));field.closest('.field,label').append(message);first??=field;
-  }
-  first?.focus();return !!first;
- };
- form.addEventListener('input',e=>{if(fieldNames.includes(e.target.name))clearFieldError(e.target.name);});
- form.addEventListener('change',e=>{if(fieldNames.includes(e.target.name))clearFieldError(e.target.name);});
- let requestId=crypto.randomUUID(),widget=null,pending=false,frozen=null;
- const noCheck=()=>{status.textContent=`Our anti-spam check didn't load. Please call us on ${TEL}, or try again later.`;};
- if(tsKey&&tsReady){
-  tsReady.then(()=>{if(alive()&&form.querySelector('.ts')){widget=turnstile.render(form.querySelector('.ts'),{sitekey:tsKey});if(form.dataset.late){delete form.dataset.late;status.textContent='';}}});
-  // Script blocked (content blocker, network): don't leave the visitor at a check they can't complete.
-  setTimeout(()=>{if(widget===null&&alive()&&form.isConnected){form.dataset.late='1';noCheck();}},6000);
- }else noCheck();
+function mount(box,availability,{tsKey,tsReady,alive}) {
+ const form=box.querySelector('form'),status=form.querySelector('.form-status'),button=form.querySelector('button');
+ const errors=formErrors(form),check=antiSpam(form.querySelector('.ts'),{tsKey,tsReady},html=>{if(alive())status.innerHTML=html;});
+ const read=()=>{const data=new FormData(form);return {...Object.fromEntries(['name','phone','email','address','operation'].map(k=>[k,data.get(k)])),valuation_requested:data.has('valuation_requested')};};
+ const requestId=crypto.randomUUID();let pending=false,frozen=null;
  button.disabled=!tsKey;
  form.addEventListener('submit',async e=>{
-  e.preventDefault();if(pending||!form.reportValidity())return;
-  const data=new FormData(form),token=widget===null?'':turnstile.getResponse(widget);
-  const payload={request_id:requestId,name:data.get('name'),phone:data.get('phone'),email:data.get('email'),address:data.get('address'),operation:data.get('operation'),valuation_requested:data.has('valuation_requested'),privacy_version:availability.privacy_version,token};
+  e.preventDefault();if(pending)return;
+  const sent=read();status.textContent='';
+  if(errors.show({...(sent.address.trim().length<5&&{address:'Enter the property address'}),...(!sent.operation&&{operation:'Choose to sell or let'}),...(!sent.name.trim()&&{name:'Enter your name'}),
+   ...(!sent.phone.trim()&&{phone:'Enter a valid telephone number'}),...((!sent.email.trim()||!form.elements.email.validity.valid)&&{email:'Enter a valid email address'})}))return;
+  const token=check.token();if(!token)return;
+  const payload={request_id:requestId,...sent,privacy_version:availability.privacy_version,token};
   const withoutToken=JSON.stringify({...payload,token:undefined});
-  if(frozen&&frozen!==withoutToken){status.textContent='A previous request may have been sent. Restore those details and retry, or contact the office.';return;}
-  if(!token){status.textContent='Please complete the verification.';return;}
-  pending=true;button.disabled=true;status.textContent='Sending…';
+  if(frozen&&frozen!==withoutToken){status.innerHTML=`A previous request may have been sent. Restore those details and retry, or call ${CALL}.`;return;}
+  pending=true;const done=sending(button);let after=()=>{};
   try {
    const r=await fetch('/api/owner-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
    const out=await r.json().catch(()=>({}));if(!alive())return;
-   if(r.ok){box.innerHTML=`<${heading} tabindex="-1">Request received</${heading}><p role="status">Thank you. Hampton Estates will contact you.</p>`;box.firstElementChild.focus();return;}
-   const highlighted=r.status===400&&showFieldErrors(out.fields,payload);
-   if(r.status>=500)frozen=withoutToken; else if(r.status===409)frozen=withoutToken;
-   status.textContent=r.status===400&&!highlighted?'Please check your details and try again.':out.error||'Could not send your request. Please try again.';
-  }catch{if(alive()){frozen=withoutToken;status.textContent='We could not confirm whether your request was sent. Please retry with the same details.';}}
-  finally{pending=false;button.disabled=false;if(widget!==null)turnstile.reset(widget);}
+   if(r.ok){box.innerHTML=`<div class="confirm"><h2 class="heading" id="request-h" tabindex="-1">Request received</h2><p class="lead" role="status">Thank you. Hampton Estates will contact you.</p><p>If you would rather talk now, call ${CALL}.</p></div>`;box.querySelector('h2').focus();return;}
+   if(r.status>=500||r.status===409)frozen=withoutToken;
+   after=()=>{
+    // A late response belongs to the values actually submitted.
+    const now=read(),late=Object.entries(out.fields&&typeof out.fields==='object'?out.fields:{}).filter(([k,text])=>typeof text==='string'&&text.trim()&&now[k]===sent[k]);
+    const marked=r.status===400&&errors.show(Object.fromEntries(late));
+    if(marked)status.textContent='Your details are still here.';
+    else if(r.status===400&&out.fields)status.textContent='Please check your details and try again.';
+    else{status.textContent=out.error||'Could not send your request. Please try again.';status.insertAdjacentHTML('beforeend',` Your details are still here. You can also call ${CALL}.`);}
+   };
+  }catch{if(alive()){frozen=withoutToken;after=()=>{status.innerHTML=`We could not confirm whether your request was sent. Your details are still here: please retry with the same ones, or call ${CALL}.`;};}}
+  finally{pending=false;if(form.isConnected)done();check.reset();after();}
  });
 }
