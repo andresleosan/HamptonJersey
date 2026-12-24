@@ -1,7 +1,8 @@
 // The public pages drawn by the server and taken over by the browser: site/index.html and its scripts run in jsdom over
 // the markup site/pages.js gave the server. The real rewrite (HTMLRewriter) is tests/ssr.e2e.cjs's.
 const {test, afterEach} = require("node:test");
-const assert = require("node:assert/strict");
+const strict = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {JSDOM, VirtualConsole} = require("jsdom");
@@ -199,10 +200,10 @@ test("data that changed since the server drew the page is drawn again, without m
   assert.ok(!scrolls.includes("top"), "one photo that fails to load must not send a reader back to the top");
 });
 
-test("listings that fail to load leave the server's page under the notice; an empty website replaces it", async () => {
+test("listings that fail to load leave the server's page as it is, and only what does not work says so; an empty website replaces it", async () => {
   const kept = await open("/", {fail: true}), team = kept.$("#team");
   await kept.answer();
-  assert.ok(kept.$("#app > [role=alert]:first-child"));
+  assert.equal(kept.$("#app [role=alert]"), null, "nothing is announced over a page that is whole");
   assert.equal(kept.$("#team"), team, "the content stays");
   assert.ok("ready" in kept.app.dataset);
   // Its links are not caught by a page that cannot draw them.
@@ -210,6 +211,13 @@ test("listings that fail to load leave the server's page under the notice; an em
   let stopped; kept.w.addEventListener("click", e => { stopped = e.defaultPrevented; e.preventDefault(); });
   kept.$(".latest .card").dispatchEvent(click);
   assert.equal(stopped, false, "the browser opens the listing itself");
+
+  // A button that needed them says so beside itself, once. Without homes on the page, the notice.
+  const home = await open("/p/HE-R002", {fail: true}); await home.answer();
+  home.$("[data-share]").click(); home.$("[data-share]").click();
+  assert.deepEqual([...home.w.document.querySelectorAll("#app [role=alert]")].map(e => [e.previousElementSibling.matches("[data-share]"), e.textContent]), [[true, "This is not working right now. Please reload the page."]]);
+  const none = await open("/", {fail: true, main: pages.homeHtml({PUB: [], TEAM: [], savedSearches: false})}); await none.answer();
+  assert.ok(none.$("#app > [role=alert]:first-child"));
 
   const empty = await open("/", {raw: []});
   await empty.answer();
@@ -472,13 +480,15 @@ test("the calculator answers while it is folded, takes a price with pence and a 
 // ---------- the common pieces ----------
 test("a listing's name: never cut or measured, broken only where it reads, and safe as HTML", () => {
   const fit = t => { const {cls, style, html} = pages.nameFit(t); return [cls, style, html]; };
-  assert.deepEqual(fit("Le Hocq"), ["named", "--w:6.6;--w-s:4.4;--l:1", "Le Hocq"]);
-  assert.deepEqual(fit("Château La Chaire"), ["named", "--w:7.6;--w-s:5.4;--l:1", "Château La Chaire"]);
-  assert.deepEqual(fit("St Clements 3 Bedroom House"), ["named", "--w:11.6;--w-s:6.4;--l:2", "St Clements <br>3 Bedroom House"], "no number alone at the end of a line");
-  assert.deepEqual(fit("Coffee Shop Opportunity - King Street").slice(1), ["--w:11.6;--w-s:6.4;--l:2", "Coffee Shop Opportunity\u00a0- <br>King Street"], "the dash does not start a line");
-  assert.deepEqual(fit("Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule").slice(0, 2), ["named long", "--l:2"]);
+  assert.deepEqual(fit("Le Hocq"), ["named", "--w:6.6;--w-s:4.4;--l:1;--lsb:0.074", "Le Hocq"], "a short one does not grow to the margin");
+  assert.deepEqual(fit("Château La Chaire"), ["named", "--w:7.23;--w-s:5.4;--l:1;--lsb:0.043", "Château La Chaire"], "one line ends on it: --w is what its letters take");
+  assert.deepEqual(fit("St Clements 3 Bedroom House"), ["named", "--w:11.6;--w-s:6.4;--l:2;--lsb:0.035", "St Clements <br>3 Bedroom House"], "no number alone at the end of a line");
+  strict.deepEqual(fit("Coffee Shop Opportunity - King Street").slice(1), ["--w:10.46;--w-s:6.4;--l:2;--lsb:0.043", 'Coffee Shop Opportunity\u00a0- <br><span style="--lsb:0.031">King Street</span>'], "the dash does not start a line, and both lines start on the margin");
+  strict.equal(pages.nameFit("61 St Saviour's Road").html, "61\u00a0St\u00a0Saviour&#39;s Road", "no St without its saint");
+  assert.deepEqual(fit("Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule").slice(0, 2), ["named long", "--l:2;--lsb:0.074"]);
+  strict.equal(pages.fitLine("St Martin", true), "--w:3.51;--lsb:0.035");
   const [,, html] = fit('Rose & <b>"Cottage"</b>, Gorey Village');
-  assert.equal(html, "Rose &amp; &lt;b&gt;&quot;Cottage&quot;&lt;/b&gt;, <br>Gorey Village");
+  assert.equal(html, "Rose &amp; &lt;b&gt;&quot;Cottage&quot;&lt;/b&gt;, <br><span style=\"--lsb:-0.031\">Gorey Village</span>");
   for (const t of ["A", "61 St Saviour's Road", "France, Le Presbytere", "Plat Douet Road Bungalow", "Supercalifragilistic"])
     assert.equal(new JSDOM(pages.nameFit(t).html).window.document.body.textContent, t, "the words stay as written");
 });

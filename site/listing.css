@@ -6,7 +6,7 @@
 .opening .crumbs { grid-area: crumbs; padding: 0 var(--s1) 0 var(--m); min-width: 0; }
 .listing-media { grid-area: media; position: relative; align-self: start; min-width: 0; }
 .opening .summary { display: contents; }
-.opening h1 { grid-area: name; padding: clamp(14px, 1.5vw, 30px) var(--m) clamp(22px, 2vw, 40px); margin-left: -.03em; }
+.opening h1 { grid-area: name; padding: clamp(14px, 1.5vw, 30px) var(--m) clamp(22px, 2vw, 40px); }
 .summary-data { grid-area: data; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px var(--s1) 0 var(--m); }
 .summary-data .btns { margin-top: 12px; }
 .summary-data .place { max-width: 22em; margin-top: auto; padding-top: var(--s1); }
@@ -202,13 +202,14 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 .lb-top :is(.num, button, .btn) { flex: none; white-space: nowrap; }
 .lb-home { display: flex; align-items: center; gap: 18px; margin-right: auto; }
 .lb-home .btn { min-height: var(--hit); padding: 4px 18px 5px; }
-.lb-stage { position: relative; min-height: 0; padding: 0 64px 20px; }
+.lb-stage { position: relative; min-height: 0; padding: 0 calc(var(--m) + 42px) 20px; }
 .lb-stage .stage-frame img { object-position: 50% 50%; cursor: default; }
 .lb-stage .can-zoom img { cursor: zoom-in; }
 .lb-stage .stage-frame.zoom { overflow: auto; overscroll-behavior: contain; }
 .lb-stage .zoom img { width: var(--zoom); max-width: none; height: auto; cursor: zoom-out; }
-.lb-nav { position: absolute; top: 0; bottom: 20px; width: 56px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
-.lb-nav.prev { left: 0; } .lb-nav.next { right: 0; }
+/* the arrows start where the text of the bar does; what can be pressed reaches the edge */
+.lb-nav { position: absolute; top: 0; bottom: 20px; width: calc(var(--m) + 34px); padding: 0; border: 0; background: none; cursor: pointer; display: grid; align-items: center; }
+.lb-nav.prev { left: 0; padding-left: var(--m); justify-items: start; } .lb-nav.next { right: 0; padding-right: var(--m); justify-items: end; }
 .lb-nav:focus-visible { outline-offset: -4px; }
 .lb-all { overflow-y: auto; overscroll-behavior: contain; padding: 4px var(--m) var(--s2); }
 /* a contact sheet: whole photos of about one height (--h), as many as fit across, numbered */

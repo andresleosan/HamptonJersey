@@ -24,15 +24,15 @@ const choice=(doc,name,value)=>{
 test('public form keeps declared pets essential, preserves counts on Back, and leaves parking independent',async()=>environment(async w=>{
   const {OPTIONS}=await import('../server/applicants.js');global.fetch=async()=>({ok:true,json:async()=>OPTIONS});
   const {renderApply,toBody}=await import('../site/apply.js');
-  renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'',tsReady:Promise.resolve()});await tick();
+  renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'synthetic',tsReady:new Promise(()=>{})});await tick();
   const form=w.document.querySelector('form'),next=()=>form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
   choice(w.document,'search_category','residential');choice(w.document,'operation','rent');next();
   choice(w.document,'area_answer','any');next();choice(w.document,'bedrooms_min','2');next();
   choice(w.document,'parking_spaces','1');choice(w.document,'pets','dog');
-  assert.ok(!w.document.querySelector('[aria-label="Pets must-have"]'),'pets cannot be toggled into a preference');
-  assert.match(form.textContent,/Pets must be accommodated/i);
-  const parking=w.document.querySelector('[aria-label="Parking must-have"]');assert.ok(parking&&!parking.disabled);
-  parking.click();assert.equal(parking.getAttribute('aria-checked'),'true');
+  assert.ok(!w.document.querySelector('[data-must="pets"]'),'pets cannot be toggled into a preference');
+  const essential=w.document.querySelector('[data-pets-mandatory]');assert.equal(essential.hidden,false);assert.match(essential.textContent,/your pets as essential/i);
+  const parking=w.document.querySelector('[data-must="parking"]');assert.ok(parking&&!parking.closest('label').hidden,'an answer can be essential');
+  parking.click();assert.equal(parking.checked,true);
   const count=w.document.querySelector('[name=pets_dog]');count.value='0';count.dispatchEvent(new w.Event('input',{bubbles:true}));next();
   assert.equal(count.getAttribute('aria-invalid'),'true');assert.equal(w.document.activeElement,count);
   count.value='2';count.dispatchEvent(new w.Event('input',{bubbles:true}));next();form.querySelector('.apply-back').click();

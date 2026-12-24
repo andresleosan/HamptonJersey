@@ -153,10 +153,10 @@ test('the confirmation is the same accessible receipt regardless of registration
     showRegistrationConfirmation(body, response);
     const receipt = body.querySelector('[role=status]');
     assert.equal(dom.window.document.activeElement, receipt);
-    assert.equal(receipt.querySelector('h2').textContent, 'Thank you. Your search is with our team.');
+    assert.equal(receipt.querySelector('h2').textContent, 'Thank you. We\u00a0have your search.');
     // REG-12: says the search is active and what happens next, with no promise of availability, count or prior-contact hint.
     assert.deepEqual([...receipt.querySelectorAll('p')].map(p => p.textContent), [
-      'A new search is active straight away. If you have registered before, the team looks at it with your earlier one first. We will be in touch within one working day, and will ask about any details we need to confirm.']);
+      'We will be in touch within one working day, and will ask about anything we need to check. A new search is active straight away. If you have registered before, we look at it with your earlier one first.']);
     assert.doesNotMatch(receipt.textContent, /\d|match|found|already|on file|viewing/i);
     assert.equal(receipt.querySelector('a').getAttribute('href'), '/properties');
     assert.equal(receipt.textContent.includes('SYNTHETIC PRIVATE MARKER'), false);
@@ -196,10 +196,10 @@ test('the wizard gives new, repeated and commercial submissions the same one-day
       if(commercial) choice('commercial_kind','property');
       choice('operation',commercial?'rent':'both'); next();
       choice('area_answer','any'); next(); if(!commercial) choice('bedrooms_min','2'); next();
-      if(!commercial) { choice('parking_spaces','unknown'); choice('pets','unknown'); form.querySelector('[data-must="parking"]').click(); }
-      next();
-      if(!commercial) {fill('budget_max_rent','2000');fill('budget_max_buy','500000');}
-      next(); next(); fill('name','Synthetic Person'); fill('email','synthetic@example.test'); fill('phone','07797000997');
+      // Who looks for premises is not taken through the steps of a home.
+      if(!commercial) { choice('parking_spaces','unknown'); choice('pets','unknown'); next(); fill('budget_max_rent','2000');fill('budget_max_buy','500000'); }
+      next(); if(!commercial) { form.querySelector('[data-must="parking"]').click(); next(); }
+      assert.equal(form.querySelectorAll('fieldset.step')[6].hidden,false); fill('name','Synthetic Person'); fill('email','synthetic@example.test'); fill('phone','07797000997');
       choice('privacy','yes'); await new Promise(setImmediate); next(); await new Promise(setImmediate);
       const receipt=dom.window.document.querySelector('.confirm'); assert.ok(receipt,'valid fixture reaches receipt');
       receipts.push(receipt.textContent.replace(/\s+/g,' ').trim());
@@ -214,4 +214,47 @@ test('the wizard gives new, repeated and commercial submissions the same one-day
       if(value===undefined) delete globalThis[key]; else globalThis[key]=value;
     }
   }
+});
+
+test('the search in words says what was answered, and nothing before that', async () => {
+  const { searchWords } = await load();
+  const words = o => searchWords(answers({ bedrooms_min: "", operation: "", ...o })).map(p => p.text).join("").replaceAll("\u00a0", " ");
+  assert.equal(words({}), "");
+  assert.equal(words({ search_category: "residential" }), "A home");
+  assert.equal(words({ search_category: "residential", operation: "rent", area_answer: "selected", parishes_wanted: ["St Helier", "St Saviour"], property_types: ["flat"], bedrooms_min: "2",
+    parking_spaces: "2", outdoor: ["garden"], furnished: "yes", pets: ["dog", "cat"], pets_cat: "2", budget_max: "1,900", budget_stretch: "2000", move_in_date: "2027-03-01" }),
+  "A two-bedroom flat to rent in St Helier or St Saviour, with parking for two and a garden, furnished, where a dog and two cats are welcome, up to £1,900 a month (£2,000 at a stretch), from 1 March 2027");
+  assert.equal(words({ search_category: "residential", operation: "both", area_answer: "any", parishes_excluded: ["Trinity"], property_types: ["house", "cottage"], bedrooms_min: "2", bedrooms_max: "4", pets: ["other"], budget_max_rent: "2000", budget_max_buy: "650000" }),
+    "A two- to four-bedroom house or cottage to rent or buy anywhere in Jersey, but not in Trinity, where a pet is welcome, up to £2,000 a month to rent or £650,000 to buy");
+  assert.equal(words({ search_category: "commercial", commercial_kind: "business", operation: "transfer", area_answer: "unknown", commercial_use: "a café", area_min: "50", area_unit: "sqm", commercial_premium: "60000", bedrooms_min: "2", pets: ["dog"] }),
+    "A business to take over in Jersey, for a café, at least 50 square metres, up to £60,000 for the business");
+  assert.equal(words({ search_category: "residential", bedrooms_min: "0", bedrooms_max: "0" }), "A studio");
+});
+
+test('without the anti-spam key the form is closed at its door, with the phone', async () => {
+  const { JSDOM } = require('jsdom'), { renderApply } = await load(), old = globalThis.document, dom = new JSDOM('<main></main>');
+  globalThis.document = dom.window.document;
+  try {
+    const body = dom.window.document.querySelector('main'); renderApply(body, { esc: String, tsKey: null, tsReady: Promise.resolve() });
+    assert.ok(!body.querySelector('form')); assert.ok(body.querySelector('[role=alert] a[href="tel:+441534727582"]'));
+  } finally { globalThis.document = old; }
+});
+
+test('the browser keeps which steps lose their answers on a reload, never the answers, and returns there saying so', async () => {
+  const { JSDOM } = require('jsdom'), { OPTIONS } = await import('../server/applicants.js'), { wizard } = await load();
+  const names = ['window', 'document', 'sessionStorage'], old = Object.fromEntries(names.map(k => [k, globalThis[k]]));
+  const dom = new JSDOM('<!doctype html><main></main>', { url: 'https://example.test/' }), { document } = dom.window, main = document.querySelector('main');
+  Object.assign(globalThis, { window: dom.window, document, sessionStorage: dom.window.sessionStorage });
+  const at = () => [...main.querySelectorAll('.step')].findIndex(s => !s.hidden), pick = (n, v) => main.querySelector(`[name="${n}"][value="${v}"]`).click(), next = () => main.querySelector('[type=submit]').click();
+  const type = (n, v) => { const el = main.querySelector(`[name="${n}"]`); el.value = v; el.dispatchEvent(new dom.window.Event('input', { bubbles: true })); };
+  const draw = () => wizard(main, OPTIONS, { esc: String, tsKey: 'x', tsReady: new Promise(() => {}) });
+  try {
+    draw(); pick('search_category', 'residential'); pick('operation', 'rent'); next(); pick('area_answer', 'any'); next(); pick('bedrooms_min', '2'); next();
+    pick('parking_spaces', '0'); pick('pets', 'none'); next(); type('budget_max', '1500'); next();
+    pick('housing_status', 'licensed_lease_only'); next(); type('name', 'Private Person'); assert.equal(at(), 6);
+    const stored = dom.window.sessionStorage.getItem('hampton-apply');
+    assert.doesNotMatch(stored, /Private Person|licensed_lease_only|housing_status/); assert.deepEqual(JSON.parse(stored).gone, [5, 6]);
+    draw(); assert.equal(at(), 5); assert.match(main.querySelector('.apply-note').textContent, /We kept your search/);
+    next(); assert.equal(at(), 6); draw(); assert.equal(at(), 6, 'what was left blank on purpose is not asked for again');
+  } finally { for (const k of names) old[k] === undefined ? delete globalThis[k] : globalThis[k] = old[k]; }
 });

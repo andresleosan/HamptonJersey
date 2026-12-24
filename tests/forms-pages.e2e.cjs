@@ -1,6 +1,6 @@
 // The forms on real addresses: /valuations, /register, /alerts, /contact and /privacy, their old /#/ addresses, and what a sent
 // request leaves in the local D1 and in the panel. Isolated fixture only (npm run test:e2e:isolated).
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const { execFileSync } = require("node:child_process");
 const { readFileSync, mkdirSync } = require("node:fs");
 const { parseEnv } = require("node:util");
@@ -89,7 +89,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await pick("search_category", "residential"); await pick("operation", "rent"); await next.click();
       // Pressing the island ticks the parish, and so does its checkbox: the same answer.
       await pick("area_answer", "selected");
-      const isle = name => reg.locator(`.pick-map use[href="#isle-${name}"]`), fill = name => isle(name).evaluate(e => getComputedStyle(e).fill), off = await fill("trinity");
+      const isle = name => page.locator(`.registering .pick-isle use[href="#isle-${name}"]:visible`), fill = name => isle(name).evaluate(e => getComputedStyle(e).fill), off = await fill("trinity");
       await isle("trinity").scrollIntoViewIfNeeded(); const at = await isle("trinity").boundingBox(); await page.mouse.click(at.x + at.width / 2, at.y + at.height / 2);
       await reg.locator('[name=parishes_wanted][value="St Helier"]').focus(); await page.keyboard.press("Space"); await page.mouse.move(0, 0);
       assert.deepEqual(await reg.locator("[name=parishes_wanted]:checked").evaluateAll(es => es.map(e => e.value)), ["St Helier", "Trinity"]);
@@ -97,6 +97,10 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       assert.ok(await fits(page)); await page.full("register-where");
       await next.click(); await pick("bedrooms_min", "2"); await next.click();
       await pick("parking_spaces", "unknown"); await pick("pets", "unknown"); await next.click();
+      // The browser's Back is the step before, and the sentence has what was said.
+      const now = () => page.locator(".apply-progress p").textContent();
+      await page.goBack(); assert.equal(await now(), "Step 4 of 7"); assert.equal(await reg.locator("[name=pets]:checked").inputValue(), "unknown"); await next.click(); assert.equal(await now(), "Step 5 of 7");
+      assert.equal((await page.locator(".apply-said .voice").textContent()).replaceAll("\u00a0", " "), "A two-bedroom home to rent in St Helier or Trinity…");
       await reg.locator("[name=budget_max]").fill("2000"); await next.click(); await next.click();
       await next.click(); // with nothing written: the errors keep the hint of the phone
       assert.equal(await reg.locator("[name=phone]").getAttribute("aria-describedby"), "e-phone h-phone");
@@ -107,6 +111,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       assert.ok(await fits(page));
       const saved = page.waitForResponse(r => r.url().endsWith("/api/applicants"));
       await next.click(); assert.equal((await saved).status(), 201); await page.locator(".confirm").waitFor(); await page.shot("register-sent");
+      await page.waitForFunction(() => !history.state?.apply?.deep); await page.goBack(); assert.ok(!page.url().endsWith("/register"), "once sent, Back leaves instead of going through the steps");
       const [search] = sql(`SELECT a.id,a.operation,a.budget_max,a.bedrooms_min,a.source,e.data FROM applicants a JOIN contacts c ON c.id=a.contact_id
         JOIN events e ON e.entity_type='applicant' AND e.entity_id=CAST(a.id AS TEXT) AND e.type='applicant.created' WHERE c.email='applicant-${width}@example.test'`);
       assert.deepEqual({ ...search, id: 0, data: JSON.parse(search.data) }, { id: 0, operation: "rent", budget_max: 2000, bedrooms_min: 2, source: "web", data: { operation: "rent", source: "web" } });

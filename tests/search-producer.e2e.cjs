@@ -42,7 +42,7 @@ const BASE=process.env.BASE;
     assert.match(await page.locator('#count').innerText(),/^0 /);assert.equal(events.length,3);
     await page.unroute('**/api/listings');
     await page.route('**/api/listings',route=>route.abort());
-    await page.goto(BASE);await page.getByRole('alert').getByText("We couldn't load our properties right now.").waitFor();
+    await page.goto(BASE);await page.waitForSelector('#app[data-ready]',{state:'attached'});assert.equal(await page.locator('#app [role=alert]').count(),0);
     await page.waitForTimeout(200);assert.equal(events.length,3,'a failed catalogue is never reported as zero results');
     assert.deepEqual(failures,[]);await context.close();
     console.log('Synthetic producer: one per action, actual zero, unchanged selection, history, no referrer/cookie and failure isolation.');
