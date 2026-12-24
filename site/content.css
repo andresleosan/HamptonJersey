@@ -67,7 +67,7 @@
 
 /* what we are selling or letting now */
 .on-offer li { border-top: 1px solid var(--rule); }
-.on-offer li:last-child { border-bottom: 1px solid var(--rule); }
+.now .on-offer li:last-child { border-bottom: 1px solid var(--rule); } /* in the text, the line of the next part is near */
 .on-offer a { display: grid; grid-template-columns: 8em minmax(0, 1fr) auto; gap: 2px 20px; align-items: baseline; padding: 14px 0 16px; text-decoration: none; }
 .on-offer b { font-weight: 500; font-size: var(--size-title); line-height: 1.15; letter-spacing: -.02em; }
 .on-offer a:hover b { text-decoration: underline 2px; text-underline-offset: .16em; }
