@@ -85,7 +85,7 @@ export const toRent = page({
       answer: "Your landlord or agent has to place the deposit with MyDeposits Jersey within 30 days of receiving it. It is typically one month's rent. The scheme confirms the amount to you, returns the money at the end if you have kept to the agreement, and settles disputes free of charge.",
       body: `<p>Source: ${src("deposits", "Government of Jersey, deposit protection")}. The scheme covers self-contained homes.</p>${list(["Ask for a receipt when you pay.", "Read the condition report and mark anything you disagree with.", "Keep your own photographs of the home on the day you move in."])}` },
     { id: "adverts", h2: "If you see one of our homes advertised elsewhere",
-      body: `<p>Every home in Jersey that we are letting is on this page, and each one opens a page of its own on this website. If you see one of them advertised somewhere else and are not sure that the advert is ours, call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
+      body: `<p>The homes in Jersey that we are advertising to rent are all on this page, and each one opens a page of its own on this website. If you see one of them advertised somewhere else and are not sure that the advert is ours, call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
     { id: "register", h2: "Hear about the next home first",
       body: `<p>${link(REGISTER, "Register your search")} with your status, budget and preferred parishes, and our team will be in touch. ${link("/landlords", "Letting your own property")} instead? We can help with that too.</p>` },
   ],
