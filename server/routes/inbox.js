@@ -10,6 +10,10 @@ import { calendarBusyCheck, afterViewingChange } from "../viewing-calendar.js";
 import { coordinationOn, closeOpenProposal, agreedWithAdvertiserSql } from "../viewing-coordination.js";
 import { provenanceReady, agencyHome } from "../listing-provenance.js";
 
+// What a website request answered to «How did you hear about us?» (its event keeps it), or null.
+const HEARD_SQL = `(SELECT json_extract(e.data, '$.heard') FROM events e WHERE e.entity_type = 'viewing'
+  AND e.entity_id = CAST(v.id AS TEXT) AND e.type = 'viewing.requested' LIMIT 1) AS heard`;
+
 const taken = () => json({ error: "That time was just booked. Please choose another." }, 409);
 const fields = f => json({ error: "Please check the highlighted fields.", fields: f }, 400);
 const stale = "Someone else saved changes to this viewing. Reload to see them (your changes were not saved).";
@@ -38,7 +42,7 @@ async function list({ request, env }) {
   // (status, created_at) one instead, which would read that status's rows of every listing.
   const where = listingId == null ? tab[0] : tab[0].replaceAll("v.status", "+v.status");
   const [viewings, [counts]] = await env.DB.batch([
-    env.DB.prepare(`SELECT v.*, COALESCE(l.title, v.listing_title_snapshot) AS listing_title, COALESCE(n.name, v.agent) AS negotiator_name
+    env.DB.prepare(`SELECT v.*, COALESCE(l.title, v.listing_title_snapshot) AS listing_title, COALESCE(n.name, v.agent) AS negotiator_name, ${HEARD_SQL}
       FROM viewing_requests v LEFT JOIN listings l ON l.id = v.listing_id LEFT JOIN negotiators n ON n.id = v.negotiator_id
       WHERE ${where}${only} ORDER BY ${tab[1]} LIMIT 500`).bind(...bindsOf(tab[0], clock), ...listing),
     env.DB.prepare(`SELECT ${Object.entries(TABS).map(([k, [cond]]) => `COALESCE(SUM(${cond}), 0) AS ${k}`).join(", ")}
@@ -58,7 +62,7 @@ async function list({ request, env }) {
 async function detail({ env, params: [value] }) {
   if (!/^[1-9]\d*$/.test(value) || !Number.isSafeInteger(Number(value))) fail(400, "Invalid viewing ID");
   const viewing = await env.DB.prepare(`SELECT v.*, COALESCE(l.title, v.listing_title_snapshot) AS listing_title,
-    COALESCE(n.name, v.agent) AS negotiator_name FROM viewing_requests v
+    COALESCE(n.name, v.agent) AS negotiator_name, ${HEARD_SQL} FROM viewing_requests v
     LEFT JOIN listings l ON l.id = v.listing_id LEFT JOIN negotiators n ON n.id = v.negotiator_id WHERE v.id = ?`)
     .bind(Number(value)).first();
   if (!viewing) fail(404, "Viewing not found");

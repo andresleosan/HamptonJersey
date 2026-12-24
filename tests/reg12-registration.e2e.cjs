@@ -18,7 +18,7 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
     const receipts=[], responses=[], reflowFailures=[];
     for (const [width,commercial] of [[1280,false],[390,false],[390,true]]) {
       await page.setViewportSize({width,height:900});
-      await page.goto(BASE+'#/apply');
+      await page.goto(BASE+'register');
       await page.evaluate(()=>sessionStorage.removeItem('hampton-apply')); await page.reload();
       const form=page.locator('.apply form'); await form.waitFor();
       const next=form.locator('button[type=submit]');
@@ -68,7 +68,7 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
               cls:typeof el.className==='string'?el.className:'',right:Math.round(el.getBoundingClientRect().right)}))
               .filter(el=>el.right>innerWidth+1).sort((a,b)=>b.right-a.right).slice(0,10)});
           const current=measure();
-          receipt.innerHTML='<h2>Thank you, Synthetic REG12 Applicant. We\'ll be in touch within one working day.</h2><div class="actions"><a class="btn ghost" href="#portfolio">See our properties</a></div>';
+          receipt.innerHTML='<h2>Thank you, Synthetic REG12 Applicant. We\'ll be in touch within one working day.</h2><div class="actions"><a class="btn ghost" href="/properties">See our properties</a></div>';
           const previous=measure(); receipt.innerHTML=currentMarkup;
           return {current,previous};
         });

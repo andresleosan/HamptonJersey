@@ -45,7 +45,15 @@ addEventListener("error", e => {
   if (e.target.tagName !== "IMG") return;
   const ph = e.target.closest(".ph, .slide, .stage-frame, .stage"); ph ? ph.classList.add("noimg") : (e.target.style.visibility = "hidden");
 }, true);
-// /#/apply and the other forms are drawn by the browser over the home page's address: don't show the home page first.
+// Three pages lived at /#/…: e-mails and printed QR codes still carry those addresses, and only the browser sees them.
+// index.html's route() calls it too, for a link followed inside the site.
+const moved = () => {
+  const to = {"#/apply": "/register", "#/privacy": "/privacy", "#/alerts": "/alerts"}[location.hash];
+  if (to) location.replace(to + location.search);
+  return !!to;
+};
+moved();
+// /#/owners is drawn by the browser over the home page's address: don't show the home page first.
 if (location.hash.startsWith("#/")) document.documentElement.dataset.side = "";
 </script>
 <style>
@@ -653,7 +661,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
     <a href="/properties">Properties</a><a href="/sell">Sell</a><a href="/landlords">Landlords</a>
     <a href="/guides">Guides</a><a href="/about">About</a><a href="/contact">Contact</a>
     <a class="nav-more" href="/sell-a-business">Sell a business</a>
-    <a class="nav-more" href="/#/apply">Register your search</a>
+    <a class="nav-more" href="/register">Register your search</a>
   </nav>
   <a class="tel num" href="tel:+441534727582" aria-label="Call 01534 727582"><span class="tel-no">01534 727582</span><span class="tel-call">Call</span></a>
   <a class="btn nav-cta" href="/valuations">Free valuation</a>
@@ -669,7 +677,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
     <li><a href="/properties/for-sale">Homes for sale</a></li>
     <li><a href="/properties/to-rent">Homes to rent</a></li>
     <li><a href="/properties/commercial">Businesses for sale</a></li>
-    <li><a href="/#/apply">Register your search</a></li></ul></nav>
+    <li><a href="/register">Register your search</a></li></ul></nav>
   <nav aria-labelledby="foot-own"><h2 id="foot-own">Sell or let</h2><ul>
     <li><a href="/valuations">Free valuation</a></li>
     <li><a href="/sell">Sell your home</a></li>
@@ -680,7 +688,7 @@ body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
     <li><a href="/guides">Property guides</a></li>
     <li><a href="/contact">Contact</a></li></ul></nav>
 </div>
-<div class="wrap staff-row"><a class="privacy" href="/#/privacy">Privacy</a><a class="staff" href="/admin/">Staff login</a></div></footer>
+<div class="wrap staff-row"><a class="privacy" href="/privacy">Privacy</a><a class="staff" href="/admin/">Staff login</a></div></footer>
 
 <button class="btn chat-btn" type="button" aria-haspopup="dialog" aria-expanded="false" hidden>Message us</button>
 
@@ -784,9 +792,10 @@ function bookingForm(pre = {}) {
     <div class="when"></div>
     <div class="row"><label class="field"><span>Full name</span><input name="name" autocomplete="name" required></label>
       <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" required placeholder="name@example.com"></label>
-      <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" autocomplete="tel" placeholder="07797 123456"></label></div>
+      <label class="field"><span>Phone (optional)</span><input name="phone" type="tel" autocomplete="tel" placeholder="07797 123456"></label>
+      <label class="field"><span>How did you hear about us? (optional)</span><select name="heard"><option value="">Choose one</option><option value="google">Google</option><option value="ai">ChatGPT or another AI assistant</option><option value="social">Facebook or Instagram</option><option value="friend">A friend</option><option value="board">A board or our window</option><option value="other">Other</option></select></label></div>
     ${TS_KEY ? `<div class="ts"></div>` : ""}
-    <div><p class="hint">Read our <a href="/#/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p>
+    <div><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p>
       <button class="btn" type="submit" disabled>Request viewing</button>
       <p class="hint form-status" role="status" aria-live="polite">${TS_KEY ? "" : BOOKING_DOWN}</p></div>
   </form>`;
@@ -894,7 +903,7 @@ function mountBooking(slot, pre = {}) {
     try {
       const r = await fetch("/api/viewings", {method: "POST", headers: {"content-type": "application/json"}, body: JSON.stringify({
         listing_id: el.prop.value || null, negotiator_id: n.id, kind: v("kind"), date, time,
-        name: el.name.value, email: el.email.value, phone: el.phone.value || null, turnstile: token})});
+        name: el.name.value, email: el.email.value, phone: el.phone.value || null, ...(el.heard.value && {heard: el.heard.value}), turnstile: token})});
       const data = await r.json().catch(() => ({}));
       // 400: the time or the agent is no longer offered (hours or exceptions changed, agent made inactive).
       const gone = r.status === 400 && (data.fields?.time || data.fields?.negotiator_id || data.fields?.listing_id);
@@ -1188,8 +1197,6 @@ addEventListener("click", e => {
   navigate(u.href);
   if (a.hasAttribute("data-contact-team")) document.getElementById("team")?.focus({preventScroll: true});
 });
-// After a registration the address is still /#/apply: "Register" then starts a new one (never while a form is open).
-addEventListener("click", e => { if (e.target.closest('a[href="/#/apply"]') && location.hash === "#/apply" && !$("#app .apply form")) route(); });
 
 const HOME_SECTIONS = ["portfolio", "team", "book"];
 // Sections and cards fade up as they scroll into view; skipped with reduced motion or no IntersectionObserver.
@@ -1200,9 +1207,10 @@ const reveal = drew => io && [...document.querySelectorAll("#app .head, #app .ca
   .filter(el => !el.classList.contains("rv") && (drew || el.getBoundingClientRect().top >= innerHeight))
   .forEach(el => { el.classList.add("rv"); el.style.transitionDelay = `${([...el.parentElement.children].indexOf(el) % 4) * 80}ms`;
     el.addEventListener("transitionend", () => { el.style.transitionDelay = ""; }, {once: true}); io.observe(el); });
-// Register your search and the privacy notice live in apply.js, fetched only when one of them opens (spec §5).
-const SIDE_PAGES = {"#/apply": (m, root) => m.renderApply(root, {esc, tsKey: TS_KEY, tsReady}), "#/privacy": (m, root) => m.renderPrivacy(root), "#/demand": (m, root) => m.renderDemand(root), "#/owners": (m, root) => m.renderOwner(root, {tsKey: TS_KEY, tsReady}), "#/alerts": (m, root) => m.renderAlerts(root, {tsKey: TS_KEY, tsReady})};
-const sidePage = h => import(h === "#/demand" ? "/demand.js" : h === "#/owners" ? "/owner.js" : h === "#/alerts" ? "/alerts.js" : "/apply.js").then(m => { if (location.hash !== h) return; clearTourGate(); clearTourGate = () => {}; clearGallery(); claim(); SIDE_PAGES[h](m, $("#app")); scrollTo({top: 0, behavior: "instant"}); })
+// Drawn by the browser over the home page, each from its own module, fetched only when it opens. The other forms have
+// pages of their own (moved(), at the top); /#/owners is the valuation page's form without the valuation chosen.
+const SIDE_PAGES = {"#/demand": (m, root) => m.renderDemand(root), "#/owners": (m, root) => m.renderOwner(root, {tsKey: TS_KEY, tsReady})};
+const sidePage = h => import(h === "#/demand" ? "/demand.js" : "/owner.js").then(m => { if (location.hash !== h) return; clearTourGate(); clearTourGate = () => {}; clearGallery(); claim(); SIDE_PAGES[h](m, $("#app")); scrollTo({top: 0, behavior: "instant"}); })
   .catch(() => {
     if (location.hash !== h) return;
     clearTourGate(); clearTourGate = () => {}; clearGallery(); claim();
@@ -1231,6 +1239,7 @@ function bootChat(on) {
 const LISTING = /^\/p\/(HE-[A-Z]\d{3,})$/;
 let routed = null; // the URL last routed: a fragment change fires both popstate and hashchange, it is routed once
 const route = () => {
+  if (moved()) return;
   const old = location.hash.match(/^#\/p\/(HE-[A-Z]\d{3,})$/);
   // An old #/p/<id> link (shared before, or a Wix redirect) moves to /p/<id>. A side page (#/apply) or a section of the home
   // page asked for on a listing (/p/<id>#portfolio) becomes /#portfolio; any other hash is that page's own (/p/<id>#mortgage).
@@ -1267,7 +1276,7 @@ addEventListener("popstate", navigated);
 // ---------- data: pages.js validates it before anything reaches the HTML ----------
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
 Promise.allSettled([getJSON("/api/listings"), getJSON("/data/team.json"), getJSON("/api/config"), getJSON("/api/tours")]).then(([p, t, c, tr]) => {
-  // Before the listings check: Register your search still opens (with its anti-spam key) when they fail.
+  // Before the listings check: the form for owners still opens (with its anti-spam key) when they fail.
   TS_KEY = c.status === "fulfilled" && typeof c.value?.turnstileSiteKey === "string" ? c.value.turnstileSiteKey : null;
   SAVED_SEARCHES = c.status === "fulfilled" && c.value?.savedSearches === true;
   SEARCH_STATS_PRODUCER_ENABLED = c.status === "fulfilled" && c.value?.searchStats === true;

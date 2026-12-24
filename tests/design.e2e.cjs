@@ -25,7 +25,8 @@ async function open(browser, width, data = fixture, path = '') {
     : r.fulfill({body: image, contentType: 'image/jpeg'}));
   await page.route(/matterport\.com|challenges\.cloudflare\.com/, r => r.abort());
   await page.goto(BASE + path);
-  await page.waitForSelector('#app[data-ready]', {state: 'attached'}); // the server's page gives way to these fixtures
+  if (!['register', 'privacy'].includes(path)) // pages of their own, without the website's app
+    await page.waitForSelector('#app[data-ready]', {state: 'attached'}); // the server's page gives way to these fixtures
   await page.waitForSelector('#app > *');
   return {ctx, page};
 }
@@ -127,11 +128,10 @@ async function shot(page, name, width) {
         await page.waitForSelector('.hero-track');
         let release, requested;
         const gate = new Promise(done => { release = done; }), hit = new Promise(done => { requested = done; });
-        await page.route('**/apply.js', async route => { requested(); await gate; await route.continue(); });
-        const loaded = page.waitForResponse('**/apply.js');
+        await page.route('**/owner.js', async route => { requested(); await gate; await route.continue(); });
+        const loaded = page.waitForResponse('**/owner.js');
         try {
-          if (width === 390) await page.click('.menu-btn');
-          await page.click(`${width === 390 ? '#main-nav' : 'footer'} a[href="/#/apply"]`); await hit;
+          await page.evaluate(() => { location.hash = '#/owners'; }); await hit;
           await page.click('header .logo');
           await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth; });
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5', undefined, {timeout: 3000});
@@ -235,20 +235,22 @@ async function shot(page, name, width) {
 
       }
       if (cases.includes('aux')) {
-        const {ctx: regCtx, page: reg} = await open(browser, width, fixture, '#/apply');
+        const {ctx: regCtx, page: reg} = await open(browser, width, fixture, 'register');
         await reg.waitForSelector('.apply form');
         for (let step = 0; step < 7; step++) {
           await reg.waitForFunction(n => document.querySelector('.apply-progress p').textContent.includes(`${n + 1} of 7`), step);
           assert.equal(await reg.locator('fieldset.step:visible').count(), 1);
           assert.ok(await noOverflow(reg)); await shot(reg, `register-${step + 1}`, width);
           if (step === 0) { await reg.locator('label:has(input[name=search_category][value=residential])').click(); await reg.locator('label:has(input[name=operation][value=rent])').click(); }
+          if (step === 1) await reg.locator('label:has(input[name=area_answer][value=any])').click();
+          if (step === 3) for (const name of ['parking_spaces', 'pets']) await reg.locator(`label:has(input[name=${name}][value=unknown])`).click();
           if (step === 2) await reg.locator('label:has(input[name=bedrooms_min][value="2"])').click();
           if (step === 4) await reg.fill('[name=budget_max]', '2000');
           if (step < 6) await reg.click('.apply-actions button[type=submit]');
         }
         assert.deepEqual(reg.errors, []); await regCtx.close();
 
-        for (const [name, path, sel] of [['privacy', '#/privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
+        for (const [name, path, sel] of [['privacy', 'privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
           const {ctx, page} = await open(browser, width, fixture, path); await page.waitForSelector(sel);
           assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, name, width); await ctx.close();
         }

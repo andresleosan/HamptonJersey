@@ -21,7 +21,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
   assert.equal(await phone.inputValue(),'07700123457');assert.equal(await phone.getAttribute('aria-invalid'),null);assert.equal(await form.locator('#owner-error-phone').count(),0);
   await form.getByRole('button',{name:'Send request'}).click();
   await form.locator('#owner-error-phone').filter({hasText:'Enter a valid telephone number'}).waitFor();
-  assert.equal(await phone.getAttribute('aria-invalid'),'true');assert.equal(await phone.getAttribute('aria-describedby'),'owner-error-phone');
+  assert.equal(await phone.getAttribute('aria-invalid'),'true');assert.equal(await phone.getAttribute('aria-describedby'),'owner-error-phone owner-hint-phone');
   assert.equal(await phone.evaluate(e=>document.activeElement===e),true);assert.equal(await phone.inputValue(),'07700123457');
   assert.equal(await form.locator('[name=name]').inputValue(),'Synthetic Owner');await phone.fill('07700123458');
   assert.equal(await phone.getAttribute('aria-invalid'),null);assert.equal(await form.locator('#owner-error-phone').count(),0);

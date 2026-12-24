@@ -41,11 +41,12 @@ async function newPage(ctx, viewport) {
     Object.defineProperty(navigator, "onLine", {value: true, configurable: true});
   });
   await page.setViewportSize(viewport);
-  // The server draws the public pages: their controls work once the scripts have taken over (data-ready).
+  // The server draws the public pages: their controls work once the scripts have taken over (data-ready). The
+  // content pages and the forms' own pages do not carry those scripts.
   const goto = page.goto.bind(page);
   page.goto = async (...args) => {
     const response = await goto(...args);
-    if (await page.locator("main#app").count()) await page.waitForSelector("main#app[data-ready]", {state: "attached"});
+    if (await page.locator('script[src="/pages.js"]').count()) await page.waitForSelector("main#app[data-ready]", {state: "attached"});
     return response;
   };
   page.errors = [];
@@ -403,9 +404,10 @@ async function listingUrls(browser) {
   await page.waitForFunction(() => location.pathname === "/properties");
   await page.goBack();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
-  await page.click('footer a[href="/#/apply"]');
-  await page.waitForFunction(() => location.pathname === "/" && location.hash === "#/apply");
-  await page.waitForSelector("#app .apply form");
+  // An old address of a form, followed inside the site.
+  await page.evaluate(() => { const a = Object.assign(document.createElement("a"), {href: "/#/owners"}); document.body.append(a); a.click(); a.remove(); });
+  await page.waitForFunction(() => location.pathname === "/" && location.hash === "#/owners");
+  await page.waitForSelector("#app h1 >> text=Sell or let your property");
   await page.goBack();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   await page.click("header .logo");
@@ -2137,7 +2139,7 @@ async function bankImport(page, phone, noSideScroll) {
 async function viewingAvailability(browser) {
   const ctx = await browser.newContext();
   const page = await newPage(ctx, {width: 1280, height: 800});
-  await page.goto(BASE + "#/apply");
+  await page.goto(BASE + "register");
   await page.waitForSelector(".apply form");
   const form = page.locator(".apply form"), next = form.locator('button[type="submit"]');
   const choice = async (name, value) => form.locator(`input[name="${name}"][value="${value}"] + span`).click();

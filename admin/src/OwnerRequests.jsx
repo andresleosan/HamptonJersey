@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {api} from './api.js';
 import {fmtDate} from './format.js';
+import {heardLabel} from '../../site/requirements.js';
 const STATUS={new:'New',contacted:'Contacted',closed:'Closed'};
 // PUB-10: one owner's request. Status changes only here; Erase removes it for a deletion request (migration 0118).
 export default function OwnerRequests({id}){
@@ -16,7 +17,7 @@ export default function OwnerRequests({id}){
  const erase=()=>{if(confirm('Erase this request permanently? Use this for a deletion request. It cannot be undone.'))act(async()=>{await api(url,{method:'DELETE'});setState({erased:true});},'');};
  return <section className="card"><a href="#/">Back to Inbox</a><h1>Property owner request</h1><dl>
  <dt>Name</dt><dd>{o.name}</dd><dt>Telephone</dt><dd>{o.phone}</dd><dt>Email</dt><dd>{o.email}</dd><dt>Property address</dt><dd>{o.address}</dd>
- <dt>Operation</dt><dd>{o.operation==='sale'?'Sell':'Let'}</dd><dt>Valuation requested</dt><dd>{o.valuation_requested?'Yes':'No'}</dd><dt>Received</dt><dd>{fmtDate(o.created_at)}</dd>
+ <dt>Operation</dt><dd>{o.operation==='sale'?'Sell':'Let'}</dd><dt>Valuation requested</dt><dd>{o.valuation_requested?'Yes':'No'}</dd>{o.heard&&<><dt>How they heard about us</dt><dd>{heardLabel(o.heard)}</dd></>}<dt>Received</dt><dd>{fmtDate(o.created_at)}</dd>
  </dl><p>Closing an Inbox task does not change this request.</p>
  <div className="inline"><label>Status <select value={status} disabled={busy} onChange={e=>setStatus(e.target.value)}>{Object.entries(STATUS).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>
   <button type="button" className="btn sm" disabled={busy||status===o.status} onClick={save}>Save status</button>

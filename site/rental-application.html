@@ -55,7 +55,7 @@ footer a,.note a{color:inherit}
 <header><div class="wrap"><span class="brand">Hampton Estates</span></div></header>
 <main class="wrap" id="app" aria-live="polite"><h1>Rental application</h1><p role="status">Loading…</p></main>
 <footer><div class="wrap"><p>Questions, or a request about your personal data: call <a href="tel:+441534727582">+44 1534 727582</a>
-  or read our <a href="/#/privacy" rel="noopener noreferrer">privacy notice</a>.</p></div></footer>
+  or read our <a href="/privacy" rel="noopener noreferrer">privacy notice</a>.</p></div></footer>
 <script type="module">
 // The link's token is in the fragment: read once, removed from the address bar and kept only in memory. Opening the page
 // sends nothing; "Email me a code" asks for a 6-digit code at the applicant's email and the right code opens a 30-minute
@@ -185,7 +185,7 @@ function applicationForm(ctx) {
     el("fieldset", { className: "group" }, el("legend", { textContent: "Guarantor" }), el("label", { className: "opt" }, hasGuarantor,
       el("span", { textContent: "I have a guarantor (only if Hampton Estates asked for one)" })), gFields),
     el("p", { className: "note" }, "Please do not attach documents here: if Hampton Estates needs proof, the team will tell you how to send it. "
-      + "A person at Hampton Estates reviews every application; nothing is decided automatically. ", el("a", { href: "/#/privacy", textContent: "Privacy notice" })),
+      + "A person at Hampton Estates reviews every application; nothing is decided automatically. ", el("a", { href: "/privacy", textContent: "Privacy notice" })),
     alert, el("div", { className: "row" }, send, signOutButton()));
   form.addEventListener("submit", async e => {
     e.preventDefault();

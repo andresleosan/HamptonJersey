@@ -84,11 +84,10 @@ const shifts = [];
       }
 
       // A form's link never shows the home page first, and a section's link opens on it.
-      const side = await open(browser, width), show = await hold(side, "/apply.js");
-      await side.goto(BASE + "#/apply"); await ready(side);
+      const side = await open(browser, width), show = await hold(side, "/owner.js");
+      await side.goto(BASE + "#/owners"); await ready(side);
       assert.equal(await side.locator(".slide").first().isVisible(), false, "the home page stays hidden");
-      show(); await side.waitForSelector("#app .apply h1");
-      assert.ok(await side.locator("#app .apply h1").isVisible());
+      show(); await side.waitForSelector("#app h1 >> text=Sell or let your property");
       await side.goto("about:blank"); await side.goto(BASE + "#team"); await ready(side);
       await side.waitForFunction(() => Math.abs(document.querySelector("#team").getBoundingClientRect().top) < 120, null, {timeout: 5000})
         .catch(async () => assert.fail(`#team is not on screen: ${JSON.stringify(await side.evaluate(() => ({y: scrollY, team: document.querySelector("#team").getBoundingClientRect().top, kept: !document.querySelector(".rv")})))}`));
@@ -97,8 +96,8 @@ const shifts = [];
       await side.goto(BASE + "p/HE-R001"); await ready(side);
       await side.evaluate(() => { window.sameDocument = 1; });
       if (width === 390) await side.click(".menu-btn");
-      await side.click(`${width === 390 ? "#main-nav" : "footer"} a[href="/#/apply"]`); // on a wide screen, only in the footer
-      await side.waitForSelector("#app .apply form");
+      await side.click('#main-nav a[href="/properties"]');
+      await side.waitForSelector("#catalog");
       assert.equal(await side.evaluate(() => window.sameDocument), 1);
       if (width === 390) assert.equal(await side.getAttribute(".menu-btn", "aria-expanded"), "false");
       await page.context().close(); await side.context().close();

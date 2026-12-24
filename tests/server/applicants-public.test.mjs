@@ -325,3 +325,11 @@ test("REG-12: home, rent-and-buy, commercial and repeated registrations answer a
     { search_category: "commercial", operation: "rent", search_state: "active", searched: 1, last_failure_at: null },
   ]);
 });
+
+test("how they heard about us: kept in the event of a new registration and of a repeat; anything else is dropped", async () => {
+  const env = makeEnv(); turnstile(true);
+  for (const heard of ["friend", "google", "<b>"]) assert.equal((await register(env, form({ heard }))).status, 201);
+  const data = type => events(env).filter(e => e.type === type).map(e => e.data);
+  assert.deepEqual(data("applicant.created"), [{ operation: "rent", source: "web", heard: "friend" }]);
+  assert.deepEqual(data("applicant.duplicate_submitted").map(d => d.heard), ["google", undefined]);
+});

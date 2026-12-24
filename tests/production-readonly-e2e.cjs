@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const ORIGIN = 'https://www.hamptonestatesjersey.com';
 // Only the static files and public queries needed by this particular journey.
 const SAFE_PATHS = new Set(['/', '/favicon.ico', '/favicon-96.png', '/requirements.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js',
-  '/assets/fonts/tenor-sans.woff2', '/assets/fonts/montserrat.woff2', '/apply.js',
+  '/assets/fonts/tenor-sans.woff2', '/assets/fonts/montserrat.woff2', '/apply.js', '/register', '/form-page.js', '/content.css',
   '/requirements.js', '/data/team.json', '/api/listings', '/api/config', '/api/tours',
   '/api/applicants/options']);
 function permitsRequest(method, rawUrl) {
@@ -47,7 +47,7 @@ if (require.main === module) (async () => {
         await page.locator('#main-nav').waitFor({state:'attached'});
         await page.locator('#app').waitFor({state:'visible'});
         assert.equal(new URL(page.url()).origin, ORIGIN);
-        await page.goto(ORIGIN + '/#/apply', {waitUntil:'domcontentloaded', timeout:30000});
+        await page.goto(ORIGIN + '/register', {waitUntil:'domcontentloaded', timeout:30000});
         const form = page.locator('.apply form'); await form.waitFor();
         await form.locator('[name=search_category][value=residential] + span').click();
         await form.locator('[name=operation][value=rent] + span').click();

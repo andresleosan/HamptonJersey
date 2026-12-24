@@ -172,7 +172,7 @@ function startForm(note) {
     <label class="field"><span>Your message</span><textarea name="text" rows="4" maxlength="${MAX}" required aria-describedby="chat-left"></textarea></label>
     <small class="hint" id="chat-left">${MAX} characters left</small>
     <label class="check"><input type="checkbox" name="privacy"><span>I have read the
-      <a href="#/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>
+      <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>
     <div class="ts"></div>
     <p class="form-status" role="alert"></p>
     <button class="btn" type="submit">Send</button></form>`;

@@ -14,6 +14,7 @@ import { OfferBadge, REASON, Received, money } from "./Sales.jsx";
 import { SALE_STATUS } from "./SaleDetail.jsx";
 import { milestoneLabel } from "../../server/sales.js";
 import SearchLifecycle from "./SearchLifecycle.jsx";
+import { heardLabel } from "../../site/requirements.js";
 import { areaCopy } from "./area-copy.js";
 import { marketingHistory } from "./marketing-history.js";
 import RegistrationEssentials from "./RegistrationEssentials.jsx";
@@ -872,6 +873,7 @@ function Timeline({ events, viewings, matches, offers, by, nameOf }) {
     {h[1]?.length > 0 && <p className="meta">{(Array.isArray(h[1]) ? h[1] : [h[1]]).map((fact, i) => <span key={i}>{fact}</span>)}</p>}
     {["applicant.search_resolved", "applicant.search_reopened"].includes(e.type) && e.data?.reason && <p>{e.data.reason}</p>}
     {e.type === "applicant.created" && e.data && <p className="muted">{show("operation", e.data.operation)} · {show("source", e.data.source)}</p>}
+    {e.data?.heard && <p className="muted">How they heard about us: {heardLabel(e.data.heard)}</p>}
     {/* AUT-19: a proposal's events name its fields; the confirmed change says who proposed it. */}
     {e.type.startsWith("applicant.criteria_propos") && e.data?.fields && <p className="meta">{e.data.fields.map(k => <span key={k}>{label(k)}</span>)}</p>}
     {e.data?.proposal && <p className="muted">Proposed by {e.data.proposal.source === "hermes" ? "Hermes" : nameOf(e.data.proposal.proposed_by)}, confirmed by {by(e.actor)}</p>}

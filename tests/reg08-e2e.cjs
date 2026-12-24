@@ -17,7 +17,7 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
     let applicantId;
     for(const width of [1280,390]){
       await page.setViewportSize({width,height:900});
-      await page.goto(BASE+'#/apply');
+      await page.goto(BASE+'register');
       await page.evaluate(()=>sessionStorage.removeItem('hampton-apply'));await page.reload();
       await page.locator('.apply form').waitFor();
       const form=page.locator('.apply form'), next=form.locator('button[type=submit]');

@@ -62,7 +62,7 @@ test("Pages routes /admin/* to Functions, and only the paths it routed before be
     assert.deepEqual(routes.exclude, []);
     assert.deepEqual([...routes.include].sort(),
       ["/", "/admin/*", "/api/*", "/google2a7d62f807d7ec36.html", "/media/*", "/p/*", "/properties", "/properties/*", "/rental-application", "/robots.txt", "/sitemap.xml",
-        "/about", "/contact", "/guides", "/guides/*", "/landlords", "/llms.txt", "/sell", "/sell-a-business", "/valuations"].sort()); // the content pages
+        "/about", "/contact", "/guides", "/guides/*", "/landlords", "/llms.txt", "/sell", "/sell-a-business", "/valuations", "/register", "/alerts", "/privacy"].sort()); // the content pages
   } finally { rmSync(out, { recursive: true, force: true }); }
   // A hand-written _routes.json would replace the generated one; none may leave /admin out.
   assert.equal(existsSync(join(ROOT, "site/_routes.json")), false);

@@ -1,10 +1,11 @@
-import { CRITERIA, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, budgetLimitNote } from "./requirements.js";
-// "Register your search" (spec §5) and the privacy notice. index.html imports this module only on #/apply or
-// #/privacy, so the home page never downloads it. Values from the API or the visitor reach the page only through
-// esc() or textContent.
+import { CRITERIA, heardOptions, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, budgetLimitNote } from "./requirements.js";
+// "Register your search" (spec §5), on its page /register (server/content/forms.js draws the page; form-page.js imports
+// this module). Values from the API or the visitor reach the page only through esc() or textContent.
 
 const TEL = "01534 727582";
 const STORE = "hampton-apply";
+// As lib.js, which this page does not load.
+const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Jersey" }).format(new Date());
 
 // The receipt is intentionally independent of the person's answers and of any matching result. REG-12: a new search
 // is active as soon as it is saved, but the same words must stay true for a repeat and for someone whose phone or
@@ -14,12 +15,12 @@ export function showRegistrationConfirmation(body) {
     <h2>Thank you. We have received your search request.</h2>
     <p>A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.</p>
     <p>We'll be in touch within one working day and will ask about any details we need to confirm. We cannot promise that a suitable property is available now.</p>
-    <div class="actions"><a class="btn ghost" href="#portfolio">See our properties</a></div></div>`;
+    <div class="actions"><a class="btn ghost" href="/properties">See our properties</a></div></div>`;
   body.querySelector(".confirm").focus();
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
 const PRIVATE = ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "housing_status", "privacy",
-  "marketing", "viewing_availability", "preferred_language", "household_adults", "household_children", "household_children_status", "household_children_ages"];
+  "marketing", "viewing_availability", "preferred_language", "household_adults", "household_children", "household_children_status", "household_children_ages", "heard"];
 const STEPS = [
   { title: "What are you looking for?", fields: ["operation", "search_category", "commercial_kind"] },
   { title: "Where?", fields: ["area_answer", "parishes_wanted", "preferred_parish", "parishes_excluded", "near"] },
@@ -29,12 +30,12 @@ const STEPS = [
   { title: "Budget and timing", fields: ["viewing_availability", "budget_max", "budget_min", "budget_stretch", "budget_max_rent", "budget_max_buy", "move_in_date",
     "lease_term_months", "buyer_position", "mortgage_aip", "commercial_purchase", "commercial_rent", "commercial_rent_period", "commercial_premium", "commercial_expenses"] },
   { title: "Living in Jersey", fields: ["housing_status", "household_adults", "household_children_status", "household_children", "household_children_ages"] },
-  { title: "About you", fields: ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "preferred_language",
+  { title: "About you", fields: ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "preferred_language", "heard",
     "privacy", "marketing"] },
 ];
 const FIELDS = new Set(STEPS.flatMap(s => s.fields));
 const ONLY = { rent: ["furnished", "lease_term_months"], buy: ["buyer_position", "mortgage_aip"] };
-const CHOICES = ["operation", "furnished", "buyer_position", "mortgage_aip", "housing_status", "household_children_status", "preferred_channel", "search_category", "commercial_kind", "area_unit", "commercial_rent_period", "area_answer", "preferred_parish"];
+const CHOICES = ["operation", "furnished", "buyer_position", "mortgage_aip", "housing_status", "household_children_status", "preferred_channel", "search_category", "commercial_kind", "area_unit", "commercial_rent_period", "area_answer", "preferred_parish", "heard"];
 const TEXT = ["near", "move_in_date", "name", "email", "phone", "best_time", "requirements", "commercial_use", "preferred_language"];
 const LISTS = ["parishes_wanted", "parishes_excluded", "property_types", "outdoor"];
 const INTS = ["bedrooms_min", "bedrooms_max", "bedrooms_ideal", "bathrooms_min", "parking_spaces", "lease_term_months",
@@ -165,26 +166,23 @@ const ICONS = {
 };
 const OP_NOTE = { rent: "Looking to rent", buy: "Looking to buy", both: "Explore both options", transfer: "Take over a business" };
 
-export function renderApply(root, { esc, tsKey, tsReady }) {
-  root.innerHTML = `<section class="block apply"><div class="wrap">
-    <h1 class="apply-h1">Register your search</h1>
-    <div class="apply-body"><p class="hint" role="status">Loading the form…</p></div></div></section>`;
-  const body = $(".apply-body", root);
+export function renderApply(body, { esc, tsKey, tsReady }) {
+  body.innerHTML = '<p class="hint" role="status">Loading the form…</p>';
   fetch("/api/applicants/options").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
     .then(options => { if (document.contains(body)) wizard(body, options, { esc, tsKey, tsReady }); })
     .catch(() => {
       if (!document.contains(body)) return;
       body.innerHTML = `<div class="empty" role="alert"><p>We couldn't load the form right now. Try again, or call us on ${TEL}.</p>
         <button class="btn ghost" type="button">Try again</button></div>`;
-      $("button", body).addEventListener("click", () => renderApply(root, { esc, tsKey, tsReady }));
+      $("button", body).addEventListener("click", () => renderApply(body, { esc, tsKey, tsReady }));
     });
 }
 
 function wizard(body, options, { esc, tsKey, tsReady }) {
   const list = k => (Array.isArray(options?.[k]) ? options[k].filter(x => Array.isArray(x) && x.length === 2) : []);
   const err = name => `<small class="field-err" id="e-${name}" hidden></small>`;
-  // "(optional)" is set apart in lighter text so the question itself reads first.
-  const opt = l => l.replace(" (optional)", " <i>(optional)</i>");
+  // "(optional)" and "(required)" are set apart in lighter text so the question itself reads first.
+  const opt = l => l.replace(/ \((optional|required)\)/, " <i>($1)</i>");
   // One choice from a short scale → a segmented bar ("seg"); any number of choices, or long labels → tiles.
   const pills = (name, items, type = "radio", req = false, cls = type === "checkbox" ? " tiles" : " seg") => `<div class="opts${cls}">${items.map(([v, l]) =>
     `<label><input type="${type}" name="${name}" value="${esc(v)}"${req ? " required" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
@@ -192,9 +190,9 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
   const must = key => `<button type="button" class="req-switch" role="switch" aria-checked="false" data-must="${key}" aria-label="${esc(CRITERIA[key][0])} must-have"${key==='budget' ? ' aria-describedby="budget-limit"' : ''}><span>Must-have</span><span class="req-track" aria-hidden="true"></span><span class="req-state" aria-hidden="true">Off</span></button>`;
   const group = (name, legend, inner, only = "") =>
     `<fieldset class="field"${only ? ` data-only="${only}"` : ""}><legend${keyFor[name] ? ' class="req-heading"' : ''}><span class="req-label">${opt(legend)}</span>${keyFor[name] ? must(keyFor[name]) : ''}</legend>${inner}${err(name)}</fieldset>`;
-  const input = (name, label, attrs = "", only = "") => `<div class="field"${only ? ` data-only="${only}"` : ""}>
+  const input = (name, label, attrs = "", only = "", hint = "") => `<div class="field"${only ? ` data-only="${only}"` : ""}>
     <div class="req-heading"><label for="f-${name}"${label.rent ? ` data-rent="${label.rent}" data-buy="${label.buy}"` : ""}>${opt(label.rent || label)}</label>${keyFor[name] ? must(keyFor[name]) : ''}</div>
-    <input id="f-${name}" name="${name}" ${attrs}>${err(name)}</div>`;
+    <input id="f-${name}" name="${name}" ${attrs}>${hint ? `<small class="hint" id="h-${name}">${hint}</small>` : ""}${err(name)}</div>`;
   const today = jerseyToday(), inTwoYears = `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`;
   const count = `inputmode="numeric" autocomplete="off"`;
   const pets = list("pet_kinds").filter(([v]) => v !== "none");
@@ -203,7 +201,7 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
   const eg = (rent, buy) => `placeholder="${rent}" data-ph-rent="${rent}" data-ph-buy="${buy}"`;
 
   const steps = [
-    group("search_category", "What are you searching for?", pills("search_category", [["residential", "A home"], ["commercial", "Commercial property or a business"]]))
+    group("search_category", "What are you searching for? (required)", pills("search_category", [["residential", "A home"], ["commercial", "Commercial property or a business"]]))
       + `<div data-category="commercial">${group("commercial_kind", "What are you looking for?", pills("commercial_kind", [["property", "Commercial property"], ["business", "A business"], ["both", "Both"]]))}</div>`
       + `<div class="opts cards">${[...list("operation"), ["both", "Rent and buy"], ["transfer", "Business transfer"]].map(([v, l]) => `<label${v === "transfer" ? ' data-category="commercial"' : ""}><input type="radio" name="operation" value="${esc(v)}" required>
       <span class="opt"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v] || ""}</svg><b>${esc(l)}</b><small>${esc(OP_NOTE[v] || "")}</small></span></label>`).join("")}</div>
@@ -216,23 +214,23 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
         pills("parishes_excluded", list("parishes"), "checkbox"))}</details>`
       + input("near", "Near somewhere in particular (optional)", `maxlength="200" placeholder="Your work, a school"`),
     `<div data-category="residential">${group("property_types", "Type of home (optional)", pills("property_types", list("property_types"), "checkbox"))
-      + group("bedrooms_min", "Bedrooms, at least", pills("bedrooms_min", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio", true))
+      + group("bedrooms_min", "Bedrooms, at least (required)", pills("bedrooms_min", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio", true))
       + group("bedrooms_max", "Bedrooms, at most (optional)", pills("bedrooms_max", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], "radio"))
       + group("bedrooms_ideal", "Bedrooms, ideally (optional)", pills("bedrooms_ideal", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio"))
       + group("bathrooms_min", "Bathrooms, at least (optional)", pills("bathrooms_min", [[1, "1"], [2, "2"], [3, "3+"]], "radio"))}</div>`
       + `<div data-category="commercial">${input("commercial_use", "Intended use (optional)", 'maxlength="200"')
       + input("area_min", "Minimum area (optional)", count) + input("area_max", "Maximum area (optional)", count)
       + group("area_unit", "Area unit", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
-    `<div data-category="residential">${group("parking_spaces", "Parking spaces", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio"))
+    `<div data-category="residential">${group("parking_spaces", "Parking spaces (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio"))
       + group("outdoor", "Outdoor space (optional)", `<div class="req-outdoor">${list("outdoor").map(([v,l])=>`<div class="req-heading"><label><input type="checkbox" name="outdoor" value="${esc(v)}">${esc(l)}</label>${must(v)}</div>`).join('')}</div>`)
       + group("furnished", "Furnished (optional)", pills("furnished", list("furnished")), "rent")
-      + group("pets", "Pets", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row">${pets.map(([v, l]) =>
+      + group("pets", "Pets (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row">${pets.map(([v, l]) =>
         `<div class="field" data-pet="${esc(v)}" hidden><label for="f-pets_${esc(v)}">How many: ${esc(l)}</label>
           <input id="f-pets_${esc(v)}" name="pets_${esc(v)}" value="1" ${count}>${err(`pets_${esc(v)}`)}</div>`).join("")}</div><p class="req-note" data-pets-mandatory hidden>Pets must be accommodated.</p>`)}</div><p data-category="commercial" class="hint">Leave unknown details blank; our team can confirm them with you.</p>`,
-    `<div data-category="residential"><div data-both="no">${input("budget_max", money("Maximum rent", "Maximum price"), `${count} required ${eg("£1,300", "£550,000")}`)
+    `<div data-category="residential"><div data-both="no">${input("budget_max", money("Maximum rent", "Maximum price", " (required)"), `${count} required ${eg("£1,300", "£550,000")}`)
       + `<div class="row">${input("budget_min", money("Minimum rent", "Minimum price", " (optional)"), `${count} ${eg("£1,000", "£400,000")}`)}
         ${input("budget_stretch", money("I can stretch to", "I can stretch to", " (optional)"), `${count} ${eg("£1,500", "£600,000")}`)}</div>`}</div>`
-      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent, £ per month", count)}${input("budget_max_buy", "Maximum purchase price, £", count)}</div><p id="budget-limit" class="req-note" hidden></p>`
+      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent, £ per month (required)", count)}${input("budget_max_buy", "Maximum purchase price, £ (required)", count)}</div><p id="budget-limit" class="req-note" hidden></p>`
       + input("lease_term_months", "Lease length in months (optional)", `${count} placeholder="12"`, "rent")
       + group("buyer_position", "Your position (optional)", pills("buyer_position", list("buyer_position"), "radio", false, " tiles"), "buy")
       + group("mortgage_aip", "Mortgage agreement in principle (optional)", pills("mortgage_aip", list("mortgage_aip")), "buy") + `</div>`
@@ -249,17 +247,19 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
       + input("household_adults", "Adults, 18 or over (optional)", `${count} placeholder="2"`)
       + group("household_children_status", "Children", pills("household_children_status", [["known", "I know how many"], ["unknown", "I don't know"], ["not_applicable", "Not applicable"]]))
       + `<div data-children-count>${input("household_children", "Number of children (enter 0 if none)", count)}<div class="children-ages" data-children-ages></div>${err("household_children_ages")}</div><p class="req-note">Children’s ages help our team understand your household. A must-have here asks us to check that the home suits your household.</p></div><p data-category="commercial" class="hint">Your search stays open until our team confirms it is resolved.</p>`,
-    input("name", "Full name", `autocomplete="name" maxlength="120" required placeholder="Your name"`)
-      + input("email", "Email", `type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"`)
-      + input("phone", "Mobile", `type="tel" autocomplete="tel" required placeholder="07797 000000"`)
+    input("name", "Full name (required)", `autocomplete="name" maxlength="120" required placeholder="Your name"`)
+      + input("email", "Email (required)", `type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"`)
+      + input("phone", "Mobile (required)", `type="tel" autocomplete="tel" required placeholder="07797 000000" aria-describedby="h-phone"`,
+        "", "For example 07797 123456. If it is not a UK or Channel Islands number, start with + and the country code.")
       + group("preferred_channel", "How should we contact you? (optional)", pills("preferred_channel", list("channels")))
       + input("best_time", "Best time to reach you (optional)", `maxlength="200" placeholder="Weekday mornings"`)
       + input("preferred_language", "Preferred language (optional)", `maxlength="80"`)
       + `<div class="field"><div class="req-heading"><label for="f-requirements">Anything else that matters? <i>(optional)</i></label>${must("requirements")}</div>
         <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea>${err("requirements")}</div>
+      <div class="field"><label for="f-heard">How did you hear about us? <i>(optional)</i></label><select id="f-heard" name="heard">${heardOptions}</select></div>
       <div class="consent">
         <label><input type="checkbox" name="privacy" value="yes" required><span>I have read the
-          <a href="#/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>${err("privacy")}
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>${err("privacy")}
         <label><input type="checkbox" name="marketing" value="yes"><span>Send me news about homes and the Jersey market (optional). You can stop at any time.</span></label>
       </div>
       ${tsKey ? `<div class="ts"></div>` : ""}`,
@@ -358,12 +358,12 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
   });
   const controls = name => [...form.querySelectorAll(`[name="${name}"]`)];
   const setError = (name, msg) => {
-    const slot = $(`#e-${name}`, form);
+    const slot = $(`#e-${name}`, form), hint = $(`#h-${name}`, form)?.id;
     if (slot) { slot.textContent = msg || ""; slot.hidden = !msg; }
     const targets = name === "viewing_availability" ? [...controls(name), ...form.querySelectorAll("[data-slot] select, [data-slot] input")] : name === "household_children_ages" ? [...form.querySelectorAll("[data-child-age]")] : controls(name);
     targets.forEach(c => {
-      if (msg) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", `e-${name}`); }
-      else { c.removeAttribute("aria-invalid"); c.removeAttribute("aria-describedby"); }
+      if (msg) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", [`e-${name}`, hint].filter(Boolean).join(" ")); }
+      else { c.removeAttribute("aria-invalid"); if (hint) c.setAttribute("aria-describedby", hint); else c.removeAttribute("aria-describedby"); }
     });
   };
   // errors: {field: message}. Returns the first one in form order, with its step, or null.
@@ -488,165 +488,7 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
   lastAreaChoice=$('[name=area_answer]:checked',form)?.value || '';
   lastPreferred=$('[name=preferred_parish]',form).value;
   sync();
-  // Opening (or starting again) puts focus on the step's heading, as each step change does (WCAG 2.4.3).
+  // Each step change puts focus on the step's heading (WCAG 2.4.3); opening the page does not: it is read from its top.
   const savedStep=Number.isInteger(saved?.step) && saved.step > 0 && saved.step <= last ? saved.step : 0;
-  go(savedStep > 1 && !lastAreaChoice ? 1 : savedStep);
-}
-
-// Controller details come from Hampton's current site (Luis, 2026-10-25): it publishes no legal entity or JOIC number,
-// so the notice names the business and its office. Add them here if Hampton gives them.
-export function renderPrivacy(root) {
-  root.innerHTML = `<section class="block"><div class="wrap legal">
-    <h1>Privacy notice</h1>
-    <p class="muted">Last updated 11 December 2026.</p>
-    <p>This notice explains how Hampton Estates uses the personal details you give us, for example when you register
-      your search or ask for a viewing, and the rights you have under the Data Protection (Jersey) Law 2018.</p>
-
-    <p>Property tours and videos load only when you choose to open them. The player's provider (Matterport, YouTube or Vimeo) then receives your IP address and may use its own storage.</p>
-
-    <h2>Who we are</h2>
-    <p>Hampton Estates, 42 Bath Street, St Helier, Jersey JE2 4ST. We decide how your details are used, so we are the
-      controller of your data.</p>
-
-    <h2>What we collect</h2>
-    <ul>
-      <li>Your name, email address and mobile number, and how, when and in which language you prefer us to contact you.</li>
-      <li>What you are looking for: renting, buying or a business transfer, areas, the kind and size of home or commercial
-        property, intended use, budgets, timing, pets and anything else you tell us.</li>
-      <li>Your housing status in Jersey how many adults and children would live in the home, and the children’s ages you choose to tell us.</li>
-      <li>Whether you accepted this notice and whether you asked for our news, with the date.</li>
-      <li>For a viewing request: the property, the day and the time you chose.</li>
-      <li>If you use the chat on our website: your name, the email or mobile number you give, your messages and our
-        replies, the property you were looking at and when you last had the chat open.</li>
-      <li>If you write to our Facebook page: your messages and our replies, the times, and the identifier Facebook
-        gives us for your account.</li>
-      <li>If you ask us to sell, let or value your property: your name, telephone number and email address, the
-        property's address, whether you want to sell or let it and whether you asked for a valuation.</li>
-      <li>If you ask us to email you new homes: your email address, the search you save (to rent or to buy, the highest
-        price, the fewest bedrooms, parishes and types of home) and when you confirmed it.</li>
-    </ul>
-
-    <h2>Why we use it</h2>
-    <ul>
-      <li>To look for properties or businesses that match your search and tell you about them.</li>
-      <li>To arrange viewings and keep a record of what we have discussed with you.</li>
-      <li>To answer the messages you send us through the chat on our website or our Facebook page.</li>
-      <li>To contact you about selling or letting your property and, if you ask for one, to arrange a valuation.</li>
-      <li>To show on a property's page how many people are interested in it: a number only, from 2 people, never your
-        name or details.</li>
-      <li>To send you news about homes and the Jersey market, only if you ticked the box for it.</li>
-      <li>To email you new homes that match a search you saved, only once you have confirmed it and until you stop it.</li>
-    </ul>
-
-    <h2>Our legal basis</h2>
-    <p>We use your details to take the steps you ask us to take before you rent or buy a property or acquire a business, and because we have a
-      legitimate interest in keeping an accurate record of our dealings with you and in showing, without naming anyone,
-      how much interest a property has. We send you news and property alerts only with your
-      consent, which you can withdraw at any time.</p>
-
-    <h2>Who else handles it</h2>
-    <p>We do not sell your details. Our website and records are hosted by Cloudflare, which also runs the anti-spam
-      check on our forms. The emails our app sends and the replies to them go through Hampton Estates' Gmail account,
-      provided by Google. Our systems are built and maintained for us by Optimyze. They all act
-      only on our instructions. When a provider handles data outside Jersey, the law requires suitable safeguards, and
-      we only use providers that give them. We pass your details to a landlord, a seller or their agent only when you
-      ask us to arrange a viewing or make an offer.</p>
-    <p>Matterport, YouTube and Vimeo, which play our property tours and videos, receive your IP address only when you
-      open one. Each uses what it receives under its own privacy policy.</p>
-
-    <h2>Search statistics</h2>
-    <p>When anyone uses the search filters on our website, we add one to a daily total for each choice, for example
-      "to rent" or "2 bedrooms". These totals are not linked to you, your device or your other choices, and we delete
-      them after 90 days.</p>
-
-    <h2>How long we keep it</h2>
-    <p>While any of your searches is active or awaiting our team's review, we keep your contact details and search record
-      so we can continue helping you. After 11 months without activity on your record, our team reviews whether you still
-      need the search. A viewing, offer or period without contact does not close it automatically.</p>
-    <p>Once our team has marked all your searches as resolved, we keep your details for 12 months from the last activity
-      on your record, including the closure, a registration, a recorded change, a viewing request, an offer or a conversation
-      with us. An open offer also protects your record while it is being negotiated. Resolving a search does not delete it.</p>
-    <p>Viewing requests have their own retention period: they are deleted 12 months after the day of the viewing.
-      If you make an offer that leads to an agreed sale, we keep the sale
-      record and your details for 5 years after it completes or falls through, as anti-money-laundering record-keeping
-      rules require.</p>
-    <p>A request to sell, let or value your property is deleted 12 months after its last activity: when you sent it or
-      when our team last updated it.</p>
-
-    <h2>Property alerts</h2>
-    <p>If you ask us to email you new homes, we first send you an email with a link to confirm it. Until you confirm, we
-      send you nothing else, and after 7 days we delete the request; the confirmation email itself is kept like our app's
-      other emails (see "Email sent to the app"). Once you confirm, your email
-      address is kept with your record with us, as when you register your search, and we send you at most one email a day
-      for each saved search, with the new or changed homes that match it. Every alert has a link to stop them: when you use
-      it, we stop straight away, delete your saved searches and keep a note that you do not want alerts. Your saved
-      searches are deleted with your record, which we keep as explained in "How long we keep it"; if you only asked for
-      alerts, we delete it after 12 months without activity on it. Confirming a search counts as activity; the alerts we
-      send do not.</p>
-
-    <h2>Web chat</h2>
-    <p>A person from Hampton Estates reads and answers every message; the chat does not reply automatically. We use what
-      you write only to answer you, in the chat or by contacting you. We delete a conversation 30 days after its last
-      message. If you ask us to register your search or arrange a viewing, those details are kept as explained above.
-      While the conversation is still open on your device, you can delete it yourself with "Delete chat"; at any time,
-      you can ask us to delete it.</p>
-
-    <h2>Messages on Facebook</h2>
-    <p>If you write to our Facebook page, your message reaches us through Facebook (Meta). In our own systems we keep
-      the text of your messages, our replies, the times and the identifier Facebook gives us for your account; we do
-      not save attachments. A person from Hampton Estates reads and answers every message; our app sends no automatic
-      replies. We use what you write only to answer you, on Facebook or by contacting you. If you ask us to register
-      your search or arrange a viewing, those details are kept as explained above. We delete a conversation from our
-      systems 30 days after its last message, and you can ask us to delete it sooner at any time. Deleting it from our
-      systems does not delete it from Facebook: it stays in your Messenger and in our page's inbox there.</p>
-
-    <h2>Email sent to the app</h2>
-    <p>When you reply to an email from our app, Hampton Estates can read your reply in its staff panel. These emails
-      are sent and received through Hampton Estates' Gmail account (Google), on our instructions, and a copy stays in
-      that account as with any email we exchange with you. A few, such as sign-in codes and replies to our app's own
-      reply address, go through Cloudflare. In our app, email content is removed after 30 days; delivery and receipt
-      records are removed after 90 days. Attachments are not saved. A minimal fingerprint of a received message is kept
-      for up to 90 days so deleting a message does not let a duplicate delivery restore it. If you ask us to stop sending
-      to your address, we keep a fingerprint of the address to respect that preference until you ask us to remove it.
-      You can contact us to ask for deletion or to change your sending preferences.</p>
-
-    <h2>Landlords and tenants of homes we manage</h2>
-    <p>If we manage a home you let or rent, we keep:</p>
-    <ul>
-      <li>For a landlord: your name, email address and phone number, the homes we manage for you, our service and fee,
-        the repair amount you approve in advance and the approvals you give, and your monthly statements.</li>
-      <li>For a tenant: the lead tenant's name, email address and phone number, the names of the other occupants, the
-        tenancy's dates, rent and notice, the payments we receive and any rent owed, the deposit and its protection,
-        the entry and exit inventories, inspections and the repairs reported.</li>
-    </ul>
-    <p>We use these details to run the tenancy: to manage the agreement, its renewals and notices, collect the rent,
-      protect and settle the deposit, arrange repairs, keep the home's legal checks up to date and send the landlord a
-      monthly statement of the rent collected, our fees and repair costs. Our legal basis is the contract: our
-      management agreement with the landlord and the tenancy agreement. Where the law requires something, such as
-      protecting the deposit with mydeposits or keeping our accounts, our legal basis is that legal obligation.</p>
-    <p>We keep tenancy, payment, deposit and repair records, with the details in them, while we manage the home or the
-      tenancy lasts and for 6 years after it ends. The 12-month periods above for searches do not apply to them.</p>
-
-    <h2>Your rights</h2>
-    <ul>
-      <li>Access: ask for a copy of the details we hold about you.</li>
-      <li>Rectification: have wrong or incomplete details corrected.</li>
-      <li>Erasure: have your details deleted.</li>
-      <li>Objection to marketing (Article 36): tell us to stop sending you news or property alerts at any time, and we stop
-        straight away.</li>
-      <li>Withdrawing consent: this does not affect what we did with your consent before.</li>
-    </ul>
-    <p>You can also complain to the Jersey Office of the Information Commissioner at
-      <a href="https://jerseyoic.org" target="_blank" rel="noopener noreferrer">jerseyoic.org</a>.</p>
-
-    <h2>In your browser</h2>
-    <p>While you fill in Register your search, your answers about the home you want are kept in that browser tab, so a
-      reload does not lose them. Your name, contact details and housing status are not. They are cleared when you send
-      the form or close the tab. If you start a chat, this browser keeps a random key, not your details, so you can come
-      back to the conversation for 7 days. "End chat" removes it.</p>
-
-    <h2>Contact us</h2>
-    <p>To ask about your data or use any of these rights, email <a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a>, write to us at the address
-      above or call ${TEL}.</p>
-  </div></section>`;
+  go(savedStep > 1 && !lastAreaChoice ? 1 : savedStep, false);
 }
