@@ -92,6 +92,13 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
 });
 
+test("home: a parish with more than five homes shows four, and leads to the rest", () => {
+  const lines = (n, o) => [...home(Array.from({length: n}, (_, i) => listing(i + 1, {parish: "St Helier", featured: null, ...o}))).querySelectorAll(".parishes li li a")].map(a => [a.getAttribute("href"), a.textContent]);
+  assert.equal(lines(5).length, 5);
+  assert.deepEqual([lines(40).length, lines(40).at(-1)], [5, ["/properties#st-helier", "36 more in St Helier"]]);
+  assert.deepEqual(lines(6, {region: "uk", parish: null, place: "Bath"}).at(-1), ["/properties#outside-jersey", "2 more outside Jersey"]);
+});
+
 test("home: the large places go to photos that can fill them, and it holds with few homes or none", () => {
   const photoOf = (width, height) => ({image: "/media/M1", photos: [{...photo(1), width, height}]});
   const [upright, small, wide1, wide2] = [[957, 1644], [800, 600], [1600, 1200], [2400, 1378]].map((s, i) => listing(i + 2, {...photoOf(...s), publishedAt: `2026-12-1${9 - i}`}));
@@ -187,7 +194,7 @@ test("data that changed since the server drew the page is drawn again, without m
   const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), hero = $(".hero");
   await answer();
   assert.deepEqual(errors, []);
-  assert.equal($("#app").querySelectorAll(".parishes li li").length, 6);
+  assert.equal($(".parishes .more").textContent, "2 more elsewhere in Jersey");
   assert.notEqual($(".hero"), hero);
   assert.ok(!scrolls.includes("top"), "one photo that fails to load must not send a reader back to the top");
 });
@@ -386,6 +393,11 @@ test("a listing that takes no viewings ends with who to ask, not with a form or 
   }
 });
 
+test("the calculator is for homes for sale in Jersey", () => {
+  const calc = o => !!drawListing(o).querySelector("#calc");
+  assert.deepEqual([{}, {region: "international", place: "Nantes"}, {use: "commercial"}, {type: "Registered Lodging House"}, {salePrice: null}, {operation: "rent", rent: 900}].map(calc), [true, false, false, false, false, false]);
+});
+
 test("three other homes close every listing: around its price or, short of three, others of its kind", () => {
   const near = [2, 3, 4].map(i => listing(i)), title = d => texts(d, ".similar h2")[0];
   assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .compare")], ["Around £600,000 in Jersey", ["17% more", "33% more", "50% more"]]);
@@ -401,8 +413,8 @@ test("a listing's name: never cut or measured, broken only where it reads, and s
   assert.deepEqual(fit("Le Hocq"), ["named", "--w:6.6;--w-s:4.4;--l:1", "Le Hocq"]);
   assert.deepEqual(fit("Château La Chaire"), ["named", "--w:7.6;--w-s:5.4;--l:1", "Château La Chaire"]);
   assert.deepEqual(fit("St Clements 3 Bedroom House"), ["named", "--w:11.6;--w-s:6.4;--l:2", "St Clements <br>3 Bedroom House"], "no number alone at the end of a line");
-  assert.deepEqual(fit("Coffee Shop Opportunity - King Street").slice(1), ["--w:11.6;--w-s:6.4;--l:2", "Coffee Shop Opportunity - <br>King Street"]);
-  assert.deepEqual(fit("Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule").slice(0, 2), ["named long", ""]);
+  assert.deepEqual(fit("Coffee Shop Opportunity - King Street").slice(1), ["--w:11.6;--w-s:6.4;--l:2", "Coffee Shop Opportunity\u00a0- <br>King Street"], "the dash does not start a line");
+  assert.deepEqual(fit("Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule").slice(0, 2), ["named long", "--l:2"]);
   const [,, html] = fit('Rose & <b>"Cottage"</b>, Gorey Village');
   assert.equal(html, "Rose &amp; &lt;b&gt;&quot;Cottage&quot;&lt;/b&gt;, <br>Gorey Village");
   for (const t of ["A", "61 St Saviour's Road", "France, Le Presbytere", "Plat Douet Road Bungalow", "Supercalifragilistic"])
@@ -431,6 +443,23 @@ test("icons: every one drawn is in the sprite", () => {
     for (const [, name] of read(f).matchAll(/icono\("([\w-]+)"\)|href="#i-([\w-]+)"/g)) if (name) used.add(name);
   for (const name of [...used, "left", "right", "close"]) assert.ok(sprite.includes(`<symbol id="i-${name}"`), name);
   assert.equal(pages.icono("left"), '<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-left"/></svg>');
+});
+
+test("a photo travels only where the browser knows how, and the page changes at once where it does not", async () => {
+  const {w, $, answer} = await open("/properties"); await answer();
+  const calls = [], img = () => $('#grid .card[href="/p/HE-R002"] img');
+  w.document.startViewTransition = draw => { calls.push(img().style.viewTransitionName); draw(); const done = Promise.resolve(); return {ready: done, finished: done}; };
+  const show = (el, bottom) => { Object.defineProperty(el, "naturalWidth", {value: 640}); el.getBoundingClientRect = () => ({top: bottom - 100, bottom}); };
+  show(img(), 0); img().click();
+  assert.deepEqual([calls, w.location.pathname], [[], "/p/HE-R002"], "a photo out of sight does not");
+  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  show(img(), 300); img().click();
+  assert.deepEqual([calls, $("h1").textContent, w.document.activeElement.id], [["home-photo"], 'Home "2" <b>', "app"]);
+  await new Promise(r => setTimeout(r));
+  assert.equal($("[style*=view-transition-name]"), null, "and nothing keeps the name");
+  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  w.matchMedia = () => ({matches: true}); show(img(), 300); img().click();
+  assert.deepEqual([calls.length, w.location.pathname], [1, "/p/HE-R002"], "nor with reduced motion");
 });
 
 test("a home in a list: one link with its name, what it is, its price, and its state only when it says something", () => {

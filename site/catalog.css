@@ -23,7 +23,7 @@
 @media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
 .count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: var(--hit); font-weight: 500; }
 .guide .island { max-width: 420px; margin-inline: auto; }
-.guide .now ~ .on, .guide .on:has(~ .now) { fill: var(--chart-lit); }
+.guide .now ~ .on, .guide .on:has(~ .now), .guide.elsewhere .on { fill: var(--chart-lit); }
 
 /* ---------- one parish after another ---------- */
 .group { padding-top: var(--s2); }
@@ -73,6 +73,7 @@
   .homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .homes > li:only-child .ph { aspect-ratio: 3 / 2; }
   .homes > li:only-child .card { display: block; }
+  .homes > li:only-child .price { margin-top: 5px; } /* as in the others */
   .group > h2, .homes .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
   .ask-us { margin-inline: var(--m); }
   .kinds a { font-size: 1.0625rem; }
@@ -91,6 +92,7 @@
 @media print {
   .guide, .kinds, .narrow, .ask-us, .count .linkbtn { display: none; }
   .homes { grid-template-columns: repeat(3, 1fr); }
+  .group > h2 { padding: 0 0 2mm; } .homes .card > :not(.ph) { padding-inline: 0 2mm; }
   .homes > li { grid-column: auto !important; }
   .homes > li:only-child { grid-column: 1 / -1 !important; }
   .homes > li:only-child .card { grid-template: auto auto auto 1fr / 1fr 2fr; column-gap: var(--gap); }

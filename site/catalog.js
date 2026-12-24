@@ -4,9 +4,11 @@
 let reading;
 function lightIsland() {
   reading?.disconnect();
-  const lit = document.querySelectorAll(".guide .on");
-  reading = new IntersectionObserver(seen => { for (const {isIntersecting, target} of seen) if (isIntersecting)
-    lit.forEach(p => p.classList.toggle("now", p.classList.contains(`p-${target.dataset.parish}`))); }, {rootMargin: "-30% 0px -65%"});
+  const guide = document.querySelector(".guide"), lit = guide.querySelectorAll(".on");
+  reading = new IntersectionObserver(seen => { for (const {isIntersecting, target} of seen) if (isIntersecting) {
+    lit.forEach(p => p.classList.toggle("now", p.classList.contains(`p-${target.dataset.parish}`)));
+    guide.classList.toggle("elsewhere", !guide.querySelector(".now")); // homes with no parish, or abroad: none is lit
+  } }, {rootMargin: "-30% 0px -65%"});
   document.querySelectorAll("#grid [data-parish]").forEach(group => reading.observe(group));
 }
 // next: the catalogue as pages.js draws it for the new choice. The homes that stay keep their place in memory, photo and all;

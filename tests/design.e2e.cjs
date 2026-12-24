@@ -145,6 +145,12 @@ async function shot(page, name, width) {
         const settled = (box, n) => page.waitForFunction(([box, n]) => { const t = document.querySelector(box + ' .stage-track'); return Math.abs(t.scrollLeft / t.clientWidth - n) < .02; }, [box, n]);
         assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour, Jersey');
         assert.ok(!(await page.locator('.detail dt').allTextContents()).some(t => /Operation|Market/.test(t)), 'fields of the panel are not published as facts');
+        if (width === 1280) for (const [w, h] of [[1366, 768], [1440, 900]]) { // the photo leaves room for the whole name on the first screen
+          await page.setViewportSize({width: w, height: h});
+          const foot = await page.$eval('.opening h1', el => el.getBoundingClientRect().bottom);
+          assert.ok(foot <= h + 1, `${w} by ${h}: the name ends at ${foot}`);
+        }
+        await page.setViewportSize({width, height: 844});
         // A frame for each photo, and in the opening only the photos that have been on screen or are next to it.
         assert.equal(await page.locator('#stage .stage-frame').count(), 17);
         const box = () => page.$eval('#stage', el => { const r = el.getBoundingClientRect(); return [r.width, r.height].map(Math.round); }), first = await box();

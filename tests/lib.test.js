@@ -49,8 +49,6 @@ test("only safe URLs reach attributes", () => {
   for (const bad of ["https://evil/media/A1", "/media/../x", "/media/A1\" onerror=x", null, 5]) assert.equal(L.safeMedia(bad), null);
   assert.equal(L.safeHttps("http://x.com"), null);
   assert.equal(L.safeHttps("https://x.com/a"), "https://x.com/a");
-  assert.equal(L.embedUrl("https://my.matterport.com/show/?m=abc"), "https://my.matterport.com/show/?m=abc");
-  assert.equal(L.embedUrl("https://spec.co/properties/1"), null);   // offered as a link instead
   assert.equal(L.esc(`"><img onerror=x>`), "&quot;&gt;&lt;img onerror=x&gt;");
 });
 

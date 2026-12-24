@@ -12,7 +12,7 @@
   addEventListener("popstate", () => set(false));
   matchMedia("(min-width:1241px)").addEventListener("change", () => set(false));
   // The link to this page, or to the section it is in (/guides/…). index.html calls it again when it changes page itself.
-  globalThis.markNav = () => { for (const a of nav.querySelectorAll('a:not([href*="#"])')) {
+  globalThis.markNav = () => { for (const a of document.querySelectorAll('#main-nav a:not([href*="#"]), .nav-cta')) {
     const path = a.getAttribute("href"), here = location.pathname.replace(/\/$/, "");
     if (here === path || here.startsWith(path + "/")) a.setAttribute("aria-current", here === path ? "page" : "true"); else a.removeAttribute("aria-current");
   } };
