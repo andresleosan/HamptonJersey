@@ -71,6 +71,7 @@
   .latest-row:not(.flip) > .wanted { grid-area: 2 / 1; align-self: baseline; } /* one home only: the second words go beside its name */
   .latest-row:not(:has(.card)) > .wanted { grid-area: 1 / 2; align-self: start; } /* and with none, beside the first ones */
   .latest .card > :not(.ph) { padding-inline: var(--s1); }
+  @media (min-width: 900px) { .latest .card > :not(.ph), .flip > .latest-say { padding-left: var(--s2); } } /* the axis of the page: a third and --s2 */
   /* what touches the left edge of the page */
   .latest-row:not(.flip) > .small .card > :not(.ph), .flip > .large .card > :not(.ph) { padding-left: var(--m); }
 }
