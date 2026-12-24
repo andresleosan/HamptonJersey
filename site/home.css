@@ -115,6 +115,7 @@
   .parishes .yours h3 a { position: relative; padding: 16px 0 6px; }
 }
 @media (min-width: 600px) and (max-width: 899px) { /* a tablet: the words over the two photos, from side to side */
+  .hero-here { gap: 24px; } .hero-here .parish { font-size: min(var(--size-parish), calc(56vw / var(--w))); }
   .latest { padding-top: var(--s2); }
   .latest-row, .latest-row.flip { grid-template-rows: auto var(--rise) auto; }
   .latest-row > .large, .latest-row > .small, .latest-row:not(.flip) > .wanted { grid-row: 3; }

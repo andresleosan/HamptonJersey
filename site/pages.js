@@ -114,7 +114,7 @@ const icono = name => `<svg class="icon" aria-hidden="true" focusable="false"><u
 
 // The parishes and where the name of each goes on the island (its units are index.html's #isle).
 const PARISHES = {"Grouville": [845, 460], "St Brelade": [232, 436], "St Clement": [774, 563], "St Helier": [585, 396], "St John": [492, 112], "St Lawrence": [462, 276],
-  "St Martin": [868, 271], "St Mary": [338, 130], "St Ouen": [150, 154], "St Peter": [284, 312], "St Saviour": [712, 432], "Trinity": [672, 198]};
+  "St Martin": [864, 271], "St Mary": [338, 130], "St Ouen": [150, 154], "St Peter": [284, 312], "St Saviour": [712, 432], "Trinity": [672, 198]};
 const slug = name => name.toLowerCase().replace(/[^a-z]+/g, "-"); // "St Helier" → "st-helier": .p-st-helier, data-p, #isle-st-helier
 const OSM = '<p class="osm"><a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a></p>';
 // Jersey, with some parishes lit. Two on a page at most: this one and the footer's, whose line gives the map's credit on every
