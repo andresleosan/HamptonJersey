@@ -285,10 +285,10 @@ const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
 const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0] > size[1] && size[0] >= 1000; };
 const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) + (status && ` <span class="status">${esc(status)}</span>`); };
 // Which photos take the large places, of all we have: one that can fill them, of a home for sale, and that the panel says is good to look at:
-// its caption names the outside, or staff starred the home. Equal, in the panel's order.
+// its caption names the outside, or staff starred the home. Equal, those in Jersey first, then in the panel's order.
 const OUTSIDE = /exterior|front|fa[cç]ade|fachada|garden/i;
 const showing = p => 4 * fillsPage(p) + 2 * (p.operation === "sale" && !isTrade(p)) + (!!p.featured || OUTSIDE.test(coverOf(p).caption || ""));
-const bestFirst = list => [...list].sort((a, b) => showing(b) - showing(a));
+const bestFirst = list => [...list].sort((a, b) => showing(b) - showing(a) || (b.region === "jersey") - (a.region === "jersey"));
 // A parish in one line, for a phone: its only home, or how many and from what price.
 function inShort(homes) {
   if (homes.length === 1) return `${titled(homes[0].title)}, ${withStatus(homes[0])}`;
