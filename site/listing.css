@@ -40,6 +40,8 @@
   .opening:not(.upright) .where .island { flex: 1 0 3.5rem; min-height: 0; max-height: min(171px, 11vw); width: auto; align-self: flex-start; }
 }
 .stage > img, .stage iframe { width: 100%; height: 100%; border: 0; object-fit: contain; object-position: 0 0; }
+/* Safari gives 100% of the height the shape of the photo asks for, not of the one max-height leaves */
+.stage > :is(.stage-track, img, iframe) { max-height: inherit; }
 .stage-track { display: flex; height: 100%; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
 .stage-track::-webkit-scrollbar { display: none; }
 @media (prefers-reduced-motion: no-preference) { .stage-track { scroll-behavior: smooth; } }

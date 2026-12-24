@@ -216,6 +216,8 @@ async function shot(page, name, width) {
         await page.focus('#stage .stage-track'); const ringed = await edge();
         assert.ok(ringed.some((v, i) => Math.abs(v - bare[i]) > 60), 'keyboard focus is painted above the photo');
         await page.keyboard.press('ArrowLeft'); await note('Photo 4 of 17');
+        // The photo of the opening ends where its frame does: in Safari it went on over the name.
+        assert.ok(await page.evaluate(() => { const end = s => document.querySelector(s).getBoundingClientRect().bottom; return end('.stage-track') <= end('.stage') + 1; }), 'the photo stays off the name');
         // The calculator: folded, opened by its address too; the price keeps its commas and the repayment is said once.
         assert.equal(await page.$eval('#mortgage', d => d.open), false);
         await page.evaluate(() => { location.hash = 'mortgage'; }); await page.waitForFunction(() => document.querySelector('#mortgage').open);
