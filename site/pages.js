@@ -504,7 +504,7 @@ function chapters(p) {
   lines.forEach((l, i) => !(l.length <= 40 && !ends(l) && lines[i + 1]?.length >= 100) ? out.at(-1).lines.push(l) : i ? out.push({title: l, lines: []}) : out[0].title = l);
   return out;
 }
-const bullets = lines => lines.length ? `<ul class="bullets">${lines.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : "";
+const bullets = (lines, cls = "") => lines.length ? `<ul class="bullets${cls}">${lines.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : "";
 // Paragraphs; two or more notes in a row (short lines without a full stop) are a list. lead: the first paragraph opens the text.
 function linesHtml(lines, lead) {
   const note = l => /^[-•]/.test(l) || l.length < 120 && !ends(l);
@@ -629,7 +629,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const noText = text.length === 1 && !text[0].lines.length;
   const about = `<h2 class="heading${said && " told"}">${said || esc(own || [kind(p), area(p)].filter(Boolean).join(" in "))}</h2>`;
   const body = text.map((c, i) => `<div class="chapter">${!i && noText ? about + (points.length ? `<ul class="ways">${points.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "<p>Call us and we will tell you all about it.</p>")
-    : `<div class="prose">${i ? `<h3 class="title">${esc(c.title)}</h3>` : about}${linesHtml(c.lines, !i)}${i ? "" : bullets(points.filter(l => !besideIt(l)))}</div>`}</div>
+    : `<div class="prose">${i ? `<h3 class="title">${esc(c.title)}</h3>` : about}${linesHtml(c.lines, !i)}${i ? "" : bullets(points.filter(l => !besideIt(l)), " points")}</div>`}</div>
     ${rowsHtml(p, i < text.length - 1 ? rows.slice(i + 1, i + 2) : rows.slice(i + 1), i < text.length - 1)}`).join("\n");
 
   // The others of its kind, the nearest in price first. Whoever wants to rent is not shown homes for sale: with no other, it is said.

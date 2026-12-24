@@ -412,6 +412,11 @@ test("the text: chapters only over a paragraph, broken lines joined, notes as a 
   assert.match(texts(drawListing({summary: [], description: []}), ".body p")[0], /^Call us and we will tell you/);
 });
 
+test("the points of the summary are a list apart from any other of the text: on a wide screen they go beside it, one list and no more", () => {
+  const d = drawListing({summary: ["Lease or buy", "Freehold"], description: ["Licensed Restaurant", "Seats for sixty", "It is a thriving business."]});
+  assert.deepEqual([...d.querySelectorAll(".prose > .bullets")].map(ul => [ul.matches(".points"), texts(ul, "li")]), [[false, ["Licensed Restaurant", "Seats for sixty"]], [true, ["Lease or buy", "Freehold"]]]);
+});
+
 test("each home has a heading of its own: the first line of its summary when it reads as one, or what it is and where", () => {
   const h = summary => { const d = drawListing({summary, parish: "Trinity"}); return [texts(d, ".body h2.heading")[0], texts(d, ".body li")]; };
   assert.deepEqual(h(["- Newly built, single-storey bungalow", "Two bedrooms"]), ["Newly built, single-storey bungalow", ["Two bedrooms"]]);
