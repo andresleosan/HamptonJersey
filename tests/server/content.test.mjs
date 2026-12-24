@@ -273,7 +273,7 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.equal(d.querySelector("meta[name=robots]").content, "noindex");
   assert.match(d.querySelector(".empty").textContent, /We have no homes to rent in Jersey on the website today\./);
   assert.equal(d.querySelector(".empty a").getAttribute("href"), "/register");
-  assert.ok(d.querySelector(".copy section"), "its guide stays");
+  assert.ok(d.querySelector("#status .copy"), "its guide stays");
   assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
 });
