@@ -22,9 +22,15 @@ const FORMS = {
 };
 const box = document.querySelector("[data-form]");
 const load = async () => {
-  const [mount, c] = await Promise.all([FORMS[box.dataset.form](), fetch("/api/config").then(r => r.ok ? r.json() : null).catch(() => null)]);
+  const [mount, c] = await Promise.all([FORMS[box.dataset.form](), fetch("/api/config", { signal: AbortSignal.timeout(20000) }).then(r => { if (!r.ok) throw Error(); return r.json(); })]);
   await mount(box, { esc, tsKey: typeof c?.turnstileSiteKey === "string" ? c.turnstileSiteKey : null, tsReady });
 };
-const failed = () => box.insertAdjacentHTML("afterbegin", '<p class="notice" role="alert">We couldn’t load the form. Please reload the page, or call us on <a class="num" href="tel:+441534727582">01534 727582</a>.</p>');
+// Said over the button of a form that is already there, with whatever has been written in it, or where the form would be.
+const start = () => load().catch(() => {
+  const say = '<p>We couldn’t load the form. Try again, or call us on <a class="num" href="tel:+441534727582">01534 727582</a>.</p><button class="linkbtn" type="button">Try again</button>', status = box.querySelector(".form-status");
+  status ? status.innerHTML = say : box.insertAdjacentHTML("afterbegin", `<div class="notice" role="alert">${say}</div>`);
+  const note = status ?? box.firstElementChild;
+  note.querySelector("button").addEventListener("click", () => { status ? status.textContent = "" : note.remove(); start(); });
+});
 // The page is read from the top, and the form may be further down: it wakes up as the visitor gets near it.
-new IntersectionObserver((seen, near) => { if (seen.some(e => e.isIntersecting)) { near.disconnect(); load().catch(failed); } }, { rootMargin: "600px" }).observe(box);
+new IntersectionObserver((seen, near) => { if (seen.some(e => e.isIntersecting)) { near.disconnect(); start(); } }, { rootMargin: "600px" }).observe(box);

@@ -976,8 +976,7 @@ async function webChat(page) {
   await visitor.reload();
   await visitor.getByRole("button", {name: /^Message us/}).click();
   await box.getByText(reply).waitFor();
-  visitor.once("dialog", d => d.accept());
-  await box.getByRole("button", {name: "Delete chat"}).click();
+  await box.getByText("Options").click(); await box.getByRole("button", {name: "Delete chat"}).click(); await box.getByRole("button", {name: "Yes, delete it"}).click();
   await box.getByText("Your chat was deleted.").waitFor();
   assert.equal(await visitor.evaluate(() => localStorage.getItem("hampton-chat")), null);
   assert.deepEqual(visitor.errors, []);
@@ -1033,11 +1032,11 @@ async function webChatRecovers(page) {
   await visitor.reload();
   await visitor.getByRole("button", {name: /^Message us/}).click();
   const box = visitor.locator("dialog.chat");
-  await box.getByText("We couldn't reach our server. Trying again…").waitFor();
+  await box.getByText("We couldn’t reach our server. Trying again…").waitFor();
   assert.equal(await box.locator(".chat-log li").count(), 0, "nothing loaded while offline");
   await visitor.unroute("**/api/chat", drop);
   await box.getByText("Written before the outage").waitFor({timeout: 12000});
-  assert.equal(await box.getByText("We couldn't reach our server. Trying again…").count(), 0, "the note goes once it loads");
+  assert.equal(await box.getByText("We couldn’t reach our server. Trying again…").count(), 0, "the note goes once it loads");
   // The aborted requests are logged by Chromium as failed resources; nothing else may have failed.
   assert.deepEqual(visitor.errors.filter(e => !/internet|ERR_INTERNET_DISCONNECTED/i.test(e)), []);
   await vctx.close();

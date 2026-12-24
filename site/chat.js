@@ -40,6 +40,10 @@ const when = iso => {
 
 let o = null; // init's options: {btn, chatOn, tsKey, tsReady, listing}
 let dlg, body, store = null, chat = null, shown = new Set(), timer = null, openedAt = 0;
+// What is written and not sent yet: the box is drawn again when a chat ends or another one takes its place, and it goes along.
+let draft = "";
+const keepDraft = () => { draft = body?.querySelector("textarea")?.value || draft; };
+const CALL = '<a class="num" href="tel:+441534727582">01534 727582</a>', LOST = "We couldn’t reach our server.";
 
 // A response for a chat this page has since ended or replaced is dropped (status -1): it must not bring it back.
 async function call(method, path, payload) {
@@ -47,11 +51,11 @@ async function call(method, path, payload) {
   if (store) headers.authorization = `Bearer ${store.key}`;
   if (payload) headers["content-type"] = "application/json";
   let r;
-  try { r = await fetch(`/api${path}`, {method, headers, body: payload && JSON.stringify(payload), credentials: "omit"}); }
-  catch { throw Object.assign(new Error("We couldn't reach our server. Check your connection and try again."), {status: 0}); }
+  try { r = await fetch(`/api${path}`, {method, headers, body: payload && JSON.stringify(payload), credentials: "omit", signal: AbortSignal.timeout(20000)}); }
+  catch { throw Object.assign(new Error(LOST), {status: 0}); }
   const data = r.status === 204 ? null : await r.json().catch(() => null);
   if (store?.key !== key) throw Object.assign(new Error("This chat has changed."), {status: -1});
-  if (!r.ok) throw Object.assign(new Error(data?.error || "Something went wrong. Please try again."), {status: r.status, data});
+  if (!r.ok) throw Object.assign(new Error(r.status < 500 && data?.error || "We could not send it."), {status: r.status, data});
   return data;
 }
 
@@ -60,6 +64,7 @@ export { badge as refresh };
 function badge() {
   const n = chat ? chat.messages.filter(m => m.role === "team" && m.id > (store?.seen ?? 0)).length : 0;
   o.btn.textContent = n && !dlg?.open ? `Message us · ${n} new ${n === 1 ? "reply" : "replies"}` : "Message us";
+  n && !dlg?.open ? o.btn.dataset.new = n : delete o.btn.dataset.new; // the bar of a listing has only an icon and this number
   o.btn.hidden = !(o.chatOn || store) || !!o.hidden?.();
 }
 
@@ -77,7 +82,7 @@ function ended(message, { showWhenDisabled = false } = {}) {
   forget(); store = null; chat = null; shown = new Set(); clearTimeout(timer);
   if (dlg?.open && o.chatOn) startForm(message);
   else if (dlg?.open && showWhenDisabled) {
-    const note = el("p", "hint", message); note.setAttribute("role", "status"); note.tabIndex = -1;
+    const note = el("p", "chat-note", message); note.setAttribute("role", "status"); note.tabIndex = -1;
     body.replaceChildren(note); badge(); note.focus();
   } else if (dlg?.open) { dlg.close(); badge(); }
   else badge();
@@ -91,7 +96,7 @@ function adopt() {
   if (next?.key === store?.key) { if (next) store = next; return false; }
   clearTimeout(timer);
   store = next; chat = null; shown = new Set(); persisted = !!next;
-  if (body) body.innerHTML = "";
+  keepDraft(); if (body) body.innerHTML = "";
   if (dlg?.open && store) conversation();
   else if (dlg?.open) o.chatOn ? startForm() : dlg.close();
   badge();
@@ -110,7 +115,7 @@ function failed(e) {
   if (e.status === 401) return ended(e.message);
   if (e.status === -1) return;
   const note = body?.querySelector(".chat-load");
-  if (note) note.textContent = "We couldn't reach our server. Trying again…";
+  if (note) note.textContent = `${LOST} Trying again…`;
   schedule();
 }
 
@@ -129,70 +134,78 @@ function schedule() {
 function shell() {
   dlg = el("dialog", "chat land");
   dlg.setAttribute("aria-labelledby", "chat-h");
-  dlg.innerHTML = `<div class="chat-top sea"><h2 class="title" id="chat-h">Message us</h2><button type="button" class="linkbtn chat-close">Close</button></div>
+  // Ending and deleting are kept apart from the conversation, each with what it does.
+  dlg.innerHTML = `<div class="chat-top sea"><h2 class="title" id="chat-h">Message us</h2>
+      <details class="chat-options" hidden><summary class="linkbtn">Options</summary><div class="land">
+        <button type="button" class="linkbtn" data-end>End chat</button><p class="hint">It goes from this device. We keep it, so we can still reply by email or phone.</p>
+        <button type="button" class="linkbtn" data-delete>Delete chat</button><p class="hint">Your messages and our replies are deleted for good.</p>
+        <p class="sure" hidden><button type="button" class="linkbtn" data-sure>Yes, delete it</button> <button type="button" class="linkbtn" data-keep>Keep it</button></p></div></details>
+      <button type="button" class="linkbtn chat-close">Close</button></div>
     <div class="chat-body"></div>`;
   body = dlg.querySelector(".chat-body");
+  const options = dlg.querySelector(".chat-options");
   dlg.querySelector(".chat-close").addEventListener("click", () => dlg.close());
-  dlg.addEventListener("close", () => { badge(); o.btn.setAttribute("aria-expanded", "false"); });
-  // A click on the backdrop (outside the box) closes it, as Escape does.
-  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  dlg.addEventListener("close", () => { options.open = false; badge(); o.btn.setAttribute("aria-expanded", "false"); });
+  // Beside the page (from 600 px) it is not modal, and Escape is ours to hear.
+  dlg.addEventListener("keydown", e => { if (e.key !== "Escape") return; e.preventDefault(); if (options.open) { options.open = false; options.firstElementChild.focus(); } else dlg.close(); });
+  // Ending can be undone: we still have the chat. Deleting cannot, so that one is asked again.
+  dlg.querySelector("[data-end]").addEventListener("click", () => {
+    const before = store, undo = Object.assign(el("button", "linkbtn", "Undo"), {type: "button"});
+    options.open = false;
+    ended("This chat has gone from this device. We keep it, so we can still reply by email or phone.", {showWhenDisabled: true});
+    undo.addEventListener("click", () => { store = before; save(store); conversation(); refreshChat(); });
+    body.querySelector(".chat-note").append(" ", undo);
+  });
+  const del = dlg.querySelector("[data-delete]"), sure = dlg.querySelector(".sure"), ask = on => { del.setAttribute("aria-expanded", on); sure.hidden = !on; };
+  options.addEventListener("toggle", () => ask(false));
+  del.addEventListener("click", () => { ask(true); sure.firstElementChild.focus(); });
+  dlg.querySelector("[data-keep]").addEventListener("click", () => { ask(false); del.focus(); });
+  dlg.querySelector("[data-sure]").addEventListener("click", async () => {
+    clearTimeout(timer); options.open = false;
+    try { await call("DELETE", "/chat"); ended("Your chat was deleted."); }
+    catch (err) { if (err.status === 401) return ended(err.message); body.querySelector(".form-status").textContent = "We could not delete it. Please try again."; schedule(); }
+  });
   document.body.append(dlg);
 }
 
-const fieldErr = (form, errors) => {
-  form.querySelectorAll(".field-err").forEach(e => e.remove());
-  const ids = e => (e.getAttribute("aria-describedby") ?? "").split(" ").filter(id => id && !id.startsWith("chat-e-"));
-  form.querySelectorAll("[aria-invalid]").forEach(e => { e.removeAttribute("aria-invalid"); e.setAttribute("aria-describedby", ids(e).join(" ")); });
-  let first = null;
-  for (const [k, m] of Object.entries(errors || {})) {
-    const input = form.elements[k];
-    if (!input) continue;
-    const id = `chat-e-${k}`, small = el("small", "field-err", String(m));
-    small.id = id;
-    input.setAttribute("aria-invalid", "true");
-    input.setAttribute("aria-describedby", [...ids(input), id].join(" "));
-    const check = input.closest(".check");
-    check ? check.after(small) : input.closest(".field").append(small);
-    first ??= input;
-  }
-  first?.focus();
-  return first;
-};
-
 function startForm(note) {
-  clearTimeout(timer);
-  body.innerHTML = `<form class="chat-start" novalidate>
+  clearTimeout(timer); keepDraft();
+  dlg.querySelector(".chat-options").hidden = true;
+  const field = (name, label, control, hint = "") => `<div class="field"><label for="chat-${name}">${label}</label>${control.replace(" ", ` id="chat-${name}" name="${name}" `)}${hint}</div>`;
+  body.innerHTML = `<form class="chat-start" method="post" novalidate>
     <p class="chat-note" tabindex="-1"></p>
-    <p>Leave your message and your contact details. A person from Hampton Estates will reply here, usually within 2 hours
-      during office hours, or contact you directly. Please don't share documents, financial or health details here.</p>
-    <label class="field"><span>Name</span><input name="name" autocomplete="name" autocapitalize="words" maxlength="100" required></label>
-    <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="chat-reach"></label>
-    <label class="field"><span>Mobile</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" aria-describedby="chat-reach"></label>
-    <p class="hint" id="chat-reach">An email or a mobile number, so we can reply if you leave.</p>
-    <label class="field"><span>Your message</span><textarea name="text" rows="4" maxlength="${MAX}" required aria-describedby="chat-left"></textarea></label>
-    <small class="hint" id="chat-left" hidden></small>
-    <label class="check"><input type="checkbox" name="privacy"><span>I have read the
+    <p>Leave a message and one of us will reply here, or contact you directly. Please don’t send documents, or financial or health details.</p>
+    ${field("name", "Name", '<input autocomplete="name" autocapitalize="words" maxlength="100" required>')}
+    <fieldset class="reach"><legend>How can we reach you?</legend><p class="hint" id="chat-reach">Email or phone: one is enough.</p>
+    ${field("email", "Email", '<input type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="chat-reach">')}
+    ${field("phone", "Phone", '<input type="tel" autocomplete="tel" maxlength="30" aria-describedby="chat-reach">')}</fieldset>
+    ${field("text", "Your message", `<textarea rows="4" maxlength="${MAX}" required aria-describedby="chat-left"></textarea>`, '<small class="hint" id="chat-left" hidden></small>')}
+    <label class="check"><input type="checkbox" name="privacy" required><span>I have read the
       <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>
     <div class="ts"></div>
     <p class="form-status" role="alert"></p>
     <button class="btn" type="submit">Send</button></form>`;
-  const form = body.querySelector("form"), status = form.querySelector(".form-status"), btn = form.querySelector("button[type=submit]");
+  const form = body.querySelector("form"), status = form.querySelector(".form-status"), btn = form.querySelector("button[type=submit]"), f = form.elements;
   form.querySelector(".chat-note").textContent = note ?? "";
   form.querySelector(".chat-note").hidden = !note;
-  counter(form.elements.text, form.querySelector("#chat-left"));
-  const check = antiSpam(form.querySelector(".ts"), o, html => { status.innerHTML = html; }); // fields.js: index.html loads it
-  // Why the chat starts again (deleted, ended) is read first; otherwise straight to Name.
-  (note ? form.querySelector(".chat-note") : form.elements.name).focus();
+  f.text.value = draft; draft = "";
+  counter(f.text, form.querySelector("#chat-left"));
+  let check, errors;
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    const f = form.elements;
+    const email = f.email.value.trim(), phone = f.phone.value.trim(), slips = {name: f.name.value.trim() ? "" : "Enter your name",
+      reach: email || phone ? "" : "Enter your email or your phone number", email: email && emailSlip(email), phone: phone && phoneSlip(phone),
+      text: f.text.value.trim() ? "" : "Write your message", privacy: f.privacy.checked ? "" : "Tick the box once you have read the privacy notice"};
     status.textContent = "";
+    if (btn.disabled || errors.show(Object.fromEntries(Object.entries(slips).filter(([, text]) => text)))) return;
+    const token = check.token();
+    if (!token) return;
     const done = sending(btn);
     try {
       store = null;
       const r = await call("POST", "/chat", {name: f.name.value, email: f.email.value, phone: f.phone.value, text: f.text.value,
-        privacy: f.privacy.checked, listing_id: o.listing(), turnstile: form.querySelector('[name="cf-turnstile-response"]')?.value});
-      check.remove();
+        privacy: f.privacy.checked, listing_id: o.listing(), turnstile: token});
+      done(); check.remove(); f.text.value = "";
       store = {key: r.key, at: Date.now(), seen: 0};
       save(store); // first, so remember() finds this chat in storage
       remember(r.chat);
@@ -200,9 +213,17 @@ function startForm(note) {
       schedule();
     } catch (err) {
       done(); check.reset();
-      if (!fieldErr(form, err.data?.fields)) status.textContent = err.message; // what was typed stays in the form
+      if (errors.show(err.data?.fields ?? {})) return;
+      status.innerHTML = `<span></span> Your message is still here: try again, or call ${CALL}.`;
+      status.firstElementChild.textContent = err.status === 0 ? "We could not confirm that your message arrived." : err.message;
     }
   });
+  // After its listener: whatever fails here, the form is never sent by the browser itself, with its answers in an address.
+  errors = formErrors(form, name => name === "reach" ? [f.email, f.phone] : [...f].filter(c => c.name === name));
+  form.addEventListener("input", e => { if (["email", "phone"].includes(e.target.name)) errors.clear("reach"); });
+  check = antiSpam(form.querySelector(".ts"), o, html => { status.innerHTML = html; });
+  // Why the chat starts again (deleted, ended) is read first; otherwise straight to Name.
+  (note ? form.querySelector(".chat-note") : f.name).focus();
 }
 
 // How much room is left, once there is little.
@@ -210,50 +231,50 @@ const counter = (area, out) => area.addEventListener("input", () => { const left
   out.hidden = left > 100; out.textContent = out.hidden ? "" : `${left} characters left`; });
 
 function conversation() {
-  shown = new Set();
+  shown = new Set(); keepDraft();
+  dlg.querySelector(".chat-options").hidden = false;
   body.innerHTML = `<p class="hint chat-load" role="status"></p><p class="hint chat-about" hidden></p>
     <ol class="chat-log" aria-live="polite" aria-label="Conversation"></ol>
-    <p class="hint">We'll reply here. If you close this page, you can come back on this device for 7 days, and we may also
+    <p class="hint">We’ll reply here. If you close this page, you can come back on this device for 7 days, and we may also
       contact you by email or phone.</p>
-    <form class="chat-say" novalidate><label class="field"><span>Your message</span>
-      <textarea name="text" rows="2" maxlength="${MAX}" aria-describedby="chat-left"></textarea></label>
-      <small class="hint" id="chat-left" hidden></small>
+    <form class="chat-say" method="post" novalidate><div class="field"><label for="chat-text">Your message</label>
+      <textarea id="chat-text" name="text" rows="2" maxlength="${MAX}" aria-describedby="chat-left"></textarea>
+      <small class="hint" id="chat-left" hidden></small></div>
       <p class="form-status" role="alert"></p>
-      <div class="chat-actions"><button class="btn" type="submit">Send</button>
-        <button type="button" class="linkbtn" data-end>End chat</button><button type="button" class="linkbtn" data-delete>Delete chat</button></div></form>`;
+      <button class="btn" type="submit">Send</button></form>`;
   const form = body.querySelector("form"), status = form.querySelector(".form-status"), area = form.elements.text;
+  area.value = draft; draft = "";
   counter(area, form.querySelector("#chat-left"));
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    if (!area.value.trim()) { status.textContent = "Write a message first."; return area.focus(); }
+    const btn = form.querySelector("button[type=submit]"), text = area.value.trim();
+    if (btn.disabled) return;
+    if (!text) { status.textContent = "Write a message first."; return area.focus(); }
     status.textContent = "";
-    const btn = form.querySelector("button[type=submit]");
-    btn.disabled = true;
+    const done = sending(btn), clear = () => { area.value = ""; area.dispatchEvent(new Event("input")); }, last = chat?.messages.at(-1)?.id ?? 0;
     try {
       const result = await call("POST", "/chat/messages", {text: area.value});
-      const clear = () => { area.value = ""; area.dispatchEvent(new Event("input")); };
       if (result?.accepted === true && (result.chat_state === "ended" || result.chat_state === "unknown")) {
         clear();
         if (adopt()) return; // Another tab replaced or ended this chat while the send was pending.
         if (result.chat_state === "ended")
-          return ended("Your message was accepted. This chat is no longer available.", { showWhenDisabled: true });
+          return ended("We have your message. This chat has ended, so we will reply by email or phone.", { showWhenDisabled: true });
         store = { ...store, at: Date.now() }; save(store);
-        status.textContent = "Your message was accepted, but we couldn't refresh the chat. Trying again…";
+        status.textContent = "We have your message. The chat is slow to load; trying again…";
         schedule(); return;
       }
-      remember(result); clear(); render(); schedule();
-    } catch (err) { if (err.status === 401) return ended(err.message); status.textContent = err.message; }
-    finally { btn.disabled = false; }
-  });
-  form.querySelector("[data-end]").addEventListener("click", () => {
-    if (!confirm("End this chat on this device? We keep the conversation so we can still reply by email or phone.")) return;
-    ended();
-  });
-  form.querySelector("[data-delete]").addEventListener("click", async () => {
-    if (!confirm("Delete this chat? Your messages and our replies are deleted for good.")) return;
-    clearTimeout(timer);
-    try { await call("DELETE", "/chat"); ended("Your chat was deleted."); }
-    catch (err) { if (err.status === 401) return ended(err.message); status.textContent = err.message; }
+      clear(); remember(result); render(); schedule();
+    } catch (err) {
+      if (err.status === 401) return ended(err.message);
+      if (err.status === -1) return;
+      // Without an answer it may have arrived all the same: the conversation says.
+      if (!err.status || err.status >= 500) {
+        try { remember(await call("GET", "/chat")); render(); schedule(); } catch { /* still out of reach */ }
+        if (chat?.messages.some(m => m.id > last && m.role === "visitor" && m.text.trim() === text)) return clear();
+      }
+      status.innerHTML = `<span></span> Your message is still here: try again, or call ${CALL}.`;
+      status.firstElementChild.textContent = err.message;
+    } finally { done(); }
   });
   render();
   area.focus();
@@ -282,11 +303,11 @@ function render() {
 export async function toggle() {
   if (dlg?.open) return dlg.close();
   if (!dlg) shell();
-  dlg.showModal();
+  matchMedia("(min-width: 600px)").matches ? dlg.show() : dlg.showModal(); // a box in the corner leaves the page to be read; on a phone it is the whole screen
   o.btn.setAttribute("aria-expanded", "true");
   openedAt = Date.now();
   if (adopt()) return; // the box was rebuilt for the chat this browser keeps now
-  if (!store) return startForm();
+  if (!store) { const name = body.querySelector(".chat-start [name=name]"); return name ? name.focus() : startForm(); } // closed half way: as it was left
   if (!body.querySelector(".chat-log")) conversation();
   await refreshChat();
 }
@@ -294,6 +315,7 @@ export async function toggle() {
 // From index.html once the config is known. With a stored chat, one look for new replies (the button says so).
 export async function init(opts) {
   o = opts;
+  if (!globalThis.antiSpam) await import("/fields.js"); // a page open since before this one shared it
   addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });
   // Another tab of this site changed the stored chat (End chat, Delete chat, a new chat).
   addEventListener("storage", e => { if (e.key === STORE || e.key === null) adopt(); });

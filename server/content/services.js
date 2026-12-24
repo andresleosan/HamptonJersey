@@ -1,6 +1,6 @@
 // What Hampton Estates does for owners. Facts about the agency are the ones the website already states; anything about
 // Jersey law or the market carries its source.
-import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, homePhoto, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { page, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, homePhoto, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
 import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
@@ -18,15 +18,22 @@ export const valuations = page({
   summary: "Free valuations for owners who are thinking of selling or letting a property in Jersey.",
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
   lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge.",
-  // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
-  form: `<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
-<h2 class="heading" id="request-h">Ask for your free valuation</h2>
-<p>Send us the details and the team will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
-<noscript><style>.owner-form{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us instead.</p></noscript>
+  // Who answers, beside the form from the first moment; the form, drawn here so that it is in view before any script runs
+  // (site/form-page.js makes it work); and what comes after sending it, under the faces or, on a phone, under the button. Over the
+  // form, only for whoever comes from /sell, the home they named there (site/arrival.js).
+  form: `<section class="asked" id="people" aria-labelledby="people-h"><h2 id="people-h">You deal with the family directly</h2>
+<div class="faces">${team.map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div></section>
+<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
+<div class="your-place sea" hidden><p class="voice"></p>${pages.isla({ pick: true })}<p class="named-home"><b class="flush"></b></p></div><script data-shell src="/arrival.js"></script>
+<h2 class="title" id="request-h">Ask for your free valuation</h2>
+<noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
+<p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
 ${ownerForm(true)}
 </section>
+<section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
+${steps(["One of us gets in touch with you.", "We tell you what we think it could sell or let for, free of charge.", "You decide whether to sell, let or stay where you are."])}</section>
 ${FORM_SCRIPT}`,
-  feature: people("people", "You deal with the family directly", steps(["Tell us about the property, or call.", "We contact you.", "We tell you what it could sell or let for, free of charge."])),
+  chapters: true, aside: ["#request", "Free valuation"],
   sections: [
     { id: "included", h2: "What do you get from a free valuation?", toc: "What you get",
       answer: "You get our view of the price your property could sell for in Jersey, or the rent it could let for, free of charge. Ask us how we reached it: a figure is easier to judge when you can see what it rests on. Then decide whether to sell, let or stay where you are." },
@@ -36,11 +43,12 @@ ${FORM_SCRIPT}`,
 ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Type of home", "Median price"], [["1-bedroom flat", 297000], ["2-bedroom flat", 465000], ["2-bedroom house", 560000], ["3-bedroom house", 709000], ["4-bedroom house", 1050000]].map(([home, price]) =>
     [home, bar(price, 1050000, `£${price.toLocaleString("en-GB")}`)]))}
 <p>Source: ${src("prices", "Statistics Jersey")}, published 5 November 2026. With 270 sales in the quarter, the figures can move from one quarter to the next. Homes restricted to first-time buyers and those sold through the affordable housing gateway are left out. Overall, prices were almost unchanged over the year.</p>` },
-    { id: "surveyor", h2: "Is an agent's valuation the same as a surveyor's?", toc: "Agent or surveyor",
+    { id: "surveyor", h2: "Is an agent's valuation the same as a surveyor's?", toc: "Agent or surveyor", say: "Ours is an opinion, and it is free.",
       answer: "No. An agent's valuation, like ours, is an opinion of the price a property should reach on the market, used to set an asking price or a rent. A surveyor's valuation is a formal report, usually paid for, which a mortgage lender or a court may ask for. A survey also looks at the building's condition.",
       body: `<p>You may meet both in one sale: ours at the start, and the one the buyer's lender may want once you have accepted an offer (${src("consultation", "consultation paper, October 2026")}). For a court case, an estate or a loan, ask your lawyer or lender what kind of report they accept before you order one.</p>` },
     { id: "ready", h2: "What should you have ready for a valuation?", toc: "What to have ready",
-      answer: "You do not need any papers to ask for a valuation. We need your name, phone and email, the property's address and whether you want to sell or let. If you have them to hand, the papers that show how you own it, any building guarantees and the service charge or tenancy agreement help us too." },
+      answer: "You do not need any papers to ask for a valuation. We need your name, phone and email, the property's address and whether you want to sell or let. If you have them to hand, the four things below help us too.",
+      items: [["How you own it", "Papers that show whether it is freehold, flying freehold or share transfer"], ["Guarantees", "Any the building has"], ["Service charge", "If you pay one"], ["Tenancy agreement", "If someone rents it"]] },
     { id: "rental-business", h2: "Can you value a rental or a business?", toc: "Rentals and businesses",
       answer: "Yes, and property outside the island too. We can suggest a rent for a home you plan to let, as well as a sale price. We also value cafés, restaurants, shops, lodging houses and other business premises. Tell us whether you own the building, hold a lease or run the business from it.",
       body: list([link("/sell", "How selling a home works"), link("/landlords", "Letting your property"), link("/sell-a-business", "Selling a business")]) },

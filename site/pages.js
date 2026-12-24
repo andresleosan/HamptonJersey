@@ -632,7 +632,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="who">${agent ? `<div class="agent-mini">${portrait(agent, true)}<p><b>${esc(agent.name)}</b><br>${esc(agent.role)}</p></div>` : ""}
       <p class="ways-in">${telLink(agent?.office || OFFICE, "Call ")}<a href="${mailAbout(p)}">Email about this ${thing}</a></p>
       ${rent && !trade && !/furnish|\bpets?\b|available from/i.test([...p.specs.map(s => s.label), ...p.summary, ...p.description].join(" ")) ? `<p class="hint">Ask us about furniture, pets and the move-in date.</p>` : ""}</div>
-    ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>`}
+    ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>${book ? '<p class="hint" data-next-free></p>' : ""}`}
     <p class="paper">Hampton Estates, 42 Bath Street, St&nbsp;Helier. ${EMAIL}</p>
   </div></div>
   <div class="body">${body}
@@ -662,9 +662,9 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Monday to&nbsp;Saturday" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
   ${book ? `<section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay">${thisHome(p)}
     <h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
-    <p class="if-open">Monday to Saturday, in person or by live video. Choose your agent and a time that suits you.</p>
+    <p class="if-open before">Pick a day and a time. We will contact you to confirm it.</p>
     <p><span class="if-open">Or call </span><a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p>
-    ${homeForSale(p) ? `<p class="hint">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
+    ${homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
     <div class="body" id="detail-slot">${bookByPhone}</div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}${isSold(p)
       ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will be in touch.</p><p><a class="btn" href="/register">Register your search</a></p>`

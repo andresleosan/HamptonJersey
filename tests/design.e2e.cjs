@@ -229,10 +229,10 @@ async function shot(page, name, width) {
             assert.ok(await page.evaluate(() => document.querySelector('.summary-data .price').getBoundingClientRect().bottom <= document.querySelector('.mbar').getBoundingClientRect().top), `the bar does not cut the price at ${w}`); }
           const said = want => page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .price')).visibility === want, want, {timeout: 3000});
           await said('hidden'); await page.evaluate(() => scrollTo(0, 1200)); await said('visible'); await page.setViewportSize({width, height: 844});
-          const bar = () => page.$eval('.mbar .btn', el => getComputedStyle(el).visibility);
+          const bar = () => page.$eval('.mbar a.btn', el => getComputedStyle(el).visibility);
           for (const [to, want] of [['0', 'visible'], ["document.querySelector('#detail-book').getBoundingClientRect().top + scrollY", 'hidden'], ['document.documentElement.scrollHeight', 'hidden'], ['0', 'visible']]) {
             await page.evaluate(to => scrollTo(0, eval(to)), to);
-            await page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .btn')).visibility === want, want, {timeout: 3000}).catch(async () => assert.fail(`at ${to} the bar is ${await bar()}`));
+            await page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar a.btn')).visibility === want, want, {timeout: 3000}).catch(async () => assert.fail(`at ${to} the bar is ${await bar()}`));
           }
         }
         assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, 'listing', width); await ctx.close();
