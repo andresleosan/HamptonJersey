@@ -97,15 +97,17 @@ async function publicSite(browser) {
   assert.equal(await page.$("#portfolio"), null, "a page of its own, not the home page");
   const catalog = () => page.$$eval("#catalog #grid .card", cs => cs.map(c => c.getAttribute("href")).sort());
   assert.deepEqual(await catalog(), [...hrefs].sort(), "mixed at first: sales, rentals and businesses");
-  assert.deepEqual(await page.$$eval(".op-buttons button b", b => b.map(x => x.textContent)), ["Rent", "Buy", "Commercial", "International"]);
+  assert.deepEqual(await page.$$eval(".op-buttons a b", b => b.map(x => x.textContent)), ["Rent", "Buy", "Commercial", "International"]);
   await shot(page, "properties");
-  await page.click('.op-buttons button[data-op="rent"]');
+  await page.click('.op-buttons a[data-op="rent"]');
   assert.deepEqual(await catalog(), ["/p/HE-R002"]);
-  assert.equal(await page.getAttribute('.op-buttons button[data-op="rent"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('.op-buttons a[data-op="rent"]', "aria-current"), "true");
+  assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.getAttribute("href"))),
+    ["/properties/to-rent", "/properties/for-sale", "/properties/commercial", "/properties?region=international"], "real pages, for whoever has no JavaScript");
   assert.equal(new URL(page.url()).search, "?op=rent", "the choice is in the link");
-  await page.click('.op-buttons button[data-op="rent"]');
+  await page.click('.op-buttons a[data-op="rent"]');
   assert.equal((await catalog()).length, hrefs.length, "pressing it again brings the mix back");
-  await page.click('.op-buttons button[data-op="business"]');
+  await page.click('.op-buttons a[data-op="business"]');
   assert.deepEqual(await catalog(), ["/p/HE-C001"]);
   assert.ok((await page.$eval("#show-all", b => b.getBoundingClientRect().height)) >= 44, "Show all is a 44px target");
   await page.click("#show-all");
@@ -119,12 +121,12 @@ async function publicSite(browser) {
   assert.equal((await catalog()).length, hrefs.length, "an unknown choice shows everything");
   await page.goto(BASE + "properties?op=sale");
   await page.waitForSelector("#catalog #grid .card");
-  assert.equal(await page.getAttribute('.op-buttons button[data-op="sale"]', "aria-pressed"), "true", "a shared link opens on its choice");
+  assert.equal(await page.getAttribute('.op-buttons a[data-op="sale"]', "aria-current"), "true", "a shared link opens on its choice");
   const phone = await newPage(ctx, {width: 390, height: 844});
   await phone.goto(BASE + "properties");
   await phone.waitForSelector("#catalog #grid .card");
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll at 390");
-  assert.ok((await phone.$$eval(".op-buttons button", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 120), "stacked bands");
+  assert.ok((await phone.$$eval(".op-buttons a", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 120), "stacked bands");
   await shot(phone, "properties-mobile");
   assert.deepEqual(phone.errors, []);
   await phone.close();
@@ -178,9 +180,9 @@ async function publicSite(browser) {
   assert.ok(await page.$eval(".summary .interest", el => el.nextElementSibling.matches(".btns")), "right above Book a viewing");
   assert.deepEqual(await page.$$eval(".media-tabs button", bs => bs.map(b => b.textContent)), ["Photos", "3D tour", "Aerial"]);
   assert.equal(await page.$$eval("#thumbs button", b => b.length), 2, "two public photos; external one hidden");
-  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002$/, "M6: detail opens on the chosen cover");
+  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/, "M6: detail opens on the chosen cover");
   await page.click('#thumbs [data-i="1"]');
-  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002$/);
+  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/);
   assert.equal(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "alt"), "Kitchen");
   await page.click("[data-all]");
   assert.equal(await page.textContent("#lb-count"), "2 / 2", "full-screen viewer opens on the current photo");
@@ -190,7 +192,7 @@ async function publicSite(browser) {
   await page.keyboard.press("Escape"); await page.evaluate(() => window.galleryClosed);
   await page.click(".stage-nav.next");
   await page.waitForFunction(() => document.querySelector("#stage-note").textContent.includes("Photo 2 of 2"));
-  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2/);
+  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2 · Kitchen/, "with the photo's caption");
   await page.click("#tab-tour");
   assert.equal(await page.locator("#stage iframe").count(), 0);
   await page.getByRole("button", {name: "Load Matterport tour"}).click();
@@ -311,19 +313,22 @@ async function listingUrls(browser) {
   let r = await raw.get(BASE + "p/HE-R001", bot);
   assert.equal(r.status(), 200);
   const html = await r.text();
-  for (const t of ['<title>Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey</title>', '<meta property="og:title" content="Le Bernage · House in St Saviour · £779,000',
-    `<meta property="og:image" content="${SITE}/media/A00002?thumb">`, `<link rel="canonical" href="${SITE}/p/HE-R001">`,
+  for (const t of ['<title>3-bed house for sale in St Saviour · £779,000 · Le Bernage · Hampton Estates Jersey</title>', '<meta property="og:title" content="3-bed house for sale in St Saviour · £779,000', '<meta name="description" content="3-bed house for sale in St Saviour, Jersey, £779,000. ', '<meta name="robots" content="max-image-preview:large">',
+    `<meta property="og:image" content="${SITE}/media/A00002?web">`, `<link rel="canonical" href="${SITE}/p/HE-R001">`,
     '"@type":"RealEstateListing"', '"@type":"RealEstateAgent"', `<meta name="site-url" content="${SITE}"`])
     assert.ok(html.includes(t), t);
   assert.equal(html.match(/<link rel="canonical"/g).length, 1, "the home page's tags are replaced, not doubled");
   r = await raw.get(BASE + "p/HE-R999", bot);
   assert.equal(r.status(), 404);
-  assert.match(await r.text(), /<meta name="robots" content="noindex">/);
+  const gone = await r.text();
+  assert.match(gone, /<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(gone, /max-image-preview/);
   const home = await (await raw.get(BASE, bot)).text();
-  for (const t of [`<link rel="canonical" href="${SITE}/">`, `<meta property="og:image" content="${SITE}/og-image.jpg">`]) assert.ok(home.includes(t), t);
+  for (const t of [`<link rel="canonical" href="${SITE}/">`, `<meta property="og:image" content="${SITE}/og-image.jpg">`, '<meta name="robots" content="max-image-preview:large">']) assert.ok(home.includes(t), t);
   assert.equal((await raw.get(BASE + "og-image.jpg")).headers()["content-type"], "image/jpeg");
   const sitemap = await (await raw.get(BASE + "sitemap.xml")).text();
   assert.ok(sitemap.includes(`<loc>${SITE}/</loc>`) && sitemap.includes(`<loc>${SITE}/p/HE-R001</loc>`));
+  assert.ok(sitemap.includes(`<image:loc>${SITE}/media/A00002?web</image:loc>`) && !sitemap.includes("A00005"), "its public photos, not the private one");
   assert.ok(!sitemap.includes("HE-R003"), "drafts stay out of the sitemap");
   const robots = await (await raw.get(BASE + "robots.txt")).text();
   for (const t of ["Allow: /api/listings", "Allow: /api/config", "Allow: /api/tours", "Disallow: /api/",
@@ -374,7 +379,7 @@ async function listingUrls(browser) {
   await page.click('#grid .card[href="/p/HE-R001"]');
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(new URL(page.url()).pathname, "/p/HE-R001");
-  assert.equal(await page.title(), "Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey", "S8: tab title as the server's");
+  assert.equal(await page.title(), "3-bed house for sale in St Saviour · £779,000 · Le Bernage · Hampton Estates Jersey", "S8: tab title as the server's");
   await page.$eval('.card[href="/p/HE-R050"]', a => a.scrollIntoView());
   await page.click('.card[href="/p/HE-R050"]');
   await page.waitForSelector(".summary h1 >> text=Rozel Bay house");
@@ -446,6 +451,18 @@ async function listingUrls(browser) {
   await page.goto(BASE + "#/p/HE-R001");
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(page.url(), BASE + "p/HE-R001");
+  // A link to a section of a listing opens on it and stays; a home page section asked for there still goes home.
+  await page.goto("about:blank");
+  await page.goto(BASE + "p/HE-R001#mortgage");
+  await page.waitForSelector("#app[data-ready]", {state: "attached"});
+  const onMortgage = p => p.waitForFunction(() => { const {top} = document.querySelector("#mortgage").getBoundingClientRect();
+    return top >= document.querySelector("header").getBoundingClientRect().bottom && top < innerHeight / 2; });
+  await onMortgage(page);
+  assert.equal(page.url(), BASE + "p/HE-R001#mortgage");
+  await page.goto("about:blank");
+  await page.goto(BASE + "p/HE-R001#team");
+  await page.waitForSelector("#team h2");
+  assert.equal(page.url(), BASE + "#team");
   assert.deepEqual(page.errors, []);
 
   // 360px phone: Share and WhatsApp side by side, no sideways scroll.
@@ -457,6 +474,10 @@ async function listingUrls(browser) {
   assert.ok(boxes[0][2] === boxes[1][2] && boxes.every(([l, rt]) => l >= 0 && rt <= 360), JSON.stringify(boxes));
   await phone.$eval(".share", el => el.scrollIntoView({block: "center", behavior: "instant"}));
   await shot(phone, "listing-share-360", {fullPage: false});
+  await phone.goto("about:blank");
+  await phone.goto(BASE + "p/HE-R001#mortgage");
+  await phone.waitForSelector("#app[data-ready]", {state: "attached"});
+  await onMortgage(phone);
   await shot(phone, "listing-360-full");
   assert.deepEqual(phone.errors, []);
   await ctx.close();
@@ -819,7 +840,7 @@ async function admin(browser) {
   await page.waitForSelector("#t-sale");
   const saleUrl = page.url();
   assert.equal(await page.inputValue("#s-price"), "835,000", "the price is the seller's counter");
-  assert.match(await publicStatus(), /^Under offer in /);
+  assert.match(await publicStatus(), / under offer in /);
   // The listing's editor shows the sale in progress, linked to its file.
   await phone.goto(BASE + "admin/#/p/HE-R050");
   const inProgress = phone.getByRole("link", {name: "Sale in progress"});
@@ -854,7 +875,7 @@ async function admin(browser) {
   await page.getByRole("button", {name: "Mark completed", exact: true}).click();
   await page.waitForSelector("text=Sale completed.");
   await page.waitForFunction(() => document.activeElement?.id === "t-sale"); // the closing buttons are gone; the heading has the focus
-  assert.match(await publicStatus(), /Sold/);
+  assert.match(await publicStatus(), / sold in /);
   await page.goto(BASE + "admin/#/sales");
   await page.waitForSelector(".sales .figures");
   assert.equal(await figure("Fees completed this year"), "£16,000");

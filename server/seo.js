@@ -80,8 +80,8 @@ export async function propertiesPage(request, env) {
     publisher: { "@id": agencyId(siteUrl) }, mainEntity: itemListLd(siteUrl, PUB.filter(p => lib.matches(p, filter))) };
   const headers = seoHeaders(request, env);
   headers.set("cache-control", "no-store"); // it carries listings: a withdrawn one must go at once
-  return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
-    head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
+  return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter, categories: categories() }),
+    head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`, imageSize: [1200, 630],
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
 }
 
@@ -97,12 +97,14 @@ export function withPageHead(html, page) {
   const rw = new HTMLRewriter();
   if (page.head) rw.on(HOME_TAGS, { element: e => e.remove() });
   if (page.shell) rw.on("body script:not([data-shell]), .chat-btn", { element: e => e.remove() });
+  // Any page that answers 200 lets a search result show its photos large.
+  const head = [page.status === 200 && '<meta name="robots" content="max-image-preview:large">', page.head].filter(Boolean).join("\n");
   if (page.main) rw.on("main#app", { element: e => e.setInnerContent(streamed(page.main), { html: true }) });
   const body = rw
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
     // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~28 KB.
-    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (page.head) e.after(page.head, { html: true }); } })
+    .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (head) e.after(head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");
   return new Response(body, { status: page.status, headers: page.headers });
@@ -134,12 +136,13 @@ export async function servePage(ctx, label, build) {
 // listings changed when the newest of them did, a category also when its text did; a category without any is left out.
 export function sitemapXml(listings, siteUrl, content = PAGES) {
   const newest = list => list.map(l => l.updated_at.slice(0, 10)).sort().at(-1);
-  const url = (path, day) => `<url><loc>${esc(base(siteUrl) + path)}</loc>${day ? `<lastmod>${esc(day)}</lastmod>` : ""}</url>`;
+  const url = (path, day, photos = []) => `<url><loc>${esc(base(siteUrl) + path)}</loc>${day ? `<lastmod>${esc(day)}</lastmod>` : ""}${
+    photos.map(src => `<image:image><image:loc>${esc(base(siteUrl) + src)}</image:loc></image:image>`).join("")}</url>`;
   const urls = [url("/", newest(listings)), url("/properties", newest(listings)),
     ...content.map(p => { const shown = listings.filter(l => l.ops?.includes(p.op));
       return !p.op ? url(p.path, p.updated) : shown.length ? url(p.path, [newest(shown), p.updated].sort().at(-1)) : ""; }).filter(Boolean),
-    ...listings.map(l => url(`/p/${l.id}`, l.updated_at.slice(0, 10)))];
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.join("\n")}\n</urlset>\n`;
+    ...listings.map(l => url(`/p/${l.id}`, l.updated_at.slice(0, 10), l.photos))];
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">\n${urls.join("\n")}\n</urlset>\n`;
 }
 
 // The public reads the pages are built from stay open, so a search engine can render them (the longest rule wins).
@@ -148,9 +151,9 @@ export function sitemapXml(listings, siteUrl, content = PAGES) {
 export const robotsTxt = siteUrl => `User-agent: *\nAllow: /api/listings\nAllow: /api/config\nAllow: /api/tours\n` +
   `Disallow: /api/\n\nSitemap: ${base(siteUrl)}/sitemap.xml\nSitemap: ${base(siteUrl)}/sitemap-old-addresses.xml\n`;
 
-// S6: the listings the website shows, with their last change.
+// S6: the listings the website shows, with their last change and the photos their page shows.
 const sitemapListings = async env => (await readLive(env)).filter(x => lib.shownOnSite(x.pub))
-  .map(x => ({ id: x.row.id, updated_at: x.row.updated_at, ops: Object.keys(categories()).filter(op => pages.inCategory(x.pub, op)) }));
+  .map(x => ({ id: x.row.id, updated_at: x.row.updated_at, photos: x.pub.photos.map(f => `${f.src}?web`), ops: Object.keys(categories()).filter(op => pages.inCategory(x.pub, op)) }));
 export const sitemapResponse = async (request, env) =>
   new Response(sitemapXml(await sitemapListings(env), env.SITE_URL), { headers: seoHeaders(request, env, "application/xml; charset=utf-8") });
 export const robotsResponse = (request, env) =>

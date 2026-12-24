@@ -327,7 +327,8 @@ test('PUB-04: public address review previews all public surfaces and Drive folde
   assert.match(preview.data.public_snapshot_hash, /^[a-f0-9]{64}$/);
   assert.equal(preview.data.preview.listing.exactAddress, 'Harbour House, High Street, St Saviour, JE2 3AB, Jersey');
   assert.match(preview.data.preview.listing.title, /Harbour House/);
-  assert.match(preview.data.preview.seo.title, /Harbour House/);
+  assert.match(preview.data.preview.seo.title, / for sale in St Saviour/);
+  assert.match(preview.data.preview.seo.jsonLd, /Harbour House/);
   assert.match(preview.data.preview.seo.jsonLd, /streetAddress/);
   assert.equal(preview.data.preview.drive_folder_name, null);
   assert.equal(JSON.stringify(preview.data).includes('public_address_evidence_ref'), false);

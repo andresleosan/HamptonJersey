@@ -12,48 +12,59 @@ import { onRequestGet as robots, onRequestHead as robotsHead } from "../../funct
 
 const L = createRequire(import.meta.url)("../../site/lib.js");
 const SITE = "https://www.hamptonestatesjersey.com";
-const P = o => ({ id: "HE-R001", title: "Le Bernage", place: "St Saviour", region: "jersey", operation: "sale",
+const P = o => ({ id: "HE-R001", title: "Le Bernage", place: "St Saviour", parish: "St Saviour", region: "jersey", operation: "sale",
   currency: "GBP", salePrice: 769000, rent: null, rentPeriod: null, premium: null, summary: ["Three bedrooms"],
   description: [], image: "/media/A00001", thumb: "/media/A00001?thumb",
   photos: [{ src: "/media/A00001", thumb: "/media/A00001?thumb", alt: "Kitchen" }, { src: "/media/A00002", alt: "Garden" }], ...o });
 
-test("title: listing · what and where · price as the website shows it · brand; no price, no price part", () => {
+test("title: what it is and where, the price as the website shows it, the listing's name while it fits, brand", () => {
   const title = o => listingMeta(P(o), SITE).title.replace(/ · Hampton Estates Jersey$/, "");
-  const rent = P({ operation: "rent", salePrice: null, rent: 2500, rentPeriod: "month" });
-  assert.equal(listingMeta(P({ type: "House" }), SITE).title, "Le Bernage · House in St Saviour · £769,000 · Hampton Estates Jersey");
-  assert.equal(title(), "Le Bernage · St Saviour · £769,000");
-  assert.equal(title({ operation: "rent", salePrice: null, rent: 2500, rentPeriod: "month" }), "Le Bernage · St Saviour · £2,500 pcm");
-  assert.equal(title({ salePrice: null }), "Le Bernage · St Saviour");
-  // Only what the listing's own title leaves out, and only while it fits.
-  assert.equal(title({ title: "Plat Douet Road Bungalow", type: "Bungalow", place: "Plat Douet Road, St Clement, Jersey" }), "Plat Douet Road Bungalow · St Clement · £769,000");
-  assert.equal(title({ title: "St Clements 3 Bedroom House", type: "Semi-detached house", place: "St Clement" }), "St Clements 3 Bedroom House · Semi-detached house · £769,000");
-  assert.equal(title({ title: "Coffee Shop Opportunity - King Street", type: "Coffee Shop", place: "Jersey" }), "Coffee Shop Opportunity - King Street · £769,000");
-  assert.equal(title({ title: "27 Westpark Avenue", type: "Registered Lodging House", place: "27 Westpark Avenue, St Helier, JE2 4SE" }), "27 Westpark Avenue · Registered Lodging House in St Helier · £769,000");
-  assert.equal(title({ title: "61 St Saviour's Road", type: "Family home", place: "Bordering the grounds of Victoria College" }), "61 St Saviour's Road · Family home · £769,000");
+  const rent = P({ operation: "rent", status: "To Let", salePrice: null, rent: 2500, rentPeriod: "month" });
+  assert.equal(listingMeta(P({ type: "House", beds: 3 }), SITE).title, "3-bed house for sale in St Saviour · £769,000 · Le Bernage · Hampton Estates Jersey");
+  assert.equal(title({ type: "House", title: "Home" }), "House for sale in St Saviour, Jersey · £769,000 · Home");
+  assert.equal(title({ ...rent, type: "Family home", beds: 6, title: "61 St Saviour's Road", place: "Bordering the grounds of Victoria College", parish: "St Helier" }),
+    "6-bed family home to rent in St Helier, Jersey · £2,500 pcm", "the name goes when it doesn't fit");
+  assert.equal(title({ title: "St Clements 3 Bedroom House", type: "Semi-detached house", beds: 3, parish: "St Clement" }), "3-bed semi-detached house for sale in St Clement · £769,000");
+  assert.equal(title({ title: "Château La Chaire", type: "Country House", beds: 14, parish: "St Martin", salePrice: 45e5 }), "14-bed country house for sale in St Martin, Jersey · £4,500,000");
+  // What the listing doesn't say is left out, never guessed: free text about the place is not a parish.
+  assert.equal(title({ parish: null, place: "Tabor Park", type: "Ground-floor apartment", beds: null }), "Ground-floor apartment for sale in Jersey · £769,000 · Le Bernage");
+  assert.equal(title({ salePrice: null }), "Property for sale in St Saviour, Jersey · Le Bernage");
+  assert.equal(title({ type: "Coffee Shop", use: "commercial", beds: 2, parish: null, salePrice: null, title: "Coffee Shop Opportunity - King Street" }), "Coffee shop for sale in Jersey");
+  assert.equal(title({ operation: "business", use: "commercial", status: "Under Offer", parish: null }), "Business under offer in Jersey · Le Bernage");
+  assert.equal(title({ type: "Victorian Townhouse", status: "Sold" }), "Victorian townhouse sold in St Saviour · £769,000 · Le Bernage");
+  const abroad = { region: "international", parish: null, type: "Former presbytery", beds: 5, currency: "EUR" };
+  assert.equal(title({ ...abroad, place: "Le Presbytère, near La Haye-du-Puits, Manche, Normandy" }), "5-bed former presbytery for sale in Normandy · €769,000");
+  assert.equal(title({ ...abroad, place: "Close to the beach" }), "5-bed former presbytery for sale · €769,000 · Le Bernage");
   // The price text is site/lib.js's priceLabel itself, so the preview and the page always agree.
   for (const p of [P(), rent, P({ operation: "business", tenureType: "freehold", premium: 90000, currency: "EUR" })])
     assert.ok(listingMeta(p, SITE).title.includes(L.priceLabel(p)));
 });
 
-test("description: the summary, trimmed at a word boundary to 160 characters", () => {
-  assert.equal(listingMeta(P({ summary: ["Three bedrooms", "Garden"] }), SITE).description, "Three bedrooms. Garden.");
+test("description: what, where and how much, then the summary, trimmed at a word boundary to 160 characters", () => {
+  const LEAD = "Property for sale in St Saviour, Jersey, £769,000. ";
+  assert.equal(listingMeta(P({ summary: ["Three bedrooms", "Garden"] }), SITE).description, LEAD + "Three bedrooms. Garden.");
+  assert.equal(listingMeta(P({ salePrice: null, parish: null, type: "House" }), SITE).description, "House for sale in Jersey. Three bedrooms.");
+  assert.equal(listingMeta(P({ summary: [] }), SITE).description, LEAD + "Le Bernage. Hampton Estates Jersey.");
   const long = "Tucked away in a small private development this immaculately presented three bedroom semi detached home offers excellent family living with a garden garage and parking";
   const d = listingMeta(P({ summary: [long] }), SITE).description;
   assert.ok(d.length <= 160, d.length);
   assert.ok(d.endsWith("…"));
-  assert.ok(long.startsWith(d.slice(0, -1)) && long[d.length - 1] === " ", "cut before a space, not inside a word");
+  assert.ok((LEAD + long).startsWith(d.slice(0, -1)) && (LEAD + long)[d.length - 1] === " ", "cut before a space, not inside a word");
   // A past open viewing is left out, as on the page; no summary falls back to the description.
   assert.equal(listingMeta(P({ summary: ["Open viewing: Thursday 1 January, 10:30 to 12:00", "Garden"] }), SITE).description
-    .startsWith("Open viewing"), false);
-  assert.equal(listingMeta(P({ summary: [], description: ["A fine home."] }), SITE).description, "A fine home.");
+    .includes("Open viewing"), false);
+  assert.equal(listingMeta(P({ summary: [], description: ["A fine home."] }), SITE).description, LEAD + "A fine home.");
   // A line that already ends a sentence with "!" or "?" gets no extra period.
-  assert.equal(listingMeta(P({ summary: ["Must be seen!", "Why wait?", "Garden;"] }), SITE).description, "Must be seen! Why wait? Garden.");
+  assert.equal(listingMeta(P({ summary: ["Must be seen!", "Why wait?", "Garden;"] }), SITE).description, LEAD + "Must be seen! Why wait? Garden.");
 });
 
-test("canonical, image (thumbnail, S3) and alt are absolute from SITE_URL", () => {
-  const m = listingMeta(P(), SITE + "/");
+test("canonical, image (the light copy, S3) with the copy's own size, and alt are absolute from SITE_URL", () => {
+  const m = listingMeta(P(), SITE + "/"), sized = (width, height) => listingMeta(P({ photos: [{ src: "/media/A00001", alt: "", width, height }] }), SITE);
+  assert.deepEqual([sized(4618, 3464).imageSize, sized(957, 1644).imageSize, sized(800, 600).imageSize], [[1600, 1200], [931, 1600], [800, 600]]);
+  assert.match(headTags(sized(4618, 3464)), /og:image:width" content="1600">\n<meta property="og:image:height" content="1200">/);
+  assert.doesNotMatch(headTags(m), /og:image:(width|height)/, "a size that is not known is not declared");
   assert.equal(m.canonical, `${SITE}/p/HE-R001`);
-  assert.equal(m.image, `${SITE}/media/A00001?thumb`);
+  assert.equal(m.image, `${SITE}/media/A00001?web`);
   assert.equal(m.imageAlt, "Kitchen");
   assert.equal(listingMeta(P({ image: null, thumb: null, photos: [] }), SITE).image, null);
   assert.equal(listingMeta(P({ photos: [{ src: "/media/A00001", alt: "Cover image" }] }), SITE).imageAlt, "Le Bernage, photo 1");
@@ -72,17 +83,20 @@ test("JSON-LD: RealEstateListing with offer and place; </script> in a title can'
     { "@type": "Accommodation", name: "Le Bernage", accommodationCategory: "House", numberOfBedrooms: 3, numberOfBathroomsTotal: 2 });
   assert.deepEqual(ld.offers, { "@type": "Offer", price: 769000, priceCurrency: "GBP" });
   assert.deepEqual(ld.contentLocation.address, { "@type": "PostalAddress", addressLocality: "St Saviour", addressCountry: "JE" });
-  assert.deepEqual(ld.image, [`${SITE}/media/A00001`, `${SITE}/media/A00002`]);
+  assert.deepEqual(ld.image, [`${SITE}/media/A00001?web`, `${SITE}/media/A00002?web`], "the addresses the page shows");
+  const loc = o => JSON.parse(listingMeta(P(o), SITE).jsonLd).contentLocation;
+  assert.deepEqual(loc({ parish: null, place: "Tabor Park" }).address, { "@type": "PostalAddress", addressCountry: "JE" }, "free text is not a locality");
+  assert.equal(loc({ parish: null, region: "international" }), undefined);
   assert.equal(JSON.parse(listingMeta(P({ salePrice: null }), SITE).jsonLd).offers, undefined);
   const rent = JSON.parse(listingMeta(P({ operation: "rent", salePrice: null, rent: 2500, rentPeriod: "month" }), SITE).jsonLd);
   assert.equal(rent.offers.priceSpecification.unitCode, "MON");
 });
 
 test("head tags escape every value for its attribute", () => {
-  const m = listingMeta(P({ title: `"><script>x</script>&'`, photos: [{ src: "/media/A00001", alt: `a"b<c` }] }), SITE);
+  const m = listingMeta(P({ title: `"><b>x</b>&'`, photos: [{ src: "/media/A00001", alt: `a"b<c` }] }), SITE);
   const html = headTags(m);
-  assert.ok(!html.includes("<script>x"));
-  assert.ok(html.includes('content="&quot;&gt;&lt;script&gt;x&lt;/script&gt;&amp;&#39; · St Saviour · £769,000 · Hampton Estates Jersey"'));
+  assert.ok(!html.includes("<b>x"));
+  assert.ok(html.includes('content="Property for sale in St Saviour, Jersey · £769,000 · &quot;&gt;&lt;b&gt;x&lt;/b&gt;&amp;&#39; · Hampton Estates Jersey"'));
   assert.ok(html.includes('<meta property="og:image:alt" content="a&quot;b&lt;c">'));
   assert.equal(html.match(/<script/g).length, 1); // only the JSON-LD
   for (const t of [`<link rel="canonical" href="${SITE}/p/HE-R001">`, 'property="og:type" content="website"',
@@ -92,7 +106,7 @@ test("head tags escape every value for its attribute", () => {
 
 test("sitemap: home, catalogue and each listing with its lastmod; robots keeps out /api/ but the page's reads, and lets /admin/ say noindex", () => {
   const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z" }, { id: "HE-C002", updated_at: "2026-10-21T09:00:00.000Z" }], SITE);
-  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9" xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1">/);
   assert.ok(xml.includes(`<url><loc>${SITE}/</loc><lastmod>2026-10-21</lastmod></url>\n<url><loc>${SITE}/properties</loc><lastmod>2026-10-21</lastmod></url>`),
     "PUB-22: the Properties page, after home; both change with their newest listing");
   assert.ok(sitemapXml([], SITE).includes(`<url><loc>${SITE}/</loc></url>`), "no date is made up");
@@ -127,12 +141,12 @@ const req = (path, host = SITE) => new Request(host + path);
 test("listing page: a published listing gets its tags, 200, cached five minutes by default", async () => {
   const r = await listingPage(req("/p/HE-R001"), world(), "HE-R001");
   assert.equal(r.status, 200);
-  assert.equal(r.title, "Le Bernage · St Saviour · £769,000 · Hampton Estates Jersey");
+  assert.match(r.title, /^\d-bed .* for sale in St Saviour.* · £769,000 · .*Hampton Estates Jersey$/);
   assert.equal(r.headers.get("cache-control"), "public, max-age=300");
   assert.equal(r.headers.get("x-robots-tag"), null);
   assert.equal(r.siteUrl, SITE, "the base of the page's shared links (meta site-url)");
-  for (const t of ['property="og:title"', `property="og:image" content="${SITE}/media/A00001?thumb"`, 'application/ld+json',
-    `<link rel="canonical" href="${SITE}/p/HE-R001">`, 'name="description" content="Three bedrooms."'])
+  for (const t of ['property="og:title"', `property="og:image" content="${SITE}/media/A00001?web"`, 'application/ld+json',
+    `<link rel="canonical" href="${SITE}/p/HE-R001">`, 'St Saviour, Jersey, £769,000. Three bedrooms."'])
     assert.ok(r.head.includes(t), t);
   assert.ok(!r.head.includes("noindex"));
 });
@@ -209,10 +223,12 @@ test("another host (preview, old domain, the bare domain) is never indexed; URLs
 
 test("GET /sitemap.xml lists only live listings; GET /robots.txt names it", async () => {
   const env = world();
+  seedMedia(env, { id: "A00002", public: 0, position: 1 });
   const s = await sitemap({ request: req("/sitemap.xml"), env });
   assert.equal(s.headers.get("content-type"), "application/xml; charset=utf-8");
   const xml = await s.text();
-  assert.ok(xml.includes(`<loc>${SITE}/p/HE-R001</loc><lastmod>2026-10-20</lastmod>`));
+  assert.ok(xml.includes(`<loc>${SITE}/p/HE-R001</loc><lastmod>2026-10-20</lastmod><image:image><image:loc>${SITE}/media/A00001?web</image:loc></image:image></url>`), "with its public photos");
+  assert.equal(xml.match(/<image:loc>/g).length, 1, "a private photo is not listed");
   assert.ok(!xml.includes("HE-R002") && !xml.includes("HE-R003"));
   assert.ok(!xml.includes("HE-R004"), "a listing the website doesn't show (no public photo) is left out, as /p/ 404s it");
   const r = await robots({ request: req("/robots.txt", "http://localhost:8788"), env });

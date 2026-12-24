@@ -7,8 +7,9 @@ const assert=require('node:assert/strict');
 const BASE=process.env.BASE;
 const historical=name=>gunzipSync(readFileSync(join(__dirname,'fixtures/ana04-compat',name))).toString('utf8');
 const legacyHtml=historical('legacy-index.html.gz'), legacyLib=historical('legacy-lib.js.gz');
-const listings=Array.from({length:6},(_,i)=>({id:`HE-R00${i+1}`,title:`Fixture ${i+1}`,region:'jersey',operation:'rent',
-  image:`/media/FIXTURE${i+1}`,use:'residential',beds:2,rent:2000,rentPeriod:'month',currency:'GBP',status:'available',
+// The seventh is the only one within £1,500: a filter offers only choices with something to show.
+const listings=Array.from({length:7},(_,i)=>({id:`HE-R00${i+1}`,title:`Fixture ${i+1}`,region:'jersey',operation:'rent',
+  image:`/media/FIXTURE${i+1}`,use:'residential',beds:i<6?2:1,rent:i<6?2000:1400,rentPeriod:'month',currency:'GBP',status:'available',
   description:[],summary:[],photos:[],specs:[]}));
 (async()=>{
   assert.ok(BASE && process.env.E2E_PERSIST,'isolated fixture required');
@@ -52,7 +53,7 @@ const listings=Array.from({length:6},(_,i)=>({id:`HE-R00${i+1}`,title:`Fixture $
       assert.match(page.url(),/\/properties\?/);assert.match(page.url(),/max=2500/);
       await page.locator('#c-max').selectOption('1500');
       assert.match(await page.locator('#count').innerText(),/^0 /);
-      await page.locator('#show-all').click();assert.equal(await page.locator('#grid .card').count(),6);
+      await page.locator('#show-all').click();assert.equal(await page.locator('#grid .card').count(),7);
       await page.locator('#grid .card').first().click();await page.waitForURL('**/p/HE-R001');
       await page.goBack();await page.locator('#grid .card').first().waitFor();
       assert.deepEqual(errors,[]);assert.equal(measurements,0);

@@ -11,8 +11,8 @@ const BASE = process.env.BASE || 'http://localhost:8788/';
       const page = await browser.newPage({ viewport: { width, height: 844 } });
       page.setDefaultTimeout(8000);
       // First photo fails, the chosen cover loads. This must not trap the visitor on the unavailable photo.
-      await page.route('**/media/A00001', r => r.fulfill({ status: 404, body: '' }));
-      await page.route('**/media/A00002', r => r.fulfill({ contentType: 'image/jpeg', body: readFileSync('tests/fixtures/photo.jpg') }));
+      await page.route('**/media/A00001*', r => r.fulfill({ status: 404, body: '' }));
+      await page.route('**/media/A00002*', r => r.fulfill({ contentType: 'image/jpeg', body: readFileSync('tests/fixtures/photo.jpg') }));
       await page.route(/matterport\.com/, r => r.abort());
       await page.goto(BASE + 'p/HE-R001');
       await page.locator('.stage-frame[aria-current=true] img').waitFor();

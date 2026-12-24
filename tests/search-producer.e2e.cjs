@@ -1,4 +1,4 @@
-// Switch the producer on only through an intercepted /api/config (ANA04_SEARCH_STATS_READY stays off).
+// The producer is switched on through an intercepted /api/config, whatever ANA04_SEARCH_STATS_READY says.
 // Every measurement request is intercepted before it reaches the local server.
 const {chromium}=require(process.env.PW || 'playwright-core');
 const assert=require('node:assert/strict');
@@ -18,10 +18,12 @@ const BASE=process.env.BASE;
     });
     await page.route('**/api/listings',route=>route.fulfill({status:200,contentType:'application/json',body:JSON.stringify(
       Array.from({length:6},(_,i)=>({id:`HE-R00${i+1}`,title:`Fixture ${i+1}`,region:'jersey',operation:'rent',
-        image:`/media/FIXTURE${i+1}`,use:'residential',beds:2,rent:2000,rentPeriod:'month',currency:'GBP',status:'available'})))}));
+        image:`/media/FIXTURE${i+1}`,use:'residential',beds:2,rent:2000,rentPeriod:'month',currency:'GBP',status:'available'}))
+        // A filter offers only choices with something to show: one cheap and small, one large and dear, so together they give none.
+        .concat([[7,1,1400],[8,3,3000]].map(([n,beds,rent])=>({id:`HE-R00${n}`,title:`Fixture ${n}`,region:'jersey',operation:'rent',
+          image:`/media/FIXTURE${n}`,use:'residential',beds,rent,rentPeriod:'month',currency:'GBP',status:'available'}))))}));
     await page.route('**/api/config',async route=>{
       const response=await route.fetch();const config=await response.json();
-      assert.equal(config.searchStats,undefined,'the fixture runs with the switch off');
       return route.fulfill({response,json:{...config,searchStats:true}});
     });
     await page.goto(BASE);await page.locator('#quick').waitFor();

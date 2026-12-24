@@ -13,7 +13,6 @@ const UI_DIMENSIONS = L.SEARCH_DIMENSIONS || {
 };
 const REGIONS = {all: "All", ...Object.fromEntries(UI_DIMENSIONS.regions.map(k => [k, UI_DIMENSIONS.regionLabels[k]]))};
 const OPS = {all: "All", ...Object.fromEntries(UI_DIMENSIONS.operations.map(k => [k, UI_DIMENSIONS.operationLabels[k]]))};
-const OP_ONE = {sale: "For sale", rent: "To let", business: "Business for sale"};
 // J3: the Jersey fields, as server/listing.js stores them. The category is described, never advised on.
 const TENURE = {freehold: "Freehold", flying_freehold: "Flying freehold", share_transfer: "Share transfer", leasehold: "Leasehold"};
 // Registered is open to every status to rent or occupy; a Royal Court purchase still depends on the buyer's status.
@@ -27,21 +26,35 @@ const TITLES = {home: "Estate Agents in Jersey since 1982 | Hampton Estates Jers
   properties: "Jersey Property for Sale and to Rent | Hampton Estates", notFound: `Property not found · ${BRAND}`};
 // A listing's price as its title shows it: none when it isn't published.
 const titlePrice = p => amount(p) == null && !(p.operation === "business" && p.rent != null && ["month", "year"].includes(p.rentPeriod)) ? null : priceLabel(p);
-// What it is and where ("Bungalow in St Clement"), unless the listing's own title says it. Only while both fit in the part of
-// the page's title that a search result shows; if not, just one of them.
-const plain = s => ` ${String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()}`;
-function titleKind(p) {
-  const news = s => s && !plain(p.title).includes(plain(s)) ? s : null;
-  const type = news(p.type), area = String(p.place ?? "").split(",").map(s => s.trim()).filter(s => news(s) && !/^(jersey|je\d.*)$/i.test(s)).at(-1);
-  return [type && area && `${type} in ${area}`, type, area].find(s => s && `${p.title} · ${s}`.length <= 60);
+// What it is, whether it can be bought or rented, and where, in the words people search with: "2-bed bungalow for sale in
+// St Clement, Jersey". Under the listing's H1 and first in its title and description. Whatever the listing doesn't say is left out.
+const NAMES = /^(Victorian|Georgian|Edwardian|Regency|Jersey|Grade)$/; // words of a type that keep their capital
+function kind(p) {
+  const type = (p.type || (p.operation === "business" ? "Business" : p.use === "commercial" ? "Commercial property" : "Property"))
+    .replace(/\p{Lu}\p{Ll}+/gu, w => NAMES.test(w) ? w : w.toLowerCase());
+  const s = p.use !== "commercial" && p.beds > 0 && !/\bbed/.test(type) ? `${p.beds}-bed ${type}` : type;
+  return s.charAt(0).toUpperCase() + s.slice(1);
 }
-const listingTitle = p => [p.title, titleKind(p), titlePrice(p), BRAND].filter(Boolean).join(" · ");
+const STATE = {"to let": "to rent", lease: "to lease", enquire: ""};
+const state = p => { const s = String(p.status ?? "").toLowerCase(); return (STATE[s] ?? s) || (p.operation === "rent" ? "to rent" : "for sale"); };
+// The parish comes from its own field. Elsewhere, the end of the address, only when it reads as a name ("…, Manche, Normandy").
+const area = p => p.region === "jersey" ? p.parish || "Jersey"
+  : String(p.place ?? "").split(",").at(-1).trim().match(/^\p{Lu}[\p{L}'’-]*( \p{Lu}[\p{L}'’-]*)*$/u)?.[0];
+const headline = p => [`${kind(p)} ${state(p)}`, area(p) && `in ${area(p)}`].filter(Boolean).join(" ") + (p.region === "jersey" && p.parish ? ", Jersey" : "");
+// The page's title: that line and the price, with the listing's own name while it all fits in what a search result shows.
+// ponytail: two listings alike in kind, parish and price whose names don't fit share a title; add the name anyway if it happens.
+function listingTitle(p) {
+  const line = headline(p), short = p.parish ? line.replace(/, Jersey$/, "") : line, price = titlePrice(p);
+  const all = [[line, price, p.title], [short, price, p.title], [line, price], [short, price]].map(x => x.filter(Boolean).join(" · "));
+  return `${all.find(s => s.length <= 65) ?? all.at(-1)} · ${BRAND}`;
+}
 // Alt text that only repeats a file name, a default or the title ("IMG 5086", "Cover image") becomes the title and the
 // photo's number: what the photo shows is not guessed.
-const photoAlt = (title, alt, i) => {
+const caption = (title, alt) => {
   const text = String(alt ?? "").replace(/-cleaned$/i, "").trim();
-  return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? `${title}, photo ${i + 1}` : text;
+  return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? null : text;
 };
+const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
 
 // A photo's light copy (?web; without one the server answers with the original) and its size, when known, so nothing moves
 // as it loads. The lightbox keeps the original.
@@ -49,16 +62,29 @@ const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 
 const webImg = (src, f) => { const size = sizeOf(f);
   return `src="${esc(src.replace(/(\?.*)?$/, "?web"))}"${size ? ` width="${size[0]}" height="${size[1]}"` : ""}`; };
 const coverOf = p => p.photos.find(f => f.src === p.image);
+// The size of a photo's copy that is at most `side` pixels a side.
+const copySize = (size, side) => size.map(n => Math.round(n * Math.min(1, side / Math.max(...size))));
+// The gallery on a phone: its screen chooses between the thumbnail (640 px, about 60 KB) and the light copy (1,600 px, about
+// 230 KB). "75vw" is a little less than the photo's width there, so a screen of 2 dots per pixel takes the thumbnail (at least
+// 84% of the dots it could show) and a sharper one the light copy. Wider than a phone, "1600px" makes it always the light copy.
+const phoneSet = f => { const size = sizeOf(f); if (!size || !f.thumb) return "";
+  const [small, large] = [640, 1600].map(side => copySize(size, side)[0]);
+  return small < large ? ` srcset="${esc(f.thumb)} ${small}w, ${esc(f.src)}?web ${large}w" sizes="(max-width:640px) 75vw, 1600px"` : ""; };
+// Stamp duty on a home in Jersey that will be the buyer's main home, 2026: [from this price, % on the part above it]. Land
+// transaction tax has the same bands. tests/server/home-duty.test.mjs checks them against the guide's table and the law's totals.
+const HOME_DUTY = [[0, 0.5], [50e3, 1.5], [300e3, 2], [500e3, 3], [700e3, 3.5], [1e6, 4.5], [1.5e6, 5.5], [2e6, 7.5], [3e6, 10], [6e6, 11]];
+const homeDuty = price => HOME_DUTY.reduce((sum, [from, rate], i) =>
+  sum + Math.max(0, Math.min(price, HOME_DUTY[i + 1]?.[0] ?? Infinity) - from) * rate / 100, 0);
 
 // ---------- data: validate before anything reaches the HTML ----------
 const arr = v => (Array.isArray(v) ? v.filter(x => typeof x === "string") : []);
 const order = {jersey: 0, uk: 1, international: 2};
-const publicProps = raw => raw.filter(x => x && /^HE-[A-Z]\d{3,}$/.test(x.id) && x.title && x.region in order && x.operation in OP_ONE)
+const publicProps = raw => raw.filter(x => x && /^HE-[A-Z]\d{3,}$/.test(x.id) && x.title && x.region in order && UI_DIMENSIONS.operations.includes(x.operation))
   .map(x => ({...x, ...Object.fromEntries(["beds", "baths", "salePrice", "rent", "featured", "interest"].map(k => [k, Number.isFinite(x[k]) ? x[k] : null])),
     use: x.use === "commercial" ? "commercial" : "residential", image: safeMedia(x.image), thumb: safeMedia(x.thumb),
-    publishedAt: typeof x.publishedAt === "string" ? x.publishedAt : null,
+    publishedAt: typeof x.publishedAt === "string" ? x.publishedAt : null, parish: typeof x.parish === "string" ? x.parish : null,
     photos: (Array.isArray(x.photos) ? x.photos : []).filter(f => safeMedia(f?.src) && safeMedia(f?.thumb))
-      .map((f, i) => ({...f, alt: photoAlt(x.title, f.alt, i)})),
+      .map((f, i) => ({...f, alt: photoAlt(x.title, f.alt, i), caption: caption(x.title, f.alt)})),
     floorplans: (Array.isArray(x.floorplans) ? x.floorplans : []).filter(f => safeMedia(f?.src)),
     aerial: x.aerial && safeMedia(x.aerial.src) ? x.aerial : null, tourUrl: safeHttps(x.tourUrl),
     videoUrl: L.listingVideoUrl(x.videoUrl),
@@ -95,6 +121,17 @@ function card(p, extra = "") {
 }
 const gridHtml = (list, empty = "") => `<div class="grid${list.length <= 4 && list.length % 2 === 0 ? " balanced" : ""}" id="grid">${list.map(p => card(p)).join("") || empty}</div>`;
 
+// ---------- filters ----------
+const NO_FILTER = {region: "all", op: "all", beds: 0, max: 0};
+// The choices of one filter that have something to show today, and the one already chosen. A maximum price depends on the operation.
+const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER[key] || v === filter[key]
+  || PUB.some(p => matches(p, {...NO_FILTER, ...(key === "max" && {op: filter.op}), [key]: v})));
+const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
+const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
+  .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("");
+const maxOptions = (PUB, filter, none = "Choose Rent, Buy or Commercial") => `<option value="0">${MAX[filter.op] ? "No limit" : none}</option>` +
+  offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
+
 // ---------- home ----------
 // A ruled list of links, each with a line that says what is behind it: [path, title, text].
 const ledger = rows => `<ul class="ledger">${rows.map(([href, title, text]) => `<li><h3><a href="${href}">${title}</a></h3><p>${text}</p></li>`).join("")}</ul>`;
@@ -111,7 +148,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   const slides = heroSlides(PUB), picks = homePicks(PUB, 6); // 6 fills two rows of three and three of two
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
-  const sel = (id, obj, cur) => `<select id="${id}" name="${id.slice(2)}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  const sel = (key, names) => `<select id="q-${key}" name="${key}">${labels(PUB, filter, key, names).map(([k, v]) => `<option value="${k}" ${k === filter[key] ? "selected" : ""}>${v}</option>`).join("")}</select>`;
   return `<section class="intro"><div class="wrap">
     <h1>Family-run estate agents in Jersey since 1982</h1>
     <div><p>We sell and let homes, and sell businesses, across the island from 42 Bath Street, St Helier. Valuations are free.</p>
@@ -119,13 +156,13 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   </div></section>
   ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <div class="hero-track" tabindex="0" aria-label="Property gallery">
-      ${slides.map((p, i) => `<article class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
+      ${slides.map((p, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
         <img ${webImg(p.image, coverOf(p))} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
         <div class="wrap"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
           <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
-          <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">Explore the property</a>
+          <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">See ${esc(p.title)}</a>
             ${!canBook(p) ? `<a class="btn ghost" href="/#team" data-scroll="team" data-contact-team>Contact us</a>` : `<button class="btn ghost" type="button" data-book="${esc(p.id)}">Book a viewing</button>`}</div></div>
-      </article>`).join("")}</div>
+      </div>`).join("")}</div>
       ${slides.length > 1 ? `<div class="hero-nav"><button type="button" class="hero-arrow" data-dir="-1" aria-label="Previous property" disabled>‹</button>
         <div class="hero-bars" aria-hidden="true">${slides.map((_, i) => `<span${i ? "" : ' class="is-current"'}></span>`).join("")}</div>
         <span id="hero-count" class="sr" aria-live="polite">1 of ${slides.length}</span>
@@ -133,9 +170,9 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   </section>` : ""}
   ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
     <form class="search" id="quick" action="/properties" aria-label="Search properties">
-      <label>Location${sel("q-region", {...REGIONS, all: "Anywhere"}, filter.region)}</label>
-      <label>Looking for${sel("q-op", {...OPS, all: "Any"}, filter.op)}</label>
-      <label>Bedrooms<select id="q-beds" name="beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
+      <label>Location${sel("region", {...REGIONS, all: "Anywhere"})}</label>
+      <label>Looking for${sel("op", {...OPS, all: "Any"})}</label>
+      <label>Bedrooms<select id="q-beds" name="beds">${bedOptions(PUB, filter)}</select></label>
       <label>Max price<select id="q-max" name="max"></select></label>
       <button class="btn" type="submit">Search</button>
     </form></div></section>`}
@@ -161,18 +198,18 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
     <div class="txt"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
       <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
       <div class="chips">${featChips(p).map(c => `<span>${c}</span>`).join("")}</div>
-      <div><a class="btn" href="/p/${p.id}">Explore the property</a></div></div>
+      <div><a class="btn" href="/p/${p.id}">See ${esc(p.title)}</a></div></div>
   </section>`).join("")}
 
   <section class="block team" id="team" tabindex="-1"><div class="wrap">
     <h2>A family firm on Bath Street</h2>
     <p class="team-intro">Established in St Helier in 1982. Free local and international valuations. Viewings Monday to Saturday, in person or by live video.</p>
-    ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<article class="agent">
+    ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<div class="agent">
       ${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : `<div aria-hidden="true"></div>`}
       <div class="info"><div><h3>${esc(t.name)}</h3><div class="role">${esc(t.role)}</div></div>
         <p>${bios[i] || ""}</p>
         <div class="contact num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}<a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a></div>
-        <div><button class="btn" type="button" data-agent="${i}">Book with ${esc(t.name.split(" ")[0])}</button></div></div></article>`).join("")}</div>`
+        <div><button class="btn" type="button" data-agent="${i}">Book with ${esc(t.name.split(" ")[0])}</button></div></div></div>`).join("")}</div>`
       : `<p class="team-intro">Team details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
     <p class="team-more"><a class="btn" href="/about">About our family firm</a></p>
   </div></section>
@@ -197,27 +234,25 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
 
 // ---------- /properties ----------
 // The catalogue categories select an operation or the international region. Press again to show all; URLs are shareable.
+// Each is a link to its own page, or to this one with the choice made when it has none: the browser filters in place instead.
 const OP_BUTTONS = [["rent", "Rent", "Homes to let"], ["sale", "Buy", "Homes for sale"], ["business", "Commercial", "Commercial properties"], ["international", "International", "Properties abroad"]];
-const NO_FILTER = {region: "all", op: "all", beds: 0, max: 0};
 const isFiltered = filter => Object.entries(NO_FILTER).some(([k, v]) => filter[k] !== v);
 const opPressed = (op, filter) => op === "international" ? filter.region === "international" : op === filter.op;
-const maxOptions = filter => `<option value="0">${MAX[filter.op] ? "No limit" : "Choose Rent, Buy or Commercial"}</option>` +
-  (MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 const countText = list => `${list.length} ${list.length === 1 ? "property" : "properties"}`;
 const catalogGrid = list => gridHtml(list, `<div class="empty"><p>No properties here yet.</p>
       <a class="btn ghost" href="/#/apply">Register your search</a></div>`);
-function catalogHtml({PUB, savedSearches, filter}) {
+function catalogHtml({PUB, savedSearches, filter, categories}) {
   const list = PUB.filter(p => matches(p, filter));
   return `<section class="block catalog" id="catalog"><div class="wrap">
     <h1>Property for sale and to rent in Jersey</h1>
     <p class="catalog-lead">Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.</p>
     <div class="op-buttons" role="group" aria-label="Property categories">${OP_BUTTONS.map(([op, word, sub]) =>
-      `<button type="button" data-op="${op}" aria-pressed="${opPressed(op, filter)}"><span class="op-ph" style="background-image:url('${esc(buttonPhoto(PUB, op) || "/og-image.jpg")}')"></span>
-        <span class="op-txt"><b>${word}</b><small>${sub}</small></span></button>`).join("")}</div>
+      `<a href="${esc(categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`)}" data-op="${op}"${opPressed(op, filter) ? ' aria-current="true"' : ""}><span class="op-ph" style="background-image:url('${esc(buttonPhoto(PUB, op) || "/og-image.jpg")}')"></span>
+        <span class="op-txt"><b>${word}</b><small>${sub}</small></span></a>`).join("")}</div>
     ${!few(PUB) ? `<div class="catalog-filters">
-      <div class="tabs" id="tabs-region" role="group" aria-label="Location">${Object.entries(REGIONS).map(([k, v]) => `<button type="button" data-region="${k}" aria-pressed="${k === filter.region}">${v}</button>`).join("")}</div>
-      <label class="field"><span>Bedrooms</span><select id="c-beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
-      <label class="field"><span>Max price</span><select id="c-max"${MAX[filter.op] ? "" : " disabled"}>${maxOptions(filter)}</select></label></div>` : ""}
+      <div class="tabs" id="tabs-region" role="group" aria-label="Location">${labels(PUB, filter, "region", REGIONS).map(([k, v]) => `<button type="button" data-region="${k}" aria-pressed="${k === filter.region}">${v}</button>`).join("")}</div>
+      <label class="field"><span>Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
+      <label class="field"><span>Max price</span><select id="c-max"${MAX[filter.op] ? "" : " disabled"}>${maxOptions(PUB, filter)}</select></label></div>` : ""}
     <h2>Current properties</h2>
     <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span><button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button></p>
     ${catalogGrid(list)}
@@ -234,14 +269,16 @@ const notFoundHtml = () => `<section class="wrap lost"><h1>This property is no l
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
       <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></section>`;
 const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image)); // open on the chosen cover
+// "Photo 2 of 11 · Kitchen": the photo's own caption, when it says something. A single photo has only that.
+const photoNote = ({photos}, i) => [photos.length > 1 && `Photo ${i + 1} of ${photos.length}`, photos[i]?.caption].filter(Boolean).join(" · ");
 // The Photos view: the stage, its note and the thumbnails, open on photo idx.
 function photoView(p, idx) {
   const photos = p.photos.length ? p.photos : [{src: p.image, alt: p.title}], many = photos.length > 1;
   return {many, stage: `<div class="stage-track" tabindex="0" aria-label="Property photos">${photos.map((f, i) =>
-      `<div class="stage-frame" data-photo="${i}"><img ${webImg(f.src, f)} alt="${esc(f.alt)}"${i === idx ? ' fetchpriority="high"' : ' loading="lazy"'}></div>`).join("")}</div>` + (many ? `
+      `<div class="stage-frame" data-photo="${i}"><img ${webImg(f.src, f)}${phoneSet(f)} alt="${esc(f.alt)}"${i === idx ? ' fetchpriority="high"' : ' loading="lazy"'}></div>`).join("")}</div>` + (many ? `
         <button type="button" class="stage-nav prev" data-step="-1" aria-label="Previous photo">‹</button>
         <button type="button" class="stage-nav next" data-step="1" aria-label="Next photo">›</button>` : ""),
-    note: many ? `<span>Photo ${idx + 1} of ${photos.length}</span><button type="button" class="linkbtn" data-all>View all ${photos.length} photos</button>` : "",
+    note: (photoNote(p, idx) && `<span>${esc(photoNote(p, idx))}</span>`) + (many ? `<button type="button" class="linkbtn" data-all>View all ${photos.length} photos</button>` : ""),
     thumbs: many ? photos.map((f, i) =>
       `<button type="button" data-i="${i}" aria-label="Show photo ${i + 1} of ${photos.length}" aria-pressed="${i === idx}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`).join("") : ""};
 }
@@ -254,10 +291,13 @@ const inCategory = (p, op) => p.region === "jersey" && (op !== "business" ? L.ca
 const listingCrumbs = (p, categories) => { const op = L.catalogOp(p);
   return [["Home", "/"], categories[op] && !inCategory(p, op) ? ["Properties", "/properties"] : [CATEGORY[op], categories[op] || `/properties?op=${op}`],
     [p.title, `/p/${p.id}`]]; };
+// The stamp duty on a home in Jersey, worked out beside its price. Nothing where the sum would be another: a lease, a lodging
+// house or another business, a home only first-time buyers may buy.
+const dutyHtml = p => p.region !== "jersey" || p.operation !== "sale" || p.use !== "residential" || isSold(p) || p.salePrice == null || p.currency !== "GBP"
+  || !p.beds || p.restriction === "first_time_buyer" || /lease/i.test(p.tenureType || p.tenure || "") || /lodging|guest ?house|hotel/i.test(p.type || "") ? "" :
+  `<p class="duty">${{freehold: "Stamp duty", flying_freehold: "Stamp duty", share_transfer: "Land transaction tax"}[p.tenureType] || "Stamp duty (land transaction tax if it is a share transfer)"}: <b class="num">${esc(money(homeDuty(p.salePrice), "GBP"))}</b> at 2026 rates, if this will be your main home. Fixed charges are extra. <a href="/guides/buying-property-in-jersey#stamp-duty">How stamp duty works in Jersey</a></p>`;
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`;
-  // "House for sale in St Saviour"; without a type, "For sale in St Saviour".
-  const status = String(p.status || OP_ONE[p.operation]).toLowerCase(), what = p.type ? `${p.type} ${status}` : status;
   const agent = agentFor(p, TEAM);
   const canCalc = p.operation === "sale" && p.salePrice != null;
   const cur = p.currency || "GBP";
@@ -290,10 +330,11 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
           <button type="button" class="lb-nav next" data-lb="1" aria-label="Next photo">›</button></div>
       </dialog>` : ""}
     </div>
-    <aside class="summary" aria-label="Summary">
-      <div class="place">${esc(what.charAt(0).toUpperCase() + what.slice(1))} in ${esc(p.place)}</div>
+    <section class="summary" aria-label="Summary">
       <h1>${esc(p.title)}</h1>
-      <div class="price num">${esc(priceLabel(p))}</div>
+      <p class="place">${esc(headline(p))}</p>
+      <p class="price num">${esc(priceLabel(p))}</p>
+      ${dutyHtml(p)}
       ${restriction ? `<span class="tag restrict">${esc(restriction)}</span>` : ""}
       ${p.tags.length ? `<div aria-label="Property features">${p.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join(" ")}</div>` : ""}
       ${p.beds || p.baths ? `<div class="keys num">${p.beds ? `<div><b>${p.beds}</b><span>Bedroom${p.beds === 1 ? "" : "s"}</span></div>` : ""}${p.baths ? `<div><b>${p.baths}</b><span>Bathroom${p.baths === 1 ? "" : "s"}</span></div>` : ""}</div>` : ""}
@@ -305,7 +346,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       <div class="share"><button class="btn ghost" type="button" data-share>Share</button>
         <a class="btn ghost" href="https://wa.me/?text=${esc(encodeURIComponent(`${p.title} ${shareUrl}`))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">WhatsApp</a>
         <p class="hint" id="share-status" role="status" aria-live="polite"></p></div>
-    </aside>
+    </section>
   </div>
   <div class="wrap detail">
     <div><h2 class="sub">About this property</h2>
@@ -345,7 +386,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
 }
 
-const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, listingTitle, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
+const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
   card, gridHtml, heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}

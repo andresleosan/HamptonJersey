@@ -7,7 +7,7 @@ const SHOTS = process.argv[2];
 const cases = (process.env.DESIGN_CASES || 'home,navigation,catalog,detail,aux').split(',');
 const photos = Array.from({length: 17}, (_, i) => ({src: `/media/DESIGN${i}`, thumb: `/media/DESIGN${i}?thumb`, alt: `Room ${i + 1}`}));
 const listing = (i = 0) => ({id: `HE-R${String(i + 1).padStart(3, '0')}`, title: i ? `Jersey home ${i + 1}` : '2 bedroom flat - Bottom of Wellington Road',
-  region: 'jersey', place: 'St Saviour', operation: 'sale', use: 'residential', status: 'For Sale', beds: 2, baths: 1,
+  region: 'jersey', place: 'St Saviour', parish: 'St Saviour', operation: 'sale', use: 'residential', status: 'For Sale', beds: 2, baths: 1,
   type: 'Two-bedroom flat', salePrice: 779000, currency: 'GBP', image: photos[0].src, thumb: photos[0].thumb,
   photos, summary: ['Parking and garden'], description: ['A quiet home in St Saviour.'], specs: [{group: 'Accommodation', label: 'Heating', value: 'Electric'}],
   floorplans: [], featured: i + 1});
@@ -141,12 +141,12 @@ async function shot(page, name, width) {
       }
       if (cases.includes('catalog')) {
         const {ctx, page} = await open(browser, width, [listing(), {...listing(1), operation:'business', use:'commercial'}, {...listing(2), region:'international'}, {...listing(3), region:'international', operation:'rent'}], 'properties');
-        await page.waitForSelector('.op-buttons button');
+        await page.waitForSelector('.op-buttons a');
         assert.deepEqual(await page.locator('.op-buttons b').allTextContents(), ['Rent','Buy','Commercial','International']);
         await page.click('.op-buttons [data-op=international]');
         await page.waitForFunction(() => document.querySelector('#count').textContent === '2 properties');
         assert.ok(new URL(page.url()).searchParams.get('region') === 'international');
-        await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.waitForSelector('.op-buttons [data-op=international][aria-pressed=true]');
+        await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.waitForSelector('.op-buttons [data-op=international][aria-current]');
         assert.equal(await page.textContent('#count'), '2 properties');
         await page.click('.op-buttons [data-op=business]');
         assert.equal(await page.textContent('#count'), '1 property');
@@ -157,25 +157,25 @@ async function shot(page, name, width) {
         assert.equal(await page.textContent('#count'), '4 properties');
         if (width === 1280) {
           await page.emulateMedia({reducedMotion: 'no-preference'});
-          const button = page.locator('.op-buttons button').first();
+          const button = page.locator('.op-buttons a').first();
           const before = (await button.boundingBox()).width; await button.hover(); await page.waitForTimeout(750);
           assert.ok((await button.boundingBox()).width > before + 20, 'hover widens the property type');
           assert.equal(await page.$eval('#grid', el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2, 'four cards form two columns');
         }
-        for (const category of await page.locator('.op-buttons button').all()) {
+        for (const category of await page.locator('.op-buttons a').all()) {
           if (width > 1100) { await category.hover(); await page.waitForTimeout(650); }
           assert.ok(await category.evaluate(el => { const text=el.querySelector('b'), r=text.getBoundingClientRect(), range=document.createRange(); range.selectNodeContents(text); return range.getBoundingClientRect().width <= r.width + 1; }), 'category label fits, including while neighbours expand');
         }
         await page.emulateMedia({reducedMotion:'reduce'});
         if (width > 1100) {
-          await page.mouse.move(0,0); const first=page.locator('.op-buttons button').first(), before=(await first.boundingBox()).width;
+          await page.mouse.move(0,0); const first=page.locator('.op-buttons a').first(), before=(await first.boundingBox()).width;
           await first.focus(); assert.ok(Math.abs((await first.boundingBox()).width-before)<1, 'reduced motion keeps card sizes stable');
         }
         assert.equal(await page.$eval('.op-txt small', el => getComputedStyle(el, '::after').content), 'none');
         assert.ok(await noOverflow(page), `${width}px: catalogue overflow: ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== 'absolute').slice(0,8).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))))}`); assert.deepEqual(page.errors, []); await shot(page, 'properties', width); await ctx.close();
         for (const total of [4,6]) {
           const {ctx: emptyCtx,page: emptyPage}=await open(browser,width,Array.from({length:total},(_,i)=>listing(i)),'properties?region=international');
-          await emptyPage.waitForSelector('.op-buttons [data-op=international][aria-pressed=true]');
+          await emptyPage.waitForSelector('.op-buttons [data-op=international][aria-current]');
           assert.equal(await emptyPage.textContent('#count'),'0 properties');
           assert.ok(await emptyPage.locator('#grid .empty').isVisible());
           await emptyPage.click('#show-all'); assert.equal(await emptyPage.locator('#grid .card').count(),total);
@@ -186,7 +186,7 @@ async function shot(page, name, width) {
         const {ctx, page} = await open(browser, width, fixture, 'p/HE-R001');
         await page.waitForSelector('.summary h1');
         assert.equal(await page.locator('.summary .eyebrow').count(), 0);
-        assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour');
+        assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour, Jersey');
         assert.ok(!(await page.locator('.facts-list dt').allTextContents()).includes('Operation'));
         assert.equal(await page.locator('.stage-track > *').count(), 17);
         await page.waitForFunction(() => document.querySelector('.stage-frame img').naturalWidth > 0);
