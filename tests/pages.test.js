@@ -59,6 +59,9 @@ async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = 
   return {w, $, errors, scrolls, near: s => near.forEach(f => f(s)), app: $("#app"), answer: async () => { answer(); await new Promise(r => setTimeout(r, 20)); }};
 }
 
+// Back, and the page drawn: jsdom answers later than any fixed wait on a busy machine.
+const back = w => new Promise(done => { w.addEventListener("popstate", () => setTimeout(done), {once: true}); w.history.back(); });
+
 test("home drawn by the server: nothing already on screen is redrawn, hidden or scrolled", async () => {
   const {w, $, app, errors, scrolls, answer} = await open("/");
   const kept = [".hero h1", ".hero .ph", ".hero-home", ".parishes a", ".latest .card", "#team h2"], nodes = kept.map($);
@@ -342,7 +345,7 @@ test("back from a home, the list is where the visitor left it", async () => {
   w.scrollTo = o => scrolls.push(o.top);
   $("#grid .card").click();
   assert.equal(scrolls.at(-1), 0);
-  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  await back(w);
   assert.equal($("h1").textContent, "Property for sale and to rent in Jersey");
   assert.equal(scrolls.at(-1), 1200);
 });
@@ -479,12 +482,12 @@ test("a photo travels only where the browser knows how, and the page changes at 
   const show = (el, bottom) => { Object.defineProperty(el, "naturalWidth", {value: 640}); el.getBoundingClientRect = () => ({top: bottom - 100, bottom}); };
   show(img(), 0); img().click();
   assert.deepEqual([calls, w.location.pathname], [[], "/p/HE-R002"], "a photo out of sight does not");
-  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  await back(w);
   show(img(), 300); img().click();
   assert.deepEqual([calls, $("h1").textContent, w.document.activeElement.id], [["home-photo"], 'Home "2" <b>', "app"]);
   await new Promise(r => setTimeout(r));
   assert.equal($("[style*=view-transition-name]"), null, "and nothing keeps the name");
-  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  await back(w);
   w.matchMedia = () => ({matches: true}); show(img(), 300); img().click();
   assert.deepEqual([calls.length, w.location.pathname], [1, "/p/HE-R002"], "nor with reduced motion");
 });
