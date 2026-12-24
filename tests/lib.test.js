@@ -192,6 +192,19 @@ test('team photos accept only the two exact local paths', () => {
     assert.equal(L.safeTeamPhoto(value), null);
 });
 
+test("an operation alone means in Jersey, international is anywhere else, and a lodging house for sale is commercial too", () => {
+  const all = {region: "all", op: "all", beds: 0, max: 0}, ids = f => list.filter(p => L.matches(p, {...all, ...f})).map(p => p.id);
+  const list = [P({id: "jersey", operation: "sale"}), P({id: "france", operation: "sale", region: "international"}), P({id: "bath", operation: "rent", region: "uk"}),
+    P({id: "lodging", operation: "sale", type: "Registered Lodging House"}), P({id: "let", operation: "rent", type: "Lodging house"})];
+  assert.deepEqual(ids({}), ["jersey", "france", "bath", "lodging", "let"]);
+  assert.deepEqual(ids({op: "sale"}), ["jersey", "lodging"]);
+  assert.deepEqual(ids({op: "rent"}), ["let"]);
+  assert.deepEqual(ids({op: "business"}), ["lodging"]);
+  assert.deepEqual(ids({region: "international"}), ["france", "bath"]);
+  assert.deepEqual(ids({region: "uk"}), ["bath"]);
+  assert.deepEqual(ids({op: "sale", region: "international"}), ["france"], "an address with both, from before");
+});
+
 test("the Commercial button shows commercial properties, which never appear under Buy", () => {
   const shop = P({ id: "HE-C009", use: "commercial", operation: "sale", salePrice: 300000 });
   assert.equal(L.catalogOp(shop), "business");

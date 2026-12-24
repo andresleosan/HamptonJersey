@@ -1,39 +1,99 @@
-/* /properties and its categories. After base.css and home.css. */
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tabs button{min-height:44px;border:1px solid var(--field-line);border-radius:999px;background:none;padding:0 20px;font-size:13px;font-weight:600;cursor:pointer}
-.tabs button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
-.reg-cta{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px 24px;margin-top:48px;padding-top:32px;border-top:1px solid var(--line)}
-.reg-cta p{margin:0;color:var(--stone);max-width:52ch}
-@media (max-width:480px){.reg-cta .btn{width:100%;padding-inline:16px}}
-/* /properties: four photo categories; the hovered or focused button widens on desktop and its photo zooms. Text sits on a dark gradient for contrast. Stacked bands on phones; no motion when reduced. */
-.catalog h1{font-size:clamp(30px,4.4vw,52px);line-height:1.08}
-.catalog-lead{margin:16px 0 32px;max-width:62ch;font-size:16px}
-.catalog h2{margin:40px 0 8px}
-.op-buttons{display:flex;gap:12px;height:clamp(200px,26vw,320px);margin-bottom:28px}
-.op-buttons a{flex:1;min-width:0;position:relative;overflow:hidden;border:0;border-radius:var(--r-lg);padding:0;cursor:pointer;color:#fff;
-  background:#222;text-decoration:none;transition:flex .6s cubic-bezier(.2,.8,.2,1)}
-.op-ph{position:absolute;inset:0;background:#222 center/cover no-repeat;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
-/* Ink gradient: white text keeps ≥ 4.5:1 even on a light photo (darker on phones, where the text fills more of the band). */
-.op-buttons a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,21,21,.12),rgba(21,21,21,.78))}
-.op-txt{position:absolute;left:clamp(18px,2.4vw,28px);right:12px;bottom:clamp(16px,2.2vw,24px);z-index:1;display:grid;gap:8px}
-.op-txt b{font:400 clamp(24px,2.2vw,32px)/1.1 var(--display);letter-spacing:.01em;text-shadow:0 1px 14px rgba(0,0,0,.45)}
-.op-txt small{font-size:13px;font-weight:400;opacity:.92}
-.op-buttons a:is(:hover,:focus-visible){flex:1.6}
-.op-buttons a[aria-current]{outline:2px solid var(--ink);outline-offset:4px}
-.op-buttons a:is(:hover,:focus-visible) .op-ph,.op-buttons a[aria-current] .op-ph{transform:scale(1.04)}
-.op-buttons a:focus-visible{outline:3px solid var(--bronze);outline-offset:3px}
-.op-buttons a[aria-current] .op-txt b{text-decoration:underline 2px var(--bronze-on-dark);text-underline-offset:10px}
-.catalog-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:24px}
-.catalog-filters .field{width:180px}
-.catalog-filters .field:last-child{width:300px}
-@media (max-width:980px){.catalog-filters .tabs{width:100%}}
-@media (max-width:640px){.catalog-filters .field{flex:1 1 140px;width:auto}.catalog-filters .field:last-child{flex-basis:240px;width:auto}}
-.catalog .count{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 28px;color:var(--stone);font-size:13px}
-#show-all{min-height:44px;padding-inline:8px}
-@media (min-width:701px) and (max-width:1100px){.op-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.op-buttons a{height:200px}}
-@media (max-width:700px){.op-buttons{flex-direction:column;height:auto}
-  .op-buttons a::after{background:linear-gradient(180deg,rgba(21,21,21,.45),rgba(21,21,21,.82))}
-  .op-buttons a,.op-buttons a:is(:hover,:focus-visible),.op-buttons a[aria-current]{flex:none;height:140px}}
-@media (prefers-reduced-motion:reduce){.op-buttons a,.op-ph,.op-txt small::after{transition:none}
-  .op-buttons a:is(:hover,:focus-visible) .op-ph,.op-buttons a[aria-current] .op-ph{transform:none}}
-@media (prefers-reduced-motion:reduce) and (min-width:701px){.op-buttons a:is(:hover,:focus-visible),.op-buttons a[aria-current]{flex:1}}
+/* /properties and its categories: the filters and the island stay, the parishes go by. After base.css. */
+
+.catalog > .side { padding-top: clamp(10px, 1.2vw, 26px); }
+.catalog > .body { padding: 0 0 var(--s2); min-width: 0; }
+@media (min-height: 720px) and (min-width: 900px) {
+  /* all of it on one screen: the island is as tall as its width asks or as the words leave it, and goes when that is too little */
+  .catalog .stay { display: grid; grid-template-rows: auto auto minmax(0, calc(min(420px, 100vw / 3 - var(--m) - var(--s1)) * .64 + var(--hit))); align-content: space-between;
+    top: var(--s1); height: calc(100svh - var(--top) - clamp(20px, 2.4vw, 52px)); }
+  .guide { display: flex; flex-direction: column; container: guide / size; }
+  .guide .island { flex: 0 1 auto; min-height: 0; }
+  .guide .osm { flex: none; }
+  @container guide (max-height: 150px) { .guide > * { display: none; } }
+}
+.catalog .crumbs { padding: 0; }
+
+/* ---------- filters ---------- */
+.kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.kinds a { display: flex; justify-content: space-between; align-items: center; min-height: 48px; border-top: 1px solid var(--rule); font-size: max(1.0625rem, min(1.62vw, var(--size-lead))); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
+@media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
+.kinds [aria-current] { background: var(--white); color: var(--blue); margin-inline: -10px; padding-inline: 10px; }
+.narrow { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 14px; }
+.narrow [hidden] { display: block !important; visibility: hidden; } /* Max price waits for Buy or Rent with its place kept: nothing moves when it appears */
+@media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
+.count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: var(--hit); font-weight: 500; }
+.guide .island { max-width: 420px; margin-inline: auto; }
+.guide .now ~ .on, .guide .on:has(~ .now) { fill: var(--chart-lit); }
+
+/* ---------- one parish after another ---------- */
+.group { padding-top: var(--s2); }
+.group:first-child, .catalog .empty { padding-top: clamp(16px, 1.8vw, 34px); }
+.group > h2 { padding: 0 var(--m) .2em var(--s1); font-size: var(--size-group); color: var(--blue); }
+/* The rhythm comes from how many there are, not from anyone's choice: one, wide; the rest in threes, after the one or two pairs
+   that it takes to close every row (2, 4, 5 = 2 + 3, 7 = 2 + 2 + 3). pages.js says the same to each photo. */
+.homes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--s1) var(--gap); }
+@media (min-width: 600px) {
+  .homes > li { grid-column: span 2; }
+  .homes > li:only-child { grid-column: 1 / -1; }
+  .homes:has(> :nth-child(3n + 2):last-child) > li:nth-child(-n + 2), .homes:has(> :nth-child(3n + 4):last-child) > li:nth-child(-n + 4) { grid-column: span 3; }
+}
+.homes > li:only-child .ph { aspect-ratio: 2 / 1; }
+.homes > li:only-child .card { display: grid; grid-template-columns: 1fr auto; column-gap: 32px; }
+.homes > li:only-child .ph { grid-column: 1 / -1; }
+.homes > li:only-child .price { grid-area: 2 / 2; margin: 0; padding-right: var(--m); }
+.homes .card > :not(.ph) { padding-inline: var(--s1) 14px; }
+.homes .ph img { scale: 1.012; } /* some photos carry a grey line on their edge */
+.homes .meta { text-wrap: pretty; }
+.homes .status { white-space: nowrap; }
+.homes .card:visited h3 { color: var(--soft); }
+.catalog .empty { padding-inline: var(--s1) var(--m); }
+.body:has(.empty) .ask-us { display: none; } /* it says the same */
+/* more than twelve homes: smaller words, and one alone in its parish has its photo beside it; on a phone, all of them do */
+.many .homes > li:only-child .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
+.many .homes > li:only-child .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
+.many .homes > li:only-child .price { grid-area: auto; margin-top: 5px; padding-right: 14px; }
+.many .card :is(h3, .price) { font-size: var(--size-lead); }
+.many .group > h2 { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
+
+.ask-us { display: grid; gap: 18px; margin: var(--s2) var(--m) 0 var(--s1); padding-top: var(--s1); border-top: 1px solid var(--rule); }
+
+/* On a phone the photos under the first screen wait a second, out of their frames, while the page opens: a photo out of sight is
+   not asked for, and the first one gets the line to itself. */
+@keyframes wait { from, to { translate: 0 200%; } }
+@media (max-width: 599px) { #app:not([data-ready]) :is(.group + .group, li + li) .ph img { animation: wait 1s; } }
+
+@media (max-width: 899px) {
+  .catalog > .side { padding: 4px var(--m) 18px; }
+  .catalog .stay { gap: 14px; }
+  .kinds a { font-size: var(--size-lead); }
+  .guide, .catalog .side .osm { display: none; }
+  .ask-us { margin-right: var(--s1); }
+}
+@media (max-width: 599px) {
+  .homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .homes > li:only-child .ph { aspect-ratio: 3 / 2; }
+  .homes > li:only-child .card { display: block; }
+  .group > h2, .homes .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
+  .ask-us { margin-inline: var(--m); }
+  .kinds a { font-size: 1.0625rem; }
+  .many .homes { gap: 14px; }
+  .many .homes .card, .many .homes > li:only-child .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: 14px; padding-inline: var(--m); }
+  .many .homes .card > :not(.ph) { padding: 0 !important; }
+  .many .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
+}
+@media (max-width: 299px) {
+  .kinds, .narrow { grid-template-columns: minmax(0, 1fr); }
+  .narrow { row-gap: 14px; }
+  .narrow [hidden] { display: none !important; }
+  .many .homes .card, .many .homes > li:only-child .card { display: block; }
+  .many .homes .ph { margin-bottom: 14px; }
+}
+@media print {
+  .guide, .kinds, .narrow, .ask-us, .count .linkbtn { display: none; }
+  .homes { grid-template-columns: repeat(3, 1fr); }
+  .homes > li { grid-column: auto !important; }
+  .homes > li:only-child { grid-column: 1 / -1 !important; }
+  .homes > li:only-child .card { grid-template: auto auto auto 1fr / 1fr 2fr; column-gap: var(--gap); }
+  .homes > li:only-child .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
+  .homes > li:only-child .price { grid-area: auto; margin-top: 5px; }
+}
