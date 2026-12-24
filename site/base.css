@@ -3,7 +3,7 @@
    The sea stays, the land goes by: blue holds what stays put (where, how much, who), light holds what you read.
    Every colour, size and space is a variable of :root. The zone sheets come after it: home, catalog, listing, content, forms. */
 
-@font-face { font-family: Land; src: url(/assets/fonts/land.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: Land; src: url(/assets/fonts/land-2.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
 @font-face { font-family: Sea; src: url(/assets/fonts/sea.woff2) format("woff2"); font-weight: 400 500; font-style: italic; font-display: swap; }
 /* the system letter wears the same measures until ours arrives: nothing moves */
 @font-face { font-family: "Land fallback"; src: local("Arial"), local("Liberation Sans"); size-adjust: 95%; ascent-override: 105.8%; descent-override: 31%; line-gap-override: 0%; }
@@ -40,13 +40,15 @@
   --size-hint: .9375rem;
   --size-small: .875rem;
   /* measure */
-  --m: clamp(20px, 3.2vw, 64px);     /* page margin */
+  /* page margin; with the phone on its side, never under the notch */
+  --m: max(clamp(20px, 3.2vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --t1: 8px; --t2: 14px; --t3: 22px; /* tight: between the lines of one thing, between two things, between two groups */
   --s1: clamp(20px, 2.2vw, 36px);    /* inside a piece */
   --s2: clamp(40px, 4.6vw, 80px);    /* between pieces */
   --s3: clamp(64px, 7.6vw, 144px);   /* between chapters */
   --gap: 8px;                        /* between photos of one home */
   --column: 38rem;                   /* longest line of text */
-  --top: 88px;                       /* header */
+  --top: clamp(88px, 6.2vw, 128px);  /* header */
   --hit: 44px;                       /* smallest target */
   --field: 54px;                     /* height of a field and a button */
   /* movement */
@@ -92,10 +94,14 @@ a.num, p a[href^="tel:"], time { white-space: nowrap; }
 .wrap { padding-inline: var(--m); }
 
 /* ---------- voices ---------- */
-/* A listing's name. nameFit (pages.js) gives its container --w (wide screen), --w-s (phone) and --l (lines). */
+/* A listing's name. nameFit (pages.js) gives its container --w (wide screen) and --w-s (phone), the width of its longest line in em, --l,
+   its lines, and --lsb, the white before its first letter: taken back, the ink starts on the margin. */
 .named h1, .name { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w, 6.6))); font-size: var(--size); font-weight: var(--weight-name); line-height: .9; letter-spacing: -.035em; text-wrap: balance; }
 .named.long h1 { --size: var(--size-voice); line-height: 1.04; letter-spacing: -.025em; max-width: 26em; }
-/* A parish. ss20 raises the t of "St", as on old charts; the text stays "St Martin". */
+.named[style] h1, .named h1 span, .flush { margin-left: calc(-1em * var(--lsb, 0)); }
+@media (min-width: 900px) { .named:not(.long) h1 { white-space: nowrap; } } /* its breaks are written */
+/* A parish. ss20 raises the t of "St", as on old charts; the text stays "St Martin". Any large word of one line takes the style of
+   fitLine and .flush: it starts on the margin, and set at (width there is) / --w it ends on the other. */
 .parish { font-weight: var(--weight-name); font-feature-settings: "ss20"; font-size: var(--size-parish); line-height: .88; letter-spacing: -.035em; }
 /* The agency speaking: only on the sea. */
 .voice { font-family: var(--sea-voice); font-style: italic; font-size: var(--size-voice); line-height: 1.04; letter-spacing: -.012em; text-wrap: balance; }
@@ -131,36 +137,72 @@ a.num, p a[href^="tel:"], time { white-space: nowrap; }
 .linkbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline 1px; text-underline-offset: .22em; cursor: pointer; }
 .linkbtn:hover { text-decoration-thickness: 2px; }
 
-/* ---------- header ---------- */
-.top { position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; gap: clamp(14px, 2.2vw, 40px); min-height: var(--top); padding: 8px var(--m); }
+/* ---------- header: it grows with the window; what you look at, then what you do ---------- */
+.top { --word: clamp(1.0625rem, .9rem + .2vw, 1.25rem); position: relative; z-index: 20; display: flex; flex-wrap: wrap; align-items: center; min-height: var(--top); padding: var(--t1) var(--m); }
 .top a { text-decoration: none; }
-.top a:hover, .menu-btn:hover { text-decoration: underline 2px; text-underline-offset: .35em; }
+@media (hover: hover) { .top a:not(.btn):hover, .menu-btn:hover { text-decoration: underline 2px; text-underline-offset: .35em; } }
 .logo { flex: none; display: flex; align-items: center; min-height: var(--hit); margin-right: auto; overflow: hidden; }
-.logo svg { flex: none; height: 56px; width: auto; max-width: none; }
-nav.main { display: flex; gap: clamp(18px, 2vw, 36px); }
-nav.main a, .tel, .nav-cta, .menu-btn { display: inline-flex; align-items: center; min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; }
-.top [aria-current] { text-decoration: underline 2px; text-underline-offset: .35em; }
+.logo svg { flex: none; height: clamp(56px, 3.9vw, 80px); width: auto; max-width: none; }
+nav.main { display: flex; gap: clamp(20px, 2vw, 40px); }
+nav.main a:not(.btn) { padding-inline: 10px; margin-inline: -10px; } /* "Let" is a short word to press */
+.nav-rest { display: contents; }
+nav.main a, .tel, .nav-cta.btn, .menu-btn { display: inline-flex; align-items: center; min-height: var(--hit); font-size: var(--word); font-weight: 500; white-space: nowrap; }
+.nav-cta.btn { margin: 0 32px 0 48px; }
+/* where you are: a point of granite under the word */
+.top [aria-current] { position: relative; }
+.top [aria-current]::after { content: ""; position: absolute; left: calc(50% - 4px); bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--here); }
+.nav-cta[aria-current]::after { bottom: -14px; }
 nav.main .nav-more, .tel-call, .menu-btn { display: none; }
-.menu-btn { gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; }
+.menu-btn { gap: 10px; border: 0; background: none; cursor: pointer; }
 .menu-btn i { width: 20px; height: 9px; border: solid currentColor; border-width: 2px 0; }
 .menu-btn .when-open, .menu-btn[aria-expanded=true] .when-shut { display: none; }
 .menu-btn[aria-expanded=true] .when-open { display: inline; }
 .menu-btn[aria-expanded=true] i { height: 0; border-bottom-width: 0; }
+/* The menu starts on the axis of the text, a third of the page and --s2; the way to us ends on the margin. */
+@media (min-width: 1340px) {
+  .top { display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) 1fr auto auto; }
+  .logo { justify-self: start; }
+}
 @media (max-width: 1240px) {
-  .menu-btn, nav.main .nav-more { display: inline-flex; }
-  .nav-cta { display: none; }
-  /* open, it takes the whole screen behind the header's own line, wherever the page was */
-  nav.main { display: none; position: fixed; z-index: -1; inset: 0; padding: calc(var(--top) + 8px) var(--m) 32px; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); flex-direction: column; align-items: flex-start; gap: 2px; }
+  .menu-btn, nav.main a.nav-more { display: inline-flex; }
+  .top .nav-cta { display: none; }
+  .tel, .menu-btn { min-width: var(--hit); justify-content: center; padding: 0 10px; }
+  .menu-btn { margin-right: -10px; } /* the word stays on the margin */
+  /* Open, it takes the whole screen behind the header's own line, wherever the page was: four large ways in, the others under them,
+     and at the foot, where the thumb is, what the agency asks for and its phone. */
+  nav.main { display: none; position: fixed; z-index: -1; inset: 0; padding: calc(var(--top) + var(--t1)) var(--m) calc(var(--t3) + env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); flex-direction: column; align-items: stretch; gap: 0; }
   nav.main.open { display: flex; transition: opacity var(--quick) var(--ease); }
   @starting-style { nav.main.open { opacity: 0; } }
-  nav.main a { min-height: 50px; padding: 2px 0; font-size: clamp(1.625rem, 1.2rem + 2vw, 2.25rem); font-weight: 460; letter-spacing: -.025em; line-height: 1.1; white-space: normal; }
+  .top:has(nav.main.open) > .tel { visibility: hidden; } /* it is at the foot */
+  nav.main > a:not(.btn) { align-self: flex-start; min-height: 52px; font-size: clamp(2rem, 1.35rem + 2.8vw, 2.75rem); font-weight: 460; letter-spacing: -.03em; line-height: 1.1; }
+  nav.main .nav-kinds { display: flex; gap: 0 26px; margin: -4px 0 var(--t2); }
+  .nav-kinds a, .nav-rest a { font-size: 1.125rem; }
+  nav.main .nav-rest { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(18px, 6vw, 40px); margin: var(--t2) 0 var(--t3); padding-top: var(--t2); border-top: 1px solid var(--rule); }
+  .nav-rest a { justify-self: start; }
+  nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t2) 20px; margin-top: auto; }
+  .nav-end .btn { grid-column: 1 / -1; min-height: 60px; font-size: 1.1875rem; justify-content: center; }
+  .nav-end .phone-lg { font-size: var(--size-title); }
+  .nav-end p { justify-self: end; font-size: var(--size-hint); text-align: right; }
+  nav.main .island { display: block; position: absolute; z-index: -1; width: 190%; left: 34%; top: 22%; }
+  nav.main [aria-current]::after { left: auto; right: -18px; bottom: calc(50% - 5px); }
 }
+@media (min-width: 600px) and (max-width: 1240px) { /* and on its side, or on a tablet, the two halves */
+  nav.main.open { display: grid; grid-template: repeat(5, auto) 1fr / 1fr 1fr; column-gap: var(--s2); }
+  nav.main > a, .nav-kinds { grid-column: 1; justify-self: start; }
+  nav.main .nav-rest { grid-area: 1 / 2 / 4 / 3; align-self: start; margin: 0; padding: 0; border: 0; }
+  nav.main .nav-end { grid-area: 4 / 2 / 7 / 3; align-self: end; margin: 0; }
+  nav.main .island { width: 120%; top: 10%; }
+}
+@media (min-width: 600px) and (max-width: 1240px) and (min-height: 700px) { nav.main > a:not(.btn) { min-height: 80px; font-size: 4rem; } nav.main .nav-kinds { margin-bottom: var(--t3); } .nav-kinds a, .nav-rest a { font-size: 1.25rem; } }
+@media (max-width: 1240px) and (max-height: 480px) { nav.main .island { width: 66%; left: 38%; } } /* nothing to scroll to under the last line */
 
 /* without JavaScript there is no button to press: the links are there, in lines under the logo */
 @media (max-width: 1240px) and (scripting: none) {
-  .menu-btn { display: none; }
+  .menu-btn, .nav-end :is(.phone-lg, p), nav.main .island { display: none !important; }
   nav.main { display: flex; position: static; order: 1; flex: 1 0 100%; flex-flow: row wrap; gap: 0 20px; padding: 0; }
-  nav.main a { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
+  nav.main .nav-kinds, nav.main .nav-rest, nav.main .nav-end { display: contents; }
+  .nav-end .btn { flex: none; width: auto; min-height: var(--hit); padding: 0 14px; font-size: 1.0625rem; }
+  nav.main > a, .nav-kinds a, .nav-rest a { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
 }
 
 /* ---------- breadcrumbs: one line, whatever the name ---------- */
@@ -212,7 +254,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .card:hover h3 { text-decoration: underline 2px; text-underline-offset: .16em; }
 .card:focus-visible { outline-offset: 5px; }
 .card .ph { aspect-ratio: 3 / 2; margin-bottom: 14px; }
-.card .meta { margin-top: 5px; font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
+.card .meta { text-wrap: pretty; margin-top: 5px; font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
 .card .keys { margin-top: 5px; font-size: var(--size-data); font-weight: 500; line-height: 1.4; }
 .card .price { margin-top: 5px; font-size: var(--size-title); line-height: 1.2; letter-spacing: -.02em; }
 .card .parish { font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4.25rem); color: var(--blue); margin-bottom: .16em; }
@@ -226,6 +268,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .ledger li { border-top: 1px solid var(--rule); }
 .ledger li:last-child { border-bottom: 1px solid var(--rule); }
 .ledger a { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px 32px; align-items: baseline; padding: clamp(16px, 1.7vw, 30px) 0 clamp(18px, 1.9vw, 32px); text-decoration: none; }
+@media (min-width: 900px) { .split > .body.ledger a, .split > .body .ledger a { grid-template-columns: calc((100% + var(--m) + var(--s2)) / 2 - 32px) minmax(0, 1fr); } } /* its second column starts at two thirds of the page and --s2 */
 .ledger :is(h2, h3, b) { font-weight: 460; font-size: var(--size-heading); line-height: 1.04; letter-spacing: -.028em; text-wrap: balance; }
 .ledger a:hover :is(h2, h3, b) { text-decoration: underline 2px; text-underline-offset: .14em; }
 
@@ -274,34 +317,44 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
 .notice { padding: 16px 0 18px; border-block: 2px solid; }
 
 /* ---------- footer: the office, on its island ---------- */
-.foot { display: grid; grid-template-columns: 1.35fr 1fr 1fr 1fr; gap: 0 var(--s1); padding: 0 var(--m); }
-.foot-place { position: relative; grid-column: 1 / -1; display: flex; align-items: center; height: 38vw; margin: 0 calc(-1 * var(--m)) var(--s2); padding: 0 var(--m); overflow: hidden; }
-.foot-place .island { position: absolute; max-width: none; width: 104vw; left: 16vw; top: -27vw; }
-.foot-place use { stroke-width: 1.3; }
-.foot-place .ring { fill: none; stroke: var(--ink); stroke-width: 2.4; }
-.office { position: relative; width: min-content; font-size: 12.4vw; font-weight: var(--weight-name); line-height: .88; letter-spacing: -.035em; }
-.office span { white-space: nowrap; }
+/* Two heights of one piece. Low: the south coast under one line. Whole: where a story ends, the home page, /about and /contact; their
+   own anchors say so (#team, #viewing), with nothing to mark. The coast meets the top edge a third of the way across, so after a page
+   that ends in a blue column nothing is cut in the middle of the blue. --x, --y: that point, in widths of the drawing; --h: from there to the sea. */
+.foot { --isle: 62vw; --x: .1255; --y: .401; --h: .228; display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) repeat(2, calc((100% + 2 * var(--m)) / 6)) minmax(0, 1fr); padding: 0 var(--m); }
+.foot-place { position: relative; grid-column: 1 / -1; display: flex; align-items: center; height: calc(var(--isle) * var(--h)); margin: 0 calc(-1 * var(--m)) var(--t2); padding: 0 var(--m); overflow: hidden; }
+.foot-place .island { position: absolute; max-width: none; width: var(--isle); left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
+.foot-place use { stroke-width: 1.6; }
+.foot-place .ring { fill: none; stroke: var(--ink); stroke-width: 3; }
+.office { position: relative; margin-left: -.031em; font-size: var(--size-group); font-weight: var(--weight-name); line-height: .88; letter-spacing: -.035em; white-space: nowrap; }
+.foot h2, .foot address p { display: flex; flex-wrap: wrap; align-content: center; gap: 0 .3em; min-height: var(--hit); }
 .foot h2 { font-weight: 600; font-size: var(--size-data); }
 .foot a { text-decoration: none; }
 .foot a:hover { text-decoration: underline 1px; }
-.foot :is(address, nav) a { display: flex; align-items: center; min-height: var(--hit); width: fit-content; overflow-wrap: anywhere; }
+.foot :is(address, nav) a { display: flex; align-items: center; min-height: var(--hit); width: fit-content; line-height: 1.2; overflow-wrap: anywhere; }
 .foot .big { font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; }
-.foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--s2) calc(-1 * var(--m)) 0; padding: 8px var(--m) 14px; border-top: 1px solid var(--rule); font-size: var(--size-small); }
+.foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--t2) calc(-1 * var(--m)) 0; padding: var(--t1) var(--m); border-top: 1px solid var(--rule); font-size: var(--size-small); }
 .foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .foot .legal a:last-child { margin-left: auto; }
+body:has(#team, #viewing) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
+body:has(#team, #viewing) .foot-place { margin-bottom: var(--s1); }
+body:has(#team, #viewing) .foot-place use { stroke-width: 1.3; }
+body:has(#team, #viewing) .office { width: min-content; font-size: 12.4vw; white-space: normal; }
+.office span { white-space: nowrap; }
 
 /* ---------- a page or a home that is not here: also site/404.html ---------- */
 .lost { padding-bottom: var(--s3); }
-.lost h1 { padding: clamp(14px, 3vw, 60px) var(--m) var(--s2); font-weight: var(--weight-name); font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
+.lost h1 { padding: clamp(14px, 3vw, 60px) var(--m) var(--s2); font-weight: var(--weight-name); margin-left: -.019em; font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
 .lost .split > :is(.side, .body) { padding-block: 0; }
 /* 404.html: the wrong number, struck out, and ours on its plate */
 .lost:has(.door) { min-height: calc(100svh - var(--top)); } /* the homes that come after it move nothing in sight */
-.door { display: flex; align-items: flex-end; gap: var(--s2); padding: var(--s1) var(--m) var(--s2); }
-.door p { flex: none; font-size: 19vw; font-weight: var(--weight-name); line-height: .86; letter-spacing: -.045em; white-space: nowrap; }
-.door s { position: relative; color: var(--chart); text-decoration: none; }
-.door s::after { content: ""; position: absolute; inset: 47% -.05em auto -.02em; border-top: .035em solid var(--fg); }
-.door b { display: inline-block; padding: 0 .09em .06em .05em; background: var(--here); color: var(--here-fg); font-weight: inherit; }
-.lost .door h1 { padding: 0; font-weight: 400; font-size: var(--size-voice); line-height: 1.04; letter-spacing: -.012em; }
+/* three pieces on two axes: the number from the margin, our plate where the text starts, and the last line of the words on their foot */
+.door { display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) auto minmax(0, 1fr); padding: var(--s1) var(--m) var(--s2); }
+.door p { display: contents; }
+.door :is(s, b) { align-self: last baseline; justify-self: start; font-size: 19vw; font-weight: var(--weight-name); line-height: .86; letter-spacing: -.045em; white-space: nowrap; }
+.door s { position: relative; margin-left: -.031em; color: var(--chart); text-decoration: none; }
+.door s::after { content: ""; position: absolute; inset: 47% -.023em auto .031em; border-top: .035em solid var(--fg); } /* from the ink of the first 4 to that of the last */
+.door b { padding: 0 .06em .06em .03em; background: var(--here); color: var(--here-fg); }
+.lost .door h1 { align-self: last baseline; margin: 0; padding: 0 0 0 var(--s1); font-weight: 400; font-size: var(--size-voice); line-height: 1.04; letter-spacing: -.012em; }
 /* three homes at the end of a page: a listing's, and those that are not here */
 .similar { padding: var(--s2) 0; }
 .similar > h2 { padding-inline: var(--m); }
@@ -320,25 +373,28 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
 @media (max-width: 899px) { .island.named-map text:not(.count) { display: none; } .island.named-map .count { font-size: 52px; } }
 @media (max-width: 1023px) { :root { --top: 72px; } .logo svg { height: 46px; } }
 @media (max-width: 899px) {
-  :root { --size-parish: 17vw; --size-group: 15vw; --m: clamp(14px, 5.128vw, 44px); }
+  :root { --size-parish: 17vw; --size-group: 15vw; --m: max(clamp(14px, 5.128vw, 44px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
   .named h1, .name { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s, 4.4))); }
   .split { grid-template-columns: minmax(0, 1fr); }
   .split > .side { padding: var(--s2) var(--m); }
   .split > .body { padding: var(--s2) var(--m); }
   .stay { position: static; }
-  .foot { grid-template-columns: 1fr 1fr; gap: 24px var(--s1); }
-  .foot-place { height: auto; margin-bottom: 0; padding-top: 58vw; }
-  .foot-place .island { width: 196vw; left: -54vw; top: -56vw; }
-  .office { width: auto; font-size: 17vw; }
-  .foot address { grid-column: 1 / -1; }
-  /* the third list has the row to itself, and its links go along it */
-  .foot nav:last-of-type { grid-column: 1 / -1; }
-  .foot nav:last-of-type ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
-  .foot .legal { margin-top: 12px; }
-  .foot .legal a:last-child { margin-left: 0; }
+  .foot { --isle: 150vw; --y: .391; --h: .238; grid-template-columns: 1.3fr 1fr 1fr; gap: 0 var(--s1); }
+  .foot-place { align-items: flex-end; }
+  .foot-place .island { left: -12vw; }
+  .office { font-size: 11vw; padding-bottom: .2em; }
+  .foot address { grid-row: 2 / span 2; }
+  /* the third list has no title to see, and goes along one line */
+  .foot-firm { grid-column: 2 / -1; border-top: 1px solid var(--rule); }
+  .foot-firm h2 { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .foot-firm ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  body:has(#team, #viewing) .foot { --isle: 196vw; --y: .2826; --h: .345; }
+  body:has(#team, #viewing) .foot-place .island { left: -49vw; }
+  body:has(#team, #viewing) .office { width: auto; font-size: 17vw; }
   .lost .split > .body { padding-top: 24px; }
-  .door { flex-direction: column; align-items: flex-start; gap: 22px; }
-  .door p { font-size: 27.5vw; }
+  .door { grid-template-columns: auto 1fr; gap: var(--t3) 5vw; }
+  .door :is(s, b) { font-size: 27.5vw; }
+  .lost .door h1 { grid-column: 1 / -1; padding: 0; }
   body:has(.mbar) .btn.chat-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 899px) {
@@ -357,6 +413,11 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .similar-homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .similar-homes .card > :not(.ph) { padding-inline: var(--m); }
   .logo svg { height: 42px; }
+  .foot { grid-template-columns: 1.1fr 1fr; }
+  .foot address, .foot-firm { grid-column: 1 / -1; grid-row: auto; }
+  .foot address { margin-bottom: var(--t2); } .foot address h2 { display: none; } .foot address p { min-height: 0; padding-block: 4px; } /* the address goes on from the large words */
+  .foot-firm { margin-top: var(--t1); }
+  .foot .legal { gap: 0 18px; }
   .menu-btn i { display: none; }
   .tel, .menu-btn { font-size: 1rem; }
   table.stack, table.stack :is(caption, tbody, tr, th, td) { display: block; }
@@ -371,6 +432,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .phones a { font-size: var(--size-hint); white-space: nowrap; }
   .tel-no { display: none; } .tel-call { display: inline; }
   .logo svg { height: 38px; }
+  .foot { gap: 0 16px; } .foot nav a { font-size: 1rem; }
   table { font-size: var(--size-hint); }
 }
 /* a phone of 390 at 200 %: the house alone, "Call" and "Menu" */
@@ -379,7 +441,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .logo-letters { display: none; }
   .logo { width: 44px; }
   .logo svg { height: 44px; }
-  .foot { grid-template-columns: minmax(0, 1fr); }
+  .foot { grid-template-columns: minmax(0, 1fr); } .nav-end p { display: none; }
   .facts > div { grid-template-columns: minmax(0, 1fr); }
   .agent-mini, .crumbs ol { flex-wrap: wrap; }
   .crumbs li { white-space: normal; }
@@ -410,7 +472,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .stay { position: static; }
   .split > .side, .split > .body { padding: 0 0 6mm; }
   .foot { padding: 6mm 0 0; border-top: 1pt solid; } .foot address { columns: 2; }
-  .foot-place { display: block; height: auto; margin: 0; padding: 0; } .office { width: auto; font-size: 14pt; letter-spacing: 0; }
+  .foot-place { display: block; height: auto; margin: 0; padding: 0; } body .foot .office { width: auto; margin: 0; padding: 0; font-size: 14pt; letter-spacing: 0; }
   .people { grid-template-columns: repeat(2, 1fr); padding: 4mm 0; } .people-say { grid-column: 1 / -1; } .portrait { width: 35mm; }
   .ink { background: none; } .ink img { mix-blend-mode: normal; }
   h1, h2, h3 { break-after: avoid; } figure, tr, .card, .foot, .facts > div { break-inside: avoid; }

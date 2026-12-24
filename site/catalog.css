@@ -36,7 +36,7 @@
 /* --start: where the words begin after the cut, here as in the text under a category's list */
 .catalog { --start: var(--s2); }
 .group > h2 { padding: 0 var(--m) .2em var(--start); }
-.group > .parish { font-size: var(--size-group); color: var(--blue); }
+.group > .parish { font-size: var(--size-group); color: var(--blue); white-space: nowrap; }
 .group > .heading { padding-bottom: .5em; } /* a place that is not one of the twelve: said, not shouted */
 /* The rhythm comes from how many there are, not from anyone's choice: homesHtml, in pages.js, says which go alone, in pairs or in threes. */
 .homes { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 var(--gap); }

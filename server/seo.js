@@ -125,7 +125,7 @@ const sheetReader = ({ request, env }) => async href => {
   if (!SHEETS.has(href)) {
     const r = await env.ASSETS.fetch(new URL(href, request.url)).catch(() => null);
     if (!r?.ok || !/^text\/css/.test(r.headers.get("content-type"))) return null; // the link stays and the browser asks for it
-    SHEETS.set(href, await r.text());
+    SHEETS.set(href, (await r.text()).replace(/\/\*[\s\S]*?\*\/\s*/g, "")); // the comments stay in the file
   }
   return SHEETS.get(href);
 };

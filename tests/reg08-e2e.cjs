@@ -23,28 +23,27 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       const form=page.locator('.apply form'), next=form.locator('button[type=submit]');
       const choice=async(name,value)=>form.locator(`input[name="${name}"][value="${value}"] + span`).click();
       await choice('search_category','residential');await choice('operation','rent');await next.click();
-      await choice('area_answer','selected');await choice('parishes_wanted','St Helier');await form.getByRole('switch',{name:'Location must-have',exact:true}).click();
+      await choice('area_answer','selected');await choice('parishes_wanted','St Helier');
       await next.click();await choice('bedrooms_min','2');
-      const beds=form.getByRole('switch',{name:'Bedrooms must-have',exact:true});await beds.focus();await page.keyboard.press('Space');assert.equal(await beds.getAttribute('aria-checked'),'true');
+      const need=name=>form.getByRole('checkbox',{name,exact:true}), beds=need('Two bedrooms or more'), park=need('Parking for two');
       await next.click();await next.click();assert.match(await form.locator('#e-parking_spaces').textContent(),/Choose/);
       await choice('parking_spaces','2');await choice('pets','dog');
-      const park=form.getByRole('switch',{name:'Parking must-have',exact:true});await park.click();
       await form.locator('[data-pets-mandatory]').waitFor({state:'visible'});
-      assert.equal(await form.getByRole('switch',{name:'Pets must-have',exact:true}).count(),0);
-      await park.click();assert.equal(await form.locator('[name=parking_spaces]:checked').inputValue(),'2');await park.click();
+      assert.equal(await form.locator('[data-must=pets]').count(),0);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
-      const box=await park.boundingBox(), header=await park.locator('..').boundingBox(), question=await park.locator('xpath=preceding-sibling::*[1]').boundingBox();
-      // Beside its question the switch goes to the right edge; where they do not fit on one line, under the question's first letter.
-      const under=box.y>=question.y+question.height-1;
-      assert.ok(under?Math.abs(box.x-header.x)<3:Math.abs(box.x+box.width-header.x-header.width)<3,`switch aligned ${JSON.stringify({box,header,question})}`);if(width===1280)assert.equal(under,false);
       await page.screenshot({path:`${shots}/public-parking-${width}.png`,fullPage:true});
-      await form.getByRole('button',{name:'Back',exact:true}).click();assert.equal(await beds.getAttribute('aria-checked'),'true');await next.click();assert.equal(await park.getAttribute('aria-checked'),'true');
-      await next.click();await form.locator('[name=budget_max]').fill('2000');await form.locator('[name=budget_stretch]').fill('2200');
-      await form.getByRole('switch',{name:'Budget must-have',exact:true}).click();assert.match(await form.locator('#budget-limit').textContent(),/including your stretch: £2,200 per month/);await next.click();
+      await next.click();await form.locator('[name=budget_max]').fill('2000');await form.locator('[name=budget_stretch]').fill('2200');await next.click();
+      // What is essential is asked once, of what was answered.
+      assert.deepEqual(await form.locator('.needs label:visible').allInnerTexts(),['St\u00a0Helier','Two bedrooms or more','Parking for two','Up to £2,200 a month']);
+      await need('St\u00a0Helier').check();await beds.focus();await page.keyboard.press('Space');assert.equal(await beds.isChecked(),true);
+      await park.check();await park.uncheck();await park.check();
+      await need('Up to £2,200 a month').check();assert.match(await form.locator('#budget-limit').textContent(),/including your stretch: £2,200 per month/);
+      const back=form.getByRole('button',{name:'Back',exact:true});await back.click();await back.click();
+      assert.equal(await form.locator('[name=parking_spaces]:checked').inputValue(),'2');await next.click();await next.click();assert.equal(await park.isChecked(),true);assert.equal(await beds.isChecked(),true);
       await choice('household_children_status','known');await form.locator('[name=household_children]').fill('2');
       await form.locator('[data-child-age]').nth(0).selectOption('0');await form.locator('[data-child-age]').nth(1).selectOption('7');
-      const children=form.getByRole('switch',{name:'Children must-have',exact:true});await children.click();await children.click();
-      assert.deepEqual(await form.locator('[data-child-age]').evaluateAll(es=>es.map(e=>e.value)),['0','7']);await children.click();
+      const children=need('A home that suits children');await children.check();await children.uncheck();
+      assert.deepEqual(await form.locator('[data-child-age]').evaluateAll(es=>es.map(e=>e.value)),['0','7']);await children.check();
       const stored=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('hampton-apply')));
       assert.equal(stored.a.household_children_ages,undefined);assert.equal(stored.a.household_children,undefined);assert.equal(stored.a.requirement_priorities.values.children,undefined);
       await page.screenshot({path:`${shots}/public-children-${width}.png`,fullPage:true});
@@ -71,7 +70,7 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       assert.ok(overflow.scroll<=overflow.width,JSON.stringify(overflow));await page.evaluate(()=>document.documentElement.style.zoom='');
     }
     assert.deepEqual(errors,[]);
-    console.log('REG08 public/panel 1280 and 390: switches, ages, validation, Back, keyboard, storage, submission, error retry, reload, zoom passed.');
+    console.log('REG08 public/panel 1280 and 390: essentials, ages, validation, Back, keyboard, storage, submission, error retry, reload, zoom passed.');
     if(process.env.REG08_MCP){
       writeFileSync('/tmp/reg08-browser.json',JSON.stringify({url:BASE,cookies,applicantId}),{mode:0o600});
       console.log('Local REG08 fixture ready for MCP; state is private in /tmp/reg08-browser.json.');

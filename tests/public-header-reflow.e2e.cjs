@@ -23,8 +23,14 @@ const BASE = process.env.BASE;
         await menu.focus(); await page.keyboard.press('Space');
         assert.equal(await menu.getAttribute('aria-expanded'),'true');
         assert.equal(await header.getByRole('button',{name:'Close',exact:true}).count(),1);
-        assert.equal(await nav.getByRole('link',{name:'Free valuation',exact:true}).evaluate(el=>el===document.activeElement),true);
+        assert.equal(await nav.getByRole('link',{name:'Properties',exact:true}).evaluate(el=>el===document.activeElement),true);
+        // What someone looking to rent and an owner ask for are both there; nothing is smaller than a finger.
+        for (const name of ['Rent','Let','Free valuation','01534 727582']) assert.equal(await nav.getByRole('link',{name,exact:true}).isVisible(),true,name);
+        const small=()=>page.evaluate(()=>[...document.querySelectorAll('header.top a,header.top button')].filter(el=>el.checkVisibility({visibilityProperty:true}))
+          .map(el=>[el.textContent.trim(),Math.round(el.getBoundingClientRect().width),Math.round(el.getBoundingClientRect().height)]).filter(([,w,h])=>w<44||h<44));
+        assert.deepEqual(await small(),[]);
         await page.keyboard.press('Escape'); assert.equal(await menu.getAttribute('aria-expanded'),'false');
+        assert.deepEqual(await small(),[]);
         assert.equal(await menu.evaluate(el=>el===document.activeElement),true);
       }
       if (width===390) {
@@ -36,7 +42,7 @@ const BASE = process.env.BASE;
         assert.ok(geometry.elements.every(el=>el.left>=-1 && el.right<=geometry.width+1),JSON.stringify(geometry));
         await menu.focus(); await page.keyboard.press('Enter');
         assert.equal(await menu.getAttribute('aria-expanded'),'true');
-        assert.equal(await nav.getByRole('link',{name:'Free valuation',exact:true}).evaluate(el=>el===document.activeElement),true);
+        assert.equal(await nav.getByRole('link',{name:'Properties',exact:true}).evaluate(el=>el===document.activeElement),true);
         await page.keyboard.press('Escape'); assert.equal(await menu.getAttribute('aria-expanded'),'false');
         assert.equal(await menu.evaluate(el=>el===document.activeElement),true);
       }

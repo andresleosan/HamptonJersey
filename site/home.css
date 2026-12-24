@@ -7,7 +7,7 @@
 .hero-does { grid-area: does; align-self: end; display: grid; justify-items: start; gap: 20px; padding: 20px var(--s1) 0 var(--m); }
 .hero-here { grid-area: here; display: flex; align-items: flex-end; gap: clamp(28px, 4vw, 84px); padding: clamp(14px, 1.7vw, 34px) var(--m) clamp(22px, 2.2vw, 44px); }
 /* --w: the width of the name in em (homeHtml). A long one is set smaller, so that the home always fits beside it. */
-.hero-here .parish { flex: none; max-width: 100%; margin-left: -.04em; font-size: min(var(--size-parish), calc(62vw / var(--w))); }
+.hero-here .parish { flex: none; white-space: nowrap; max-width: 100%; font-size: min(var(--size-parish), calc(62vw / var(--w))); }
 .hero-home { min-width: 0; text-decoration: none; padding-bottom: .4vw; }
 .hero-home h2, .hero-home .price { font-size: clamp(1.625rem, 1.1rem + 1.35vw, 3rem); line-height: 1.12; letter-spacing: -.025em; }
 .hero-home h2 { font-weight: 500; text-wrap: balance; text-decoration: underline 1px; text-underline-offset: .16em; }

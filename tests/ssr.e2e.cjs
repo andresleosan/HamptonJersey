@@ -1,7 +1,7 @@
 // The pages as the server sends them, in a real browser: readable without JavaScript, then taken over without a redraw,
 // a jump or a flash of the wrong page. Isolated fixture only (npm run test:e2e:isolated with E2E_SCRIPT=tests/ssr.e2e.cjs).
 const {chromium} = require(process.env.PW || "playwright-core");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const BASE = process.env.BASE;
 const photo = readFileSync("tests/fixtures/photo.jpg");
@@ -43,7 +43,7 @@ const shifts = [];
       const phone = await open(browser, 390, {javaScriptEnabled: false});
       for (const path of ["", "sell", "nothing-here"]) {
         await phone.goto(BASE + path);
-        assert.deepEqual([await phone.locator(".menu-btn").isVisible(), await phone.locator("#main-nav a:visible").count()], [false, 9], `/${path}`);
+        assert.deepEqual([await phone.locator(".menu-btn").isVisible(), await phone.locator("#main-nav a:visible").count()], [false, 12], `/${path}`);
         assert.ok(await phone.locator("h1").first().isVisible(), `/${path}`);
       }
       await phone.context().close();

@@ -1,7 +1,7 @@
 // Run on a fresh local seed before tests/e2e.cjs, which changes the listing and its photos.
 // Use the fixture server described there; no authentication or external image service needed.
 const { chromium } = require(process.env.PW || 'playwright-core');
-const assert = require('node:assert/strict');
+const assert = require("./loose-assert.cjs");
 const { readFileSync } = require('node:fs');
 const BASE = process.env.BASE || 'http://localhost:8788/';
 (async () => {

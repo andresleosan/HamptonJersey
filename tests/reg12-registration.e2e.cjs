@@ -30,14 +30,11 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       if (!commercial) await choice('bedrooms_min','2');
       await next.click();
       if (!commercial) {
-        await choice('parking_spaces','unknown'); await choice('pets','unknown');
-        await form.getByRole('switch',{name:'Parking must-have',exact:true}).click();
-      }
-      await next.click();
-      if (!commercial) {
+        await choice('parking_spaces','unknown'); await choice('pets','unknown'); await next.click();
         await form.locator('[name=budget_max_rent]').fill('2000'); await form.locator('[name=budget_max_buy]').fill('500000');
       }
-      await next.click(); await next.click();
+      await next.click();
+      if (!commercial) { await form.getByRole('checkbox',{name:'Parking',exact:true}).check(); await next.click(); } // a home's own steps
       await form.locator('[name=name]').fill('Synthetic REG12 Applicant');
       await form.locator('[name=email]').fill(commercial?'reg12-commercial@example.test':'reg12-browser@example.test');
       await form.locator('[name=phone]').fill(commercial?'07797000998':'07797000997'); await form.locator('[name=privacy]').check();
@@ -48,10 +45,10 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       const receipt=page.locator('.apply .confirm'); await receipt.waitFor();
       assert.equal(await receipt.getAttribute('role'),'status');
       assert.equal(await receipt.evaluate(el=>document.activeElement===el),true);
-      assert.equal(await receipt.getByRole('heading',{level:2}).textContent(),'Thank you. Your search is with our team.');
+      assert.equal(await receipt.getByRole('heading',{level:2}).textContent(),'Thank you. We\u00a0have your search.');
       await receipt.locator('.who-answers').waitFor(); // the team comes in its own file
       const text=await receipt.innerText();
-      assert.match(text,/A new search is active straight away\. If you have registered before, the team looks at it with your earlier one first\. We will be in touch within one working day, and will ask about any details we need to confirm\./);
+      assert.match(text,/We will be in touch within one working day, and will ask about anything we need to check\. A new search is active straight away\. If you have registered before, we look at it with your earlier one first\./);
       assert.doesNotMatch(text,/Synthetic REG12|\d|match|found|already|on file|viewing/i);
       receipts.push(text);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
