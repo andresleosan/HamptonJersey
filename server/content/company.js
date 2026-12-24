@@ -42,7 +42,7 @@ const contactPage = { path: "/contact", type: "ContactPage", updated,
   crumbs: [["Home", "/"], ["Contact", "/contact"]] };
 export const contact = { ...contactPage, html: `<header class="call-us sea">${crumbsNav(contactPage.crumbs)}
 <div class="say"><h1 class="voice">${phrases(contactPage.h1)}</h1>
-<p class="lead">Call us, write to us, book a viewing here, or visit us at 42 Bath Street, St Helier, Jersey JE2 4ST, Channel Islands.</p>
+<p class="lead">Call us, write to us, book a viewing here, or visit us at 42 Bath Street, St Helier, Jersey <span class="ours">JE2 4ST</span>, Channel Islands.</p>
 <div class="btns"><a class="btn" href="#viewing">Book a viewing</a><a class="btn ghost" href="${OWNERS}">Sell or let your property</a></div></div>
 ${pages.isla({ on: ["St Helier"], office: "42 Bath Street" })}
 <a class="phone-name num" href="${TEL}">${PHONE}</a>
