@@ -72,14 +72,17 @@ test("one h1, unique ids, breadcrumbs as declared, and a caption and headers in 
       assert.ok(t.caption?.textContent && t.querySelector("thead th[scope=col]"), p.path);
       const width = t.querySelectorAll("thead th").length;
       for (const r of t.querySelectorAll("tbody tr")) assert.equal(r.children.length, width, `${p.path}: ${t.caption.textContent}`);
+      // On a phone a table of words stacks, one of figures at 200 % zoom: each cell carries its column's name, and the roles keep it a table.
+      const heads = [...t.querySelectorAll("thead th")].map(h => h.textContent), stacks = !t.querySelector(".num");
+      assert.deepEqual([t.classList.contains("stack"), t.getAttribute("role")], [stacks, "table"], t.caption.textContent);
+      for (const r of t.querySelectorAll("tbody tr")) assert.deepEqual([...r.querySelectorAll("td")].map(c => c.dataset.label), heads.slice(1));
     }
   }
 });
 
 test("under every question, an answer of 40 to 60 words", () => {
-  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".copy > section")) {
-    const h = s.querySelector("h2").textContent, a = s.querySelector("p.answer");
-    if (p.path === "/guides") continue; // its headings are the guides' own titles
+  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".copy > section, .friday")) {
+    const h = s.querySelector("h2").textContent, a = s.querySelector("p.answer, .body > .lead");
     assert.equal(!!a, h.endsWith("?"), `${p.path}: ${h}`);
     if (a) assert.ok(words(a.textContent) >= 40 && words(a.textContent) <= 60, `${p.path}: ${h} (${words(a.textContent)})`);
   }
@@ -89,9 +92,11 @@ test("updated is a real date, not in the future, and the one shown and in dateMo
   for (const p of PAGES) {
     assert.match(p.updated, /^\d{4}-\d\d-\d\d$/);
     assert.ok(new Date(p.updated) <= new Date(), p.path);
-    const t = doc(p).querySelector(".byline time");
-    assert.equal(t.getAttribute("datetime"), p.updated);
-    assert.equal(t.textContent, longDate(p.updated));
+    // Shown once, wherever the page rests on something checked that day; a page about the agency itself has no such date.
+    const d = doc(p), t = d.querySelectorAll(".byline span:has(time):not(:nth-child(3)) time, .checked time");
+    if (p.type === "Article") assert.equal(t[0], d.querySelector(".page-head .byline time"), `${p.path}: under its title`);
+    else assert.ok(t.length === 1 || !d.querySelector(".sources"), p.path);
+    for (const x of t) assert.deepEqual([x.getAttribute("datetime"), x.textContent], [p.updated, longDate(p.updated)], p.path);
     assert.equal(contentLd(p, SITE)["@graph"][0].dateModified, p.updated);
   }
   assert.equal(longDate("2026-12-23"), "23 December 2026");
@@ -102,7 +107,7 @@ test("internal links and anchors exist, and every page is linked from another", 
   const ids = Object.fromEntries(PAGES.map(p => [p.path, new Set([...doc(p).querySelectorAll("[id]")].map(e => e.id))]));
   for (const p of PAGES) for (const a of doc(p).querySelectorAll("a")) {
     const href = a.getAttribute("href");
-    if (/^(https:|mailto:|tel:\+441534727582$)/.test(href)) continue;
+    if (/^(https:|mailto:|tel:\+44(1534727582|7797718199)$)/.test(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
     const u = new URL(href, SITE);
     assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
@@ -115,10 +120,8 @@ test("internal links and anchors exist, and every page is linked from another", 
 test("every source listed is cited in the text, over https", () => {
   for (const p of PAGES) {
     const d = doc(p);
-    for (const li of d.querySelectorAll(".sources li")) {
-      assert.ok(d.querySelector(`.copy a[href="#${li.id}"]`), `${p.path} lists ${li.id} without citing it`);
-      assert.match(li.textContent, /Checked \d+ \w+ 20\d\d\./);
-    }
+    for (const li of d.querySelectorAll(".sources li")) assert.ok(d.querySelector(`main a[href="#${li.id}"]`), `${p.path} lists ${li.id} without citing it`);
+    if (d.querySelector(".sources")) assert.match(d.querySelector(".sources").textContent, /[Cc]hecked \d+ \w+ 20\d\d\./, p.path);
   }
   for (const [k, [name, url]] of Object.entries(SOURCES)) {
     assert.ok(name && url.startsWith("https://"), k);
@@ -245,6 +248,25 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.ok(d.querySelector(".copy section"), "its guide stays");
   assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
+});
+
+test("/sell opens with the photo of a home for sale; without one, or without D1, it says the same", async t => {
+  const page = async live => { const r = await contentPage(req("/sell"), live, PAGES.find(p => p.path === "/sell"));
+    return new JSDOM(`<main>${await r.main()}</main>`).window.document.querySelector("main"); };
+  const live = world(), full = await page(live), img = full.querySelector(".pictured .ph img");
+  assert.match(img.alt, /^Listing HE-R001, a home we are selling now$/, "not the lodging house, the café or the one abroad");
+  assert.equal(img.getAttribute("fetchpriority"), "high");
+  live.DB.raw.prepare("UPDATE listings SET published = 0").run();
+  const none = await page(live);
+  assert.equal(none.querySelector(".ph"), null);
+  assert.equal(none.textContent.replace(/\s+/g, " "), full.textContent.replace(/\s+/g, " "));
+  t.mock.method(console, "error", () => {});
+  assert.equal((await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })).querySelector(".ph"), null);
+});
+
+test("the privacy notice: every heading has its link beside it", () => {
+  const d = doc(PAGES.find(p => p.path === "/privacy")), links = [...d.querySelectorAll(".toc a")];
+  assert.deepEqual(links.map(a => [a.textContent, a.getAttribute("href")]), [...d.querySelectorAll(".legal-page h2")].map(h => [h.textContent, `#${h.id}`]));
 });
 
 test("a category when D1 fails: 503, never stored", async t => {
