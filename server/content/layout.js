@@ -66,7 +66,7 @@ export const nameOf = p => lib.esc(p.title).replace(/ - /g, "&nbsp;- ");
 export const homePhoto = (p, f = pages.coverOf(p)) => `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(f, "wide", { alt: "" })}</div>
 <p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
 // Over them, why they are here. kind: "selling" or "letting".
-export const showing = (kind, homes) => !homes.length ? "" : `<section class="showing" aria-labelledby="showing-h"><h2 id="showing-h">${homes.length > 1 ? "Homes" : "A home"} we are ${kind} now</h2>${homes.map(p => homePhoto(p)).join("")}</section>`;
+export const showing = (kind, homes) => !homes.length ? "" : `<section class="showing" aria-labelledby="showing-${homes[0].id}"><h2 id="showing-${homes[0].id}">${homes.length > 1 ? "Homes" : "A home"} we are ${kind} now</h2>${homes.map(p => homePhoto(p)).join("")}</section>`;
 // A garden of one of the homes we sell, by the name staff gave the photo; of several, the largest file. Nothing without one: a cover is
 // already on the front page and on /sell, and one photo is not the face of the agency on every page (there is a test).
 export const gardenNow = PUB => { const gardens = homesNow(PUB, "sale").flatMap(p => p.photos.filter(f => /garden|jard[ií]n/i.test(f.caption || "") && f.width > f.height && f.width >= 1000).map(f => [p, f]));
@@ -83,9 +83,11 @@ ${body}
 </div></div>`;
 
 // ---------- a page in chapters: a bar that stays at the top and, under it, one part after another on land ----------
-// The sea that stays: the parts of the page, on one line, and the one thing to do. site/chapters.js marks the part being read.
-const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On this page"><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul>
-<a class="btn" href="${href}">${text}</a></nav>`;
+// The sea that stays: the way home, the parts of the page and the one thing to do. On one line where they all fit; under that, the name
+// of the part being read, which opens the list. site/chapters.js says which part it is. On a phone the button says its first word.
+const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On this page"><a class="home" href="/" aria-label="Hampton Estates, home"><svg viewBox="0 0 664 666" fill="currentColor" aria-hidden="true" focusable="false"><use href="#logo" width="2153" height="666"/></svg></a>
+<details><summary><span class="reading">On this page</span>${pages.icono("down")}</summary><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></details>
+<a class="btn" href="${href}"><span>${text.replace(" your search", '<span class="rest">$&</span>')}</span></a></nav>`;
 // The four moulds. Two parts in a row do not use the same one; what each section brings says which it is:
 //   (nothing)  ask     the question in the first third, the answer in the other two; steps, tables and lists go in its body
 //   figures    figure  [["3 months", "what it means"], …]: large, under the question, all of one size. The answer does not say them again
