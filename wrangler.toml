@@ -257,6 +257,9 @@ HERMES_MARKET_SOURCES = "src-gaudin-co,src-keys-properties,src-finders-keepers"
 REG15_ALERTS_READY = "1"
 # ANA-04: anonymous daily counts of the website's search filters and Insights' Search trends, with their 90-day retention (migration 0108). Switched on 17-nov-2026 by Luis (0108 applied; privacy notice updated).
 ANA04_SEARCH_STATS_READY = "1"
+# Daily totals of visits by page and source (Google, ChatGPT, social…) and of search robots, with no personal data (migration
+# 0137, server/visits.js, read with scripts/visits.mjs). Off until 0137 is applied and the privacy notice says it.
+VISIT_COUNTS_READY = "0"
 # MSG-01 / PRE-08: messages to Hampton's Facebook page arrive through Meta's signed webhook (/api/meta/webhook) and show in
 # Messages (migration 0109). Needs the PRE-02 app and the secrets META_APP_SECRET, META_VERIFY_TOKEN and META_PAGE_ID.
 # Collects messages from the public: only Luis switches it on. Must match the other wrangler.toml (its retention).
