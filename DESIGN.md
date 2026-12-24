@@ -63,6 +63,7 @@ Espacio: `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `
 | 899 o menos | Una columna |
 | 599 o menos | Botones a todo el ancho; las tablas `.stack` se apilan |
 | 374 o menos | «Call» en vez del número |
+| 319 o menos | En las páginas de texto, también se apilan las tablas de cifras (`content.css`) |
 | 259 o menos | Un teléfono con zoom al 200 %: la casa sola, «Call» y «Menu» |
 
 No añadas otros cortes sin motivo escrito.
