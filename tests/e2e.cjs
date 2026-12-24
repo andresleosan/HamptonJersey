@@ -2105,7 +2105,7 @@ async function viewingAvailability(browser) {
   await slots.nth(1).locator('[data-start]').fill('14:00'); await slots.nth(1).locator('[data-end]').fill('16:00');
   await next.click();
   await form.locator('[data-must="budget"]').check();
-  assert.match(await form.locator('label:has([data-must="budget"])').textContent(),/£2,000 a month to rent or £500,000 to buy/);
+  assert.match(await form.locator('label:has([data-must="budget"])').textContent(),/£2,000\sa\smonth to rent or £500,000 to buy/);
   await next.click();
   await form.locator('[name="name"]').fill('REG17 Local Test');
   await form.locator('[name="email"]').fill('reg17-e2e@example.test');

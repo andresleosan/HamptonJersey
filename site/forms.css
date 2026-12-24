@@ -265,7 +265,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .registering[data-step="1"] .apply-said, .apply-said .pick-isle { display: none; }
   .apply-said { padding: 0 var(--m); scroll-margin-top: 16px; }
   .pick-isle { padding: 22px; }
-  .pick-map { display: grid; grid-template-columns: 1.15fr minmax(0, 1fr); gap: 6px; }
+  .pick-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; }
   .pick-map .pick-isle { display: grid; align-items: center; }
   .opts.n12 { --n: 2; }
 }
@@ -295,6 +295,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .opts.tiles { display: grid; grid-template-columns: 1fr 1fr; }
   .apply-actions .btn { min-width: 0; width: auto; flex: 1; }
 }
+@media (min-width: 900px) and (max-width: 1023px) { .faces { gap: 8px; } .faces p { font-size: var(--size-small); } } /* so that no role breaks in two */
 @media (min-width: 600px) and (max-width: 899px) {
   /* the page's cut, laid down: its name in one third, the search in the other two */
   .registering .page-head > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 0; align-items: start; }

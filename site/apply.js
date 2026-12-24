@@ -200,7 +200,7 @@ export function searchWords(a) {
     say(2, use && `, for ${use.length > 60 ? `${use.slice(0, 58).trim()}…` : use}`);
     say(2, unit && (from || to) && `, ${from && to ? `${from} to ${to}` : from ? `at least ${from}` : `up to ${to}`} ${unit}`);
     const rent = pounds(a.commercial_rent), buy = pounds(a.commercial_purchase), business = pounds(a.commercial_premium);
-    const most = [buy && `${buy} to buy`, rent && `${rent}${{ month: " a month", year: " a year" }[a.commercial_rent_period] ?? " in rent"}`, business && `${business} for the business`].filter(Boolean);
+    const most = [buy && `${buy} to buy`, rent && `${rent}${{ month: "\u00a0a\u00a0month", year: "\u00a0a\u00a0year" }[a.commercial_rent_period] ?? " in rent"}`, business && `${business} for the business`].filter(Boolean);
     say(4, most.length && `, up to ${listed(most, "and")}`);
   } else {
     const baths = number(a.bathrooms_min), extras = [a.parking_spaces !== "unknown" && parking(a), ...(a.outdoor ?? []).map(x => `a ${x}`)].filter(Boolean);
@@ -210,9 +210,9 @@ export function searchWords(a) {
     const pets = (a.pets ?? []).filter(k => ["cat", "dog", "other"].includes(k)).map(k => [k, Math.max(1, number(a[`pets_${k}`]) || 1)]);
     const others = pets.length > 1 ? ["another pet", "other pets"] : ["a pet", "pets"];
     say(3, pets.length && `, where ${listed(pets.map(([k, n]) => many(n, ...(k === "other" ? others : [`a ${k}`, `${k}s`]))), "and")} ${pets.length === 1 && pets[0][1] === 1 ? "is" : "are"} welcome`);
-    const least = pounds(a.budget_min), top = pounds(a.budget_max), stretch = pounds(a.budget_stretch), month = a.operation === "rent" ? " a\u00a0month" : "";
+    const least = pounds(a.budget_min), top = pounds(a.budget_max), stretch = pounds(a.budget_stretch), month = a.operation === "rent" ? "\u00a0a\u00a0month" : "";
     if (a.operation === "both") {
-      const most = [pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)} a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean);
+      const most = [pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)}\u00a0a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean);
       say(4, most.length && `, up to ${listed(most, "or")}`);
     } else say(4, top && `, ${least ? `${least} to` : "up to"} ${top}${month}${stretch ? ` (${stretch} at a stretch)` : ""}`);
     const lease = number(a.lease_term_months);
@@ -231,8 +231,8 @@ const NEED = {
   parking: a => capital(parking(a)),
   garden: () => "A garden", terrace: () => "A terrace", balcony: () => "A balcony",
   furnished: a => (a.furnished === "no" ? "Unfurnished" : "Furnished"),
-  budget: a => `Up to ${a.operation === "both" ? listed([pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)} a month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean), "or")
-    : `${pounds(a.budget_stretch) || pounds(a.budget_max)}${a.operation === "rent" ? " a month" : ""}${pounds(a.budget_stretch) && ", stretch included"}`}`,
+  budget: a => `Up to ${a.operation === "both" ? listed([pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)}\u00a0a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean), "or")
+    : `${pounds(a.budget_stretch) || pounds(a.budget_max)}${a.operation === "rent" ? "\u00a0a\u00a0month" : ""}${pounds(a.budget_stretch) && ", stretch included"}`}`,
   lease_term_months: a => `A lease of ${many(number(a.lease_term_months), "one month", "months")}`,
   move_in_date: a => `Ready for ${dayOf(a.move_in_date)}`,
   near: a => `Near ${String(a.near).trim()}`,
