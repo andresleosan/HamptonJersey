@@ -54,9 +54,10 @@ const caption = (title, alt) => {
   return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? null : text;
 };
 const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
-// A title as it is painted: the hyphen typed as a dash in "Coffee Shop Opportunity - King Street" is drawn as one and goes with the words
-// after it. As the page's own <h1> (nameFit) it closes its line instead. The data is not touched.
-const titled = t => esc(nb(t)).replace(/ [-\u2013] /g, " \u2013\u00a0");
+// A title as it is painted: the hyphen typed as a dash in "Coffee Shop Opportunity - King Street" is drawn as one and goes with the word
+// after it (a space that does not break is not enough after a dash). As the page's own <h1> (nameFit) it closes its line instead. The data
+// is not touched.
+const titled = t => esc(nb(t)).replace(/ [-\u2013] (\S+)/g, ' <span class="dash">\u2013 $1</span>');
 const headed = t => esc(nb(t)).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
 
 // A photo's size, when it is known, and the size of its copy of at most `side` pixels a side.
@@ -133,10 +134,10 @@ function isla({on = [], counts = null, pick = false, office = false, label = ""}
   return `<svg class="island${counts ? " named-map" : ""}" viewBox="-6 -6 1012 640" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${
     pick ? Object.keys(PARISHES).map(name => use(name, lit.includes(name) ? "on " : "")).join("") : '<use href="#isle"/>'}${
     counts ? Object.entries(PARISHES).filter(([name]) => !lit.includes(name)).map(([name, [x, y]]) => text("", x, y + (name === "St Clement" ? 7 : 11), name)).join("") : ""}${
-    pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement", sx = x - ({"St Helier": 14, "St Martin": 14}[name] || 0); // too low a parish for two lines; sx: larger, two names need the wide side of theirs
+    pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement", [sx, sy] = {"St Helier": [x - 12, y - 14], "St Martin": [x - 10, y - 18]}[name] || [x, y]; // too low a parish for two lines; on a phone two names go to the wide part of theirs
       return !counts ? use(name, "on ") : `<a href="/properties#${slug(name)}" tabindex="-1">${use(name, "on ")}${text("on-text", low ? x - 24 : x, low ? y + 7 : y - 9, name)}${
         text("on-text count", low ? x + 62 : x, low ? y + 12 : y + 25, counts[name])}${
-        low ? text("small", 752, 668, name) : text("on-text small", sx, name === "St Saviour" ? y - 44 : name.includes(" ") ? y - 2 : y + 14, name.replace(" ", `<tspan x="${sx}" dy="38">`) + (name.includes(" ") ? "</tspan>" : ""))}</a>`; }).join("")}</g>`}${
+        low ? text("small", 752, 668, name) : text("on-text small", sx, name === "St Saviour" ? y - 44 : name.includes(" ") ? sy - 2 : y + 14, name.replace(" ", `<tspan x="${sx}" dy="38">`) + (name.includes(" ") ? "</tspan>" : ""))}</a>`; }).join("")}</g>`}${
     office ? `<circle class="ring" cx="621" cy="483" r="9"/>${typeof office === "string" ? text("", 478, 522, esc(office)) : ""}` : ""}</svg>`;
 }
 // Where a home is, for the line over its name: its parish; abroad, the place its address ends in ("Normandy").

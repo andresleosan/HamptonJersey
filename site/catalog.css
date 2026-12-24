@@ -21,7 +21,7 @@
 .kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
 @media (min-width: 900px) and (max-width: 1240px) { .kinds { grid-template-columns: minmax(0, 1fr); } .kinds a { min-height: var(--hit); } } /* two would break their names */
 @media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
-.kinds [aria-current] { background: var(--white); color: var(--blue); padding-inline: 10px; } /* white says it is the chosen one */
+.kinds [aria-current] { background: var(--white); color: var(--blue); padding-inline: 8px; } /* white says it is the chosen one */
 .narrow { display: flex; gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 16px; } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
 .narrow > * { flex: 1 1 0; min-width: 0; }
 @media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
@@ -35,7 +35,8 @@
 
 /* ---------- one parish after another ---------- */
 .group { padding-top: var(--s2); }
-.whose { max-width: calc(var(--column) + var(--start)); padding: clamp(14px, 1.8vw, 34px) var(--m) 0 var(--start); font-size: var(--size-data); line-height: 1.4; text-wrap: balance; } /* before the first home: who cannot rent any of them */
+.whose { max-width: calc(42rem + var(--start)); padding: clamp(14px, 1.8vw, 34px) var(--m) 0 var(--start); font-size: var(--size-data); line-height: 1.4; } /* before the first home: who cannot rent any of them */
+.whose a { white-space: nowrap; }
 .group:first-child, :is(.strip, .whose) + .group, .catalog .empty { padding-top: clamp(16px, 1.8vw, 34px); }
 /* --start: where the words begin after the cut, here as in the text under a category's list */
 .catalog { --start: var(--s2); }
@@ -117,7 +118,6 @@
   .homes > li.one :is(.price, .keys) { margin-top: 5px; text-align: left; } /* as in the others */
   .group > h2, .homes .card > :not(.ph), .homes > li.one .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
   .three .card :is(h3, .price) { font-size: var(--size-title); }
-  .kinds { column-gap: 12px; }
   .kinds a { font-size: min(1.0625rem, 4.36vw); }
   .many .homes { gap: 14px; }
   .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: 14px; padding-inline: var(--m); }

@@ -91,6 +91,7 @@ main#app:empty { min-height: 100vh; }
 .icon { flex: none; width: 1.375em; height: 1.375em; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .num { font-variant-numeric: tabular-nums; }
 a.num, p a[href^="tel:"], time { white-space: nowrap; }
+.dash { white-space: nowrap; }
 p a.num { font-variant-numeric: inherit; } /* in a sentence, the figures of the sentence: those of one width are for columns */
 p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
 .wrap { padding-inline: var(--m); }
