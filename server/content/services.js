@@ -16,10 +16,10 @@ export const valuations = page({
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
   lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge. You deal with a small family team on Bath Street, St Helier.",
   // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
-  form: `<section class="ask" id="request" aria-labelledby="request-h" data-form="owner">
-<h2 id="request-h">Ask for your free valuation</h2>
+  form: `<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
+<h2 class="heading" id="request-h">Ask for your free valuation</h2>
 <p>Send us the details and the team will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
-<noscript><style>.owner-form{display:none!important}</style><p>The form needs JavaScript. Please call us instead.</p></noscript>
+<noscript><style>.owner-form{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us instead.</p></noscript>
 ${ownerForm(true)}
 </section>
 ${FORM_SCRIPT}`,

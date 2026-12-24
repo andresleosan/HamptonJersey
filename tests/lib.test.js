@@ -73,17 +73,15 @@ test("free times are a negotiator's unbooked slots that day", () => {
   assert.deepEqual(L.freeTimes(DAYS[0], 9), [], "someone not in the answer");
 });
 
-test("the form starts on the first free day and the first free time", () => {
-  assert.deepEqual(L.pickSlot(DAYS, 1), {date: "2026-10-27", time: "10:30"});
-  assert.deepEqual(L.pickSlot(DAYS, 2), {date: "2026-10-27", time: "10:00"});
-  assert.deepEqual(L.pickSlot(DAYS.slice(0, 1), 1), {date: null, time: null}, "nothing free: nothing chosen");
+test("the form opens with no day and no time chosen: nobody asks for Christmas Day by accident", () => {
+  assert.deepEqual(L.pickSlot(DAYS, 1), {date: null, time: null});
 });
 
 test("a chosen day and time stay while they are free; a taken time is left for the visitor to choose", () => {
   assert.deepEqual(L.pickSlot(DAYS, 1, {date: "2026-10-28", time: "10:30"}), {date: "2026-10-28", time: "10:30"});
   assert.deepEqual(L.pickSlot(DAYS, 1, {date: "2026-10-27", time: "10:00"}), {date: "2026-10-27", time: null}, "booked since");
   assert.deepEqual(L.pickSlot(DAYS, 2, {date: "2026-10-28", time: "10:30"}), {date: "2026-10-28", time: null}, "not one of theirs");
-  assert.deepEqual(L.pickSlot(DAYS, 1, {date: "2026-10-26", time: "10:00"}), {date: "2026-10-27", time: null}, "a full day moves on");
+  assert.deepEqual(L.pickSlot(DAYS, 1, {date: "2026-10-26", time: "10:00"}), {date: null, time: null}, "a full day is no longer chosen, and no other in its place");
   assert.deepEqual(L.pickSlot(DAYS, 2, {date: "2026-10-28", time: null}), {date: "2026-10-28", time: null});
 });
 

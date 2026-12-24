@@ -21,11 +21,15 @@ const assert = require('node:assert/strict');
       assert.equal(await summary.textContent(),'2 confirmed viewings this week');
       assert.equal(await summary.getAttribute('role'),'status');
       count=3; await page.waitForFunction(() => document.querySelector('#detail-slot [data-viewing-summary]')?.textContent.includes('3 confirmed'));
-      const prop=page.locator('#detail-slot select[name=prop]');
+      // On /contact the visitor chooses the home: the count is that home's, and only from two viewings.
+      await page.goto(process.env.BASE+'contact#viewing');
+      const prop=page.locator('#book-slot select[name=prop]'), chosen=page.locator('#book-slot [data-viewing-summary]');
+      await prop.waitFor(); await prop.selectOption('HE-R001');
+      await page.waitForFunction(() => document.querySelector('#book-slot [data-viewing-summary]')?.textContent.includes('3 confirmed'));
       count=1; await prop.selectOption(''); await prop.selectOption('HE-R001');
-      await page.waitForTimeout(400); assert.equal(await summary.textContent(),'');
+      await page.waitForTimeout(400); assert.equal(await chosen.textContent(),'');
       fail=true; await prop.selectOption(''); await prop.selectOption('HE-R001');
-      await page.waitForTimeout(400); assert.equal(await summary.textContent(),'');
+      await page.waitForTimeout(400); assert.equal(await chosen.textContent(),'');
       await prop.focus(); assert.equal(await prop.evaluate(el=>el===document.activeElement),true);
       console.log(`VIS-06 ${width}: count, privacy threshold, error and keyboard PASS`);
       await page.close();

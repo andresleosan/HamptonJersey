@@ -62,7 +62,8 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       await page.goto(BASE+'p/HE-R004');
       await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       const form=page.locator('#detail-slot form');
-      await form.locator('input[name=time]').first().waitFor();
+      await form.locator('label:has(input[name=date])').first().click();
+      await form.locator('label:has(input[name=time])').first().click();
       await form.locator('input[name=name]').fill('Test Visitor');
       await form.locator('input[name=email]').fill('visitor@example.test');
       await form.evaluate(node=>{const field=document.createElement('input');field.type='hidden';field.name='cf-turnstile-response';field.value='fixture';node.append(field);});

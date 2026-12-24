@@ -197,13 +197,16 @@ async function publicSite(browser) {
   await page.goto(BASE + "p/HE-R002");
   const token = () => page.waitForFunction(() => document.querySelector('#detail-slot [name="cf-turnstile-response"]')?.value
     && !document.querySelector("#detail-slot button[type=submit]").disabled, null, {timeout: 20000});
-  await page.waitForSelector("#detail-slot [name=time]:checked");
+  await page.waitForSelector("#detail-slot [name=date]");
   await page.$eval("#detail-book", el => el.scrollIntoView()); // the anti-spam check starts near the form
   await token();
   const chosen = () => page.$eval("#detail-slot form", f => Object.fromEntries(["negotiator", "date", "time"].map(n => [n, f.querySelector(`[name=${n}]:checked`)?.value ?? null])));
+  assert.deepEqual(await chosen().then(c => [c.date, c.time]), [null, null], "no day or time is chosen for the visitor");
+  await clickWhenStill(page, page.locator("#detail-slot [name=date]:not(:disabled) + span").first());
+  await clickWhenStill(page, page.locator("#detail-slot [name=time]:not(:disabled) + span").first());
   const first = await chosen();
   assert.equal(await page.$eval("#detail-slot [name=negotiator]:checked", r => r.dataset.name), "Joshua Franco", "the listing's agent is preselected");
-  assert.ok(first.date && first.time, "the first free day and time are chosen");
+  assert.ok(first.date && first.time);
   await page.fill("#detail-slot input[name=name]", "Jane Le Brocq");
   await page.fill("#detail-slot input[name=email]", "jane@example.je");
   // Someone else takes that time before Jane sends: 409, her details stay, the time shows as booked and none is chosen.
@@ -211,7 +214,7 @@ async function publicSite(browser) {
     VALUES ('In person', '${first.date}', '${first.time}', substr(time('${first.time}', '+30 minutes'), 1, 5), 'Quick Racer',
       'racer@example.je', 'requested', '2026-10-23T00:00:00.000Z', ${first.negotiator})`);
   await page.click("#detail-slot button[type=submit]");
-  await page.waitForSelector("#detail-slot .form-status >> text=That time was just booked");
+  await page.waitForSelector("#detail-slot .form-errors >> text=That time was just booked");
   assert.equal(await page.inputValue("#detail-slot input[name=name]"), "Jane Le Brocq");
   assert.equal(await page.getAttribute(`#detail-slot [name=time][value="${first.time}"]`, "aria-label"), `${first.time}, booked`);
   assert.equal((await chosen()).time, null);

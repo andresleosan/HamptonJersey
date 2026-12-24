@@ -35,17 +35,18 @@ assert.ok(['localhost','127.0.0.1'].includes(new URL(BASE).hostname),'This test 
     await page.reload();await section.getByLabel('From',{exact:true}).waitFor();assert.equal(await section.getByLabel('From',{exact:true}).inputValue(),'10:00');
     av=await api('GET','/availability?listing_id=HE-R001');const offered=av.days.flatMap(d=>Object.values(d.slots).flat().map(s=>({...s,date:d.date})));
     assert.ok(offered.length>0,'custom hours expose real agent slots');assert.ok(offered.every(s=>new Date(s.date+'T12:00:00Z').getUTCDay()===1&&s.time>='10:00'&&s.time<'11:00'));
-    await pub.reload();await pub.locator('#detail-slot .times input[name=time]').first().waitFor();
+    await pub.reload();await pub.locator('#detail-slot label:has(input[name=date]:not(:disabled))').first().click();await pub.locator('#detail-slot .times input[name=time]').first().waitFor();
     assert.ok((await pub.locator('#detail-slot .times input[name=time]').evaluateAll(es=>es.map(e=>e.value))).every(t=>t>='10:00'&&t<'11:00'));
     const booking=await ctx.newPage();await booking.goto(BASE+'admin/#/viewings?listing=HE-R001');await booking.getByRole('button',{name:'New viewing',exact:true}).click();
     const who=booking.locator('.slot-picker select');await who.locator('option[value="1"]').waitFor({state:'attached'});await who.selectOption('1');await booking.locator('.slot-picker input[name$="-day"]:not(:disabled)').first().click();await booking.locator('.slot-picker input[name$="-time"]').first().waitFor();
     assert.ok((await booking.locator('.slot-picker input[name$="-time"]').evaluateAll(es=>es.map(e=>e.value))).every(t=>t>='10:00'&&t<'11:00'));await booking.close();
-    // A reply for the previous property must not override the newly chosen one.
+    // A reply for the previous property must not override the newly chosen one. The list of homes is on /contact.
+    await pub.goto(BASE+'contact#viewing');await pub.locator('#book-slot select[name=prop]').waitFor();
     let release,hit;const gate=new Promise(r=>release=r),arrived=new Promise(r=>hit=r);
     await pub.route('**/api/availability?listing_id=HE-R002',async r=>{hit();await gate;await r.fulfill({json:{...av,property_viewings_enabled:false}});});
     await pub.locator('select[name=prop]').selectOption('HE-R002');await arrived;
-    await pub.locator('select[name=prop]').selectOption('HE-R001');await pub.locator('#detail-slot .times input[name=time]').first().waitFor();release();await pub.waitForTimeout(200);
-    assert.equal(await pub.locator('#detail-slot .form-status').textContent(),'');
+    await pub.locator('select[name=prop]').selectOption('HE-R001');await pub.locator('#book-slot input[name=date]').first().waitFor({state:'attached'});release();await pub.waitForTimeout(200);
+    assert.equal(await pub.locator('#book-slot .form-status').textContent(),'');assert.ok(await pub.locator('#book-slot input[name=date]').count()>0);
     await section.getByRole('combobox',{name:/Viewing hours/}).selectOption('general');await page.getByRole('button',{name:'Save',exact:true}).click();await page.getByText('Changes saved.',{exact:true}).waitFor();assert.equal((await api('GET',path)).listing.viewing_hours,null);
     await section.getByRole('button',{name:'Deactivate',exact:true}).focus();await page.keyboard.press('Enter');assert.ok(await section.getByRole('button',{name:'Activate',exact:true}).isVisible());
     await page.getByRole('button',{name:'Discard',exact:true}).click();

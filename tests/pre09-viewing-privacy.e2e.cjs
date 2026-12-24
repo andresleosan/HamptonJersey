@@ -9,7 +9,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
     for (const width of [1280, 390]) {
       const context = await browser.newContext({ viewport: { width, height: 900 }, reducedMotion: 'reduce' });
       const page = await context.newPage();
-      for (const [path, selector] of [['', '#book-slot'], ['p/HE-R001', '#detail-slot']]) {
+      for (const [path, selector] of [['contact', '#book-slot'], ['p/HE-R001', '#detail-slot']]) {
         await page.goto(new URL(path, process.env.BASE).href);
         const form = page.locator(`${selector} form.tour`);
         await form.waitFor();
@@ -48,5 +48,5 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       await context.close();
     }
   } finally { await browser.close(); }
-  console.log('PRE-09 viewing privacy link and notice sections (Rentals, tour players): home/detail, keyboard, retained form, 1280/390 PASS');
+  console.log('PRE-09 viewing privacy link and notice sections (Rentals, tour players): contact/detail, keyboard, retained form, 1280/390 PASS');
 })().catch(error => { console.error(error); process.exitCode = 1; });

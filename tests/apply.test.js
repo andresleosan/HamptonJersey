@@ -3,6 +3,7 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
+require("../site/fields.js"); // as index.html and form-page.js do
 
 // site/apply.js is a browser ES module next to a type-less package.json; importing its source as a data: URL loads
 // it as ESM without Node's module-type warning.

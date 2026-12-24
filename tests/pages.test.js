@@ -174,7 +174,7 @@ test("the anti-spam script waits until the visitor gets near the form", async ()
   await answer();
   assert.ok($("#detail-slot form .ts"));
   assert.equal(script(), null, "not for a visitor who only looks at the photos");
-  near("form.tour");
+  near("form.tour .ts");
   assert.ok(script());
   w.turnstile = {render: (el, o) => { el.textContent = o.sitekey; return "widget"; }};
   w.onTurnstile();
