@@ -20,25 +20,24 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       await page.route('**/api/availability**', r => r.fulfill({ json: availability }));
       if (broken) await page.route('**/assets/team/*.jpg', r => r.abort());
       await page.goto(process.env.BASE);
-      await page.locator('#team .agent').first().waitFor();
-      await page.locator('#book-slot input[name=negotiator]').first().waitFor();
-      assert.equal(await page.locator('#team .agent h3').count(), 2);
-      assert.equal(await page.locator('#book-slot input[name=negotiator]').count(), 2);
-      const selectors = ['#team .agent img', '#book-slot .agents img'];
-      for (const selector of selectors) {
-        const img = page.locator(selector).first(); await img.waitFor({ state: 'attached' });
+      await page.locator('#team h3', { hasText: 'Synthetic Agent A' }).waitFor(); // the browser's, not the server's own team
+      assert.equal(await page.locator('#team h3').count(), 2);
+      const seen = async selector => {
+        const img = page.locator(selector).first(); await img.waitFor({ state: 'attached' }); await img.scrollIntoViewIfNeeded().catch(() => {}); // lazy
         await img.evaluate(el => el.complete ? null : new Promise(resolve => { el.addEventListener('load', resolve, { once: true }); el.addEventListener('error', resolve, { once: true }); }));
         assert.equal(await img.evaluate(el => getComputedStyle(el).visibility), broken ? 'hidden' : 'visible');
         if (!broken) assert.ok(await img.evaluate(el => el.naturalWidth > 0));
-      }
-      const radio = page.locator('#book-slot input[name=negotiator]').first();
+      };
+      await seen('#team img');
+      await page.goto(new URL('p/HE-R001', process.env.BASE).href);
+      const radio = page.locator('#detail-slot input[name=negotiator]').first(); await radio.waitFor();
+      assert.equal(await page.locator('#detail-slot input[name=negotiator]').count(), 2);
+      await seen('#detail-slot .agents img');
       await radio.focus();
       assert.equal(await radio.evaluate(el => document.activeElement === el), true);
       await page.evaluate(() => { document.body.style.zoom = '200%'; });
-      assert.equal(await page.locator('#team .agent h3').count(), 2);
       assert.equal(await radio.count(), 1);
       await page.evaluate(() => { document.body.style.zoom = ''; });
-      await page.goto(new URL('p/HE-R001', process.env.BASE).href);
       const detail = page.locator('.agent-mini img').first(); await detail.waitFor({ state: 'attached' });
       await detail.evaluate(el => el.complete ? null : new Promise(resolve => { el.addEventListener('load', resolve, { once: true }); el.addEventListener('error', resolve, { once: true }); }));
       assert.equal(await detail.evaluate(el => getComputedStyle(el).visibility), broken ? 'hidden' : 'visible');
@@ -56,11 +55,12 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
     await page.route('**/data/team.json', r => r.fulfill({ json: team }));
     await page.route('**/api/availability**', r => r.fulfill({ json: availability }));
     await page.goto(process.env.BASE);
-    await page.locator('#team .agent').first().waitFor();
-    await page.locator('#book-slot input[name=negotiator]').first().waitFor();
-    assert.equal(await page.locator('#team .agent h3').count(), 2);
-    assert.equal(await page.locator('#team .agent img').count(), 0);
-    assert.equal(await page.locator('#book-slot input[name=negotiator]').count(), 2);
+    await page.locator('#team h3', { hasText: 'Synthetic Agent A' }).waitFor();
+    assert.equal(await page.locator('#team h3').count(), 2);
+    assert.equal(await page.locator('#team img').count(), 0);
+    await page.goto(new URL('p/HE-R001', process.env.BASE).href);
+    await page.locator('#detail-slot input[name=negotiator]').first().waitFor();
+    assert.equal(await page.locator('#detail-slot input[name=negotiator]').count(), 2);
     await context.close();
   } finally { await browser.close(); }
   console.log('PRE-16 local team photos: team, booking, detail, failed images, 1280/390 PASS');

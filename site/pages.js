@@ -2,7 +2,7 @@
 // server/seo.js. One source, so the page the server sends is the one the browser would draw and it can keep it.
 (function (root, L) {
 const {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, buttonPhoto, shownOnSite,
-  safeMedia, safeHttps, embedUrl, liveSummary, jerseyToday, CATALOG} = L;
+  safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG} = L;
 // Compatibility for a failed measurement resource, including when a cached older lib.js is used.
 // The catalogue values below must match the canonical module; the parity test protects updates.
 const UI_DIMENSIONS = L.SEARCH_DIMENSIONS || {
@@ -84,8 +84,6 @@ const publicProps = raw => raw.filter(x => x && /^HE-[A-Z]\d{3,}$/.test(x.id) &&
   .sort(newestFirst) // PUB-22: newest on the website first; without a date, by region then homes before businesses
   .filter(shownOnSite); // without a public photo a listing stays out of the public pages
 const publicTeam = raw => (Array.isArray(raw) ? raw : []).filter(a => a && a.name).map(a => ({...a, photo: L.safeTeamPhoto(a.photo)}));
-const publicTours = raw => (Array.isArray(raw) ? raw : []).filter(x => x && typeof x.title === "string" && embedUrl(x.url))
-  .map(x => ({title: x.title, url: embedUrl(x.url), caption: typeof x.caption === "string" ? x.caption : ""}));
 
 // ---------- the common pieces: every page is drawn with these, and their CSS is site/base.css (DESIGN.md) ----------
 // The width of a photo's place, for the browser to choose the copy. On a phone "75vw", a little less than the truth, so that a
@@ -193,8 +191,6 @@ const OFFICE = "01534 727582";
 const bookByPhone = `<p>Call ${telLink(OFFICE)} to book a viewing, Monday to Saturday.</p>`;
 const agentFor = (p, TEAM) => TEAM[(amount(p) ?? 0) > 1e6 ? 0 : 1] || TEAM[0] || null;
 
-const facts = p => [priceText(p), p.beds && `${p.beds} bedroom${p.beds === 1 ? "" : "s"}`,
-  p.baths && `${p.baths} bathroom${p.baths === 1 ? "" : "s"}`, !/bed/i.test(p.type || "") && p.type].filter(Boolean);
 // REG-15: «Save this search» is offered only while /api/config says so.
 const savedSearchLink = on => on ? '<a class="btn ghost" href="/alerts">Email me new homes</a>' : "";
 // A ruled list of links, each with a line that says what is behind it: [path, title, text].
@@ -226,101 +222,70 @@ const maxOptions = (PUB, filter, none = "Choose Rent, Buy or Commercial") => `<o
   offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 
 // ---------- home ----------
-// ponytail: with only a few listings the home is a showcase and /properties has no filters; they come back at FEW_MAX + 1.
+// ponytail: with only a few listings /properties has no filters; they come back at FEW_MAX + 1.
 const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
-// The hero is always the property carousel: starred ones first (panel order), then the rest.
-// ponytail: capped at 10 slides; page them if Hampton ever wants every listing in the hero.
-const heroSlides = PUB => few(PUB) ? PUB : [...PUB.filter(p => p.featured).sort((a, b) => a.featured - b.featured), ...PUB.filter(p => !p.featured)].slice(0, 10);
-function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
-  // The first star in the panel (featured_rank) gets the Featured block; the hero carousel shows every published listing.
-  const spots = few(PUB) ? [] : PUB.filter(p => p.featured).sort((a, b) => a.featured - b.featured).slice(0, 1);
-  const featChips = p => [p.tourUrl && "3D tour", p.aerial && "Aerial view", p.floorplans.length && "Floor plans",
-    p.operation === "sale" && p.salePrice != null && "Mortgage calculator"].filter(Boolean);
-  const slides = heroSlides(PUB), picks = homePicks(PUB, 6); // 6 fills two rows of three and three of two
-  const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
+// A photo that can fill two thirds of the page: landscape and not small. Without a known size, it is taken as one.
+const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0] > size[1] && size[0] >= 1000; };
+const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) + (status && ` <span class="status">${esc(status)}</span>`); };
+// One home opens the page; every home has a line, by parish, beside the island; and the four newest of the others are shown.
+function homeHtml({PUB, TEAM, savedSearches}) {
+  const lead = leadHome(PUB), rooms = lead && [[lead.beds, "bedroom"], [lead.baths, "bathroom"]].filter(([n]) => n > 0).map(([n, word]) => `${n} ${word}${n === 1 ? "" : "s"}`).join(", ");
+  const groups = byParish(PUB), inJersey = groups.filter(g => PARISHES[g.name]);
+  // Two rows: a small one and a large one, a large one and a small one. The large places go to the photos that can fill them.
+  const [large1, large2, small1, small2] = homePicks(PUB.filter(p => p !== lead), 4).sort((a, b) => fillsPage(b) - fillsPage(a))
+    .map((p, i) => card(p, {place: i < 2 ? "wide" : "half", parish: true}));
+  const say = (text, links) => `<div class="latest-say"><p class="lead">${text}</p><div class="btns">${links}</div></div>`;
+  const now = say("Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.", '<a class="btn ghost" href="/properties">View all properties</a>');
+  const wanted = say("Not seeing the right home? Register your search and our team will be in touch.", `<a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}`);
+  const rows = large2 ? [[now, small1, large1], [large2, wanted, small2]] : [[now, wanted, large1]];
+  const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
-  const sel = (key, names) => `<select id="q-${key}" name="${key}">${labels(PUB, filter, key, names).map(([k, v]) => `<option value="${k}" ${k === filter[key] ? "selected" : ""}>${v}</option>`).join("")}</select>`;
-  return `<section class="intro"><div class="wrap">
-    <h1>Family-run estate agents in Jersey since 1982</h1>
-    <div><p>We sell and let homes, and sell businesses, across Jersey, Channel Islands, from 42 Bath Street, St Helier. Valuations are free.</p>
-      <div class="cta"><a class="btn" href="/valuations">Book a free valuation</a><a class="btn ghost" href="/properties">View properties</a></div></div>
-  </div></section>
-  ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
-    <div class="hero-track" tabindex="0" aria-label="Property gallery">
-      ${slides.map((p, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
-        ${foto(coverOf(p), "wide", {alt: "", first: !i})}
-        <div class="wrap"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
-          <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
-          <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">See ${esc(p.title)}</a>
-            ${!canBook(p) ? `<a class="btn ghost" href="/#team" data-scroll="team" data-contact-team>Contact us</a>` : `<button class="btn ghost" type="button" data-book="${esc(p.id)}">Book a viewing</button>`}</div></div>
-      </div>`).join("")}</div>
-      ${slides.length > 1 ? `<div class="hero-nav"><button type="button" class="hero-arrow" data-dir="-1" aria-label="Previous property" disabled>‹</button>
-        <div class="hero-bars" aria-hidden="true">${slides.map((_, i) => `<span${i ? "" : ' class="is-current"'}></span>`).join("")}</div>
-        <span id="hero-count" class="sr" aria-live="polite">1 of ${slides.length}</span>
-        <button type="button" class="hero-arrow" data-dir="1" aria-label="Next property">›</button></div>` : ""}
-  </section>` : ""}
-  ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
-    <form class="search" id="quick" action="/properties" aria-label="Search properties">
-      <label>Location${sel("region", {...REGIONS, all: "Anywhere"})}</label>
-      <label>Looking for${sel("op", {...OPS, all: "Any"})}</label>
-      <label>Bedrooms<select id="q-beds" name="beds">${bedOptions(PUB, filter)}</select></label>
-      <label>Max price<select id="q-max" name="max"></select></label>
-      <button class="btn" type="submit">Search</button>
-    </form></div></section>`}
+  return `<section class="hero sea">
+    <h1 class="voice">Family-run estate agents in&nbsp;Jersey since&nbsp;1982</h1>
+    ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
+    <div class="hero-here"><p class="parish" style="--w:${widthOf(placeOf(lead)).toFixed(2)}">${esc(placeOf(lead))}</p>
+      <a class="hero-home" href="/p/${lead.id}"><h2>${esc(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${rooms && `<p class="meta">${rooms}</p>`}</a></div>` : ""}
+    <div class="hero-does"><p>We sell and let homes, and sell businesses, across Jersey, Channel Islands, from 42 Bath Street, St&nbsp;Helier. Valuations are free.</p>
+      <a class="btn" href="/valuations">Book a free valuation</a></div>
+  </section>
 
-  <section class="block" id="portfolio" tabindex="-1"><div class="wrap">
-    <div class="head"><div><h2>Latest properties</h2></div>
-      <a class="btn ghost" href="/properties">View all properties</a></div>
-    ${gridHtml(picks)}
-    <div class="reg-cta"><p>Not seeing the right home? Register your search and our team will be in touch.</p>
-      <a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
-  </div></section>
+  <section id="portfolio" tabindex="-1" aria-label="Latest properties">
+    ${lead ? `<div class="index sea lights">
+      <h2 class="voice">Latest properties, parish by parish</h2>
+      ${isla({counts: Object.fromEntries(inJersey.map(g => [g.name, g.homes.length]))})}
+      <ul class="parishes">${groups.map(g => `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}>${esc(g.name)}</h3><ul>${g.homes.map(p =>
+        `<li><a href="/p/${p.id}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}><span>${esc(p.title)}</span><span class="num">${withStatus(p)}</span></a></li>`).join("")}</ul></li>`).join("")}
+        <li class="yours"><a href="/valuations"><span>And yours?</span><span>Free valuation</span></a></li></ul>
+      ${OSM}
+    </div>` : ""}
+    <div class="latest land">${rows.map(row => `<div class="latest-row">${row.filter(Boolean).join("")}</div>`).join("")}</div>
+  </section>
 
-  <section class="block" id="services"><div class="wrap split-head">
-    <div><h2>What can we help you with?</h2>
-      <p>Selling, letting or buying, you deal with the same family team on Bath Street.</p></div>
-    ${ledger([["/sell", "Selling your home", "Start with a free valuation. We hold viewings Monday to Saturday, in person or by live video."],
+  <section class="split land" id="services" aria-labelledby="services-h">
+    <div class="side sea"><div class="stay"><h2 class="voice" id="services-h">Selling or letting in Jersey</h2>
+      <p>You deal with the same family team on Bath Street, from the first viewing through to completion.</p></div></div>
+    <div class="body">${ledger([["/sell", "Selling your home", "Start with a free valuation. We advertise your home and show buyers round."],
       ["/landlords", "Letting your property", "Find out what rent to ask, then let us show your property to tenants."],
       ["/sell-a-business", "Selling a business", "We sell restaurants, cafés, lodging houses and commercial premises."],
-      ["/valuations", "Free valuations", "Ask what your home, rental or business premises could be worth."]])}
-  </div></section>
+      ["/valuations", "Free valuations", "Ask what your home, rental or business premises could be worth."]])}</div>
+  </section>
 
-  ${spots.map(p => `<section class="feature">${foto(coverOf(p), "wide", {alt: p.title})}
-    <div class="txt"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
-      <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
-      <div class="chips">${featChips(p).map(c => `<span>${c}</span>`).join("")}</div>
-      <div><a class="btn" href="/p/${p.id}">See ${esc(p.title)}</a></div></div>
-  </section>`).join("")}
+  <section class="people land" id="team" tabindex="-1" aria-labelledby="team-h">
+    <div class="people-say"><h2 class="heading" id="team-h">A family firm on Bath Street</h2>
+      <p>Established in St Helier in 1982. Free local and international valuations.</p>
+      ${TEAM.length ? "" : `<p>Team details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
+      <a class="btn ghost" href="/about">About our family firm</a></div>
+    ${TEAM.map((t, i) => `<article class="person">${portrait(t) || '<div class="ink portrait"></div>'}<h3>${esc(t.name)}</h3><p class="role">${esc(t.role)}</p>${bios[i] ? `<p>${bios[i]}</p>` : ""}
+      <div class="phones num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}</div></article>`).join("")}
+  </section>
 
-  <section class="block team" id="team" tabindex="-1"><div class="wrap">
-    <h2>A family firm on Bath Street</h2>
-    <p class="team-intro">Established in St Helier in 1982. Free local and international valuations. Viewings Monday to Saturday, in person or by live video.</p>
-    ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<div class="agent">
-      ${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : `<div aria-hidden="true"></div>`}
-      <div class="info"><div><h3>${esc(t.name)}</h3><div class="role">${esc(t.role)}</div></div>
-        <p>${bios[i] || ""}</p>
-        <div class="contact num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}<a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a></div>
-        <div><button class="btn" type="button" data-agent="${i}">Book with ${esc(t.name.split(" ")[0])}</button></div></div></div>`).join("")}</div>`
-      : `<p class="team-intro">Team details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
-    <p class="team-more"><a class="btn" href="/about">About our family firm</a></p>
-  </div></section>
-
-  <section class="block" id="guides"><div class="wrap split-head">
-    <div><h2>Jersey property guides</h2>
-      <p>Plain answers for buyers, tenants and landlords, with links to the official rules.</p></div>
-    ${ledger([["/guides/jersey-housing-qualifications", "What can you rent or buy?", "What each residential status allows in Jersey."],
+  <section class="split land" id="guides" aria-labelledby="guides-h">
+    <div class="side sea"><div class="stay"><h2 class="voice" id="guides-h">Jersey property guides</h2>
+      <p>Plain answers for buyers, tenants and landlords, with links to the official rules.</p></div></div>
+    <div class="body">${ledger([["/guides/jersey-housing-qualifications", "What can you rent or buy?", "What each residential status allows in Jersey."],
       ["/guides/buying-property-in-jersey", "Buying property in Jersey", "The steps, the costs and the Royal Court."],
-      ["/guides/jersey-landlord-rules", "Landlord rules in 2026", "Licences, notice, deposits and condition reports."]])}
-  </div></section>
-
-  <section class="block" id="book" tabindex="-1"><div class="wrap book">
-    <div><h2>Book a viewing</h2>
-      <p class="hint booking-hint">Pick the property, the agent you want to meet and a slot. Viewings run Monday to Saturday from our Bath Street office, or by live video call if you are buying from abroad.</p>
-      <p class="hint booking-hint">Want a valuation instead? <a href="/valuations">Ask for one here</a>.</p>${TOURS.length ? `
-      <figure class="tour3d" id="tour3d"><div class="tour3d-stage"></div><figcaption></figcaption>
-        ${TOURS.length > 1 ? `<div class="opts" role="group" aria-label="3D tours">${TOURS.map((t, i) => `<label><input type="radio" name="tour3d" value="${i}"${i ? "" : " checked"}><span>${esc(t.title)}</span></label>`).join("")}</div>` : ""}</figure>` : ""}</div>
-    <div id="book-slot">${bookByPhone}</div>
-  </div></section>`;
+      ["/guides/jersey-landlord-rules", "Landlord rules in 2026", "Licences, notice, deposits and condition reports."]])}</div>
+  </section>`;
 }
 
 // ---------- /properties ----------
@@ -477,15 +442,15 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
 }
 
-const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
+const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
-  card, gridHtml, heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
+  card, gridHtml, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
   // matching one loads) and no catalogOp, and the two others may not have loaded.
   : {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, buttonPhoto, shownOnSite,
-    safeMedia, safeHttps, embedUrl, liveSummary, jerseyToday, CATALOG,
+    safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG,
     SEARCH_DIMENSIONS: typeof SEARCH_DIMENSIONS === "undefined" ? null : SEARCH_DIMENSIONS,
     safeTeamPhoto: typeof safeTeamPhoto === "function" ? safeTeamPhoto : () => null,
     catalogOp: typeof catalogOp === "function" ? catalogOp : p => p.use === "commercial" ? "business" : p.operation,

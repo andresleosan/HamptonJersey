@@ -24,13 +24,11 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       await page.route(/challenges\.cloudflare\.com/,route=>route.abort());
       await page.goto(BASE);
       await page.waitForSelector('#app[data-ready]', {state: 'attached'});
-      await page.waitForSelector('.hero .slide');
-      for (const id of ['HE-R001','HE-R002','HE-R003','HE-R005']) {
-        const slide=page.locator(`.slide[data-id="${id}"]`);
-        assert.equal(await slide.locator('[data-book]').count(),0,id);
-        assert.equal(await slide.getByRole('link',{name:'Contact us'}).count(),1,id);
-      }
-      assert.equal(await page.locator('.slide[data-id="HE-R004"] [data-book]').count(),1);
+      await page.waitForFunction(()=>document.querySelectorAll('.parishes li li').length===5);
+      // The home page opens with a home still on the market, and says the state of every other.
+      assert.equal(await page.getAttribute('.hero-home','href'),'/p/HE-R004');
+      for (const [id,state] of [['HE-R001','Sold'],['HE-R002','Let agreed'],['HE-R003','Let'],['HE-R004','Under offer']])
+        assert.equal(await page.textContent(`.parishes a[href="/p/${id}"] .status`),state,id);
       for (const id of ['HE-R001','HE-R002','HE-R003','HE-R005']) {
         await page.goto(BASE+'p/'+id);
         await page.waitForSelector('#app[data-ready]', {state: 'attached'});
@@ -46,11 +44,6 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
         assert.equal(await page.evaluate(()=>document.activeElement?.id),'team',id);
       }
       visibleFixtures=[listing(6,'For Sale',false)];
-      await page.goto(BASE);
-      await page.waitForSelector('#app[data-ready]', {state: 'attached'});
-      await page.waitForSelector('.hero .slide');
-      assert.equal(await page.locator('.hero [data-book]').count(),0,'viewings disabled hero');
-      assert.equal(await page.locator('.hero').getByRole('link',{name:'Contact us'}).count(),1);
       await page.goto(BASE+'p/HE-R006');
       await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.waitForSelector('.summary');

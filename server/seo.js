@@ -2,7 +2,6 @@
 // same markup the browser draws), metadata, sitemap and robots (spec 2026-10-25, S2–S6). Builders plus their data; the
 // Functions in functions/ only put them into the response.
 import { readLive } from "./routes/public.js";
-import { publishedTours } from "./routes/tours.js";
 import { savedSearchPolicy } from "./saved-searches.js";
 import { headTags, listingMeta } from "./listing-meta.js";
 import { PAGES } from "./content/index.js";
@@ -40,10 +39,9 @@ export function homePage(request, env) {
   const headers = seoHeaders(request, env);
   headers.set("cache-control", "no-cache");
   return { status: 200, headers, siteUrl: base(env.SITE_URL), async main() {
-    const [PUB, tours, savedSearches] = await Promise.all([
-      publicListings(env).catch(err => { console.error("home page", err); return []; }),
-      publishedTours(env).catch(() => []), savedSearchesOn(env)]);
-    return pages.homeHtml({ PUB, TEAM, TOURS: pages.publicTours(tours), savedSearches, filter: pages.NO_FILTER });
+    const [PUB, savedSearches] = await Promise.all([
+      publicListings(env).catch(err => { console.error("home page", err); return []; }), savedSearchesOn(env)]);
+    return pages.homeHtml({ PUB, TEAM, savedSearches });
   } };
 }
 
