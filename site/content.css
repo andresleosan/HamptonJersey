@@ -549,7 +549,7 @@
   .parish-pick span { padding: 0; font-size: var(--size-hint); }
   .joshua h1 { font-size: 1.75rem; white-space: normal; }
   .your-home h1 { font-size: 1.5rem; }
-  .board ul { grid-template-columns: minmax(0, 1fr); } .board li .num { grid-area: 3 / 1; text-align: left; }
+  .board ul { grid-template-columns: minmax(0, 1fr); } .board li .num { grid-area: 3 / 1; text-align: left; white-space: normal; }
   .home-name input { min-height: var(--hit); }
   .parts .btn { display: none; } /* the list needs the line; the button is in the page */
   .duo { grid-template-columns: minmax(0, 1fr); }
