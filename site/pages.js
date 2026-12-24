@@ -252,11 +252,10 @@ function homeHtml({PUB, TEAM, savedSearches}) {
   <section id="portfolio" tabindex="-1" aria-label="Latest properties">
     ${lead ? `<div class="index sea lights">
       <h2 class="voice">Latest properties, parish by parish</h2>
-      ${isla({counts: Object.fromEntries(inJersey.map(g => [g.name, g.homes.length]))})}
       <ul class="parishes">${groups.map(g => `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}>${esc(g.name)}</h3><ul>${g.homes.map(p =>
         `<li><a href="/p/${p.id}"${PARISHES[g.name] ? ` data-p="${g.key}"` : ""}><span>${esc(p.title)}</span><span class="num">${withStatus(p)}</span></a></li>`).join("")}</ul></li>`).join("")}
         <li class="yours"><a href="/valuations"><span>And yours?</span><span>Free valuation</span></a></li></ul>
-      ${OSM}
+      <div class="chart">${isla({counts: Object.fromEntries(inJersey.map(g => [g.name, g.homes.length]))})}${OSM}</div>
     </div>` : ""}
     <div class="latest land">${rows.map(row => `<div class="latest-row">${row.filter(Boolean).join("")}</div>`).join("")}</div>
   </section>

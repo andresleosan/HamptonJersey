@@ -17,10 +17,10 @@
 
 /* ---------- every home on one line, by parish, beside the island ---------- */
 /* Island and list end together: the rows grow with the window at the pace of the island. With a longer list, the island stays. */
-.index { --row-pad: clamp(10px, 1.18vw - 7px, 20px); display: grid; grid-template: "title title" auto "list isle" 1fr "list osm" auto / minmax(490px, 35%) minmax(0, 1fr); gap: 0 var(--s1); padding: var(--s2) var(--m); }
+.index { --row-pad: clamp(10px, 1.18vw - 7px, 20px); display: grid; grid-template: "title title" auto "list chart" auto / minmax(490px, 35%) minmax(0, 1fr); gap: 0 var(--s1); padding: var(--s2) var(--m); }
 .index h2 { grid-area: title; margin-bottom: var(--s1); }
-.index .island { grid-area: isle; }
-@media (min-width: 1340px) and (min-height: 720px) { .index .island { position: sticky; top: var(--s1); } }
+.index .chart { grid-area: chart; align-self: start; }
+@media (min-width: 1340px) and (min-height: 720px) { .index .chart { position: sticky; top: var(--s1); } }
 /* The parish of the line being read stays lit (base.css, .lights); the others step back. */
 .index:has(:where(.parishes [data-p]:is(:hover, :focus-visible))) .island .on { fill: var(--chart-lit); }
 .parishes { grid-area: list; font-size: clamp(var(--size-text), .2rem + .9vw, 1.375rem); }
@@ -34,7 +34,7 @@
 .parishes .num { flex: none; }
 .parishes .yours { border-bottom: 1px solid var(--rule); }
 .parishes .yours a { grid-column: 1 / -1; font-size: 1.25em; font-weight: 500; letter-spacing: -.02em; }
-.index .osm { grid-area: osm; text-align: right; }
+.index .chart .osm { text-align: right; }
 
 /* ---------- four homes: small and large, then large and small ---------- */
 .latest { container-type: inline-size; padding: var(--s3) 0 var(--s2); }
@@ -43,7 +43,7 @@
 @media (min-width: 600px) {
   .latest-row { --rise: calc((100cqw - var(--gap)) * 2 / 9); display: grid; grid-template: minmax(var(--rise), auto) auto / minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--gap); align-items: baseline; }
   .latest-row:nth-child(even) { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  .latest-row > * { grid-column: 1; }
+  .latest-row > * { grid-area: 2 / 1; }
   .latest-row:nth-child(even) > * { grid-column: 2; }
   .latest-row:nth-child(odd) > .card:last-child { grid-area: 2 / 2; margin-top: calc(-1 * var(--rise)); }
   .latest-row:nth-child(even) > .card:first-child { grid-area: 2 / 1; margin-top: calc(-1 * var(--rise)); }
@@ -63,11 +63,11 @@
 .latest-say .btns { margin-top: 20px; }
 .latest-say .btn { text-align: left; text-wrap: balance; }
 
-:is(.hero-does, .latest .card, .stay, #team) p { text-wrap: pretty; }
+:is(.hero-does, .latest .card, #services, #guides, #team) p { text-wrap: pretty; }
 
 @media (min-width: 900px) and (max-height: 640px) { .hero .ph { height: 42.667vw; } }
 @media (max-width: 1339px) { /* the island takes the whole width and the list goes under it, in two columns */
-  .index { grid-template: "title" auto "isle" auto "osm" auto "list" auto / minmax(0, 1fr); }
+  .index { grid-template: "title" auto "chart" auto "list" auto / minmax(0, 1fr); }
   .parishes { columns: 2; column-gap: var(--s2); margin-top: var(--s1); }
   .parishes > li { break-inside: avoid; }
 }
@@ -81,8 +81,10 @@
   .hero-does { padding: 22px var(--m) 0; align-self: stretch; }
   .hero-does .btn { order: -1; }
   .index { --row-pad: 12px; grid-template: "title" auto "isle" auto "list" auto "osm" auto / minmax(0, 1fr); padding: var(--s3) var(--m); }
+  .index .chart { display: contents; } /* the credit goes to the end, under the list */
+  .index .island { grid-area: isle; }
+  .index .chart .osm { grid-area: osm; text-align: left; }
   .index h2 { margin-bottom: 20px; }
-  .index .osm { text-align: left; }
   .parishes { columns: 1; margin-top: 28px; }
 }
 @media (max-width: 599px) {
@@ -105,6 +107,6 @@
 @media print {
   .hero, .index, .parishes { display: block; columns: 1; }
   .hero .ph { height: 80mm; aspect-ratio: auto; }
-  .index .island, .index .osm, .parishes .yours, .latest-say { display: none; }
-  .latest { padding: 0; }
+  .hero .btn, .index .chart, .parishes .yours, .latest-say, #team .btn { display: none; }
+  .latest { padding: 0 0 6mm; }
 }
