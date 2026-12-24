@@ -84,9 +84,9 @@ async function publicSite(browser) {
   assert.match(await page.textContent('.parishes a[href="/p/HE-R002"]'), /£1,900 pcm/);
   assert.match(await page.textContent(".hero h2"), /Le Bernage/);
   // PUB-22: the home's section is Properties with at most five cards and View all; the menu opens /properties.
-  assert.equal(await page.textContent("#portfolio h2"), "Latest properties, parish by parish");
+  assert.equal(await page.textContent("#portfolio h2"), "On our books today, parish by parish");
   assert.equal(await page.$$eval("#portfolio .card", cs => cs.length), 4);
-  assert.equal(await page.getAttribute("#portfolio a.btn", "href"), "/properties");
+  assert.equal(await page.locator('#portfolio a.btn[href="/properties"]').count(), 1);
   assert.equal(await page.getAttribute('#main-nav a:has-text("Properties")', "href"), "/properties");
   await page.click('#main-nav a:has-text("Properties")');
   await page.waitForSelector("#catalog #grid .card");
@@ -95,7 +95,7 @@ async function publicSite(browser) {
   assert.equal(await page.$("#portfolio"), null, "a page of its own, not the home page");
   const catalog = () => page.$$eval("#catalog #grid .card", cs => cs.map(c => c.getAttribute("href")).sort());
   assert.deepEqual(await catalog(), [...hrefs].sort(), "mixed at first: sales, rentals and businesses");
-  assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.firstElementChild.textContent)), ["Buy", "Rent", "Commercial", "Outside Jersey"]);
+  assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.firstElementChild.textContent)), ["Homes for sale", "Homes to rent", "Businesses for sale", "Outside Jersey"]);
   await shot(page, "properties");
   await page.click('.op-buttons a[data-op="rent"]');
   assert.deepEqual(await catalog(), ["/p/HE-R002"]);

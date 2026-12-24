@@ -46,15 +46,15 @@ async function shot(page, name, width) {
         const photo = await box(page, '.hero .ph'), name = await box(page, '.hero-home');
         assert.ok(photo.width >= width * (width === 390 ? 1 : .66) - 16 && photo.bottom < 844 && name.top < 844, `the first screen shows the home and its name: ${JSON.stringify([photo, name])}`);
         assert.equal(await page.$eval('.hero', el => [...el.querySelectorAll('.btn')].length), 1, 'one solid button');
-        assert.deepEqual(await page.locator('.parishes h3').allTextContents(), ['St Saviour', 'Outside Jersey']);
+        assert.deepEqual(await page.locator('.parishes h3').allTextContents(), ['St Saviour', 'Normandy', 'And yours?Free valuation']);
         // The parish of the line being read stays lit on the island; pressing the photo opens the home.
         assert.equal(await page.locator('.index .lit a').count(), 1);
         const lit = () => page.$eval('.index .p-st-saviour', el => getComputedStyle(el).fill);
         const here = await lit(); await page.focus('.parishes a[data-p="st-saviour"]'); assert.equal(await lit(), here);
         if (width === 1280) { // words, a small photo and a large one: the feet of the two photos are level
-          for (const row of [1, 2]) { const [x, y] = await page.$$eval(`.latest-row:nth-child(${row}) .ph`, all => all.map(el => el.getBoundingClientRect())
-            .map(r => ({bottom: r.bottom, width: r.width}))); assert.ok(Math.abs(x.bottom - y.bottom) < 1 && Math.abs(x.width / y.width - (row === 1 ? .5 : 2)) < .02, `row ${row}: ${JSON.stringify([x, y])}`); }
-        } else assert.ok(await page.$$eval('.latest .card', all => all.every(el => Math.round(el.getBoundingClientRect().width) === innerWidth)), 'one column');
+          for (const row of [1, 2]) { const [x, y] = await page.$$eval('.latest-row', (rows, row) => ['.small', '.large'].map(s => rows[row - 1].querySelector(`${s} .ph`).getBoundingClientRect())
+            .map(r => ({bottom: r.bottom, width: r.width})), row); assert.ok(Math.abs(x.bottom - y.bottom) < 1 && Math.abs(x.width / y.width - .5) < .02, `row ${row}: ${JSON.stringify([x, y])}`); }
+        } else assert.deepEqual(await page.$$eval('.latest .ph', all => all.map(el => Math.round(el.getBoundingClientRect().width / innerWidth * 10))), [10, 4, 10, 4], 'one from side to side, the next with its words beside it');
         assert.ok(await noOverflow(page)); await shot(page, 'home', width);
         await page.click('.hero .ph'); await page.waitForURL('**/p/HE-R001');
         assert.deepEqual(page.errors, []); await ctx.close();
@@ -92,11 +92,16 @@ async function shot(page, name, width) {
       if (cases.includes('catalog')) {
         const {ctx, page} = await open(browser, width, [listing(), {...listing(1), operation:'business', use:'commercial'}, {...listing(2), region:'international'}, {...listing(3), region:'international', operation:'rent'}], 'properties');
         await page.waitForSelector('.op-buttons a');
-        assert.deepEqual(await page.locator('.op-buttons a').allTextContents(), ['Buy1','Rent0','Commercial1','Outside Jersey2']);
+        assert.deepEqual(await page.locator('.op-buttons a').allTextContents(), ['Homes for sale1','Homes to rent0','Businesses for sale1','Outside Jersey2']);
         // The first home shows on the first screen, under its parish; on a wide one the sea with the filters and the island stays.
         assert.equal(await page.locator('.group h2').first().textContent(), 'St Saviour');
         assert.ok((await page.locator('#grid .card .ph').first().boundingBox()).y < 844 - 200, 'the first home is on the first screen');
-        assert.equal(await page.locator('.guide').isVisible(), width === 1280);
+        assert.deepEqual([await page.locator('.guide').isVisible(), await page.locator('.strip').isVisible()], [width === 1280, width === 390]);
+        if (width === 390) { // the bar stays on top as the list goes by, says where it is and leads elsewhere, clear of the title
+          await page.click('.strip summary'); await page.click('.strip a[href="#outside-jersey"]'); await page.waitForFunction(() => document.querySelector('.strip.elsewhere'));
+          const [bar, title] = [await page.locator('.strip').boundingBox(), await page.locator('#outside-jersey h2').boundingBox()]; assert.ok(Math.abs(bar.y) < 1 && title.y >= bar.y + bar.height && title.y < 200, JSON.stringify([bar, title]));
+          await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'})); await page.waitForFunction(() => document.querySelector('.strip .p-st-saviour.now') && /Saviour/.test(document.querySelector('.strip .reading').textContent));
+        }
         const heights = () => page.$eval('.filters', el => el.getBoundingClientRect().height), before = await heights();
         await page.evaluate(() => { window.photos = new Set(document.querySelectorAll('#grid img')); });
         await page.click('.op-buttons [data-op=international]');

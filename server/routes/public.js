@@ -48,7 +48,8 @@ export async function reviewPublicListing(env, l, publicMedia) {
   const size = new Map(publicMedia.map(m => [`/media/${m.id}`, m]));
   const photos = privateShape.photos.map(f => { const { width, height } = size.get(f.src);
     return width > 0 && height > 0 ? { ...f, width, height } : f; });
-  return { row: l, pub: { ...privateShape, photos } };
+  // The country of a home abroad, for the name over it in the lists: here for the same reason.
+  return { row: l, pub: { ...privateShape, photos, ...(l.country && privateShape.region !== "jersey" && { country: l.country }) } };
 }
 
 // The live listings, all or the one with that id, each as its row (with its active interest, C10) and its public

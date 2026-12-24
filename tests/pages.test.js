@@ -77,41 +77,51 @@ test("home drawn by the server: nothing already on screen is redrawn, hidden or 
 const home = (raw, o = {}) => new JSDOM(pages.homeHtml({PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), savedSearches: false, ...o})).window.document;
 const ids = (d, s) => [...d.querySelectorAll(s)].map(a => a.getAttribute("href").slice(3));
 
+const large = a => [...a.querySelectorAll("text:not(.small)")].map(t => t.textContent).join(""); // the same name in the size of a phone comes after
 test("home: one home opens it, every home has its line by parish, and up to four others are shown, none of them twice", () => {
   const parishes = ["St Saviour", "Trinity", null, "St Saviour"], raw = [1, 2, 3, 4, 5, 6, 7].map(i => listing(i, {parish: parishes[i % 4], publishedAt: `2026-12-0${i}`}));
   raw.push(listing(8, {region: "international", place: "La Haye, Manche, Normandy", parish: null, publishedAt: "2026-12-08"}), listing(9, {parish: "Grouville", status: "Sold", publishedAt: "2026-12-09"}));
   const d = home(raw);
   assert.deepEqual(ids(d, ".hero a[href^='/p/']"), ["HE-R001", "HE-R001"], "the first star of the panel, by its photo and by its name");
   assert.equal(d.querySelector(".hero .parish").textContent, "Trinity");
-  assert.deepEqual([...d.querySelectorAll(".parishes h3")].map(h => h.textContent), ["Trinity", "Grouville", "St Saviour", "Elsewhere in Jersey", "Outside Jersey"]);
+  assert.deepEqual([...d.querySelectorAll(".parishes h3 a")].map(a => [a.textContent, a.getAttribute("href")]), [["Trinity", "/properties#trinity"], ["Grouville", "/properties#grouville"], ["St Saviour", "/properties#st-saviour"],
+    ["Jersey", "/properties#elsewhere-in-jersey"], ["Normandy", "/properties#outside-jersey"], ["And yours?Free valuation", "/valuations"]]);
+  assert.deepEqual([...d.querySelectorAll(".parishes .short")].map(p => p.textContent), ["2 properties, from £600,000", "Home \"9\" <b>, £1,400,000 Sold", "3 properties, from £800,000", "2 properties, from £700,000", "Home \"8\" <b>, £1,300,000"], "and in one line, for a phone");
   assert.deepEqual(ids(d, ".parishes li li a").sort(), raw.map(p => p.id), "all of them, once");
   assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
-  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(a => a.textContent).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
-  assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R005", "HE-R006", "HE-R007", "HE-R008"], "the newest still on the market, without the one that opens the page");
+  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
+  assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
   assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
   assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
 });
 
-test("home: a parish with more than five homes shows four, and leads to the rest", () => {
+test("home: a parish with more than five homes shows three, and leads to the rest", () => {
   const lines = (n, o) => [...home(Array.from({length: n}, (_, i) => listing(i + 1, {parish: "St Helier", featured: null, ...o}))).querySelectorAll(".parishes li li a")].map(a => [a.getAttribute("href"), a.textContent]);
   assert.equal(lines(5).length, 5);
-  assert.deepEqual([lines(40).length, lines(40).at(-1)], [5, ["/properties#st-helier", "36 more in St Helier"]]);
-  assert.deepEqual(lines(6, {region: "uk", parish: null, place: "Bath"}).at(-1), ["/properties#outside-jersey", "2 more outside Jersey"]);
+  assert.deepEqual([lines(40).length, lines(40).at(-1)], [4, ["/properties#st-helier", "37 more in St Helier"]]);
+  assert.deepEqual(lines(6, {region: "uk", parish: null, place: "Bath"}).at(-1), ["/properties#outside-jersey", "3 more in Bath"]);
+  const raw = pages.publicProps(Array.from({length: 6}, (_, i) => listing(i + 1, {parish: "<b>St X"})));
+  assert.doesNotMatch(pages.homeHtml({PUB: raw, TEAM: [], savedSearches: false}), /<b>St X/, "a parish is written as text, whatever the data holds");
+  assert.doesNotMatch(pages.catalogHtml({PUB: raw, savedSearches: false, categories, filter: pages.NO_FILTER}), /<b>St X/);
 });
 
 test("home: the large places go to photos that can fill them, and it holds with few homes or none", () => {
   const photoOf = (width, height) => ({image: "/media/M1", photos: [{...photo(1), width, height}]});
   const [upright, small, wide1, wide2] = [[957, 1644], [800, 600], [1600, 1200], [2400, 1378]].map((s, i) => listing(i + 2, {...photoOf(...s), publishedAt: `2026-12-1${9 - i}`}));
-  const rows = d => [...d.querySelectorAll(".latest-row")].map(row => [...row.children].map(x => x.matches(".card") ? x.getAttribute("href").slice(-1) : "words").join(" "));
+  const rows = d => [...d.querySelectorAll(".latest-row")].map(row => [...row.children].map(x => { const a = x.querySelector(".card"); return a ? `${x.className} ${a.getAttribute("href").slice(-1)}` : "words"; }).join(", "));
   const lead = listing(1), all = [lead, upright, small, wide1, wide2];
-  assert.deepEqual(rows(home(all)), ["words 2 4", "5 words 3"]);
-  assert.deepEqual([3, 2, 1].map(n => rows(home([lead, wide1, wide2, small].slice(0, n)))), [["words 4", "5 words"], ["words words 4"], ["words words"]]);
+  assert.deepEqual(rows(home(all)), ["words, large 4, small 2", "large 5, small 3, words"]);
+  assert.deepEqual([3, 2, 1].map(n => rows(home([lead, wide1, wide2, small].slice(0, n)))), [["words, large 4", "large 5, words"], ["words, large 4, words"], ["words, words"]]);
   const none = home([], {TEAM: []});
-  assert.deepEqual([none.querySelectorAll("h1").length, none.querySelectorAll(".hero .ph, .hero-here, .index, .card, .island").length, rows(none)], [1, 0, ["words words"]]);
-  assert.match(none.querySelector("#team").textContent, /Team details could not be loaded\. Call the office on 01534 727582/);
+  assert.deepEqual([none.querySelectorAll("h1").length, none.querySelectorAll(".hero .ph, .hero-here, .index, .card, .island").length, rows(none)], [1, 0, ["words, words"]]);
+  assert.match(none.querySelector("#team").textContent, /Our details could not be loaded\. Call the office on 01534 727582/);
   const bare = home([listing(1, {title: 'Rose & "Cottage" <b>', parish: null, beds: null, baths: 1, salePrice: null, status: "Under offer"})]).querySelector(".hero-here");
-  assert.deepEqual([...bare.querySelectorAll("p, h2")].map(e => e.textContent), ["Jersey", 'Rose & "Cottage" <b>', "Ask us for the price Under offer", "1 bathroom"]);
+  assert.deepEqual([...bare.querySelectorAll("p, h2")].map(e => e.textContent), ["Jersey", 'Rose & "Cottage" <b>', "Ask us for the price Under offer"], "without bedrooms, no line for them");
+  // The large places: homes for sale before the rest, and among them a star or a caption that says it is the outside.
+  const big = (i, o, label = "Living room") => listing(i, {featured: null, publishedAt: `2026-12-1${i}`, ...o, image: "/media/M1", photos: [{...photo(1), alt: label, width: 1600, height: 1200}]});
+  const chosen = home([lead, big(9, {operation: "rent", rent: 2000}), big(8, {use: "commercial"}), big(7), big(6, {}, "Front Exterior")]);
+  assert.deepEqual(rows(chosen), ["words, large 6, small 9", "large 7, small 8, words"]);
 });
 
 test("home: every page it led to still has a link on it, and its H1 keeps its words", () => {
@@ -140,7 +150,7 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   const sale = list.$('[data-op="sale"]');
   assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.getAttribute("href")),
     ["/properties/for-sale", "/properties?op=rent", "/properties?op=business", "/properties?region=international"]);
-  assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.textContent), ["Buy5", "Rent1", "Commercial0", "Outside Jersey0"], "how many each would show");
+  assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.textContent), ["Homes for sale5", "Homes to rent1", "Businesses for sale0", "Outside Jersey0"], "how many each would show");
   const max = list.$("#c-max").closest("label");
   assert.equal(max.hidden, true, "a maximum price waits for a choice that has them");
   sale.click();
@@ -195,7 +205,7 @@ test("data that changed since the server drew the page is drawn again, without m
   const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), hero = $(".hero");
   await answer();
   assert.deepEqual(errors, []);
-  assert.equal($(".parishes .more").textContent, "2 more elsewhere in Jersey");
+  assert.equal($(".parishes .more").textContent, "3 more in Jersey");
   assert.notEqual($(".hero"), hero);
   assert.ok(!scrolls.includes("top"), "one photo that fails to load must not send a reader back to the top");
 });
@@ -290,7 +300,10 @@ test("the catalogue goes parish by parish, homes before businesses, and holds wi
   const at = (i, parish, o) => listing(i, {parish, featured: null, ...o});
   const d = draw([at(1, "Trinity"), at(2, "St Helier", {use: "commercial", publishedAt: "2026-12-01"}), at(3, "St Helier"), at(4, null), at(5, null, {region: "uk", place: "Bath"}), at(6, "St Ouen", {featured: 1})]);
   assert.deepEqual(shape(d), [["st-ouen", "St Ouen", "HE-R006"], ["st-helier", "St Helier", "HE-R003", "HE-R002"], ["trinity", "Trinity", "HE-R001"],
-    ["elsewhere-in-jersey", "Elsewhere in Jersey", "HE-R004"], ["outside-jersey", "Outside Jersey", "HE-R005"]]);
+    ["elsewhere-in-jersey", "Jersey", "HE-R004"], ["outside-jersey", "Bath", "HE-R005"]], "a place that is not one of the twelve is named, when it is known");
+  assert.deepEqual([...d.querySelectorAll(".group > h2")].map(h => h.className), ["parish flush", "parish flush", "parish flush", "heading", "heading"]);
+  assert.deepEqual([...d.querySelectorAll(".strip a")].map(a => [a.getAttribute("href"), a.textContent]), [["#st-ouen", "St Ouen1"], ["#st-helier", "St Helier2"], ["#trinity", "Trinity1"], ["#elsewhere-in-jersey", "Jersey1"], ["#outside-jersey", "Bath1"]]);
+  assert.equal(draw([at(1, "Trinity")]).querySelector(".strip"), null, "nowhere to go with one parish");
   assert.deepEqual([...d.querySelectorAll(".guide .on")].map(u => u.getAttribute("href")).sort(), ["#isle-st-helier", "#isle-st-ouen", "#isle-trinity"], "the island lights the parishes of the list");
   assert.equal(d.querySelectorAll("#grid [fetchpriority]").length, 1);
   assert.ok(d.querySelector("#grid .card img").hasAttribute("fetchpriority"), "only the first photo is hurried");
@@ -301,6 +314,10 @@ test("the catalogue goes parish by parish, homes before businesses, and holds wi
     ["0 properties", "We have no property on the website today.", "/register"]);
   assert.equal(none.querySelector(".narrow"), null, "with few listings there is nothing to narrow");
   assert.equal(draw(RAW, {op: "business"}).querySelector(".empty .title").textContent, "We have no businesses or commercial property for sale in Jersey on the website today.");
+  // What was asked for, the way to the same kind without what narrowed it, and the nearest homes.
+  const near = draw(RAW, {op: "rent", beds: 4, max: 1500}).querySelector("#grid");
+  assert.equal(near.querySelector(".empty .title").textContent, "We have no homes to rent in Jersey with 4 or more bedrooms for £1,500\u00a0pcm or less on the website today.");
+  assert.deepEqual([near.querySelectorAll(".card").length, near.querySelector(".card").getAttribute("href"), near.querySelector(".empty .btns a:last-child").getAttribute("href")], [3, "/p/HE-R006", "/properties?op=rent"]);
   // An empty website keeps the server's page, which says so.
   const empty = await open("/properties", {raw: []}), h1 = empty.$("h1");
   await empty.answer();
@@ -502,8 +519,8 @@ test("the island: the parishes lit are the ones asked for, drawn from index.html
   const dark = draw({on: ["Normandy"]});
   assert.deepEqual([dark.querySelectorAll("use").length, dark.getAttribute("aria-hidden")], [1, "true"], "a place that is not a parish lights nothing");
   const index = draw({counts: {"St Helier": 4, "St Clement": 2}});
-  assert.deepEqual([...index.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.textContent]), [["/properties#st-helier", "St Helier4"], ["/properties#st-clement", "St Clement2"]]);
-  assert.equal(index.querySelectorAll("text:not(.on-text)").length, 10, "and the other ten named");
+  assert.deepEqual([...index.querySelectorAll("a")].map(a => [a.getAttribute("href"), large(a)]), [["/properties#st-helier", "St Helier4"], ["/properties#st-clement", "St Clement2"]]);
+  assert.equal(index.querySelectorAll("text:not(.on-text, .small)").length, 10, "and the other ten named");
   assert.equal(draw({pick: true}).querySelectorAll("use").length, 12);
   // The map's credit is on every page that can show it: the footer's.
   for (const f of ["index.html", "404.html"]) assert.match(read(f).split("<footer")[1], /href="https:\/\/www\.openstreetmap\.org\/copyright">[^<]*© OpenStreetMap contributors/, f);
@@ -550,15 +567,43 @@ test("a home in a list: one link with its name, what it is, its price, and its s
   const sold = draw({status: "Sold", photos: [{...photo(1), width: 900, height: 1600}]});
   assert.deepEqual([text(sold, ".status"), sold.querySelector(".ph").className], ["Sold", "ph tall ink"]);
   assert.equal(text(draw({}, {note: "9% less"}), ".compare"), "9% less");
+  const keys = o => text(draw(o), ".keys")?.replace(/\u00a0/g, " ") ?? null;
+  assert.deepEqual([keys({}), keys({beds: 1, baths: null}), keys({beds: 0, baths: 5}), keys({beds: null}), keys({operation: "rent", rent: 1, beds: 6, baths: null, housingCategory: "qualified"}), keys({housingCategory: "qualified"})],
+    ["3 bedrooms, 1 bathroom", "1 bedroom", null, null, "6 bedrooms, Qualified", "3 bedrooms, 1 bathroom"], "its rooms and, to rent, who may live there");
 });
 
 test("the homes by parish: the front page's home first, the others from A to Z, then those without a parish and those abroad", () => {
   const at = (i, parish, o) => listing(i, {parish, featured: null, ...o});
-  const PUB = pages.publicProps([at(1, "Trinity"), at(2, null), at(3, "Grouville"), at(4, "St Martin", {featured: 1}), at(5, null, {region: "international"}), at(6, "Grouville"), at(7, "St Ouen", {featured: 0, status: "Sold"})]);
+  const PUB = pages.publicProps([at(1, "Trinity"), at(2, null), at(3, "Grouville"), at(4, "St Martin", {featured: 1}), at(5, null, {region: "international", place: "La Haye, Normandy", country: "France"}), at(6, "Grouville"), at(7, "St Ouen", {featured: 0, status: "Sold"})]);
   assert.equal(pages.leadHome(PUB).id, "HE-R004", "a star, still on the market");
   assert.deepEqual(pages.byParish(PUB).map(g => [g.key, g.name, g.homes.length]), [["st-martin", "St Martin", 1], ["grouville", "Grouville", 2], ["st-ouen", "St Ouen", 1], ["trinity", "Trinity", 1],
-    ["elsewhere-in-jersey", "Elsewhere in Jersey", 1], ["outside-jersey", "Outside Jersey", 1]]);
+    ["elsewhere-in-jersey", "Jersey", 1], ["outside-jersey", "Normandy, France", 1]]);
+  assert.equal(pages.byParish(pages.publicProps([at(1, null, {region: "uk", place: "Bath"}), at(2, null, {region: "international", place: "La Haye, Normandy"})]))[0].name, "Outside Jersey", "several places");
   assert.deepEqual([pages.byParish([]), pages.leadHome([])], [[], undefined]);
+});
+
+const PAIR = [listing(1, {parish: "Trinity"}), listing(2, {parish: "St Helier", featured: null})];
+test("on a phone, the bar over the list says the parish being read, leads to the others, and closes", async () => {
+  const {w, $, answer, near, scrolls, errors} = await open("/properties", {raw: PAIR, main: drawn("/properties", PAIR)});
+  await answer();
+  const strip = $(".strip"), tops = {"trinity": -400, "st-helier": 90};
+  assert.equal(strip.querySelector(".reading").textContent, "Go to a parish", "what it says without a script");
+  for (const [id, top] of Object.entries(tops)) $(`#${id}`).getBoundingClientRect = () => ({top});
+  near(".group");
+  assert.equal(strip.querySelector(".reading").textContent, "St Helier");
+  assert.deepEqual([...strip.querySelectorAll(".now")].map(u => u.getAttribute("href")), ["#isle-st-helier"]);
+  strip.open = true; strip.querySelector('a[href="#trinity"]').click();
+  assert.deepEqual([strip.open, scrolls.at(-1), w.document.activeElement.id, w.location.hash], [false, "trinity", "trinity", ""]);
+  strip.open = true; $("h1").click();
+  assert.equal(strip.open, false, "a press outside it");
+  assert.deepEqual(errors, []);
+});
+
+test("a category's address without its list, when the database fails, runs the catalogue's script without an error", () => {
+  const errors = [];
+  const {window} = new JSDOM(`<main id="app"><p role="alert">Later</p></main><script>${read("catalog.js")}</script>`, {url: SITE + "/properties/for-sale", runScripts: "dangerously", virtualConsole: new VirtualConsole().on("jsdomError", e => errors.push(e.message))});
+  windows.push(window);
+  assert.deepEqual(errors, []);
 });
 
 test("the page of a business is marked by the server and by the browser alike", async () => {

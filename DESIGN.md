@@ -82,10 +82,10 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Pieza | Cómo | Cuándo no |
 |---|---|---|
 | Foto de una casa | `foto(f, "wide" \| "half", {alt, first})` dentro de `<div class="ph">` | Nunca un `<img>` a mano. `first` solo para la única foto que espera la primera pantalla. El original, solo en el visor |
-| Tarjeta | `card(p, {place, parish, note, first})` | Con `parish` solo si la lista no va ya por parroquias. Dentro no se pone nada que se pulse |
+| Tarjeta | `card(p, {place, parish, note, first})`; sus dormitorios, baños y, en alquiler, la categoría, con `keysOf(p)` | Con `parish` solo si la lista no va ya por parroquias. Dentro no se pone nada que se pulse |
 | Casas por parroquia | `byParish(PUB)`, `leadHome(PUB)`, `placeOf(p)` | |
 | Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
-| La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
+| La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Con `counts`, los nombres miden 13 px o más en cualquier pantalla; en un teléfono, solo los de las parroquias con casas. Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
 | Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
 | Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha |
 | Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |
@@ -159,9 +159,16 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
-- Las cuatro opciones (Buy, Rent, Commercial, Outside Jersey) se excluyen. El número es lo que se verá al pulsar, contando los dormitorios elegidos. Buy, Rent y Commercial son «en Jersey»; una casa de huéspedes en venta sale en Buy y en Commercial.
+- Las cuatro opciones (Homes for sale, Homes to rent, Businesses for sale, Outside Jersey) se excluyen y se llaman igual en toda la web (`KINDS`). El número es lo que se verá al pulsar, contando los dormitorios elegidos. Las tres primeras son «en Jersey»; una casa de huéspedes en venta sale en viviendas y en negocios.
 - En cada parroquia, primero viviendas y luego negocios. Una sola, a lo ancho; las demás, de tres en tres, con las parejas que hagan falta para cerrar todas las filas. Desde trece casas, letra menor y, en el teléfono, la foto al lado.
-- Ninguna lista vacía calla: dice qué no hay y ofrece el registro.
+- Solo las doce parroquias van en grande. Lo demás se nombra en pequeño: «Jersey» cuando falta la parroquia, «Normandy, France» fuera.
+- Por debajo de 900 px, una barra baja (`.strip`) acompaña la lista: la isla, la parroquia que se lee y, al abrirla, el salto a las demás. Sin JavaScript también se abre y lleva.
+- Ninguna lista vacía calla: dice qué se pidió y no hay, ofrece quitar lo que estorba y el registro, y enseña las tres casas más cercanas.
+
+## La portada
+- Foto, fotos, mapa, fotos: una casa abre; dos más con las entradas de quien compra, alquila o busca un negocio; todas, por parroquias, junto a la isla; y otras dos. El dueño tiene su sitio en «And yours?», una vez.
+- Las dos fotos grandes las elige `bestFirst`: que llene el hueco, vivienda en venta, y con estrella del panel o un pie que diga que es el exterior. A igualdad, el orden del panel.
+- En el teléfono, cada parroquia es una línea con foto, y las casas alternan una de lado a lado y otra con sus palabras al lado.
 
 ## Añadir una página
 1. Una entrada nueva en `server/content/` (con `page()` de `layout.js`) y su Function de una línea en `functions/`. Sale sola en el mapa del sitio.

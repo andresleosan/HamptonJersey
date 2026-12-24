@@ -243,7 +243,7 @@ test("each category shows its Jersey listings: a lodging house for sale is comme
   // Beside each kind, how many its page shows.
   const { d } = await show(live, "business");
   assert.deepEqual([...d.querySelectorAll(".op-buttons a")].map(a => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
-    [["Buy2", "/properties/for-sale", null], ["Rent1", "/properties/to-rent", null], ["Commercial3", "/properties/commercial", "page"], ["Outside Jersey1", "/properties?region=international", null]]);
+    [["Homes for sale2", "/properties/for-sale", null], ["Homes to rent1", "/properties/to-rent", null], ["Businesses for sale3", "/properties/commercial", "page"], ["Outside Jersey1", "/properties?region=international", null]]);
 });
 
 test("a category with listings: one h1, cards that work without the app, an ItemList of the same cards, never stored", async () => {
@@ -273,7 +273,7 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.equal(d.querySelector("meta[name=robots]").content, "noindex");
   assert.match(d.querySelector(".empty").textContent, /We have no homes to rent in Jersey on the website today\./);
   assert.equal(d.querySelector(".empty a").getAttribute("href"), "/register");
-  assert.ok(d.querySelector(".copy section"), "its guide stays");
+  assert.ok(d.querySelector("#status .copy"), "its guide stays");
   assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
 });
