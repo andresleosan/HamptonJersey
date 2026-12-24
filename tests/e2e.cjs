@@ -320,12 +320,15 @@ async function listingUrls(browser) {
   assert.equal(html.match(/<link rel="canonical"/g).length, 1, "the home page's tags are replaced, not doubled");
   r = await raw.get(BASE + "p/HE-R999", bot);
   assert.equal(r.status(), 404);
-  assert.match(await r.text(), /<meta name="robots" content="noindex">/);
+  const gone = await r.text();
+  assert.match(gone, /<meta name="robots" content="noindex">/);
+  assert.doesNotMatch(gone, /max-image-preview/);
   const home = await (await raw.get(BASE, bot)).text();
-  for (const t of [`<link rel="canonical" href="${SITE}/">`, `<meta property="og:image" content="${SITE}/og-image.jpg">`]) assert.ok(home.includes(t), t);
+  for (const t of [`<link rel="canonical" href="${SITE}/">`, `<meta property="og:image" content="${SITE}/og-image.jpg">`, '<meta name="robots" content="max-image-preview:large">']) assert.ok(home.includes(t), t);
   assert.equal((await raw.get(BASE + "og-image.jpg")).headers()["content-type"], "image/jpeg");
   const sitemap = await (await raw.get(BASE + "sitemap.xml")).text();
   assert.ok(sitemap.includes(`<loc>${SITE}/</loc>`) && sitemap.includes(`<loc>${SITE}/p/HE-R001</loc>`));
+  assert.ok(sitemap.includes(`<image:loc>${SITE}/media/A00002?web</image:loc>`) && !sitemap.includes("A00005"), "its public photos, not the private one");
   assert.ok(!sitemap.includes("HE-R003"), "drafts stay out of the sitemap");
   const robots = await (await raw.get(BASE + "robots.txt")).text();
   for (const t of ["Allow: /api/listings", "Allow: /api/config", "Allow: /api/tours", "Disallow: /admin/", "Disallow: /api/",

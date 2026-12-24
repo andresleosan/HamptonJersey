@@ -92,7 +92,7 @@ test("head tags escape every value for its attribute", () => {
 
 test("sitemap: home, catalogue and each listing with its lastmod; robots keeps out /admin/ and /api/ but the page's reads", () => {
   const xml = sitemapXml([{ id: "HE-R001", updated_at: "2026-10-20T09:00:00.000Z" }, { id: "HE-C002", updated_at: "2026-10-21T09:00:00.000Z" }], SITE);
-  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9">/);
+  assert.match(xml, /^<\?xml version="1.0" encoding="UTF-8"\?>\n<urlset xmlns="http:\/\/www.sitemaps.org\/schemas\/sitemap\/0.9" xmlns:image="http:\/\/www.google.com\/schemas\/sitemap-image\/1.1">/);
   assert.ok(xml.includes(`<url><loc>${SITE}/</loc><lastmod>2026-10-21</lastmod></url>\n<url><loc>${SITE}/properties</loc><lastmod>2026-10-21</lastmod></url>`),
     "PUB-22: the Properties page, after home; both change with their newest listing");
   assert.ok(sitemapXml([], SITE).includes(`<url><loc>${SITE}/</loc></url>`), "no date is made up");
@@ -210,7 +210,8 @@ test("GET /sitemap.xml lists only live listings; GET /robots.txt names it", asyn
   const s = await sitemap({ request: req("/sitemap.xml"), env });
   assert.equal(s.headers.get("content-type"), "application/xml; charset=utf-8");
   const xml = await s.text();
-  assert.ok(xml.includes(`<loc>${SITE}/p/HE-R001</loc><lastmod>2026-10-20</lastmod>`));
+  assert.ok(xml.includes(`<loc>${SITE}/p/HE-R001</loc><lastmod>2026-10-20</lastmod><image:image><image:loc>${SITE}/media/A00001?web</image:loc></image:image></url>`), "with its public photos");
+  assert.equal(xml.match(/<image:loc>/g).length, 1, "a private photo is not listed");
   assert.ok(!xml.includes("HE-R002") && !xml.includes("HE-R003"));
   assert.ok(!xml.includes("HE-R004"), "a listing the website doesn't show (no public photo) is left out, as /p/ 404s it");
   const r = await robots({ request: req("/robots.txt", "http://localhost:8788"), env });
@@ -221,6 +222,7 @@ test("GET /sitemap.xml lists only live listings; GET /robots.txt names it", asyn
 
 test("home page (S4): its static tags use wrangler.toml's SITE_URL and are the ones the listing page replaces", () => {
   const read = f => readFileSync(new URL(`../../${f}`, import.meta.url), "utf8");
+  seedMedia(env, { id: "A00002", public: 0, position: 1 });
   const site = read("wrangler.toml").match(/^SITE_URL = "(.+)"$/m)[1];
   assert.equal(site, "https://www.hamptonestatesjersey.com", "PUB-14: the domain serves the app since 1-nov-2026");
   const html = read("site/index.html"), head = html.slice(0, html.indexOf("</head>"));
