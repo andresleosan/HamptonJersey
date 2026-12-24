@@ -155,7 +155,7 @@
 .fold > summary::-webkit-details-marker { display: none; }
 .fold > summary:hover h2 { text-decoration: underline 2px; text-underline-offset: .2em; }
 .fold .answer { margin-left: auto; font-size: var(--size-data); text-align: right; letter-spacing: 0; line-height: 1.35; }
-.fold .hint { font-weight: 400; }
+.fold .hint { display: block; font-weight: 400; }
 .fold .answer b { display: block; font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; }
 .fold[open] .answer { visibility: hidden; } /* it is below, in full */
 .fold[open] > summary .icon { rotate: 180deg; }

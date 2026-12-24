@@ -497,7 +497,7 @@ function floorArea(p) {
   const metres = floors.every(s => /m²/.test(s.value)) && sum(/(\d[\d,.]*) ?m²/), whole = n => Math.round(n).toLocaleString("en-GB");
   const text = row?.value || (floors.length ? `${whole(sum(/(\d[\d,.]*) ?sq ?ft/i))} sq ft${metres ? ` (${whole(metres)} m²)` : ""}`
     : p.summary.map(l => l.match(/\d[\d,.]* ?(?:m²|sq ?ft|sq ?m)(?= (?:of (?:habitable |living )?accommodation|over \w+ floors))/i)?.[0]).find(Boolean));
-  return text ? {text, short: text.match(FIGURE)?.[0]} : null;
+  return text ? {text, short: text.match(FIGURE)?.[0].replace(/ /g, "\u00a0")} : null;
 }
 // What the panel's own fields don't hold and a buyer asks first: these rows of the property details go up beside the text.
 const KEY_FACTS = /^(land area|grounds|reception rooms|units|parking( spaces)?|planning|listing|lease|available from)$/i;
