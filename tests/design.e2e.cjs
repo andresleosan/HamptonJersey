@@ -25,7 +25,8 @@ async function open(browser, width, data = fixture, path = '') {
     : r.fulfill({body: image, contentType: 'image/jpeg'}));
   await page.route(/matterport\.com|challenges\.cloudflare\.com/, r => r.abort());
   await page.goto(BASE + path);
-  await page.waitForSelector('#app[data-ready]', {state: 'attached'}); // the server's page gives way to these fixtures
+  if (!['register', 'privacy'].includes(path)) // pages of their own, without the website's app
+    await page.waitForSelector('#app[data-ready]', {state: 'attached'}); // the server's page gives way to these fixtures
   await page.waitForSelector('#app > *');
   return {ctx, page};
 }
