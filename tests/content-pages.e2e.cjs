@@ -35,7 +35,15 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "contact", "guid
     assert.equal(await page.locator(".and-yours").textContent(), "And La <b>Vieille</b> Maison des Landes?", "as text");
     assert.deepEqual([asked, await page.evaluate(() => sessionStorage.length)], [[], 0], "nothing is asked for, and nothing is kept until the owner goes on");
     await page.locator(".home-go .btn").click(); await page.waitForURL("**/valuations#request");
-    assert.deepEqual(await page.evaluate(() => sessionStorage.getItem("hampton-home")).then(JSON.parse), { parish: "St Ouen", name: "La <b>Vieille</b> Maison des Landes" });
+    // There it opens the form, whole and as text, and nothing of it stays in the browser.
+    const name = page.locator(".named-home b"); await name.waitFor();
+    assert.deepEqual([await name.textContent(), await page.evaluate(() => sessionStorage.getItem("hampton-home"))], ["La <b>Vieille</b> Maison des Landes", null]);
+    await page.waitForFunction(() => document.querySelector(".owner-form [name=address]").value === "La <b>Vieille</b> Maison des Landes, St Ouen");
+    for (const width of [1280, 320]) {
+      await page.setViewportSize({ width, height: 900 });
+      assert.ok(await name.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right <= innerWidth - 8; }), `the name fits at ${width}`);
+    }
+    await page.setViewportSize({ width: 1280, height: 900 });
     // The bar of parts stays in sight and says which one is being read.
     await page.goto(BASE + "sell"); await page.locator(".parts a", { hasText: "Costs" }).click();
     await page.waitForFunction(() => document.querySelector(".parts [aria-current]")?.textContent === "Costs");

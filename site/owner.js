@@ -25,14 +25,10 @@ export function renderOwner(root,{tsKey,tsReady}) {
  return mountOwner(root.querySelector('.ask'),{tsKey,tsReady,alive});
 }
 
-// The home named on /sell, which that page leaves in this tab: the address starts with it.
-const fromSell=()=>{try{const {parish='',name=''}=JSON.parse(sessionStorage.getItem('hampton-home'))??{};return [name,parish].map(s=>String(s).trim()).filter(Boolean).join(', ').slice(0,400);}catch{return '';}};
-const forget=()=>{try{sessionStorage.removeItem('hampton-home');}catch{/* storage off: nothing was kept */}};
-
 // box: the block with the form. The form is there to be filled in from the first moment and nothing that fails takes it away: whether
 // requests are open is asked now and, without an answer, again on sending.
 export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
- const form=box.querySelector('form'),status=form.querySelector('.form-status'),button=form.querySelector('button'),address=form.elements.address,given=address.value?'':fromSell();
+ const form=box.querySelector('form'),status=form.querySelector('.form-status'),button=form.querySelector('button'),address=form.elements.address,given=address.value?'':box.querySelector('.your-place')?.dataset.home??''; // from /sell (arrival.js)
  const errors=formErrors(form),say=html=>{if(alive())status.innerHTML=html;},check=antiSpam(form.querySelector('.ts'),{tsKey,tsReady},say);
  const read=()=>{const data=new FormData(form);return {...Object.fromEntries(['name','phone','email','address','operation'].map(k=>[k,data.get(k)??''])),valuation_requested:data.has('valuation_requested')};};
  let requestId=crypto.randomUUID(),pending=false,availability=null; // availability null: we could not ask
@@ -51,7 +47,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
  status.addEventListener('click',e=>{if(e.target.closest('[data-new]')){requestId=crypto.randomUUID();frozen=null;form.requestSubmit(button);}});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(pending)return;
-  const sent=read(),slips={address:sent.address.trim().length<5?'Enter the property address':sent.address.trim()===given&&!given.includes(',')?'Add the name or number of the property, and its street':'',
+  const sent=read(),slips={address:sent.address.trim().length<5?'Enter the property address':sent.address.trim()===given&&!given.includes(',')?'Complete the address: name or number, street and parish':'',
    operation:sent.operation?'':'Choose to sell or let',name:sent.name.trim()?'':'Enter your name',phone:phoneSlip(sent.phone),email:emailSlip(sent.email)};
   status.textContent='';
   if(errors.show(Object.fromEntries(Object.entries(slips).filter(([,text])=>text))))return;
@@ -69,7 +65,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
    }
   }else said=availability?`${closed()} ${KEPT}.`:`We could not send it. ${KEPT}: try again, or call ${CALL}.`;
   pending=false;done();if(!alive())return;
-  if(r?.ok){forget();
+  if(r?.ok){
    thanks(box,{title:`Thank you, ${sent.name.trim()}.`,lead:`We have your request and one of us will contact you. If you would rather talk now, call ${CALL}.`,reach:[sent.phone.trim(),sent.email.trim()],
     who:document.querySelector('.with-form .agent-mini')?[]:'team', // not twice on one page
     facts:{Property:sent.address.trim(),'You want to':(sent.operation==='sale'?'Sell':'Let')+(sent.valuation_requested?', starting with a free valuation':'')},

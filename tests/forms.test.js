@@ -98,14 +98,24 @@ test("valuation: a privacy notice that changed meanwhile is said, and the next t
   await p.send(); assert.ok(p.$(".confirm"));
 });
 
-test("valuation: the home named on /sell is already written, and its parish alone is not an address", async () => {
-  const open = kept => valuation(url => url.endsWith("availability") ? OPEN : [201, {ok: true}], w => w.sessionStorage.setItem("hampton-home", kept));
-  const p = await open(JSON.stringify({parish: "St Saviour", name: "La Rocque"})); await p.mount();
-  assert.equal(p.$("[name=address]").value, "La Rocque, St Saviour");
-  p.fill(); await p.send(); assert.equal(p.w.sessionStorage.getItem("hampton-home"), null, "it goes once it is sent");
-  const only = await open(JSON.stringify({parish: "St Saviour", name: ""})); await only.mount(); only.fill(); only.write("address", "St Saviour"); await only.send();
-  assert.equal(only.$(".field-err").textContent, "Add the name or number of the property, and its street");
-  for (const odd of ["{oops", "null", "7"]) { const q = await open(odd); await q.mount(); assert.equal(q.$("[name=address]").value, "", odd); }
+test("valuation: the home named on /sell opens the form, is already in its address and is deleted as it is read", async () => {
+  const {valuations} = await import("../server/content/services.js");
+  const request = valuations.html.match(/<section class="ask land" id="request"[\s\S]*?<\/section>/)[0].replace('<script data-shell src="/arrival.js"></script>', `<script>${read("arrival.js")}</script>`);
+  const open = async left => {
+    const p = page("owner.js", url => url.endsWith("availability") ? OPEN : [201, {ok: true}], {html: request, before: w => { w.sessionStorage.setItem("hampton-home", left); w.HTMLCanvasElement.prototype.getContext = () => null; }});
+    assert.equal(p.w.sessionStorage.getItem("hampton-home"), null, "deleted before the form is even drawn");
+    await p.w.mountOwner(p.$("#request"), O); return p;
+  };
+  const shown = p => p.$(".your-place").hidden ? null : [p.$(".your-place .voice").textContent, p.$(".named-home").textContent, p.$(".your-place .on")?.getAttribute("class") ?? ""];
+  const p = await open(JSON.stringify({parish: "St Saviour", name: "La <b>Rocque</b>"}));
+  assert.deepEqual(shown(p), ["Your home in St Saviour", "La <b>Rocque</b>", "p-st-saviour on"]);
+  assert.equal(p.$("[name=address]").value, "La <b>Rocque</b>, St Saviour");
+  const only = await open(JSON.stringify({parish: "St Ouen", name: ""}));
+  assert.deepEqual(shown(only), ["Your home in", "St Ouen", "p-st-ouen on"]);
+  only.pick("[name=operation][value=sale]"); only.write("name", "Alex"); only.write("phone", "07797 123456"); only.write("email", "alex@example.test"); await only.send();
+  assert.equal(only.$(".field-err").textContent, "Complete the address: name or number, street and parish", "a parish alone is not an address");
+  assert.deepEqual(shown(await open(JSON.stringify({parish: "", name: "Joy"}))), ["Your home in Jersey", "Joy", ""]);
+  for (const odd of ["{oops", "null", "7", '{"name":{},"parish":3}']) { const q = await open(odd); assert.deepEqual([shown(q), q.$("[name=address]").value], [null, ""], odd); }
 });
 
 test("an empty answer and a wrong one are two messages; the list gets the focus and says how many", async () => {

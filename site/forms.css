@@ -115,6 +115,12 @@
 .faces { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 12px; }
 .faces .agent-mini { flex-direction: column; align-items: stretch; gap: 10px; }
 .faces .portrait.small { width: 100%; }
+/* from /sell: the home named there stands on the edge of the land where its form begins (arrival.js) */
+.your-place:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(116px, 13vw, 230px); gap: 8px var(--s1); align-items: end; margin: calc(-1 * var(--s2)) calc(-1 * var(--m)) var(--s2) calc(-1 * var(--s2)); padding: 18px var(--m) 14px var(--s2); }
+.your-place .voice { font-size: clamp(1.625rem, 2.9vw, 3.5rem); line-height: 1.02; }
+.named-home { grid-column: 1 / -1; container-type: inline-size; }
+.named-home b { display: block; font-weight: var(--weight-name); font-size: min(calc(100cqw / var(--w, 9)), 17svh, 13rem); line-height: 1; letter-spacing: -.035em; white-space: nowrap; }
+.home-name input, .named-home b { view-transition-name: home-name; } /* the name goes from one page to the other */
 /* after sending, nothing over the thanks asks for the details again */
 :is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before) { display: none; }
 
@@ -245,6 +251,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .with-form h1, .form-page h1 { font-size: clamp(2rem, 1.2rem + 3.4vw, 3rem); }
   .with-form .lead, .form-page .lead { font-size: var(--size-text); line-height: 1.45; }
   .ask, .apply-body { padding: 26px var(--m) var(--s2); }
+  .your-place:not([hidden]) { margin: -26px calc(-1 * var(--m)) 26px; padding-inline: var(--m); }
   .form-page .copy { padding-inline: var(--m); }
   .form-page.beside .copy { padding-block: 28px var(--s2); }
   /* one column: the search so far over its next question, and the island over the parishes */

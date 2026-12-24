@@ -26,6 +26,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/content.css` | Páginas de texto (`data-content`) |
 | `site/chapters.js` | En una página por capítulos: marca en la barra el que se está leyendo y lo mantiene a la vista |
 | `site/cover.js` | La casa del dueño que abre `/sell`: su nombre a todo lo que da y lo que viaja a la tasación |
+| `site/arrival.js` | En `/valuations`, la casa que el dueño nombró en `/sell`, encima del formulario. Se ejecuta antes de dibujarlo: nada salta |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
 | `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía, el control antispam y el final |
 | `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
@@ -132,7 +133,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - Bajo cada pregunta, `answer`: 40 a 60 palabras que se entienden solas (hay prueba).
 - Ni una pantalla y media sin foto, color, cara o cifra.
 - **Cada página abre con un gesto suyo** (`opening`): `/sell`, la casa del dueño; `/landlords`, Joshua; `/sell-a-business`, lo que vendemos hoy como una lista de precios; `/about`, los dos y «1982»; `/contact`, el teléfono con los dos encima. La foto del château abre la portada y su ficha, y ninguna más.
-- En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. El formulario los lee de ahí. Nunca van en una dirección.
+- En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. `/valuations` los lee, los borra de ahí en ese momento y abre el formulario con ellos: el nombre a todo lo que da, su parroquia encendida y la dirección empezada (`site/arrival.js`). Nunca van en una dirección.
 
 ## La ficha
 - **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un cuarto de su alto; las verticales y las de tamaño desconocido no se recortan nunca, y en el visor están todas enteras.
