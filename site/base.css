@@ -385,10 +385,10 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
 @media (min-width: 600px) { /* their prices on one line, whatever their words take */
   .similar-homes .card { display: flex; flex-direction: column; }
   .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */
-  .similar-homes .price { margin-top: auto; padding-top: 5px; }
+  .similar-homes .price { margin-top: auto; padding-top: var(--t0, .25rem); }
 }
 @media (min-width: 600px) and (max-width: 899px) { /* no room for two things on the line: a second one for the three, so the first is the same */
-  .similar-homes .price { min-height: calc(2.4em + 5px); } .similar-homes .compare { display: block; }
+  .similar-homes .price { min-height: calc(2.4em + var(--t0, .25rem)); } .similar-homes .compare { display: block; }
 }
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */
