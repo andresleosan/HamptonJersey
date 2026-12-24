@@ -95,11 +95,11 @@ if (location.hash.startsWith("#/") && /^\/(p\/.*|properties\/?)?$/.test(location
   <a class="logo" href="/" aria-label="Hampton Estates, home"><svg viewBox="0 0 2153 666" fill="currentColor" aria-hidden="true" focusable="false"><use href="#logo"/></svg></a>
   <nav class="main" id="main-nav" aria-label="Main">
     <a href="/properties">Properties</a>
-    <div class="nav-kinds nav-more"><a href="/properties/for-sale">Buy</a><a href="/properties/to-rent">Rent</a><a href="/properties/commercial">Commercial</a></div>
+    <div class="nav-kinds nav-more"><a href="/properties/for-sale">Homes for sale</a><a href="/properties/to-rent">Homes to rent</a><a href="/properties/commercial">Businesses for sale</a></div>
     <a href="/sell">Sell</a><a href="/landlords">Let</a><a href="/about">About</a>
     <div class="nav-rest"><a href="/guides">Guides</a><a href="/contact">Contact</a><a class="nav-more" href="/sell-a-business">Sell a business</a><a class="nav-more" href="/register">Register your search</a></div>
+    <div class="nav-isle nav-more"><svg class="island" viewBox="-6 -6 1012 640" aria-hidden="true" focusable="false"><use href="#isle"/><use class="on p-st-helier" href="#isle-st-helier"/><circle class="ring" cx="621" cy="483" r="9"/></svg></div>
     <div class="nav-end nav-more"><a class="btn" href="/valuations">Free valuation</a><a class="phone-lg num" href="tel:+441534727582">01534 727582</a><p>42&nbsp;Bath&nbsp;Street, St&nbsp;Helier</p></div>
-    <svg class="island nav-more" viewBox="-6 -6 1012 640" aria-hidden="true" focusable="false"><use href="#isle"/></svg>
   </nav>
   <a class="nav-cta btn ghost" href="/valuations">Free valuation</a>
   <a class="tel num" href="tel:+441534727582" aria-label="Call 01534 727582"><span class="tel-no">01534 727582</span><span class="tel-call">Call</span></a>
@@ -241,7 +241,7 @@ function photoStrip(track, photos, at, place, changed) {
   track.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => {
     const i = Math.round(track.scrollLeft / track.clientWidth);
     if (i !== cur && frames[i]) set(i);
-  }, 80); }, {passive: true});
+  }, 150); }, {passive: true}); // a busy phone can leave a gap in the middle of a slide
   mark(); if (at) slide("instant");
   return {go, step: d => go(cur + d), fill, frame: () => frames[cur]};
 }

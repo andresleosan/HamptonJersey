@@ -70,6 +70,7 @@ Espacio, de menos a más: `--t1` 8 px entre las líneas de una cosa · `--t2` 14
 | 1339 o menos | En la portada, el mapa y la lista dejan de ir al lado (`home.css`) |
 | 1240 o menos | El menú es un botón. `nav.js` usa el mismo número (hay prueba) |
 | 899 o menos | Una columna |
+| 759 o menos | El pie pone la dirección encima de las listas: al lado, el correo se partiría |
 | 599 o menos | Botones a todo el ancho; las tablas `.stack` se apilan |
 | 374 o menos | «Call» en vez del número |
 | 319 o menos | En las páginas de texto, también se apilan las tablas de cifras (`content.css`) |
@@ -114,7 +115,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
-| Pie | Bajo en todas; entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada | |
+| Pie | Bajo en todas: la dirección en una línea con la isla entera al lado y, por debajo de 900 px, sola y de margen a margen. Entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada. La isla solo se corta contra tierra: tras un cierre en mar (`.closing.sea`) va completa | |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
 | Tres casas al final de una página | `otherHomes(título, casas)`. En la ficha, si es la única de su clase, `.only-one` | |
 
