@@ -12,7 +12,7 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // email is already on another contact: both only go to the team.
 export function showRegistrationConfirmation(body) {
   thanks(body, { title: "Thank you. Your search is with our team.", who: "team",
-    lead: "A new search is active straight away. We will be in touch within one working day, and will ask about any details we need to confirm.",
+    lead: "A new search is active straight away. If you have registered before, the team looks at it with your earlier one first. We will be in touch within one working day, and will ask about any details we need to confirm.",
     next: '<a class="btn ghost" href="/properties">See our properties</a>' });
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).

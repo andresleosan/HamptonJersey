@@ -51,7 +51,7 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       assert.equal(await receipt.getByRole('heading',{level:2}).textContent(),'Thank you. Your search is with our team.');
       await receipt.locator('.who-answers').waitFor(); // the team comes in its own file
       const text=await receipt.innerText();
-      assert.match(text,/A new search is active straight away\. We will be in touch within one working day, and will ask about any details we need to confirm\./);
+      assert.match(text,/A new search is active straight away\. If you have registered before, the team looks at it with your earlier one first\. We will be in touch within one working day, and will ask about any details we need to confirm\./);
       assert.doesNotMatch(text,/Synthetic REG12|\d|match|found|already|on file|viewing/i);
       receipts.push(text);
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);

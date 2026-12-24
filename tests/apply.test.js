@@ -156,7 +156,7 @@ test('the confirmation is the same accessible receipt regardless of registration
     assert.equal(receipt.querySelector('h2').textContent, 'Thank you. Your search is with our team.');
     // REG-12: says the search is active and what happens next, with no promise of availability, count or prior-contact hint.
     assert.deepEqual([...receipt.querySelectorAll('p')].map(p => p.textContent), [
-      'A new search is active straight away. We will be in touch within one working day, and will ask about any details we need to confirm.']);
+      'A new search is active straight away. If you have registered before, the team looks at it with your earlier one first. We will be in touch within one working day, and will ask about any details we need to confirm.']);
     assert.doesNotMatch(receipt.textContent, /\d|match|found|already|on file|viewing/i);
     assert.equal(receipt.querySelector('a').getAttribute('href'), '/properties');
     assert.equal(receipt.textContent.includes('SYNTHETIC PRIVATE MARKER'), false);
