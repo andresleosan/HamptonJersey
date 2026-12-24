@@ -252,6 +252,17 @@ test("the catalogue goes parish by parish, homes before businesses, and holds wi
   assert.deepEqual([empty.errors, empty.$("h1"), empty.$("[role=alert]")], [[], h1, null]);
 });
 
+test("a parish of the home page's map opens the list on it, and stays in the address until a choice is made", async () => {
+  const raw = RAW.map((x, i) => ({...x, parish: i ? "St Helier" : "St Ouen"})), {w, $, scrolls, errors, answer} = await open("/properties#st-helier", {raw});
+  await answer();
+  assert.deepEqual([errors, w.location.hash, $("#st-helier h2").textContent, scrolls.includes("top")], [[], "#st-helier", "St Helier", false], "the browser goes to it");
+  $('[data-op="sale"]').click();
+  assert.equal(w.location.href, `${SITE}/properties?op=sale`);
+  const home = await open("/", {raw}); await home.answer();
+  const a = home.w.document.body.appendChild(home.w.document.createElement("a")); a.href = "/properties#st-helier"; a.click();
+  assert.deepEqual([home.w.location.hash, home.scrolls.at(-1)], ["#st-helier", "st-helier"]);
+});
+
 test("back from a home, the list is where the visitor left it", async () => {
   const {w, $, scrolls, answer} = await open("/properties");
   await answer();

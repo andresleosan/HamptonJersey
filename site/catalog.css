@@ -56,6 +56,11 @@
 
 .ask-us { display: grid; gap: 18px; margin: var(--s2) var(--m) 0 var(--s1); padding-top: var(--s1); border-top: 1px solid var(--rule); }
 
+/* On a phone the photos under the first screen wait a second, out of their frames, while the page opens: a photo out of sight is
+   not asked for, and the first one gets the line to itself. */
+@keyframes wait { from, to { translate: 0 200%; } }
+@media (max-width: 599px) { #app:not([data-ready]) :is(.group + .group, li + li) .ph img { animation: wait 1s; } }
+
 @media (max-width: 899px) {
   .catalog > .side { padding: 4px var(--m) 18px; }
   .catalog .stay { gap: 14px; }

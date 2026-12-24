@@ -13,6 +13,7 @@ function lightIsland() {
 // the filters stay too, with the visitor's focus. From far down the list, back to its start.
 function redrawCatalog(next) {
   const $ = s => document.querySelector(s), to = s => next.querySelector(s), below = $("#grid").getBoundingClientRect().top < 0;
+  $("#app").dataset.ready = ""; // on a category's own page too: no photo waits any more (catalog.css)
   const had = new Map([...document.querySelectorAll("#grid .card")].map(a => [a.getAttribute("href"), a]));
   for (const a of next.querySelectorAll("#grid .card")) {
     const kept = had.get(a.getAttribute("href")); if (!kept) continue;

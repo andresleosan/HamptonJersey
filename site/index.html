@@ -424,7 +424,7 @@ function home() {
   if (!$("#quick")) return drew;
   const fillMax = () => {
     const op = $("#q-op").value;
-    $("#q-max").innerHTML = maxOptions(PUB, {op, max: op === filter.op ? filter.max : 0}, "Pick a type first");
+    $("#q-max").innerHTML = maxOptions(PUB, {op, max: op === filter.op ? filter.max : 0});
     $("#q-max").disabled = !MAX[op];
   };
   $("#q-op").addEventListener("change", fillMax); fillMax();
@@ -442,7 +442,8 @@ function properties() {
   clearGallery();
   document.title = TITLES.properties;
   const drew = paint(catalogHtml(pageState()));
-  const keepUrl = () => { history.replaceState(null, "", "/properties" + catalogQuery(filter)); routed = location.href; };
+  // hash: a parish of the list, from the home page's map (/properties#st-helier). It goes with the first choice made here.
+  const keepUrl = (hash = "") => { history.replaceState(null, "", "/properties" + catalogQuery(filter) + hash); routed = location.href; };
   const set = patch => {
     const before = {...filter};
     Object.assign(filter, patch); if ("op" in patch) filter.max = 0;
@@ -459,7 +460,7 @@ function properties() {
   $("#c-beds")?.addEventListener("change", e => set({beds: +e.target.value}));
   $("#c-max")?.addEventListener("change", e => set({max: +e.target.value}));
   lightIsland();
-  keepUrl();
+  keepUrl(location.hash);
   return drew;
 }
 

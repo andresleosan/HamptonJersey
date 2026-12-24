@@ -147,6 +147,15 @@ test("catalog query round-trips", () => {
   assert.deepEqual(L.readCatalogQuery(L.catalogQuery(f)), f);
 });
 
+test("button photo is the newest of its operation", () => {
+  const list = [at("HE-R009", "2026-11-05T10:00:00Z", {operation: "rent", image: "/media/Rnew"}),
+    at("HE-R008", "2026-11-01T10:00:00Z", {operation: "rent", image: "/media/Rold"}), at("HE-R007", null, {image: "/media/S"})];
+  assert.equal(L.buttonPhoto(list, "rent"), "/media/Rnew");
+  assert.equal(L.buttonPhoto(list, "sale"), "/media/S");
+  assert.equal(L.buttonPhoto(list, "business"), null);
+  assert.equal(L.buttonPhoto([{...list[0], thumb: "/media/Rnew?thumb"}], "rent"), "/media/Rnew?thumb", "its thumbnail, not the original");
+});
+
 test("catalog filter: few listings keep only the operation; a max not on offer is dropped", () => {
   const MAX = {sale: [400e3, 600e3], rent: [1500, 2500]};
   assert.deepEqual(L.catalogFilter("?op=rent&region=uk&beds=3&max=2500", false, MAX), {op: "rent", region: "all", beds: 0, max: 0},
@@ -159,6 +168,11 @@ test("catalog filter: few listings keep only the operation; a max not on offer i
 
 test("International catalogue choice survives a shared link with few listings", () => {
   assert.deepEqual(L.catalogFilter("?region=international", false, {}), {op: "all", region: "international", beds: 0, max: 0});
+});
+test("International button uses the newest international property, regardless of operation", () => {
+  const list = [at("HE-R009", "2026-11-05T10:00:00Z", {region: "jersey", image: "/media/J"}),
+    at("HE-I001", "2026-11-04T10:00:00Z", {region: "international", operation: "rent", image: "/media/I"})];
+  assert.equal(L.buttonPhoto(list, "international"), "/media/I");
 });
 
 test('search measurement uses visible filters and distinguishes a genuine empty result from unavailable data', () => {

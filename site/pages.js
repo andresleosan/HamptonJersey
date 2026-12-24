@@ -222,7 +222,7 @@ const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER
 const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
 const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
   .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("");
-const maxOptions = (PUB, filter, none = "No limit") => `<option value="0">${MAX[filter.op] ? "No limit" : none}</option>` +
+const maxOptions = (PUB, filter) => `<option value="0">No limit</option>` +
   offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 
 // ---------- home ----------

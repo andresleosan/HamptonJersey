@@ -22,6 +22,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 |---|---|
 | `site/base.css` | Valores y piezas comunes. La primera hoja de todas las páginas; `site/404.html` la enlaza |
 | `site/home.css`, `catalog.css`, `listing.css` | Portada, listado, ficha. Solo en la app (`data-app`); las categorías piden además `catalog.css` |
+| `site/catalog.js` | Lo que el listado hace en el navegador: encender la parroquia que se lee y volver a dibujar la lista al filtrar, conservando las casas que siguen. `/properties` y las categorías |
 | `site/content.css` | Páginas de texto (`data-content`) |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
 | `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
@@ -93,6 +94,12 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Página o casa que ya no está | `.lost` | |
 
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
+
+## El listado
+- `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
+- Las cuatro opciones (Buy, Rent, Commercial, Outside Jersey) se excluyen. El número es lo que se verá al pulsar, contando los dormitorios elegidos. Buy, Rent y Commercial son «en Jersey»; una casa de huéspedes en venta sale en Buy y en Commercial.
+- En cada parroquia, primero viviendas y luego negocios. Una sola, a lo ancho; las demás, de tres en tres, con las parejas que hagan falta para cerrar todas las filas. Desde trece casas, letra menor y, en el teléfono, la foto al lado.
+- Ninguna lista vacía calla: dice qué no hay y ofrece el registro.
 
 ## Añadir una página
 1. Una entrada nueva en `server/content/` (con `page()` de `layout.js`) y su Function de una línea en `functions/`. Sale sola en el mapa del sitio.
