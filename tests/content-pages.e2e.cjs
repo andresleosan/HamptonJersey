@@ -47,6 +47,8 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
     assert.equal(await page.inputValue("#duty-price"), "500,000", "pence are not more pounds");
     await page.fill("#duty-price", ""); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent === "£0");
     assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
+    await page.setViewportSize({ width: 1920, height: 1080 }); await page.fill("#duty-price", "99999999"); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent.length > 10);
+    assert.ok(await page.locator(".duty-sum b").evaluate(b => b.offsetHeight < 1.5 * parseFloat(getComputedStyle(b).fontSize) && b.scrollWidth <= b.clientWidth), "the sum, on one line");
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide);
     assert.equal(await page.locator(".toc a").first().isVisible(), false);
     await page.locator(".toc summary").click(); await page.locator(".toc a", { hasText: "Stamp duty" }).click();

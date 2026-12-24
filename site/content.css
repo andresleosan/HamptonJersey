@@ -106,10 +106,10 @@
 .duty-price input { width: 100%; height: 72px; padding: 0 14px 4px calc(16px + var(--size-heading) * .68); border: 0; border-radius: 0; background: var(--white); color: var(--ink); font-size: var(--size-heading); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .duty-price input:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 .duty-answer { margin-top: var(--s2); }
-.duty .duty-sum { max-width: none; margin: 0; }
-.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 13rem); line-height: .86; letter-spacing: -.03em; }
+.duty p.duty-sum { max-width: none; margin: 0; white-space: nowrap; }
+.duty-sum .lead { white-space: normal; }
+.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 165cqw / var(--n), 13rem); line-height: .86; letter-spacing: -.03em; }
 .duty-sum .lead { display: block; margin-top: 16px; }
-.duty .pick input + span { margin: 0; padding-inline: 14px; }
 .duty-bands { margin-top: var(--s1); font-size: var(--size-data); }
 .duty-bands li { display: grid; grid-template-columns: minmax(0, 1fr) 5em 7em; gap: 0 12px; padding: 11px 0 12px; border-top: 1px solid var(--rule); }
 .duty-bands li:last-child { border-bottom: 1px solid var(--rule); }
@@ -154,6 +154,7 @@
 .pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
 .pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 .pick input:checked + span { background: var(--here); color: var(--here-fg); margin-inline: -10px; padding-inline: 10px; }
+.duty .pick input + span { margin: 0; padding-inline: 14px; }
 .pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
 .cover { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: var(--s1) var(--m) var(--s1) var(--s1); min-height: min(860px, 96svh); }
 .cover .island { width: 88%; margin: var(--s1) auto; }
@@ -223,13 +224,16 @@
   .mark::before { position: static; display: inline-block; margin-right: .5em; }
   .duty-bands li { grid-template-columns: minmax(0, 1fr) 3.6em 5em; gap: 0 8px; }
 }
-@media (max-width: 374px) { .copy .num { padding-left: 4px; } } /* four columns of prices fit */
+@media (max-width: 374px) { .copy :is(td, th).num { padding-left: 4px; } } /* four columns of prices fit */
 /* a phone at 200 %: the longest word of a title fits, and the tables of figures stack like the others */
 @media (max-width: 319px) {
   .page-head:not(.pictured) h1 { font-size: 1.75rem; }
   .copy h2, .ledger :is(h2, h3) { font-size: 1.5rem; }
   .ours { white-space: normal; }
   .parish-pick { grid-template-columns: minmax(0, 1fr); }
+  .duty .pick input + span { padding-block: 9px; }
+  .duty-bands li { grid-template-columns: minmax(0, 1fr) auto; }
+  .duty-bands li > :first-child { grid-column: 1 / -1; }
   .copy table, .copy table :is(caption, tbody, tr, th, td) { display: block; }
   .copy thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .copy tr { padding: 12px 0 13px; border-top: 1px solid var(--rule); }
@@ -242,7 +246,8 @@
   .page-head h1, .phone-name { font-size: 24pt; }
   .copy > section { padding: 6mm 0 3mm; }
   .copy > section + section { border-top: 0; }
-  .copy .heading { break-after: avoid; }
+  .copy :is(h2, h3) { break-inside: avoid; break-after: avoid; }
+  .copy a[href^="http"]::after, .friday a[href^="http"]::after { content: none; }
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .pictured .say { padding-top: 4mm; }
   .friday { padding: 6mm 0; }
