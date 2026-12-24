@@ -142,7 +142,6 @@
   .copy .table table :is(th, td) { padding: 0; border: 0; text-align: left; }
   .copy td::before { content: attr(data-label) ": "; color: var(--soft); }
 }
-@media (max-width: 259px) { .people .person { display: block; } .people h3 { margin-top: 12px; } }
 @media print {
   .page-head, .cta-band { display: block; padding: 0 0 6mm; }
   .page-head :is(h1, .lead, .say, .byline) { max-width: none; margin: 0; padding: 0 0 4mm; }

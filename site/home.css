@@ -93,7 +93,6 @@
   .parishes > li { grid-template-columns: 6rem minmax(0, 1fr); column-gap: 12px; }
   .parishes h3 { font-size: 1.12em; }
 }
-@media (max-width: 374px) { #team .phones a { font-size: var(--size-hint); white-space: nowrap; } }
 @media (max-width: 299px) { .parishes > li { grid-template-columns: minmax(0, 1fr); } }
 
 /* The one gesture: homes light up on the island as it comes into view (under half a second of scroll). The list beside it
