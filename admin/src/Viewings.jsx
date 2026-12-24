@@ -10,6 +10,7 @@ import ViewingGroups from "./ViewingGroups.jsx";
 import ViewingCoordination from "./ViewingCoordination.jsx";
 import { useHouseRules, HouseRulesFacts, NoticeConfirm, noticeShort } from "./HouseRules.jsx";
 import { CalendarFact, CalendarReviewed, REVIEWABLE } from "./Calendar.jsx";
+import { heardLabel } from "../../site/requirements.js";
 import { bookingMode, searchGate, fillEmpty } from "./quick-actions.js";
 
 // Spec §5: a viewing from the request to its outcome, and the team's own bookings (C14).
@@ -326,6 +327,7 @@ function Detail({ v, gone, ended, filtered, headRef, count, cycle, due, followUp
       <div><dt>When</dt><dd className="num">{fmtDay(v.date, true)} · {v.time}-{v.end_time}</dd></div>
       <div><dt>Negotiator</dt><dd>{v.negotiator_name ?? "No negotiator"}</dd></div>
       <div><dt>Viewing</dt><dd>{v.kind}</dd></div>
+      {v.heard && <div><dt>How they heard about us</dt><dd>{heardLabel(v.heard)}</dd></div>}
       <CalendarFact v={v} />
       <HouseRulesFacts house={house} />
       {v.email && <div><dt>Email</dt><dd><a href={`mailto:${v.email}?subject=${subject}`}>{v.email}</a></dd></div>}

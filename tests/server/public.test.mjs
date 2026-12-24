@@ -175,6 +175,14 @@ test("POST /viewings stores a valid request", async () => {
   assert.equal(row.listing_title_snapshot, "Le Bernage");
 });
 
+test("how they heard about us: in the viewing's event and the staff list, never a reason to refuse", async () => {
+  const env = world(); turnstile(true);
+  assert.equal((await call(env, "POST", "/viewings", { body: booking({ heard: "board" }) })).status, 201);
+  assert.equal((await call(env, "POST", "/viewings", { body: booking({ heard: "nope", time: "10:00" }) })).status, 201);
+  const { data } = await call(env, "GET", "/admin/viewings?tab=requests", { cookie: await adminCookie() });
+  assert.deepEqual(data.viewings.map(v => v.heard), ["board", null]);
+});
+
 test("availability lists active negotiators and their slots with booked flags and no personal data", async () => {
   const env = world(), date = nextWeekday();
   env.DB.raw.prepare("UPDATE negotiators SET active = 0 WHERE id = 2").run();

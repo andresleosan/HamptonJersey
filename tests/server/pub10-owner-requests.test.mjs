@@ -41,6 +41,16 @@ test('one submission creates owner, receipt, minimal event and staff task; repla
  assert.equal((await call(e,'GET',`/admin/owner-requests/${id}`)).status,401);assert.equal((await call(e,'GET',`/admin/owner-requests/${id}`,{cookie:await adminCookie()})).status,200);
  const done=await call(e,'PUT',`/admin/notification-tasks/${task.id}`,{cookie:await adminCookie(),body:{operation_id:crypto.randomUUID(),revision:task.revision,action:'done'}});assert.equal(done.status,200);assert.equal(e.DB.raw.prepare('SELECT status FROM owner_requests WHERE id=?').get(id).status,'new');
 });
+test('how they heard about us: in the event and the staff detail, never a reason to refuse; unanswered, nothing changes',async()=>{
+ const e=fixture(),cookie=await adminCookie();
+ for(const [heard,stored] of [['ai','ai'],['not in the list',null],[undefined,null]]){
+  const b=body(heard===undefined?{}:{heard});await createOwnerRequest(e,request,b,ok);
+  const {id}=e.DB.raw.prepare('SELECT id FROM owner_requests WHERE request_id=?').get(b.request_id);
+  const {data}=e.DB.raw.prepare("SELECT data FROM events WHERE type='owner.requested' AND entity_id=?").get(`owner-request:${id}`);
+  assert.deepEqual(JSON.parse(data),{operation:'sale',valuation_requested:0,...(stored&&{heard:stored})});
+  assert.equal((await call(e,'GET',`/admin/owner-requests/${id}`,{cookie})).data.owner.heard,stored);
+ }
+});
 test('policy change during verification fails without any effects',async()=>{
  const e=fixture(),before=counts(e);await assert.rejects(createOwnerRequest(e,request,body(),{verify:async()=>{e.DB.raw.prepare("UPDATE app_settings SET value=? WHERE key='owner_enquiries'").run(JSON.stringify({enabled:false,privacy_version:'reviewed-v1'}));return true}}),x=>x.status===503);assert.deepEqual(counts(e),before);
 });

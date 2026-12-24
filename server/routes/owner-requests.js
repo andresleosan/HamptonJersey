@@ -17,7 +17,9 @@ async function submit({env,request}){
 async function detail({env,params:[id]}){
  if(!await ownerStorageAvailable(env))fail(404,'Not found');
  const db=primary(env);
- const owner=await db.prepare('SELECT id,name,phone,email,address,operation,valuation_requested,status,created_at,updated_at FROM owner_requests WHERE id=?').bind(id).first();
+ const owner=await db.prepare(`SELECT id,name,phone,email,address,operation,valuation_requested,status,created_at,updated_at,
+  (SELECT json_extract(e.data,'$.heard') FROM events e WHERE e.entity_type='collection' AND e.entity_id='owner-request:'||owner_requests.id AND e.type='owner.requested' LIMIT 1) AS heard
+  FROM owner_requests WHERE id=?`).bind(id).first();
  if(!owner)fail(404,'Not found');
  const {results:related}=await db.prepare('SELECT id,status,created_at FROM owner_requests WHERE id<>? AND (email=? OR phone=?) ORDER BY created_at DESC,id LIMIT 20').bind(id,owner.email,owner.phone).all();
  return json({owner,related},200,headers);

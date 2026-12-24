@@ -1,3 +1,11 @@
+// «How did you hear about us?», optional in the valuation, viewing and register forms (the viewing form in index.html repeats
+// this list: a test keeps them equal). It is kept in the data of the request's own event, never in a column. Anything not in
+// the list is dropped: a survey answer must not stop a request.
+export const HEARD = [['google','Google'],['ai','ChatGPT or another AI assistant'],['social','Facebook or Instagram'],['friend','A friend'],
+  ['board','A board or our window'],['other','Other']];
+export const heardFrom = v => HEARD.some(([k]) => k === v) ? v : null;
+export const heardLabel = v => Object.fromEntries(HEARD)[v] ?? v;
+export const heardOptions = `<option value="">Choose one</option>${HEARD.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}`;
 // Shared by the public form, staff panel and server. Values stay in their existing search fields.
 export const CRITERIA = {
   parking: ['Parking', ['parking_spaces']], area: ['Location', ['parishes_wanted']],

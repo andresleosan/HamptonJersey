@@ -20,6 +20,7 @@ import { rentalClosureEnabled, rentalClosureVisibleSql, noUnresolvedRentalClosur
 import { readHouseRules, noticeShort, noticeCheck } from '../house-rules.js';
 import { posterQrEnabled, countQrOpen } from "../poster-qr.js";
 import { savedSearchPolicy } from "../saved-searches.js";
+import { heardFrom } from "../../site/requirements.js";
 
 export const groupBy = (rows, key) => rows.reduce((a, r) => ((a[r[key]] ||= []).push(r), a), {});
 
@@ -129,6 +130,8 @@ async function availability({ request, env }) {
     days, ...(listingId == null ? {} : { property_viewings_enabled: a.property_viewings_enabled }) }, 200, { "cache-control": "no-store" });
 }
 
+// The optional «How did you hear about us?», as the request's event keeps it: nothing when it was not answered.
+const heard = body => { const from = heardFrom(body?.heard); return from ? { heard: from } : {}; };
 const taken = () => json({ error: "That time was just booked. Please choose another." }, 409);
 const fields = f => json({ error: "Please check the highlighted fields.", fields: f }, 400);
 
@@ -168,7 +171,7 @@ async function createViewing({ request, env }) {
     ...(policy ? [policySnapshot(env, policy, a.parish)] : []),
     // Personal data stays in the request row; the event only says what was asked for.
     ...logEvent(env, { actor: "public", entity_type: "viewing", entity_id: null, type: "viewing.requested",
-      data: { listing_id: v.listing_id, date: v.date, time: v.time, kind: v.kind } },
+      data: { listing_id: v.listing_id, date: v.date, time: v.time, kind: v.kind, ...heard(body) } },
     { category: "viewing", title: `Viewing request: ${v.name}`, action_required: true }, { ifInserted: true }),
     touchByViewing(env, v, now()),
   ]);
@@ -247,7 +250,7 @@ async function createApplicant({ request, env, waitUntil }) {
   let matches = await found();
   if (!matches.length) {
     try {
-      const results = await env.DB.batch(newApplicants(env, contact, applicants, ts));
+      const results = await env.DB.batch(newApplicants(env, contact, applicants, ts, heard(body)));
       // Only a new search is matched; a duplicate leaves the contact's searches as they are. The matching runs after
       // the answer is sent, so a new registration takes as long as a duplicate (afterSave never rejects).
       for (let i = 0; i < applicants.length; i++) waitUntil(afterSave(firstSearch, env, results[1 + 3 * i].meta.last_row_id, "public"));
@@ -260,7 +263,7 @@ async function createApplicant({ request, env, waitUntil }) {
     }
   }
   try {
-    await env.DB.batch(applicants.flatMap((applicant, i) => duplicate(env, matches, contact, applicant, ts, i === 0)));
+    await env.DB.batch(applicants.flatMap((applicant, i) => duplicate(env, matches, contact, applicant, ts, i === 0, heard(body))));
   } catch (error) {
     // An identity can change after the duplicate lookup. No stale contact is
     // changed or sent another person's data; a generic retry lets the next
@@ -272,7 +275,7 @@ async function createApplicant({ request, env, waitUntil }) {
   return json({ ok: true }, 201);
 }
 
-function newApplicants(env, contact, applicants, ts) {
+function newApplicants(env, contact, applicants, ts, heard) {
   const stamps = { created_at: ts, updated_at: ts, updated_by: "public" };
   const person = { ...contact, last_activity_at: ts, last_contact_at: ts, ...stamps };
   const cols = row => Object.keys(row).join(", "), marks = row => Object.keys(row).map(() => "?").join(", ");
@@ -283,7 +286,7 @@ function newApplicants(env, contact, applicants, ts) {
       return [env.DB.prepare(`INSERT INTO applicants (contact_id, ${cols(a)}) VALUES ((SELECT id FROM contacts WHERE email = ?), ${marks(a)})`)
         .bind(contact.email, ...Object.values(a)),
       ...logEvent(env, { actor: "public", entity_type: "applicant", entity_id: null, type: "applicant.created",
-        data: { operation: a.search_operation ?? a.operation, source: a.source } },
+        data: { operation: a.search_operation ?? a.operation, source: a.source, ...heard } },
       { category: "new_applicant", title: `New applicant: ${contact.name} · ${OPERATION_LABEL[a.search_operation ?? a.operation]}`, action_required: true })];
     }),
   ];
@@ -324,12 +327,12 @@ export const PENDING_MARKETING = `COALESCE((
     ELSE 0 END FROM classified), 0)`;
 
 // matches: the contacts with that email or phone, oldest first (two when each points to a different one).
-function duplicate(env, [c, other], contact, applicant, ts, touchContact = true) {
+function duplicate(env, [c, other], contact, applicant, ts, touchContact = true, heard = {}) {
   const { source, ...search } = applicant, marketing = contact.marketing_opt_in_at != null;
   // Flat, with the form's field names and lists as lists: what the panel's duplicate strip compares and copies.
   const sent = Object.fromEntries(Object.entries({ operation: search.operation, name: contact.name, email: contact.email,
     phone: contact.phone, preferred_channel: contact.preferred_channel, best_time: contact.best_time, ...search,
-    privacy: true, marketing, other_contact_id: other?.id })
+    privacy: true, marketing, other_contact_id: other?.id, ...heard })
     .filter(([k, v]) => v != null && !(k === "search_category" && v === "residential"))
     .map(([k, v]) => [k, JSON_FIELDS.includes(k) ? JSON.parse(v) : v]));
   const ref = { actor: "public", entity_type: "contact", entity_id: String(c.id) };
