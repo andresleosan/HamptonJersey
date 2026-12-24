@@ -2,7 +2,7 @@ import { CRITERIA, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, bu
 // "Register your search" (spec §5), on its page /register (server/content/forms.js draws the page; form-page.js imports
 // this module). Values from the API or the visitor reach the page only through esc() or textContent.
 
-const TEL = "01534 727582";
+const CALL = '<a class="num" href="tel:+441534727582">01534 727582</a>';
 const STORE = "hampton-apply";
 // As lib.js, which this page does not load.
 const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Jersey" }).format(new Date());
@@ -12,10 +12,10 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // email is already on another contact: both only go to the team.
 export function showRegistrationConfirmation(body) {
   body.innerHTML = `<div class="confirm" role="status" tabindex="-1">
-    <h2>Thank you. We have received your search request.</h2>
-    <p>A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.</p>
+    <h2 class="heading">Thank you. We have received your search request.</h2>
+    <p class="lead">A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.</p>
     <p>We'll be in touch within one working day and will ask about any details we need to confirm. We cannot promise that a suitable property is available now.</p>
-    <div class="actions"><a class="btn ghost" href="/properties">See our properties</a></div></div>`;
+    <div class="btns"><a class="btn ghost" href="/properties">See our properties</a></div></div>`;
   body.querySelector(".confirm").focus();
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
@@ -99,7 +99,7 @@ function checkStep(i, a) {
       || slots.some((s, i) => slots.slice(i + 1).some(t => s.day === t.day && s.start < t.end && t.start < s.end)))
       e.viewing_availability = "Choose valid, non-overlapping times with an end after the start (up to 21).";
   }
-  if (has("operation")) missing("operation", "Choose To Let or To Buy");
+  if (has("operation")) missing("operation", "Choose To Let, To Buy or both");
   if (has("search_category")) missing("search_category", "Choose what you are looking for");
   if (has('area_answer')) {
     if (!['selected','any','unknown'].includes(a.area_answer)) e.area_answer='Choose an area answer, or Not sure yet';
@@ -160,10 +160,7 @@ function checkStep(i, a) {
 }
 
 const $ = (s, el) => el.querySelector(s);
-const ICONS = {
-  rent: '<path d="M14.5 9.5a4 4 0 1 1-1.2-2.8M13.3 6.7 20 13.4v3.1h-2.6v-2.1h-2.1v-2.1h-2.1" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-  buy: '<path d="M3 11 12 4l9 7M5 10v10h14V10M10 20v-6h4v6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>',
-};
+const ICONS = { rent: "key", buy: "house", both: "plus", transfer: "shop" };
 const OP_NOTE = { rent: "Looking to rent", buy: "Looking to buy", both: "Explore both options", transfer: "Take over a business" };
 
 export function renderApply(body, { esc, tsKey, tsReady }) {
@@ -172,7 +169,7 @@ export function renderApply(body, { esc, tsKey, tsReady }) {
     .then(options => { if (document.contains(body)) wizard(body, options, { esc, tsKey, tsReady }); })
     .catch(() => {
       if (!document.contains(body)) return;
-      body.innerHTML = `<div class="empty" role="alert"><p>We couldn't load the form right now. Try again, or call us on ${TEL}.</p>
+      body.innerHTML = `<div class="empty" role="alert"><p>We couldn’t load the form right now. Try again, or call us on ${CALL}.</p>
         <button class="btn ghost" type="button">Try again</button></div>`;
       $("button", body).addEventListener("click", () => renderApply(body, { esc, tsKey, tsReady }));
     });
@@ -180,92 +177,92 @@ export function renderApply(body, { esc, tsKey, tsReady }) {
 
 function wizard(body, options, { esc, tsKey, tsReady }) {
   const list = k => (Array.isArray(options?.[k]) ? options[k].filter(x => Array.isArray(x) && x.length === 2) : []);
-  const err = name => `<small class="field-err" id="e-${name}" hidden></small>`;
   // "(optional)" and "(required)" are set apart in lighter text so the question itself reads first.
   const opt = l => l.replace(/ \((optional|required)\)/, " <i>($1)</i>");
-  // One choice from a short scale → a segmented bar ("seg"); any number of choices, or long labels → tiles.
+  // One choice from a short scale is a row ("seg"); any number of choices, or long labels, are tiles.
   const pills = (name, items, type = "radio", req = false, cls = type === "checkbox" ? " tiles" : " seg") => `<div class="opts${cls}">${items.map(([v, l]) =>
     `<label><input type="${type}" name="${name}" value="${esc(v)}"${req ? " required" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
   const keyFor = {area_answer:'area',property_types:'type',bedrooms_min:'bedrooms',bathrooms_min:'bathrooms',parking_spaces:'parking',furnished:'furnished',budget_max:'budget',budget_max_rent:'budget',budget_max_buy:'budget',move_in_date:'move_in_date',lease_term_months:'lease_term_months',near:'near',requirements:'requirements',household_children_status:'children'};
   const must = key => `<button type="button" class="req-switch" role="switch" aria-checked="false" data-must="${key}" aria-label="${esc(CRITERIA[key][0])} must-have"${key==='budget' ? ' aria-describedby="budget-limit"' : ''}><span>Must-have</span><span class="req-track" aria-hidden="true"></span><span class="req-state" aria-hidden="true">Off</span></button>`;
-  const group = (name, legend, inner, only = "") =>
-    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}><legend${keyFor[name] ? ' class="req-heading"' : ''}><span class="req-label">${opt(legend)}</span>${keyFor[name] ? must(keyFor[name]) : ''}</legend>${inner}${err(name)}</fieldset>`;
-  const input = (name, label, attrs = "", only = "", hint = "") => `<div class="field"${only ? ` data-only="${only}"` : ""}>
-    <div class="req-heading"><label for="f-${name}"${label.rent ? ` data-rent="${label.rent}" data-buy="${label.buy}"` : ""}>${opt(label.rent || label)}</label>${keyFor[name] ? must(keyFor[name]) : ''}</div>
-    <input id="f-${name}" name="${name}" ${attrs}>${hint ? `<small class="hint" id="h-${name}">${hint}</small>` : ""}${err(name)}</div>`;
+  const group = (name, legend, inner, only = "", hint = "") =>
+    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}>${keyFor[name] ? `<legend class="req-heading"><span>${opt(legend)}</span>${must(keyFor[name])}</legend>` : `<legend>${opt(legend)}</legend>`}${hint ? `<p class="hint">${hint}</p>` : ""}${inner}</fieldset>`;
+  // label: the words, or {rent, buy} when they follow To Let or To Buy (sync).
+  const input = (name, label, attrs = "", only = "", hint = "") => { const words = `<label for="f-${name}"${label.rent ? ` data-rent="${label.rent}" data-buy="${label.buy}"` : ""}>${opt(label.rent || label)}</label>`;
+    return `<div class="field"${only ? ` data-only="${only}"` : ""}>${keyFor[name] ? `<div class="req-heading">${words}${must(keyFor[name])}</div>` : words}
+    ${MONEY.includes(name) && !name.startsWith("area_") ? `<div class="money"><input id="f-${name}" name="${name}" ${attrs}></div>` : `<input id="f-${name}" name="${name}" ${attrs}>`}${hint ? `<small class="hint" id="h-${name}">${hint}</small>` : ""}</div>`; };
   const today = jerseyToday(), inTwoYears = `${Number(today.slice(0, 4)) + 2}${today.slice(4)}`;
   const count = `inputmode="numeric" autocomplete="off"`;
   const pets = list("pet_kinds").filter(([v]) => v !== "none");
-  const money = (rent, buy, optional = "") => ({ rent: `${rent}, £ per month${optional}`, buy: `${buy}, £${optional}` });
-  // A grey example of the expected format inside the box; amounts follow To Let or To Buy (sync).
-  const eg = (rent, buy) => `placeholder="${rent}" data-ph-rent="${rent}" data-ph-buy="${buy}"`;
+  const money = (rent, buy, note) => ({ rent: `${rent} per month (${note})`, buy: `${buy} (${note})` });
+  // The twelve parishes as real checkboxes and, beside them, the island the server left in the page: pressing it ticks them.
+  const wanted = list("parishes").map(([v, l]) => `<label><input type="checkbox" name="parishes_wanted" data-p="${esc(v.toLowerCase().replace(/ /g, "-"))}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join("");
+  const island = document.getElementById("island")?.innerHTML ?? "";
 
   const steps = [
-    group("search_category", "What are you searching for? (required)", pills("search_category", [["residential", "A home"], ["commercial", "Commercial property or a business"]]))
-      + `<div data-category="commercial">${group("commercial_kind", "What are you looking for?", pills("commercial_kind", [["property", "Commercial property"], ["business", "A business"], ["both", "Both"]]))}</div>`
-      + `<div class="opts cards">${[...list("operation"), ["both", "Rent and buy"], ["transfer", "Business transfer"]].map(([v, l]) => `<label${v === "transfer" ? ' data-category="commercial"' : ""}><input type="radio" name="operation" value="${esc(v)}" required>
-      <span class="opt"><svg viewBox="0 0 24 24" aria-hidden="true">${ICONS[v] || ""}</svg><b>${esc(l)}</b><small>${esc(OP_NOTE[v] || "")}</small></span></label>`).join("")}</div>
-      ${err("operation")}`,
-    group("area_answer", "Where would you consider? (required)", pills("area_answer", [["selected","Choose areas"],["any","Anywhere in Jersey"],["unknown","Not sure yet"]], "radio", true))
-      + `<div data-area-selected>${group("parishes_wanted", "Parishes you'd consider", pills("parishes_wanted", list("parishes"), "checkbox"))}
-        <div class="field" data-area-preferred><label for="f-preferred_parish">Preferred parish (optional)</label><select id="f-preferred_parish" name="preferred_parish"><option value="">No preference among these areas</option>${list("parishes").map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select>${err("preferred_parish")}</div></div>`
+    group("search_category", "What are you searching for? (required)", pills("search_category", [["residential", "A home"], ["commercial", "Commercial property or a business"]], "radio", true, " tiles"))
+      + `<div data-category="commercial">${group("commercial_kind", "Premises, a business, or both?", pills("commercial_kind", [["property", "Commercial property"], ["business", "A business"], ["both", "Both"]], "radio", false, " tiles"))}</div>`
+      + group("operation", "To rent or to buy? (required)", `<div class="opts cards">${[...list("operation"), ["both", "Rent and buy"], ["transfer", "Business transfer"]].map(([v, l]) => `<label${v === "transfer" ? ' data-category="commercial"' : ""}><input type="radio" name="operation" value="${esc(v)}" required>
+      <span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-${ICONS[v] || "house"}"/></svg><span class="words"><b>${esc(l)}</b><small>${esc(OP_NOTE[v] || "")}</small></span></span></label>`).join("")}</div>`),
+    group("area_answer", "Where would you consider? (required)", pills("area_answer", [["selected","Choose areas"],["any","Anywhere in Jersey"],["unknown","Not sure yet"]], "radio", true, ""))
+      + `<div data-area-selected>${group("parishes_wanted", "Parishes you’d consider", `<div class="pick-map lights"><div class="opts tiles">${wanted}</div>${island && `<div>${island}</div>`}</div>`)}
+        <div class="field" data-area-preferred><label for="f-preferred_parish">Preferred parish <i>(optional)</i></label><select id="f-preferred_parish" name="preferred_parish"><option value="">No preference among these areas</option>${list("parishes").map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div></div>`
       // Rarely used, so it waits behind a link; it opens by itself when it already has an answer (sync).
-      + `<details class="more"><summary>Add parishes to avoid</summary>${group("parishes_excluded", "Parishes to avoid (optional)",
+      + `<details class="more"><summary class="linkbtn">Add parishes to avoid</summary>${group("parishes_excluded", "Parishes to avoid (optional)",
         pills("parishes_excluded", list("parishes"), "checkbox"))}</details>`
       + input("near", "Near somewhere in particular (optional)", `maxlength="200" placeholder="Your work, a school"`),
-    `<div data-category="residential">${group("property_types", "Type of home (optional)", pills("property_types", list("property_types"), "checkbox"))
+    `<div data-category="residential">${group("property_types", "Type of home (optional)", pills("property_types", list("property_types"), "checkbox"), "", "Choose as many as you like.")
       + group("bedrooms_min", "Bedrooms, at least (required)", pills("bedrooms_min", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio", true))
       + group("bedrooms_max", "Bedrooms, at most (optional)", pills("bedrooms_max", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]], "radio"))
       + group("bedrooms_ideal", "Bedrooms, ideally (optional)", pills("bedrooms_ideal", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio"))
       + group("bathrooms_min", "Bathrooms, at least (optional)", pills("bathrooms_min", [[1, "1"], [2, "2"], [3, "3+"]], "radio"))}</div>`
       + `<div data-category="commercial">${input("commercial_use", "Intended use (optional)", 'maxlength="200"')
-      + input("area_min", "Minimum area (optional)", count) + input("area_max", "Maximum area (optional)", count)
+      + `<div class="row-2">${input("area_min", "Minimum area (optional)", count)}${input("area_max", "Maximum area (optional)", count)}</div>`
       + group("area_unit", "Area unit", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
     `<div data-category="residential">${group("parking_spaces", "Parking spaces (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio"))
-      + group("outdoor", "Outdoor space (optional)", `<div class="req-outdoor">${list("outdoor").map(([v,l])=>`<div class="req-heading"><label><input type="checkbox" name="outdoor" value="${esc(v)}">${esc(l)}</label>${must(v)}</div>`).join('')}</div>`)
+      + group("outdoor", "Outdoor space (optional)", `<div class="req-outdoor">${list("outdoor").map(([v,l])=>`<div class="req-heading"><label class="check"><input type="checkbox" name="outdoor" value="${esc(v)}"><span>${esc(l)}</span></label>${must(v)}</div>`).join('')}</div>`)
       + group("furnished", "Furnished (optional)", pills("furnished", list("furnished")), "rent")
-      + group("pets", "Pets (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row">${pets.map(([v, l]) =>
+      + group("pets", "Pets (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row-2 pet-count">${pets.map(([v, l]) =>
         `<div class="field" data-pet="${esc(v)}" hidden><label for="f-pets_${esc(v)}">How many: ${esc(l)}</label>
-          <input id="f-pets_${esc(v)}" name="pets_${esc(v)}" value="1" ${count}>${err(`pets_${esc(v)}`)}</div>`).join("")}</div><p class="req-note" data-pets-mandatory hidden>Pets must be accommodated.</p>`)}</div><p data-category="commercial" class="hint">Leave unknown details blank; our team can confirm them with you.</p>`,
-    `<div data-category="residential"><div data-both="no">${input("budget_max", money("Maximum rent", "Maximum price", " (required)"), `${count} required ${eg("£1,300", "£550,000")}`)
-      + `<div class="row">${input("budget_min", money("Minimum rent", "Minimum price", " (optional)"), `${count} ${eg("£1,000", "£400,000")}`)}
-        ${input("budget_stretch", money("I can stretch to", "I can stretch to", " (optional)"), `${count} ${eg("£1,500", "£600,000")}`)}</div>`}</div>`
-      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent, £ per month (required)", count)}${input("budget_max_buy", "Maximum purchase price, £ (required)", count)}</div><p id="budget-limit" class="req-note" hidden></p>`
-      + input("lease_term_months", "Lease length in months (optional)", `${count} placeholder="12"`, "rent")
+          <input id="f-pets_${esc(v)}" name="pets_${esc(v)}" value="1" ${count}></div>`).join("")}</div><p class="req-note" data-pets-mandatory hidden>Pets must be accommodated.</p>`)}</div><p data-category="commercial" class="hint">Leave unknown details blank; our team can confirm them with you.</p>`,
+    `<div data-category="residential"><div data-both="no">${input("budget_max", money("Maximum rent", "Maximum price", "required"), `${count} required`)
+      + `<div class="row-2">${input("budget_min", money("Minimum rent", "Minimum price", "optional"), count)}
+        ${input("budget_stretch", money("I can stretch to", "I can stretch to", "optional"), count)}</div>`}</div>`
+      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent per month (required)", count)}${input("budget_max_buy", "Maximum purchase price (required)", count)}</div><p id="budget-limit" class="req-note" hidden></p>`
+      + input("lease_term_months", "Lease length in months (optional)", count, "rent")
       + group("buyer_position", "Your position (optional)", pills("buyer_position", list("buyer_position"), "radio", false, " tiles"), "buy")
       + group("mortgage_aip", "Mortgage agreement in principle (optional)", pills("mortgage_aip", list("mortgage_aip")), "buy") + `</div>`
-      + `<div data-category="commercial">${input("commercial_purchase", "Maximum purchase price, £ (optional)", count)
-      + input("commercial_rent", "Maximum rent, £ (optional)", count)
+      + `<div data-category="commercial">${input("commercial_purchase", "Maximum purchase price (optional)", count)
+      + input("commercial_rent", "Maximum rent (optional)", count)
       + group("commercial_rent_period", "Rent period", pills("commercial_rent_period", [["month", "Per month"], ["year", "Per year"]]))
-      + input("commercial_premium", "Maximum business transfer, £ (optional)", count)
-      + input("commercial_expenses", "Maximum expenses, £ (optional)", count)}</div>`
+      + input("commercial_premium", "Maximum business transfer (optional)", count)
+      + input("commercial_expenses", "Maximum expenses (optional)", count)}</div>`
       + input("move_in_date", "When do you need it? (optional)", `type="date" min="${today}" max="${inTwoYears}"`)
-      + `<div class="field"><h3>Usual viewing availability (optional)</h3><p>Realistic, flexible times in Jersey help us arrange viewings. This does not book an appointment.</p>
-        <div data-viewing-slots></div>${err("viewing_availability")}<button class="btn ghost" type="button" name="viewing_availability" data-add-slot>Add time option</button></div>`,
-    `<div data-category="residential"><p class="hint">It decides which homes you can rent or buy in Jersey.</p>`
-      + group("housing_status", "Housing status (optional)", pills("housing_status", list("housing_status"), "radio", false, " tiles"))
-      + input("household_adults", "Adults, 18 or over (optional)", `${count} placeholder="2"`)
-      + group("household_children_status", "Children", pills("household_children_status", [["known", "I know how many"], ["unknown", "I don't know"], ["not_applicable", "Not applicable"]]))
-      + `<div data-children-count>${input("household_children", "Number of children (enter 0 if none)", count)}<div class="children-ages" data-children-ages></div>${err("household_children_ages")}</div><p class="req-note">Children’s ages help our team understand your household. A must-have here asks us to check that the home suits your household.</p></div><p data-category="commercial" class="hint">Your search stays open until our team confirms it is resolved.</p>`,
-    input("name", "Full name (required)", `autocomplete="name" maxlength="120" required placeholder="Your name"`)
+      + `<fieldset class="field"><legend>Usual viewing availability <i>(optional)</i></legend><p class="hint">Realistic, flexible times in Jersey help us arrange viewings. This does not book an appointment.</p>
+        <div data-viewing-slots></div><button class="btn ghost" type="button" name="viewing_availability" data-add-slot>Add time option</button></fieldset>`,
+    `<div data-category="residential">` + group("housing_status", "Housing status (optional)", pills("housing_status", list("housing_status"), "radio", false, " tiles"), "",
+        'Your status decides which homes you can rent or buy in Jersey. <a href="/guides/jersey-housing-qualifications" target="_blank" rel="noopener">What each status means</a> (opens in a new tab).')
+      + input("household_adults", "Adults, 18 or over (optional)", count)
+      + group("household_children_status", "Children", pills("household_children_status", [["known", "I know how many"], ["unknown", "I don't know"], ["not_applicable", "Not applicable"]], "radio", false, " tiles"))
+      + `<div data-children-count>${input("household_children", "Number of children (enter 0 if none)", count)}<div class="children-ages" data-children-ages></div></div><p class="req-note">Children’s ages help our team understand your household. A must-have here asks us to check that the home suits your household.</p></div><p data-category="commercial" class="hint">Your search stays open until our team confirms it is resolved.</p>`,
+    input("name", "Full name (required)", `autocomplete="name" autocapitalize="words" maxlength="120" required`)
       + input("email", "Email (required)", `type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"`)
-      + input("phone", "Mobile (required)", `type="tel" autocomplete="tel" required placeholder="07797 000000" aria-describedby="h-phone"`,
-        "", "For example 07797 123456. If it is not a UK or Channel Islands number, start with + and the country code.")
+      + input("phone", "Mobile (required)", `type="tel" autocomplete="tel" required aria-describedby="h-phone"`,
+        "", "If it is not a UK or Channel Islands number, start with + and the country code.")
       + group("preferred_channel", "How should we contact you? (optional)", pills("preferred_channel", list("channels")))
       + input("best_time", "Best time to reach you (optional)", `maxlength="200" placeholder="Weekday mornings"`)
       + input("preferred_language", "Preferred language (optional)", `maxlength="80"`)
       + `<div class="field"><div class="req-heading"><label for="f-requirements">Anything else that matters? <i>(optional)</i></label>${must("requirements")}</div>
-        <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea>${err("requirements")}</div>
+        <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea></div>
       <div class="consent">
-        <label><input type="checkbox" name="privacy" value="yes" required><span>I have read the
-          <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>${err("privacy")}
-        <label><input type="checkbox" name="marketing" value="yes"><span>Send me news about homes and the Jersey market (optional). You can stop at any time.</span></label>
+        <label class="check"><input type="checkbox" name="privacy" value="yes" required><span>I have read the
+          <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>
+        <label class="check"><input type="checkbox" name="marketing" value="yes"><span>Send me news about homes and the Jersey market (optional). You can stop at any time.</span></label>
       </div>
-      ${tsKey ? `<div class="ts"></div>` : ""}`,
+      <div class="ts"></div>`,
   ];
   body.innerHTML = `<p class="hint">Seven short steps. Turn on Must-have for requirements that are essential for your new home.</p>
     <div class="apply-progress"><p class="num" aria-live="polite"></p><div class="pbar" aria-hidden="true"><i></i></div></div>
-    <form novalidate>${steps.map((html, i) => `<fieldset class="step" hidden><legend><h2 tabindex="-1">${STEPS[i].title}</h2></legend>${html}</fieldset>`).join("")}
+    <form class="form" novalidate>${steps.map((html, i) => `<fieldset class="step" hidden><legend><h2 class="heading" tabindex="-1">${STEPS[i].title}</h2></legend>${html}</fieldset>`).join("")}
       <p class="form-status" role="alert"></p>
       <div class="apply-actions"><button class="apply-back" type="button">Back</button><button class="btn" type="submit">Continue</button></div>
     </form>`;
@@ -273,9 +270,8 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
   const form = $("form", body), sets = [...form.querySelectorAll("fieldset.step")], last = sets.length - 1;
   const status = $(".form-status", form), back = $(".apply-back", form), next = $("button[type=submit]", form);
   const counter = $(".apply-progress p", body), bar = $(".pbar", body);
-  const UNAVAILABLE = `Online registration is unavailable right now. Please call us on ${TEL}.`;
-  const TS_FAILED = `Our anti-spam check didn't load. Please call us on ${TEL} to register, or try again later.`;
-  let step = 0, widget = null, tsAsked = false, tsFailed = false, sending = false, lastAreaChoice = '', lastPreferred = '';
+  // check: the anti-spam check, asked for on the last step; checkSays: what it has to say, only shown there.
+  let step = 0, check = null, checkSays = "", busy = false, lastAreaChoice = '', lastPreferred = '';
 
   const snapshot = () => {
     const a = {};
@@ -307,7 +303,6 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     form.querySelectorAll("[data-category]").forEach(el => { el.hidden = el.dataset.category !== category; });
     form.querySelectorAll("[data-both]").forEach(el => { el.hidden = (el.dataset.both === "yes") !== (op === "both"); });
     form.querySelectorAll("[data-only]").forEach(el => { el.hidden = op !== "both" && el.dataset.only !== op; });
-    form.querySelectorAll("[data-ph-buy]").forEach(i => { i.placeholder = op === "buy" ? i.dataset.phBuy : i.dataset.phRent; });
     form.querySelectorAll("[data-rent]").forEach(l => { l.innerHTML = opt(op === "buy" ? l.dataset.buy : l.dataset.rent); });
     const a = snapshot(), chosen = a.pets ?? [];
     const areaSelected=a.area_answer==='selected', wanted=a.parishes_wanted ?? [], preferred=$('[name=preferred_parish]',form);
@@ -315,13 +310,15 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     $('[data-area-preferred]',form).hidden=!areaSelected || (wanted.length<2 && !preferred.value);
     [...preferred.options].forEach(option=>{if(option.value){option.disabled=!wanted.includes(option.value);option.hidden=option.disabled;}});
     if(preferred.value && !wanted.includes(preferred.value))preferred.value='';
+    // Nobody is asked what to leave out before saying where.
+    $("details.more", form).hidden=!a.area_answer && !(a.parishes_excluded ?? []).length;
     const limit=$('#budget-limit',form), note=budgetLimitNote(a);
     limit.textContent=note; limit.hidden=!note;
     const ages=$('[data-children-ages]',form), n=childStatus==='known' ? number(a.household_children) : null;
     const size=Number.isInteger(n) && n>=0 && n<=20 ? n : 0;
     if (ages.children.length!==size) {
       const previous=[...ages.querySelectorAll('select')].map(el=>el.value);
-      ages.innerHTML=Array.from({length:size},(_,i)=>`<div class="field"><label for="child-age-${i}">Child ${i+1} age</label><select id="child-age-${i}" data-child-age aria-describedby="e-household_children_ages"><option value="">To confirm</option>${Array.from({length:18},(_,n)=>`<option value="${n}">${n===0?'Under 1':n}</option>`).join('')}</select></div>`).join('');
+      ages.innerHTML=Array.from({length:size},(_,i)=>`<div class="field"><label for="child-age-${i}">Child ${i+1} age</label><select id="child-age-${i}" data-child-age><option value="">To confirm</option>${Array.from({length:18},(_,n)=>`<option value="${n}">${n===0?'Under 1':n}</option>`).join('')}</select></div>`).join('');
       ages.querySelectorAll('select').forEach((el,i)=>{el.value=previous[i]??'';});
     }
     const facts={...a,pets:chosen.map(kind=>({kind}))};
@@ -344,9 +341,9 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     if (slots.children.length >= 21) return;
     const n = slots.children.length + 1, row = document.createElement("fieldset");
     row.className = "field"; row.dataset.slot = "";
-    row.innerHTML = `<legend>Time option ${n}</legend><label>Day <select>${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${d}</option>`).join("")}</select></label>
-      <label>From <input type="time" data-start></label><label>Until <input type="time" data-end></label><button type="button" class="btn ghost" data-remove>Remove option</button>`;
-    $("[data-remove]", row).addEventListener("click", () => { row.remove(); numberSlots(); setError("viewing_availability"); addSlot.disabled = false; addSlot.focus(); });
+    row.innerHTML = `<legend>Time option ${n}</legend><div class="slot"><label class="field"><span>Day</span><select>${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${d}</option>`).join("")}</select></label>
+      <label class="field"><span>From</span><input type="time" data-start></label><label class="field"><span>Until</span><input type="time" data-end></label></div><button type="button" class="linkbtn" data-remove>Remove option</button>`;
+    $("[data-remove]", row).addEventListener("click", () => { row.remove(); numberSlots(); errors.clear("viewing_availability"); addSlot.disabled = false; addSlot.focus(); });
     slots.append(row); numberSlots(); addSlot.disabled = slots.children.length >= 21; $("select", row).focus();
   });
   form.addEventListener('click',e=>{
@@ -356,57 +353,34 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     sync();save();
   });
   const controls = name => [...form.querySelectorAll(`[name="${name}"]`)];
-  const setError = (name, msg) => {
-    const slot = $(`#e-${name}`, form), hint = $(`#h-${name}`, form)?.id;
-    if (slot) { slot.textContent = msg || ""; slot.hidden = !msg; }
-    const targets = name === "viewing_availability" ? [...controls(name), ...form.querySelectorAll("[data-slot] select, [data-slot] input")] : name === "household_children_ages" ? [...form.querySelectorAll("[data-child-age]")] : controls(name);
-    targets.forEach(c => {
-      if (msg) { c.setAttribute("aria-invalid", "true"); c.setAttribute("aria-describedby", [`e-${name}`, hint].filter(Boolean).join(" ")); }
-      else { c.removeAttribute("aria-invalid"); if (hint) c.setAttribute("aria-describedby", hint); else c.removeAttribute("aria-describedby"); }
-    });
-  };
-  // errors: {field: message}. Returns the first one in form order, with its step, or null.
-  const showErrors = (errors, clear) => {
-    clear.forEach(k => setError(k));
-    Object.entries(errors).forEach(([k, m]) => setError(k, String(m)));
-    const i = STEPS.findIndex(s => s.fields.some(k => errors[k]));
-    return i < 0 ? null : { i, first: STEPS[i].fields.find(k => errors[k]) };
-  };
-  const focusField = name => (name === "viewing_availability" ? $("[data-slot] select", form) ?? controls(name)[0]
-    : name === "household_children_ages" ? $('[data-child-age]',form) : controls(name)[0])?.focus();
-
-  const startTurnstile = () => {
-    if (!tsKey || tsAsked) return;
-    tsAsked = true;
-    tsReady.then(() => { if (document.contains(form)) widget = window.turnstile.render($(".ts", form), { sitekey: tsKey }); });
-    // Script blocked (content blocker, network): don't leave the visitor at a check they can't complete.
-    setTimeout(() => {
-      if (widget != null || !document.contains(form)) return;
-      tsFailed = true;
-      if (step === last) status.textContent = TS_FAILED;
-    }, 6000);
-  };
+  const errors = formErrors(form, name => name === "viewing_availability" ? [...form.querySelectorAll("[data-slot] select, [data-slot] input"), ...controls(name)]
+    : name === "household_children_ages" ? [...form.querySelectorAll("[data-child-age]")] : controls(name));
+  const said = () => { status.innerHTML = step === last ? checkSays : ""; };
   const go = (i, focus = true) => {
     step = i;
     sets.forEach((s, j) => { s.hidden = j !== i; });
+    body.dataset.step = i + 1;
     counter.textContent = `Step ${i + 1} of ${sets.length}`;
     bar.style.setProperty("--step", i + 1);
     bar.style.setProperty("--total", sets.length);
     back.hidden = i === 0;
     next.textContent = i === last ? "Register my search" : "Continue";
     next.disabled = i === last && !tsKey;
-    status.textContent = i !== last ? "" : !tsKey ? UNAVAILABLE : tsFailed ? TS_FAILED : "";
-    if (i === last) startTurnstile();
+    if (i === last) check ??= antiSpam($(".ts", form), { tsKey, tsReady }, html => { checkSays = html; said(); });
+    said();
     save();
-    if (focus) $("h2", sets[i]).focus();
+    if (!focus) return;
+    $("h2", sets[i]).focus({ preventScroll: true });
+    if (counter.getBoundingClientRect().top < 0) counter.parentElement.scrollIntoView();
   };
 
-  form.addEventListener("input", e => { if (e.target.closest("[data-slot]")) setError("viewing_availability");
-    else if (FIELDS.has(e.target.name)) setError(e.target.name);
+  form.addEventListener("input", e => { if (e.target.closest("[data-slot]")) errors.clear("viewing_availability");
     if (e.target.name === "household_children") sync();
-    if (e.target.matches("[data-child-age]")) setError("household_children_ages"); save(); });
+    if (e.target.matches("[data-child-age]")) errors.clear("household_children_ages"); save(); });
   form.addEventListener("change", e => {
     const t = e.target;
+    const amount = MONEY.includes(t.name) ? number(t.value) : null;
+    if (typeof amount === "number") t.value = amount.toLocaleString("en-GB", { maximumFractionDigits: 2 });
     if (t.name === "household_children_status" && t.value !== "known") $("[name=household_children]", form).value = "";
     const preferred=$('[name=preferred_parish]',form);
     if(t.name==='area_answer'){
@@ -437,39 +411,42 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     }
     sync(); lastPreferred=preferred.value; save();
   });
-  // The link disappears once open, so the focus moves to the first parish rather than being lost.
-  $("details.more summary", form).addEventListener("click", e =>
-    setTimeout(() => $("input", e.target.parentElement).focus()));
-  back.addEventListener("click", () => { if (step > 0 && !sending) go(step - 1); });
+  // A parish pressed on the island is its checkbox pressed. The keyboard and screen readers use the checkboxes.
+  $(".pick-map .island", form)?.addEventListener("click", e => {
+    const key = e.target.closest("use")?.getAttribute("href").replace("#isle-", "");
+    if (key) $(`[data-p="${key}"]`, form)?.click();
+  });
+  back.addEventListener("click", () => { if (step > 0 && !busy) go(step - 1); });
   form.addEventListener("submit", async e => {
     e.preventDefault();
-    if (sending || next.disabled) return;
-    const a = snapshot(), found = showErrors(checkStep(step, a), STEPS[step].fields);
-    if (found) { status.textContent = ""; return focusField(found.first); }
+    if (busy || next.disabled) return;
+    const a = snapshot();
+    said();
+    if (errors.show(checkStep(step, a), STEPS[step].fields)) return;
     if (step < last) return go(step + 1);
-    const token = $('[name="cf-turnstile-response"]', form)?.value;
-    if (!token) { status.textContent = "Please complete the anti-spam check above."; return; }
-    sending = true; next.disabled = true; next.textContent = "Sending…"; status.textContent = "";
+    const token = check.token();
+    if (!token) return;
+    busy = true; const done = sending(next);
     let r, data;
     try {
       r = await fetch("/api/applicants", { method: "POST", headers: { "content-type": "application/json" },
         body: JSON.stringify({ ...toBody(a), turnstile: token }) });
       data = await r.json().catch(() => ({}));
     } catch { data = null; }
-    sending = false;
+    busy = false;
     if (r?.ok) {
       try { sessionStorage.removeItem(STORE); } catch { /* nothing to clear */ }
-      if (widget != null) window.turnstile.remove(widget);
+      check.remove();
       showRegistrationConfirmation(body);
       return;
     }
-    if (widget != null) window.turnstile.reset(widget);
-    const fields = data?.fields && typeof data.fields === "object" ? data.fields : null;
-    const at = fields ? showErrors(fields, [...FIELDS]) : null;
-    go(at ? at.i : step, false);
-    status.textContent = !data ? "We couldn't reach our server. Your answers are still here. Please try again."
-      : `${fields ? "Please check the highlighted fields." : String(data.error || "Something went wrong.")} Your answers are still here.`;
-    if (at) focusField(at.first);
+    done(); check.reset();
+    // What the server refuses brings the visitor back to the first step with something to put right.
+    const fields = data?.fields && typeof data.fields === "object" ? data.fields : {}, at = STEPS.findIndex(s => s.fields.some(k => fields[k]));
+    go(at < 0 ? step : at, false);
+    const marked = errors.show(fields), sorry = !data ? "We couldn’t reach our server." : marked ? "Please check the highlighted fields." : Object.values(fields).join(". ") || String(data.error || "Something went wrong.");
+    status.textContent = `${sorry.replace(/\.?$/, ".")} Your answers are still here.`;
+    if (!marked) status.insertAdjacentHTML("beforeend", ` Please try again, or call ${CALL}.`);
   });
 
   let saved = null;
