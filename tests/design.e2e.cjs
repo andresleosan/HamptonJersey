@@ -40,92 +40,42 @@ async function shot(page, name, width) {
   try {
     for (const width of (process.env.DESIGN_WIDTHS || '1280,390').split(',').map(Number)) {
       if (cases.includes('home')) {
-        const {ctx, page} = await open(browser, width);
-        await page.waitForSelector('.hero .slide');
-        assert.equal(await page.locator('.hero .slide').count(), 5);
-        assert.equal(await page.textContent('#hero-count'), '1 of 5');
-        assert.equal(await page.locator('.hero-bars span').count(), 5);
-        assert.equal(await page.locator('.hero-bars .is-current').count(), 1);
-        assert.ok(await page.locator('.hero-nav').evaluate(el => { const n=el.getBoundingClientRect(), h=el.closest('.hero').querySelector('.hero-track').getBoundingClientRect(); return n.top >= h.top && n.bottom <= h.bottom; }), 'controls overlay the photo');
-        assert.ok(await page.locator('.hero-arrow[data-dir="-1"]').isDisabled());
-        await page.evaluate(() => { window.heroSettled = new Promise(done => document.querySelector('.hero-track').addEventListener('scrollend', () => done(true), {once: true})); });
-        if (width === 1280) {
-          await page.mouse.move(400, 500); await page.mouse.wheel(1000, 0);
-          await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5');
-        } else if (engine === chromium) {
-          const touch = await ctx.newCDPSession(page);
-          await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 320, y: 560}]});
-          for (let x = 280; x >= 40; x -= 40) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x, y: 560}]});
-          await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-          await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5');
-          await touch.detach();
-        }
-        if (width === 1280 || engine === chromium) await page.evaluate(() => window.heroSettled);
-        await page.$eval('.hero-track', t => { t.scrollLeft = 0; });
-        await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '1 of 5');
-
-        await page.click('.hero-arrow[data-dir="1"]');
-        await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5');
-        await page.focus('.hero-track'); await page.keyboard.press('ArrowRight');
-        await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '3 of 5').catch(async e => { console.log('Hero state:', await page.evaluate(() => ({count: document.querySelector('#hero-count').textContent, left: document.querySelector('.hero-track').scrollLeft, width: document.querySelector('.hero-track').clientWidth, active: document.activeElement.className, viewport: innerWidth}))); throw e; });
-        await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth * 4; });
-        await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '5 of 5');
-        assert.ok(await page.locator('.hero-bars span').last().evaluate(el => el.classList.contains('is-current')));
-        assert.ok(await page.locator('.hero-arrow[data-dir="1"]').isDisabled());
-        assert.equal(await page.$eval('.hero-track', t => getComputedStyle(t).overscrollBehaviorX), 'contain');
-        assert.equal(await page.$eval('.hero-track', t => getComputedStyle(t).scrollBehavior), 'auto', 'reduced motion');
-        await page.$eval('.hero-track', t => { t.scrollLeft = 0; });
-        await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '1 of 5');
-        if (width === 1280) {
-          assert.ok(await page.$eval('.slide h2', el => el.clientHeight / parseFloat(getComputedStyle(el).lineHeight) <= 2.1), 'headline fits two lines');
-          await page.mouse.move(400, 300); await page.mouse.wheel(0, 600);
-          await page.waitForFunction(() => scrollY > 0);
-        } else {
-          assert.equal(await page.$eval('.slide', el => Math.round(el.getBoundingClientRect().width)), width);
-          if (engine === chromium) {
-            const touch = await ctx.newCDPSession(page);
-            await page.evaluate(() => { window.pageSettled = new Promise(done => document.addEventListener('scrollend', () => done(true), {once: true})); });
-            await touch.send('Input.dispatchTouchEvent', {type: 'touchStart', touchPoints: [{x: 200, y: 450}]});
-            for (let y = 410; y >= 130; y -= 40) await touch.send('Input.dispatchTouchEvent', {type: 'touchMove', touchPoints: [{x: 200, y}]});
-            await touch.send('Input.dispatchTouchEvent', {type: 'touchEnd', touchPoints: []});
-            await page.waitForFunction(() => scrollY > 0); await page.evaluate(() => window.pageSettled); await touch.detach();
-          }
-
-        }
-        await page.click('.slide:first-child [data-book]');
-        assert.equal(await page.inputValue('#book-slot select[name=prop]'), 'HE-R001');
-        assert.equal(await page.locator('.facts, .feature').count(), 0, 'no stats strip or repeated feature blocks');
-        assert.ok(await noOverflow(page));
-        await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'}));
-        await shot(page, 'home', width);
-        assert.deepEqual(page.errors, []);
-        await ctx.close();
-        for (const [name, data] of [['one', [listing()]], ['broken', [{...listing(), image: '/media/BROKEN'}]], ['empty', []], ['no-photo', [{...listing(), image: null}]]]) {
+        const box = (page, selector) => page.$eval(selector, el => { const r = el.getBoundingClientRect(); return {top: r.top, bottom: r.bottom, left: r.left, width: r.width, height: r.height}; });
+        const {ctx, page} = await open(browser, width, [...fixture, {...listing(5), region: 'international', parish: null, place: 'La Haye, Manche, Normandy'}]);
+        await page.waitForFunction(() => document.querySelectorAll('.parishes li li').length === 6);
+        const photo = await box(page, '.hero .ph'), name = await box(page, '.hero-home');
+        assert.ok(photo.width >= width * (width === 390 ? 1 : .66) - 16 && photo.bottom < 844 && name.top < 844, `the first screen shows the home and its name: ${JSON.stringify([photo, name])}`);
+        assert.equal(await page.$eval('.hero', el => [...el.querySelectorAll('.btn')].length), 1, 'one solid button');
+        assert.deepEqual(await page.locator('.parishes h3').allTextContents(), ['St Saviour', 'Outside Jersey']);
+        // The parish of the line being read stays lit on the island; pressing the photo opens the home.
+        assert.equal(await page.locator('.index .lit a').count(), 1);
+        const lit = () => page.$eval('.index .p-st-saviour', el => getComputedStyle(el).fill);
+        const here = await lit(); await page.focus('.parishes a[data-p="st-saviour"]'); assert.equal(await lit(), here);
+        if (width === 1280) { // words, a small photo and a large one: the feet of the two photos are level
+          for (const row of [1, 2]) { const [x, y] = await page.$$eval(`.latest-row:nth-child(${row}) .ph`, all => all.map(el => el.getBoundingClientRect())
+            .map(r => ({bottom: r.bottom, width: r.width}))); assert.ok(Math.abs(x.bottom - y.bottom) < 1 && Math.abs(x.width / y.width - (row === 1 ? .5 : 2)) < .02, `row ${row}: ${JSON.stringify([x, y])}`); }
+        } else assert.ok(await page.$$eval('.latest .card', all => all.every(el => Math.round(el.getBoundingClientRect().width) === innerWidth)), 'one column');
+        assert.ok(await noOverflow(page)); await shot(page, 'home', width);
+        await page.click('.hero .ph'); await page.waitForURL('**/p/HE-R001');
+        assert.deepEqual(page.errors, []); await ctx.close();
+        const tall = {...photos[1], width: 600, height: 900};
+        for (const [name, data] of [['one', [listing()]], ['broken', [{...listing(), image: '/media/BROKEN'}, {...listing(1), image: '/media/BROKEN'}, listing(2), listing(3)]], ['upright', [{...listing(), image: tall.src, photos: [tall]}]],
+          ['long', [{...listing(), title: 'Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule', parish: 'St Lawrence', salePrice: null, beds: null}]],
+          ['abroad', [{...listing(), region: 'international', parish: null, place: 'Nantes, Loire-Atlantique'}]], ['empty', []], ['no-photo', [{...listing(), image: null}]]]) {
           const {ctx, page} = await open(browser, width, data);
           if (data.length && data[0].image) {
-            await page.waitForSelector('.hero .slide');
-            assert.equal(await page.locator('.hero-arrow, #hero-count').count(), 0);
-            assert.ok(await page.$eval('.slide', el => el.getBoundingClientRect().height >= 500));
-            if (name === 'broken') await page.waitForSelector('.slide.noimg');
-            await page.click('.slide [data-book]');
-            assert.equal(await page.inputValue('#book-slot select[name=prop]'), 'HE-R001');
-          } else { await page.waitForSelector('#app [role=alert]'); assert.equal(await page.locator('.hero-track').count(), 0); }
-          assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await ctx.close();
+            await page.waitForFunction(n => document.querySelectorAll('.parishes li li').length === n, data.length);
+            const photo = await box(page, '.hero .ph'); assert.ok(photo.height >= 240 && photo.height <= 600, `${name}: ${photo.height}`);
+            if (name === 'broken') { await page.waitForSelector('.hero .ph.noimg');
+              if (width === 1280) assert.ok(await page.$eval('.latest-row', row => { const [x, y] = [...row.querySelectorAll('.ph')].map(el => el.getBoundingClientRect().bottom); return Math.abs(x - y) < 1; }), 'a photo that fails keeps its place'); }
+            assert.ok(await page.$eval('.hero .parish', el => el.scrollWidth <= innerWidth && el.getBoundingClientRect().right <= innerWidth), `${name}: the name fits`);
+          } else { await page.waitForSelector('#app [role=alert]'); assert.equal(await page.locator('.hero').count(), 0); }
+          assert.ok(await noOverflow(page), name); assert.deepEqual(page.errors, []); await shot(page, `home-${name}`, width); await ctx.close();
         }
-        const {ctx: manyCtx, page: many} = await open(browser, width, [...fixture, listing(5)]);
-        await many.waitForSelector('#quick');
-        assert.equal(await many.locator('.feature').count(), 1, 'one featured block with six listings');
-        assert.equal(await many.locator('.hero .slide').count(), 6, 'the Featured properties carousel stays with six listings');
-        assert.ok(await many.$eval('.quick-band', b => { const h = document.querySelector('.hero').getBoundingClientRect(), r = b.getBoundingClientRect(), f = b.querySelector('#quick').getBoundingClientRect();
-          return Math.abs(r.top - h.bottom) < 1 && f.left >= r.left && f.right <= r.right && b.nextElementSibling.id === 'portfolio'; }), 'search band right under the carousel, inside its band');
-        assert.ok(await many.$eval('.quick-band', b => getComputedStyle(b).backgroundColor === 'rgba(0, 0, 0, 0)' && getComputedStyle(b.querySelector('.btn')).borderRadius === '0px'), 'search band is transparent and its button has no rounded corners that leave gaps');
-        await many.focus('.hero-track'); await many.keyboard.press('Shift+Tab'); await many.keyboard.press('Tab');
-        assert.ok(await many.$eval('.hero-track', t => !getComputedStyle(t).outlineColor.includes('165, 107, 61')), 'carousel focus ring is not the bronze line along the bottom edge');
-        assert.ok(await noOverflow(many)); assert.deepEqual(many.errors, []); await shot(many, 'home-many', width); await manyCtx.close();
       }
       if (cases.includes('navigation')) {
         const {ctx, page} = await open(browser, width);
-        await page.waitForSelector('.hero-track');
+        await page.waitForSelector('.hero');
         let release, requested;
         const gate = new Promise(done => { release = done; }), hit = new Promise(done => { requested = done; });
         await page.route('**/owner.js', async route => { requested(); await gate; await route.continue(); });
@@ -133,10 +83,10 @@ async function shot(page, name, width) {
         try {
           await page.evaluate(() => { location.hash = '#/owners'; }); await hit;
           await page.click('header .logo');
-          await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth; });
-          await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5', undefined, {timeout: 3000});
-          assert.ok(!(await page.locator('.hero-arrow[data-dir="-1"]').isDisabled()), 'observer survives a cancelled side page');
+          await page.waitForFunction(() => !location.hash);
         } finally { release(); await loaded; }
+        await page.waitForTimeout(200);
+        assert.ok(await page.locator('.hero').isVisible(), 'the home page survives a cancelled side page');
         assert.deepEqual(page.errors, []); await ctx.close();
       }
       if (cases.includes('catalog')) {

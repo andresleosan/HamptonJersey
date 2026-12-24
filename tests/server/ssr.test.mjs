@@ -17,7 +17,6 @@ function world() {
   seedListing(env, { id: "HE-R003", title: `Draft ${SECRET}`, published: 0 });
   seedMedia(env);
   seedMedia(env, { id: "A00002", listing_id: "HE-R002" });
-  env.DB.raw.prepare("INSERT INTO tours (title, url, published, position, created_at, updated_at) VALUES ('Bath Street tour', 'https://my.matterport.com/show/?m=t', 1, 1, '', '')").run();
   return env;
 }
 const mains = async env => ({ home: await homePage(req("/"), env).main(), properties: (await propertiesPage(req("/properties"), env)).main,
@@ -27,9 +26,8 @@ const count = (s, re) => (s.match(re) || []).length;
 test("each page has one H1, its listings as links and its text, with no JavaScript", async () => {
   const m = await mains(world());
   for (const [name, html] of Object.entries(m)) assert.equal(count(html, /<h1\b/g), 1, name);
-  for (const name of ["home", "properties"]) for (const id of ["HE-R001", "HE-R002"]) assert.ok(m[name].includes(`<a class="card" href="/p/${id}">`), name);
+  for (const id of ["HE-R001", "HE-R002"]) { assert.ok(m.properties.includes(`<a class="card" href="/p/${id}">`)); assert.ok(m.home.includes(`<li><a href="/p/${id}"`)); }
   assert.match(m.home, /Gilberto Franco[\s\S]*Joshua Franco/);
-  assert.match(m.home, /id="tour3d"/);
   assert.match(m.properties, /<span id="count" class="num">2 properties<\/span>/);
   for (const text of ["<h1>Le Bernage</h1>", "£779,000", "<li>Three bedrooms</li>", "<p>A &lt;quiet&gt; home.</p>", 'src="/media/A00001?web"', "St Saviour"])
     assert.ok(m.sale.includes(text), text);
@@ -77,7 +75,7 @@ test("D1 down: the home page still answers 200 with its H1 and team; /properties
   assert.equal(page.status, 200);
   assert.equal(count(html, /<h1\b/g), 1);
   assert.match(html, /Gilberto Franco/);
-  assert.ok(!/class="(card|slide|hero)"/.test(html), "no empty carousel");
+  assert.ok(!/href="\/p\/|class="(card|index)/.test(html), "no home and no empty list");
   const r = await propertiesFn({ request: req("/properties"), env });
   assert.equal(r.status, 503);
   assert.equal(r.headers.get("cache-control"), "no-store");

@@ -36,7 +36,7 @@ const shifts = [];
   const browser = await chromium.launch({executablePath: process.env.CHROME});
   try {
     // Without JavaScript: one H1, the listings as links, and the listing's own text. Chromium only: the test container's
-    // WebKit crashes with JavaScript off on any sideways-scrolling box, like the carousel's.
+    // WebKit crashes with JavaScript off on any sideways-scrolling box, like the listing's photos.
     const plain = await open(browser, 1280, {javaScriptEnabled: false});
     // A phone without JavaScript: no button that does nothing, and the menu's links in its place, on every kind of page.
     if (browser.browserType().name() === "chromium") {
@@ -48,9 +48,9 @@ const shifts = [];
       }
       await phone.context().close();
     }
-    if (browser.browserType().name() === "chromium") for (const [path, h1, cards] of [["", "Family-run estate agents in Jersey since 1982", 5], ["properties", "Property for sale and to rent in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
+    if (browser.browserType().name() === "chromium") for (const [path, h1, cards] of [["", "Family-run estate agents in Jersey since 1982", 4], ["properties", "Property for sale and to rent in Jersey", 5], ["p/HE-R001", "Le Bernage", 1]]) {
       await plain.goto(BASE + path);
-      assert.deepEqual(await plain.locator("h1").allTextContents(), [h1], path);
+      assert.deepEqual((await plain.locator("h1").allTextContents()).map(t => t.replace(/\s/g, " ")), [h1], path);
       assert.equal(await plain.locator("#app a.card").count(), cards, path);
     }
 
@@ -59,7 +59,7 @@ const shifts = [];
       const page = await open(browser, width), release = await hold(page, "/api/listings"), asked = offSite(page);
       await page.goto(BASE);
       await page.waitForSelector("#team h3");
-      await page.evaluate(() => { window.kept = [...document.querySelectorAll(".slide, #grid .card, #team")]; });
+      await page.evaluate(() => { window.kept = [...document.querySelectorAll(".hero, .parishes, .latest .card, #team")]; });
       await page.evaluate(() => scrollTo({top: 900, behavior: "instant"}));
       await page.$eval("#portfolio .btn", a => a.focus({preventScroll: true}));
       const at = await page.evaluate(() => scrollY);
@@ -70,11 +70,7 @@ const shifts = [];
       assert.equal(await sheetLinks(page), 0, "no style sheet is asked for apart");
       if (width === 390) assert.deepEqual(asked, [], "no request leaves the website; the anti-spam check waits for the form");
       assert.deepEqual(await page.evaluate(async () => (await Promise.all([document.fonts.load("16px Land"), document.fonts.load("italic 16px Sea")])).map(f => f.length)), [1, 1], "its own fonts");
-      await page.waitForSelector("#book-slot [name=time]");
-      assert.equal(await page.locator("#book-slot form").count(), 1, "the booking form is on the server's page");
       await page.evaluate(() => scrollTo({top: 0, behavior: "instant"}));
-      await page.click('.hero-arrow[data-dir="1"]');
-      await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "2 of 5");
       assert.ok(await page.evaluate(() => window.cls) < 0.1, `${width}px: CLS ${await page.evaluate(() => window.cls)}`);
       shifts.push(`${width} / ${(await page.evaluate(() => window.cls)).toFixed(4)}`);
       assert.deepEqual(page.errors, []);
@@ -90,7 +86,7 @@ const shifts = [];
       }
 
       for (const path of ["properties?op=sale", "p/HE-R001", "p/HE-R999"]) {
-        const free = await hold(page, "/api/tours");
+        const free = await hold(page, "/data/team.json");
         await page.goto(BASE + path);
         await page.evaluate(() => { window.kept = document.querySelector("#app").firstElementChild; });
         const stage = () => page.$eval("#stage", el => el.getBoundingClientRect().height).catch(() => null), opens = await stage();
@@ -110,7 +106,7 @@ const shifts = [];
       // A form's link never shows the home page first, and a section's link opens on it.
       const side = await open(browser, width), show = await hold(side, "/owner.js");
       await side.goto(BASE + "#/owners"); await ready(side);
-      assert.equal(await side.locator(".slide").first().isVisible(), false, "the home page stays hidden");
+      assert.equal(await side.locator(".hero").isVisible(), false, "the home page stays hidden");
       show(); await side.waitForSelector("#app h1 >> text=Sell or let your property");
       await side.goto("about:blank"); await side.goto(BASE + "#team"); await ready(side);
       await side.waitForFunction(() => Math.abs(document.querySelector("#team").getBoundingClientRect().top) < 120, null, {timeout: 5000})

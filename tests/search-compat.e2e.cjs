@@ -45,9 +45,9 @@ const listings=Array.from({length:7},(_,i)=>({id:`HE-R00${i+1}`,title:`Fixture $
         if(url.pathname==='/api/search-stats') {measurements++;return route.fulfill({status:204,body:''});}
         return route.fallback();
       });
-      await page.goto(BASE);await page.locator('#quick').waitFor();
-      await page.locator('#q-op').selectOption('rent');await page.locator('#q-beds').selectOption('2');
-      await page.locator('#q-max').selectOption('2500');await page.locator('#quick button[type=submit]').click();
+      await page.goto(BASE);await page.locator('.hero').waitFor();
+      await page.locator('#portfolio a[href="/properties"]').click();await page.locator('[data-op=rent]').click();
+      await page.locator('#c-beds').selectOption('2');await page.locator('#c-max').selectOption('2500');
       await page.locator('#grid .card').first().waitFor();
       assert.equal(await page.locator('#grid .card').count(),6);
       assert.match(page.url(),/\/properties\?/);assert.match(page.url(),/max=2500/);

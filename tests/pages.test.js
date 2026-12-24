@@ -16,14 +16,13 @@ const listing = (i, o = {}) => ({id: `HE-R${String(i).padStart(3, "0")}`, title:
   specs: [{group: "G", label: "Heating", value: "Oil"}], floorplans: [], featured: i < 3 ? i : null, viewingsEnabled: true, ...o});
 const RAW = [1, 2, 3, 4, 5].map(i => listing(i)).concat(listing(6, {operation: "rent", salePrice: null, rent: 2000, rentPeriod: "month", status: "To Let"}));
 const team = JSON.parse(read("data/team.json"));
-const tours = [{title: "Bath <Street>", url: "https://my.matterport.com/show/?m=1", caption: null}];
 const availability = {negotiators: [{id: 1, name: "Gilberto Franco", role: "MD"}], days: [{date: "2027-01-04", slots: {1: [{time: "10:00", booked: false}]}}]};
 
 const categories = {sale: "/properties/for-sale"};
 
 // What server/seo.js puts inside <main id="app"> for a path, from the same data.
 function drawn(path, raw = RAW) {
-  const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), TOURS: pages.publicTours(tours), savedSearches: false, site: SITE, categories,
+  const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), savedSearches: false, site: SITE, categories,
     filter: {...pages.NO_FILTER, ...(path.includes("op=rent") && {op: "rent"})}};
   const id = path.match(/^\/p\/([^#]+)/)?.[1];
   return !id ? path.startsWith("/properties") ? pages.catalogHtml(state) : pages.homeHtml(state)
@@ -33,12 +32,12 @@ function drawn(path, raw = RAW) {
 const windows = [];
 afterEach(() => windows.splice(0).forEach(w => w.close())); // the booking form refreshes on a timer
 
-// Opens the page as sent (main inside #app) and stops before the browser's four requests answer; answer() lets them.
+// Opens the page as sent (main inside #app) and stops before the browser's three requests answer; answer() lets them.
 async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = null} = {}) {
   const errors = [], scrolls = [], near = [];
   const html = read("index.html").replace('<meta name="site-url"', `$& data-categories='${JSON.stringify(categories)}'`).replace('<main id="app" tabindex="-1"></main>', () => `<main id="app" tabindex="-1">${main}</main>`)
     .replace(/<script\b[^>]* src="(\/[^"]+)"><\/script>/g, (_, f) => `<script>${read(f)}</script>`);
-  const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: tsKey}, "/api/tours": tours, "/api/availability": availability};
+  const answers = {"/api/listings": raw, "/data/team.json": team, "/api/config": {turnstileSiteKey: tsKey}, "/api/availability": availability};
   let answer; const gate = new Promise(r => { answer = r; });
   const {window: w} = new JSDOM(html, {url: SITE + path, runScripts: "dangerously", pretendToBeVisual: true,
     virtualConsole: new VirtualConsole().on("jsdomError", e => errors.push(e.cause?.stack || e.message)),
@@ -59,28 +58,62 @@ async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = 
   return {w, $, errors, scrolls, near: s => near.forEach(f => f(s)), app: $("#app"), answer: async () => { answer(); await new Promise(r => setTimeout(r, 20)); }};
 }
 
-test("home drawn by the server: the booking form mounts on it, and nothing already on screen is redrawn, hidden or scrolled", async () => {
+test("home drawn by the server: nothing already on screen is redrawn, hidden or scrolled", async () => {
   const {w, $, app, errors, scrolls, answer} = await open("/");
-  const slide = $(".slide"), heading = $("#team h2"), card = $("#grid .card");
-  assert.ok(slide && card && $("h1"), "the content is in the page before any request answers");
-  assert.equal($("#book-slot form"), null);
-  slide.querySelector("a").focus();
+  const kept = [".hero h1", ".hero .ph", ".hero-home", ".parishes a", ".latest .card", "#team h2"], nodes = kept.map($);
+  assert.ok(nodes.every(Boolean), "the content is in the page before any request answers");
+  $(".hero-home").focus();
   await answer();
   assert.deepEqual(errors, []);
-  assert.ok($("#book-slot form [name=time]:checked"), "booking mounted, with its times");
-  assert.equal($("#q-max").options.length, 1, "the search is wired");
-  assert.ok($("#tour3d .tour-gate"), "the tour is wired");
-  assert.ok(slide === $(".slide") && heading === $("#team h2") && card === $("#grid .card"), "the same nodes");
-  assert.equal(w.document.activeElement, slide.querySelector("a"), "focus kept");
-  assert.deepEqual(scrolls.filter(s => typeof s === "string"), [], "the page is not moved");
-  assert.equal(slide.closest(".rv"), null);
-  assert.equal(app.querySelectorAll(".rv").length, 0, "jsdom puts everything at the top: nothing on screen fades in again");
+  assert.deepEqual(kept.map(s => $(s) === nodes[kept.indexOf(s)]), kept.map(() => true), "the same nodes");
+  assert.equal(w.document.activeElement, $(".hero-home"), "focus kept");
+  assert.deepEqual(scrolls, [], "the page is not moved");
+  assert.equal(app.querySelectorAll("form, button, iframe, .rv").length, 0);
   assert.ok("ready" in app.dataset);
-  // Its buttons work: Book on a slide chooses the property; the arrows move the carousel.
-  $(".slide [data-book]").click();
-  assert.equal($("#book-slot select[name=prop]").value, "HE-R001");
-  $('.hero-arrow[data-dir="1"]').click();
-  assert.equal(scrolls.at(-1)[0], "hero-track");
+});
+
+// The home page's markup for some listings.
+const home = (raw, o = {}) => new JSDOM(pages.homeHtml({PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), savedSearches: false, ...o})).window.document;
+const ids = (d, s) => [...d.querySelectorAll(s)].map(a => a.getAttribute("href").slice(3));
+
+test("home: one home opens it, every home has its line by parish, and up to four others are shown, none of them twice", () => {
+  const parishes = ["St Saviour", "Trinity", null, "St Saviour"], raw = [1, 2, 3, 4, 5, 6, 7].map(i => listing(i, {parish: parishes[i % 4], publishedAt: `2026-12-0${i}`}));
+  raw.push(listing(8, {region: "international", place: "La Haye, Manche, Normandy", parish: null, publishedAt: "2026-12-08"}), listing(9, {parish: "Grouville", status: "Sold", publishedAt: "2026-12-09"}));
+  const d = home(raw);
+  assert.deepEqual(ids(d, ".hero a[href^='/p/']"), ["HE-R001", "HE-R001"], "the first star of the panel, by its photo and by its name");
+  assert.equal(d.querySelector(".hero .parish").textContent, "Trinity");
+  assert.deepEqual([...d.querySelectorAll(".parishes h3")].map(h => h.textContent), ["Trinity", "Grouville", "St Saviour", "Elsewhere in Jersey", "Outside Jersey"]);
+  assert.deepEqual(ids(d, ".parishes li li a").sort(), raw.map(p => p.id), "all of them, once");
+  assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
+  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(a => a.textContent).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
+  assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R005", "HE-R006", "HE-R007", "HE-R008"], "the newest still on the market, without the one that opens the page");
+  assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
+  assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
+  assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
+});
+
+test("home: the large places go to photos that can fill them, and it holds with few homes or none", () => {
+  const photoOf = (width, height) => ({image: "/media/M1", photos: [{...photo(1), width, height}]});
+  const [upright, small, wide1, wide2] = [[957, 1644], [800, 600], [1600, 1200], [2400, 1378]].map((s, i) => listing(i + 2, {...photoOf(...s), publishedAt: `2026-12-1${9 - i}`}));
+  const rows = d => [...d.querySelectorAll(".latest-row")].map(row => [...row.children].map(x => x.matches(".card") ? x.getAttribute("href").slice(-1) : "words").join(" "));
+  const lead = listing(1), all = [lead, upright, small, wide1, wide2];
+  assert.deepEqual(rows(home(all)), ["words 2 4", "5 words 3"]);
+  assert.deepEqual([3, 2, 1].map(n => rows(home([lead, wide1, wide2, small].slice(0, n)))), [["words 4", "5 words"], ["words words 4"], ["words words"]]);
+  const none = home([], {TEAM: []});
+  assert.deepEqual([none.querySelectorAll("h1").length, none.querySelectorAll(".hero .ph, .hero-here, .index, .card, .island").length, rows(none)], [1, 0, ["words words"]]);
+  assert.match(none.querySelector("#team").textContent, /Team details could not be loaded\. Call the office on 01534 727582/);
+  const bare = home([listing(1, {title: 'Rose & "Cottage" <b>', parish: null, beds: null, baths: 1, salePrice: null, status: "Under offer"})]).querySelector(".hero-here");
+  assert.deepEqual([...bare.querySelectorAll("p, h2")].map(e => e.textContent), ["Jersey", 'Rose & "Cottage" <b>', "Ask us for the price Under offer", "1 bathroom"]);
+});
+
+test("home: every page it led to still has a link on it, and its H1 keeps its words", () => {
+  const d = home(RAW), here = new Set([...d.querySelectorAll("a[href]")].map(a => a.getAttribute("href")));
+  for (const path of ["/properties", "/register", "/sell", "/landlords", "/sell-a-business", "/valuations", "/about", "/guides/jersey-housing-qualifications", "/guides/buying-property-in-jersey", "/guides/jersey-landlord-rules"])
+    assert.ok(here.has(path), path);
+  assert.ok(!here.has("/alerts"));
+  assert.ok(home(RAW, {savedSearches: true}).querySelector('a[href="/alerts"]'), "only while it is offered");
+  assert.equal(d.querySelector("h1").textContent.replace(/\s/g, " "), "Family-run estate agents in Jersey since 1982");
+  for (const id of ["portfolio", "team"]) assert.equal(d.getElementById(id)?.getAttribute("tabindex"), "-1", `#${id}, linked from other pages`);
 });
 
 test("properties and a listing drawn by the server are kept and wired", async () => {
@@ -125,26 +158,25 @@ test("properties and a listing drawn by the server are kept and wired", async ()
 });
 
 test("the anti-spam script waits until the visitor gets near the form", async () => {
-  const {w, $, answer, near, errors} = await open("/", {tsKey: "key"}), script = () => $('script[src^="https://challenges.cloudflare.com/"]');
+  const {w, $, answer, near, errors} = await open("/p/HE-R001", {tsKey: "key"}), script = () => $('script[src^="https://challenges.cloudflare.com/"]');
   await answer();
-  assert.ok($("#book-slot form .ts"));
-  assert.equal(script(), null, "not for a visitor who only looks at the home page");
+  assert.ok($("#detail-slot form .ts"));
+  assert.equal(script(), null, "not for a visitor who only looks at the photos");
   near("form.tour");
   assert.ok(script());
   w.turnstile = {render: (el, o) => { el.textContent = o.sitekey; return "widget"; }};
   w.onTurnstile();
   await new Promise(r => setTimeout(r));
-  assert.equal($("#book-slot .ts").textContent, "key");
+  assert.equal($("#detail-slot .ts").textContent, "key");
   assert.deepEqual(errors, []);
 });
 
 test("data that changed since the server drew the page is drawn again, without moving the visitor", async () => {
-  const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), slide = $(".slide");
+  const {$, answer, scrolls, errors} = await open("/", {main: drawn("/", RAW.slice(0, 2))}), hero = $(".hero");
   await answer();
   assert.deepEqual(errors, []);
-  assert.equal($("#app").querySelectorAll(".slide").length, 6);
-  assert.notEqual($(".slide"), slide);
-  assert.ok($("#book-slot form"));
+  assert.equal($("#app").querySelectorAll(".parishes li li").length, 6);
+  assert.notEqual($(".hero"), hero);
   assert.ok(!scrolls.includes("top"), "one photo that fails to load must not send a reader back to the top");
 });
 
@@ -157,7 +189,7 @@ test("listings that fail to load leave the server's page under the notice; an em
   // Its links are not caught by a page that cannot draw them.
   const click = new kept.w.MouseEvent("click", {bubbles: true, cancelable: true});
   let stopped; kept.w.addEventListener("click", e => { stopped = e.defaultPrevented; e.preventDefault(); });
-  kept.$("#grid .card").dispatchEvent(click);
+  kept.$(".latest .card").dispatchEvent(click);
   assert.equal(stopped, false, "the browser opens the listing itself");
 
   const empty = await open("/", {raw: []});
@@ -166,21 +198,22 @@ test("listings that fail to load leave the server's page under the notice; an em
   assert.equal(empty.$("#team"), null);
 });
 
-test("leaving /#/owners before its script arrives still wires the home page the server sent", async () => {
+test("leaving /#/owners before its script arrives still shows the home page the server sent", async () => {
   const {w, $, answer, errors} = await open("/#/owners");
   w.dispatchEvent(new w.HashChangeEvent("hashchange")); // asks for owner.js; the visitor goes back before it comes
   w.history.replaceState(null, "", "/");
   w.dispatchEvent(new w.PopStateEvent("popstate"));
   await answer();
-  assert.ok($("#book-slot form"), "booking mounted");
+  assert.ok($("#team"));
+  assert.equal(w.document.documentElement.dataset.side, undefined, "and shows it");
   assert.deepEqual(errors, []);
 });
 
 test("large photos: the light copy, with the size when it is known; the stage opens at its photo's shape", () => {
   const sized = {...photo(1), width: 4032, height: 3024};
   const [known, unknown] = pages.publicProps([listing(1, {photos: [photo(0), sized]}), listing(2, {photos: [photo(1), {...sized, src: "/media/M2", width: "4032\"", height: 0}]})]);
-  const state = {PUB: [known, unknown], TEAM: [], TOURS: [], savedSearches: false, site: SITE, categories, filter: pages.NO_FILTER};
-  assert.match(pages.homeHtml(state), /<img src="\/media\/M1\?web" width="640" height="480" alt=""/, "no choice of copies without a size, but a place kept for it");
+  const state = {PUB: [known, unknown], TEAM: [], savedSearches: false, site: SITE, categories, filter: pages.NO_FILTER};
+  assert.match(pages.homeHtml({...state, PUB: [unknown]}), /<img src="\/media\/M1\?web" width="640" height="480" alt="[^"]*" fetchpriority/, "no choice of copies without a size, but a place kept for it");
   const html = pages.detailHtml(state, known);
   assert.match(html, /id="stage" style="--photo:4032\/3024"/);
   assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" srcset="\/media\/M1\?thumb 640w, \/media\/M1\?web 1600w" sizes="[^"]*" width="4032" height="3024" alt="[^"]*" fetchpriority="high"/);
@@ -213,12 +246,11 @@ test("a section of a listing stays on it; a home page section or a form asked fo
 
 test("filters offer only what has something to show today, and the choice already made", async () => {
   const values = (d, id) => [...d.querySelectorAll(`${id} option`)].map(o => o.value);
-  const home = await open("/");
-  assert.deepEqual([values(home.w.document, "#q-region"), values(home.w.document, "#q-op"), values(home.w.document, "#q-beds")],
-    [["all", "jersey"], ["all", "sale", "rent"], ["0", "2", "3"]]);
-  await home.answer();
-  home.$("#q-op").value = "sale"; home.$("#q-op").dispatchEvent(new home.w.Event("change"));
-  assert.deepEqual(values(home.w.document, "#q-max"), ["0", "600000", "900000", "1500000"], "nothing for sale up to £400,000");
+  const page = await open("/properties");
+  await page.answer();
+  assert.deepEqual(values(page.w.document, "#c-beds"), ["0", "2", "3"]);
+  page.$('[data-op="sale"]').click();
+  assert.deepEqual(values(page.w.document, "#c-max"), ["0", "600000", "900000", "1500000"], "nothing for sale up to £400,000");
   const state = {PUB: pages.publicProps(RAW), savedSearches: false, categories, filter: {...pages.NO_FILTER, region: "uk"}};
   const list = new JSDOM(pages.catalogHtml(state)).window.document;
   assert.deepEqual([...list.querySelectorAll("#tabs-region button")].map(b => [b.dataset.region, b.getAttribute("aria-pressed")]), [["all", "false"], ["jersey", "false"], ["uk", "true"]]);
