@@ -111,6 +111,9 @@
 .row a:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; box-shadow: inset 0 0 0 6px var(--ink); }
 .row a:focus-visible img { position: relative; z-index: -1; }
 .row img { width: 100%; height: 100%; object-fit: cover; }
+/* the photo of the opening has the line to itself: those under it, out of sight, are asked for when the page is ready, or in two seconds without scripts */
+#app:not([data-ready]) .listing :is(.row, .portrait) img { animation: unasked 2s; }
+@keyframes unasked { from, to { display: none; } }
 .row .noimg a { position: absolute; inset: 0; } /* a photo that fails still opens, and shows its focus */
 /* it opens, and which one it is: the same tab the opening has */
 @media (hover: hover) { .row a:is(:hover, :focus-visible)::after { content: attr(data-n); position: absolute; right: 0; bottom: 0; padding: 7px 14px 8px; background: var(--blue); color: var(--white); font-size: var(--size-hint); font-weight: 500; line-height: 1.3; } }
