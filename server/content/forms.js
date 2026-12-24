@@ -6,14 +6,15 @@ import pages from "../../site/pages.js";
 const updated = "2026-12-24";
 const CALL = `<a class="num" href="${TEL}">${PHONE}</a>`;
 
-// form: the key of the form in site/form-page.js. after: what to read under it. extra: something of the server's the form uses. signed: who published it and when.
-const formPage = ({ lead, form, after, extra = "", signed = true, ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land">
+// form: the key of the form in site/form-page.js. after: what to read under it or, with beside, next to it under the heading. extra:
+// something of the server's the form uses. signed: who published it and when.
+const formPage = ({ lead, form, after, beside = false, extra = "", signed = true, ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land${beside ? " beside" : ""}">
 <header class="page-head sea"><div>${crumbsNav(entry.crumbs)}
 <h1>${entry.h1}</h1>
 <p class="lead">${lead}</p></div></header>
 <div class="apply-body" data-form="${form}"><p class="hint" role="status">Loading the form…</p>
 <noscript><style>[data-form]>.hint{display:none}</style><p class="notice">This form needs JavaScript. Please call us on ${CALL} instead.</p></noscript></div>
-<div class="copy"><section>${after}
+<div class="copy${beside ? " sea" : ""}"><section>${after}
 ${signed ? byline(updated) : ""}</section></div>
 </article>
 ${extra}
@@ -41,10 +42,10 @@ export const alerts = formPage({
   description: "Get an email when a new home to rent or buy in Jersey matches what you want. Choose the parish, price and bedrooms, and stop the alerts whenever you like.",
   h1: "Email me new homes",
   summary: "The form to receive an email when a new home to rent or buy in Jersey matches a saved search.",
-  crumbs: [["Home", "/"], ["Property alerts", "/alerts"]],
+  crumbs: [["Home", "/"], ["Email me new homes", "/alerts"]],
   lead: "Leave your email and what you are looking for. We will email you when a new home matches.",
-  form: "alerts",
+  form: "alerts", beside: true,
   after: `<h2 class="heading">How the alerts work</h2>
 <p>We first send you an email with a link to confirm. After that you get at most one email a day for each saved search, with the new or changed homes that match it. Every alert has a link to stop them.</p>
-<p>If you would like our team to look for you as well, ${link("/register", "register your search")} or call ${CALL}.</p>`,
+<p>If you would like us to look for you as well, ${link("/register", "register your search")} or call ${CALL}.</p>`,
 });

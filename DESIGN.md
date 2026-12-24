@@ -26,6 +26,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/content.css` | Páginas de texto (`data-content`) |
 | `site/chapters.js` | En una página por capítulos: marca en la barra el que se está leyendo y lo mantiene a la vista |
 | `site/cover.js` | La casa del dueño que abre `/sell`: su nombre a todo lo que da y lo que viaja a la tasación |
+| `site/arrival.js` | En `/valuations`, la casa que el dueño nombró en `/sell`, encima del formulario. Se ejecuta antes de dibujarlo: nada salta |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
 | `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía, el control antispam y el final |
 | `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
@@ -112,8 +113,8 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Calculadora | `dutyCalculator(pages, precio)`, de `site/duty.js`. Se llega con el precio puesto: `/guides/buying-property-in-jersey?price=675000#calculator`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
 | Cierre | `band`, en el mar y unido al pie: una frase nuestra en cursiva, pocas palabras y una acción; `who`, el retrato de quien atiende a tamaño de persona; `big`, algo más grande todavía | El teléfono al lado del botón: está justo debajo, en el pie |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
-| Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
-| Final de un formulario | `thanks(caja, {title, lead, facts, who, next})`: gracias, qué sigue, lo que se pidió y quién contesta. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
+| Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
+| Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
 | Pie | Bajo en todas: la dirección en una línea con la isla entera al lado y, por debajo de 900 px, sola y de margen a margen. Entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada. La isla solo se corta contra tierra: tras un cierre en mar (`.closing.sea`) va completa | |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
 | Tres casas al final de una página | `otherHomes(título, casas)` | |
@@ -133,15 +134,22 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - Bajo cada pregunta, `answer`: 40 a 60 palabras que se entienden solas (hay prueba).
 - Ni una pantalla y media sin foto, color, cara o cifra.
 - **Cada página abre con un gesto suyo** (`opening`): `/sell`, la casa del dueño; `/landlords`, Joshua; `/sell-a-business`, lo que vendemos hoy como una lista de precios; `/about`, los dos y «1982»; `/contact`, el teléfono con los dos encima. La foto del château abre la portada y su ficha, y ninguna más.
-- En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. El formulario los lee de ahí. Nunca van en una dirección.
+- En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. `/valuations` los lee, los borra de ahí en ese momento y abre el formulario con ellos: el nombre a todo lo que da, su parroquia encendida y la dirección empezada (`site/arrival.js`). Nunca van en una dirección.
 
 ## La ficha
 - **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un cuarto de su alto; las verticales y las de tamaño desconocido no se recortan nunca, y en el visor están todas enteras.
+- En el teléfono, el chat es un icono dentro de la barra (`placeChat`, en `index.html`): nada flota sobre la página. Desde 600 px se abre al lado y no la bloquea.
+- Un elemento con `data-next-free` recibe la primera hora libre («Next free: …») cuando llega la disponibilidad.
 - La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones.
 
 ## Los formularios
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
 - Un error solo se dice bajo su campo; si son dos o más, también en la lista de arriba.
+- **Se ve qué es cada cosa antes de tocarla:** en lo blanco con una raya debajo se escribe; lo que lleva marco se pulsa, y con un cuadro vacío dentro admite varias. Elegido es siempre azul con la marca.
+- **Lo escrito no se pierde nunca:** un fallo se dice junto a lo que falla, con «Your answers are still here», otro intento y el teléfono. Los envíos van con `postForm` (20 segundos como mucho) y `sending`. Si no hubo respuesta, no se invita a repetir algo que quizá llegó: la tasación reutiliza su número, la reserva mira si la hora ya está cogida y el chat busca el mensaje en la conversación.
+- Lo que pide datos encima de un formulario lleva la clase `before` (o es la `.lead`): desaparece con el recibo.
+- Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`).
+- Las horas de una visita son las de Jersey y lo dicen a quien tiene otro reloj.
 
 ## El registro
 - **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo.

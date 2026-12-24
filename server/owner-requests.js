@@ -10,7 +10,7 @@ export function validateOwnerRequest(input){
  const errors={};if(!input||typeof input!=='object'||Array.isArray(input)||Object.keys(input).some(k=>!keys.includes(k)))return {errors:{form:'Invalid request'}};
  const name=clean(input.name,120), rawPhone=clean(input.phone,40), digits=rawPhone?.replace(/[\s\-.()]/g,'');
  const phone=normalizePhone(rawPhone)??(/^[0-9]{5,7}$/.test(digits??'')?digits:null),email=clean(input.email,254)?.toLowerCase(),address=clean(input.address,400);
- if(!name)errors.name='Enter your name';if(!phone)errors.phone='Enter a valid telephone number';if(!email||!EMAIL.test(email))errors.email='Enter a valid email address';if(!address||address.length<5)errors.address='Enter the property address';
+ if(!name)errors.name='Enter your name';if(!phone)errors.phone='Enter a valid phone number';if(!email||!EMAIL.test(email))errors.email='Enter a valid email address';if(!address||address.length<5)errors.address='Enter the property address';
  if(!['sale','rent'].includes(input.operation))errors.operation='Choose to sell or let';if(typeof input.valuation_requested!=='boolean')errors.valuation_requested='Choose whether to request a valuation';
  if(!UUID.test(input.request_id??''))errors.request_id='Invalid request';if(!clean(input.privacy_version,120))errors.privacy_version='Privacy notice unavailable';
  if(Object.keys(errors).length)return {errors};

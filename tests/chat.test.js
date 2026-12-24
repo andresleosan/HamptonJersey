@@ -6,6 +6,7 @@ const path = require("node:path");
 
 // MSG-02: the pure parts of site/chat.js, loaded as in apply.test.js.
 const src = fs.readFileSync(path.join(__dirname, "..", "site", "chat.js"), "utf8");
+globalThis.antiSpam = () => {}; // fields.js is in the page
 const load = () => import("data:text/javascript," + encodeURIComponent(src));
 
 test("polls every 5 s the first minute, 15 s to 5 minutes, 30 s to 2 hours, then stops", async () => {
@@ -40,7 +41,7 @@ function browser(lastAt) {
     return new Response(JSON.stringify({ status: "answered", listing: null,
       messages: [{ id: 1, role: "visitor", from: null, text: "Hi", at: new Date(lastAt).toISOString() }] }));
   };
-  return { gets, btn: { textContent: "", hidden: true, setAttribute() {} } };
+  return { gets, btn: { textContent: "", hidden: true, setAttribute() {}, dataset: {} } };
 }
 const settle = () => new Promise(r => setImmediate(r));
 const NOW = Date.parse("2026-11-06T12:00:00Z");
@@ -92,7 +93,7 @@ function tabs(chats) {
     value == null ? store.delete("hampton-chat") : store.set("hampton-chat", JSON.stringify(value));
     if (!quiet) listeners.forEach(fn => fn({ key: "hampton-chat" }));
   };
-  return { store, keys, other, holdNext: p => { hold = p; }, btn: { textContent: "", hidden: true, setAttribute() {} } };
+  return { store, keys, other, holdNext: p => { hold = p; }, btn: { textContent: "", hidden: true, setAttribute() {}, dataset: {} } };
 }
 const said = (id, role, at, from = null) => ({ id, role, from, text: `${role} ${id}`, at: new Date(at).toISOString() });
 
@@ -161,4 +162,11 @@ test("a chat whose first reads fail keeps trying and recovers when the connectio
   t.mock.timers.tick(5000); await settle();
   assert.equal(w.btn.textContent, "Message us · 1 new reply", "the connection is back: the reply shows");
   assert.equal(w.keys.length, 1, "the two failed reads never reached the fake server");
+});
+
+test("a page that was open before fields.js existed gets it before the chat starts", async t => {
+  const { btn } = browser(NOW), own = globalThis.antiSpam; delete globalThis.antiSpam; t.after(() => { globalThis.antiSpam = own; });
+  const m = await import("data:text/javascript," + encodeURIComponent(src.replace('import("/fields.js")', 'import("data:text/javascript,globalThis.antiSpam=()=>{}")') + "\n// old page"));
+  await m.init({ btn, chatOn: false, hidden: () => false });
+  assert.equal(typeof globalThis.antiSpam, "function");
 });

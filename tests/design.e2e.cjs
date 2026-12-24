@@ -219,10 +219,10 @@ async function shot(page, name, width) {
         assert.deepEqual([await page.inputValue('#c-price'), await page.textContent('#r-month'), await page.textContent('#r-say')], ['£500,000', '£2,106', '£2,106 a month']);
         // On a phone the price and the button stay at hand until the booking comes up, and come back after it.
         if (width === 390) {
-          const bar = () => page.$eval('.mbar .btn', el => getComputedStyle(el).visibility);
+          const bar = () => page.$eval('.mbar a.btn', el => getComputedStyle(el).visibility);
           for (const [to, want] of [['0', 'visible'], ["document.querySelector('#detail-book').getBoundingClientRect().top + scrollY", 'hidden'], ['document.documentElement.scrollHeight', 'hidden'], ['0', 'visible']]) {
             await page.evaluate(to => scrollTo(0, eval(to)), to);
-            await page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .btn')).visibility === want, want, {timeout: 3000}).catch(async () => assert.fail(`at ${to} the bar is ${await bar()}`));
+            await page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar a.btn')).visibility === want, want, {timeout: 3000}).catch(async () => assert.fail(`at ${to} the bar is ${await bar()}`));
           }
         }
         assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, 'listing', width); await ctx.close();
