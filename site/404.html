@@ -51,8 +51,8 @@
   <button class="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav"><i aria-hidden="true"></i><span class="when-shut">Menu</span><span class="when-open">Close</span></button>
 </header>
 <main id="app" tabindex="-1">
-<section class="lost sea"><h1>We can't find that page</h1>
-  <div class="split"><div class="side"><p class="lead">The link may be old, or the property may have been sold or let. You can carry on from here.</p></div>
+<section class="lost sea"><div class="door"><p aria-hidden="true"><s>404</s> <b>42</b></p><h1 class="voice">Wrong door. <br>We're at number&nbsp;42.</h1></div>
+  <div class="split"><div class="side"><p class="lead">We can't find that page. The link may be old, or the property may have been sold or let. You can carry on from here.</p></div>
   <ul class="body ledger">
     <li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
     <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
@@ -83,5 +83,8 @@
   <div class="legal"><a href="/privacy">Privacy</a><a href="https://www.openstreetmap.org/copyright">Map © OpenStreetMap contributors</a><a class="staff" href="/admin/">Staff login</a></div>
 </footer>
 <script src="/nav.js"></script>
+<script src="/lib.js" defer></script>
+<script src="/pages.js" defer></script>
+<script src="/lost.js" defer></script>
 </body>
 </html>
