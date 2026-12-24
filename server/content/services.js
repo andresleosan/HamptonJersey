@@ -104,7 +104,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end",
     { id: "costs", h2: "What does it cost to sell a house in Jersey?", toc: "Costs",
       answer: "A seller in Jersey normally pays an estate agent and a lawyer. Both fees are agreed at the start, so ask for them in writing before you commit, ours included. The buyer pays the stamp duty. If you have a mortgage, it is repaid from the sale price before the balance reaches you.",
       body: `${table("t-costs", "Who pays for what in a Jersey sale", ["Cost", "Who pays", "How it is set"], [
-        ["Estate agent's fee or commission", "Seller", "Agreed with us at the start. Ask for it in writing"],
+        ["Estate agent's fee or commission", "Seller", "Agreed with us at the start"],
         ["Seller's lawyer", "Seller", "Agreed with the lawyer at the start"],
         ["Existing mortgage", "Seller", "Repaid from the sale price"],
         ["Parish and Island rates", "Shared", "Divided between buyer and seller in the contract"],
@@ -142,7 +142,7 @@ export const landlords = withToday(page({
   sections: [
     { id: "how", h2: "How does letting with Hampton Estates work?", toc: "How it works",
       answer: "In five steps, shared between you and us. We suggest the rent and show the home from Monday to Saturday, in person or by live video. You choose the tenant and sign the agreement. Joshua Franco handles day-to-day lettings and is your first call for rental enquiries.",
-      body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent. You agree it, and the date the home will be free.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
+      body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent. You agree it, and a date for the home to be free.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
 ${ON_OFFER}
 <p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>` },
     { id: "rent", h2: "How much rent could you ask in Jersey?", toc: "Rent",

@@ -20,7 +20,7 @@ export const about = page({
     { id: "do", h2: "What do we do?",
       answer: "We act for owners who want to sell or let property in Jersey, and we help buyers and tenants find it. That covers houses, flats and bungalows, and also businesses such as cafés, restaurants and lodging houses. From time to time we have property outside the island as well.",
       body: pages.ledger([["/sell", "Selling homes", "In St Helier and the other parishes."], ["/landlords", "Letting homes", "For landlords, from the rent to the viewings."],
-        ["/sell-a-business", "Selling businesses", "And commercial premises."], ["/valuations", "Free valuations", "For a sale or for a let."]]) },
+        ["/sell-a-business", "Selling businesses", "Commercial premises too."], ["/valuations", "Free valuations", "For a sale or for a let."]]) },
     { id: "work", h2: "How do we work?",
       answer: "Viewings run from Monday to Saturday and start from our Bath Street office, or we can show you a property by live video if you are not in Jersey. If nothing suits you today, register your search and we will be in touch. For owners, it starts with a free valuation.",
       body: `<p>Our ${link("/guides", "Jersey property guides")} explain the rules on buying, renting and letting here, with links to the official sources.</p>

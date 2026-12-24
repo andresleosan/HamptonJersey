@@ -33,6 +33,8 @@
 .copy > section:first-child { padding-top: 0; }
 .copy > section + section { border-top: 1px solid var(--rule); }
 .copy h2 { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; max-width: 20em; }
+.copy .ledger { margin-top: var(--s1); }
+.copy .ledger li:last-child { border-bottom: 0; } /* the line of the next part is near */
 .copy > section:target > h2 { color: var(--here); } /* where the list of contents has just led */
 .copy h2 a { text-decoration-thickness: 1px; text-underline-offset: .12em; }
 .copy :is(p, ul:not([class]), .sources ol) { max-width: var(--column); margin-top: 1em; }
@@ -51,15 +53,14 @@
 .copy table { font-variant-numeric: tabular-nums; }
 .copy thead th { text-wrap: balance; }
 /* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. */
-.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "" / "(another website)"; display: inline-block; width: .55em; height: .55em; margin-left: .22em; background: currentColor; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") center / contain no-repeat; vertical-align: .25em; }
+.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: var(--soft); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
 
 .copy a small, .friday a small { font-size: .8125rem; }
 
 /* what a guide comes down to: a figure and what it means, each leading to its part */
 .minute { margin-top: var(--s1); }
 .minute li { border-top: 1px solid var(--rule); }
-.minute li:last-child { border-bottom: 1px solid var(--rule); }
-.minute a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 4px 28px; align-items: baseline; padding: 14px 0 18px; text-decoration: none; }
+.minute a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 28px; align-items: baseline; padding: 14px 0 18px; text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
 .minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); }
 .minute a:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 
@@ -75,19 +76,24 @@
 
 /* residence, on a scale of years */
 .ladder { display: flex; gap: 2px; margin-top: var(--s1); }
-.ladder li { flex: var(--w) 1 0; min-width: 0; padding: 12px 10px 0 0; border-top: 10px solid var(--here); font-size: var(--size-data); line-height: 1.3; }
+.ladder li { flex: var(--w) 1 0; min-width: 0; padding-top: 12px; border-top: 10px solid var(--here); font-size: var(--size-data); line-height: 1.3; text-align: right; }
+.ladder li:first-child { border-color: var(--chart-lit); }
+.ladder li:nth-child(2) { border-color: color-mix(in srgb, var(--chart-lit), var(--here)); }
 .ladder b { display: block; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; }
 
 /* yes, partly, no: a square full, half full or empty beside the words */
-.mark { display: inline-block; width: .72em; height: .72em; margin-right: .55em; border: 1.5px solid var(--here); }
-.mark.yes { background: var(--here); }
-.mark.part { background: linear-gradient(to right, var(--here) 50%, transparent 50%); }
+.mark { position: relative; display: block; padding-left: 1.3em; }
+.mark::before { content: ""; position: absolute; left: 0; top: .34em; width: .72em; height: .72em; border: 1.5px solid var(--here); }
+.mark.yes::before { background: var(--here); }
+.mark.part::before { background: linear-gradient(to right, var(--here) 50%, transparent 50%); }
 
 /* amounts of one table as bars, each with its figure at the end */
 .bar { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
 .bar::before { content: ""; flex: none; width: calc(var(--w) * (100% - 6.5em)); height: 1.15em; background: var(--here); }
 .copy td:has(.bar)::before { content: none; }
-.copy .whole::before { content: ".0"; visibility: hidden; }
+.copy table:has(.bar) tbody th { width: 11em; }
+.copy .whole::after { content: ".0"; visibility: hidden; }
+.copy table:has(.whole) tbody th { white-space: nowrap; }
 .copy .none { color: var(--soft); }
 
 /* ---------- the stamp duty calculator: the sea comes in between the text and its tables ---------- */
@@ -100,8 +106,10 @@
 .duty-price input:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
 .duty-answer { margin-top: var(--s2); }
 .duty .duty-sum { max-width: none; margin: 0; }
-.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 13rem); line-height: .86; letter-spacing: -.045em; }
+.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 13rem); line-height: .86; letter-spacing: -.03em; }
 .duty-sum .lead { display: block; margin-top: 16px; }
+.duty .pick input:checked + span { margin: 0; }
+.duty .pick span { padding-inline: 14px; }
 .duty-bands { margin-top: var(--s1); font-size: var(--size-data); }
 .duty-bands li { display: grid; grid-template-columns: minmax(0, 1fr) 5em 7em; gap: 0 12px; padding: 11px 0 12px; border-top: 1px solid var(--rule); }
 .duty-bands li:last-child { border-bottom: 1px solid var(--rule); }
@@ -121,7 +129,7 @@
 .cta-band > :first-child { padding: 0 var(--s1) 0 var(--m); }
 .cta-band > :last-child { padding: 0 var(--m) 0 var(--s2); }
 .cta-band .lead { margin-bottom: 22px; }
-.cta-band .agent-mini { margin-top: 20px; }
+.cta-band .who { display: flex; flex-wrap: wrap; gap: 16px 36px; margin-bottom: 20px; }
 
 /* ---------- /sell ---------- */
 .page-head.pictured { grid-template: "crumbs photo" auto "say photo" 1fr "name name" auto / minmax(0, 1fr) minmax(0, 2fr); gap: 0; padding-top: 0; }
@@ -180,7 +188,7 @@
   .land + .page-grid .toc { padding-top: 24px; }
   .toc a { font-size: var(--size-text); }
   .contact-box { display: none; } /* the number is in the header, at the end of the page and in the footer */
-  .page-grid .voice { padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
+  .stay > .voice { padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
   .now > .side { padding-bottom: 0; }
   .now > .body { padding-top: 20px; }
   .duty { margin-inline: calc(-1 * var(--m)); padding-inline: var(--m); }
@@ -210,8 +218,9 @@
   .minute a, .duty-ask { grid-template-columns: minmax(0, 1fr); }
   .on-offer a { grid-template-columns: minmax(0, 1fr); }
   .ladder { flex-direction: column; gap: 14px; margin-top: 20px; }
-  .ladder li { flex: none; width: calc(100% * var(--w) / 15); padding-right: 0; }
-  .ladder li > * { white-space: nowrap; }
+  .ladder li { flex: none; width: calc(4% * var(--n)); text-align: left; white-space: nowrap; }
+  .mark { display: inline; padding: 0; }
+  .mark::before { position: static; display: inline-block; margin-right: .5em; }
   .duty-bands li { grid-template-columns: minmax(0, 1fr) 3.6em 5em; gap: 0 8px; }
 }
 @media (max-width: 374px) { .copy .num { padding-left: 4px; } } /* four columns of prices fit */

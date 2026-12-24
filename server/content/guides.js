@@ -8,11 +8,11 @@ const updated = "2026-12-24";
 // Each guide's address, name and what it is for: said here once, for the list of guides and for the end of the other two.
 const GUIDES = {
   status: ["/guides/jersey-housing-qualifications", "Jersey housing qualifications: what can you rent or buy?",
-    "Start here if you are moving to Jersey or renting for the first time. It explains the six residential statuses, the two categories of home, and what each status lets you rent or buy."],
+    "For newcomers and first-time tenants: the six residential statuses, the two categories of home, and what each status lets you rent or buy."],
   buying: ["/guides/buying-property-in-jersey", "Buying property in Jersey: the steps and the costs",
-    "The steps from offer to keys, the three forms of ownership and a calculator for the stamp duty. It also covers the first-time buyer changes due on 1 January 2027."],
+    "For buyers: the steps from offer to keys, a stamp duty calculator, and the first-time buyer changes due on 1 January 2027."],
   landlords: ["/guides/jersey-landlord-rules", "Jersey landlord rules in 2026",
-    "The licence, the tenancy law in force since 15 April 2026, notice periods, rent increases and deposits. Written for owners who let one home or several."],
+    "For owners who let one home or several: the licence, the tenancy law in force since 15 April 2026, notice, rent increases and deposits."],
 };
 // `published` never changes. name: the short one, for the breadcrumbs.
 const guide = ({ key, name, ...entry }) => { const [path, h1] = GUIDES[key];
@@ -25,9 +25,9 @@ export const qualifications = guide({
   title: "Jersey Housing Qualifications Explained | Hampton Estates",
   description: "Entitled, Licensed, Entitled for Work Only or Standard? See which homes each status lets you rent or buy in Jersey, with links to the official rules.",
   summary: "The six residential statuses in force since 14 September 2026 and which homes each one can rent or buy.",
-  lead: "Your residential status decides which homes you can rent or buy in Jersey, Channel Islands. The rules changed on 14 September 2026, and many older guides still describe the previous system. This one uses the current names.",
+  lead: "Your residential status decides which homes you can rent or buy in Jersey, Channel Islands. The rules changed on 14 September 2026, and many older guides still describe the previous system.",
   sections: [
-    inOneMinute([["statuses", "6", "residential statuses. Your registration card says which is yours."],
+    inOneMinute([["statuses", "6 statuses", "in all. Your registration card says which is yours."],
       ["categories", "90%", "or so of homes are Qualified, for four of the six statuses. Any status can rent the rest."],
       ["who-can-buy", "10 years", "in Jersey without a break, and you can usually buy any home."],
       ["change", "25 years", "without a break brings a status you keep even if you move away."]]),
@@ -42,27 +42,27 @@ export const qualifications = guide({
         ["Standard", "Newly resident, with no other status", mark("part", "One Registered home to live in"), mark("no", "No")]])}
 <p>These are the usual routes (${src("statuses", "residential statuses")} and ${src("housing", "housing guidance")}). An Entitled status granted on economic, social or hardship grounds can carry its own conditions.</p>
 <p>Standard replaced Registered as the name of a status on 14 September 2026. An older card that says Registered is still good (${src("chwNews", "announcement of the change")}).</p>` },
-    { id: "categories", h2: "What is the difference between Qualified and Registered housing?", toc: "Qualified, Registered",
+    { id: "categories", h2: "What is the difference between Qualified and Registered housing?", toc: "Qualified or Registered",
       answer: "They are the two categories of home in Jersey. Registered homes can be rented by a person with any residential status. Qualified homes can be rented by people with Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status. About 90% of homes are Qualified and about 10% are Registered.",
-      body: `<p>You will also hear Registered homes called “non-qualified”, as in the official ${src("housingNeeds", "housing needs survey")}. It is the same category.</p>
-<p>The category belongs to the home and the status belongs to you, so match one to the other before you view. If a listing does not give the category, ask the agent. If you live with someone whose status lets them rent or buy the home, you can share it with them whatever your own status is (${src("housing", "housing guidance")}).</p>` },
+      body: `<p>You will also hear Registered homes called “non-qualified”, as in the official ${src("housingNeeds", "housing needs survey")}.</p>
+<p>The category belongs to the home and the status to you, so match them before you view. You can always share a home with someone whose status lets them rent or buy it (${src("housing", "housing guidance")}).</p>` },
     { id: "entitled-for-work", h2: "What can you rent with Entitled for Work Only status?", toc: "Entitled for Work Only",
       answer: "On your own, you can rent one Registered home and you must live in it as your main home. You can also rent a Qualified home jointly with an eligible partner who has Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status. Standard status works the same way for renting alone.",
-      body: `<p>An eligible partner means a spouse, a civil partner, or someone you have been in a similar relationship with for at least the last two years (${src("housing", "housing guidance")}). Registered homes are a small part of the market, so ${link(REGISTER, "register your search")} early and say which status you have.</p>` },
+      body: `<p>An eligible partner is a spouse, a civil partner, or someone you have been in a similar relationship with for at least two years (${src("housing", "housing guidance")}).</p>` },
     { id: "who-can-buy", h2: "Who can buy property in Jersey?", toc: "Who can buy",
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
       body: `<p><b>How long do you have to live in Jersey before you can buy a house?</b> Ten years without a break, which brings Entitled status. You can buy sooner with a job that carries Licensed status, or jointly with a partner who can buy.</p>
 <p><b>Can you buy a holiday home in Jersey?</b> Yes, with Permanent Entitled or Entitled status, at the ${link("/guides/buying-property-in-jersey#stamp-duty", "higher rate of stamp duty")}. A Licensed buyer cannot, because the one home they buy must be their main home.</p>
-${list(["If you lose Licensed status, a home you bought with it has to be sold or transferred to someone whose status allows it.", "Licensed status does not let you buy a home restricted to first-time buyers.", "Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply.", "A company needs the Minister's permission to buy or rent a home."])}
-<p>Source: ${src("housing", "housing guidance")}. The next step is ${link("/guides/buying-property-in-jersey", "how buying a home in Jersey works")}.</p>` },
+${list(["If you lose Licensed status, a home you bought with it has to be sold or transferred to someone whose status allows it.", "Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply.", "A company needs the Minister's permission to buy or rent a home."])}
+<p>Source: ${src("housing", "housing guidance")}.</p>` },
     { id: "card", h2: "How do you get a registration card?", toc: "Registration card",
       answer: "You get it from the Customer Hub in Union Street, St Helier, once you have given evidence of your residence in Jersey. The card is proof of your status. You need one when you move to the island, move house or start a job. Get the card before you sign any housing contract.",
       body: `<p>Your first card is free if you are Permanent Entitled, Entitled or Entitled for Work Only; with the other three there is a charge. An expired card does not mean you have lost your status, but you will have to confirm it before you get a new one (${src("individuals", "guidance for individuals")} and ${src("arrange", "arranging accommodation")}).</p>` },
     { id: "change", h2: "How can your status change?", toc: "Changing status",
       answer: "Time is the usual reason. Five years of unbroken residence can lead to Entitled for Work Only, ten years to Entitled and 25 years to Permanent Entitled. A new job or a new partner can change it as well. Long absences count against you, so keep a record of when you leave and return.",
       body: `<ol class="ladder">${[[5, "Entitled for Work Only"], [10, "Entitled"], [25, "Permanent Entitled"]].map(([years, name], i, all) =>
-        `<li style="--w:${years - (all[i - 1]?.[0] ?? 0)}"><b class="num">${years} years</b> <span>${name}</span></li>`).join("")}</ol>
-<p>Up to 10 weeks away in any 12 months does not interrupt your residence. Entitled for Work Only is lost after more than 12 months of broken residence in total, and Entitled after more than five years. Permanent Entitled is for good (${src("individuals", "guidance for individuals")}). Until September 2026 it took 30 years.</p>` },
+        `<li style="--w:${years - (all[i - 1]?.[0] ?? 0)};--n:${years}"><b class="num">${years} years</b> <span>${name}</span></li>`).join("")}</ol>
+<p>Up to 10 weeks away in any 12 months does not interrupt your residence. Entitled for Work Only is lost after more than 12 months of broken residence in total, and Entitled after more than five years. Permanent Entitled is for good (${src("individuals", "guidance for individuals")}).</p>` },
   ],
   sources: ["statuses", "housing", "housingNeeds", "chwNews", "individuals", "arrange"],
   aside: [TO_RENT, "See homes to rent"],
@@ -149,7 +149,7 @@ export const landlordRules = guide({
         ["Job tied to the home has ended", "7 days", "7 days"],
         ["Illegal use or serious nuisance", "7 days", "7 days"]])}
 <p>These are the common cases; the law lists a few more (${src("tenancyLaw", "Residential Tenancy Law, Articles 6C to 6F")} and ${src("tenancyGuide", "official guide, section 13")}). The agreement must also say how either side can end the first term early, again with at least three months' notice from the landlord or one from the tenant.</p>
-<p>Give notice in writing. It must say that the tenancy is to end, name the Article of the law you are using, give the last day of the tenancy and state the reason if one is needed. A paper notice must be signed and dated (Article 6B). If the tenant does not leave, you have to go to the Petty Debts Court. Changing the locks or cutting off services is not allowed.</p>` },
+<p>The notice must be in writing, say that the tenancy is to end, name the Article of the law you are using, give the last day of the tenancy and state the reason if one is needed. A paper notice must be signed and dated (Article 6B). If the tenant does not leave, you have to go to the Petty Debts Court. Changing the locks or cutting off services is not allowed.</p>` },
     { id: "rent", h2: "How can you increase the rent?", toc: "Rent increases",
       answer: "Rent can go up no more than once in any 12 months, with at least two months' written notice. The rise cannot be more than the latest annual increase in the Jersey Retail Prices Index published before you give notice. These limits do not apply to the rent you agree at the start of a new tenancy.",
       body: `<p>If the index has fallen, the limit is zero. In most private lets, you can go above the limit only if you have improved the home to the tenant's benefit or the rent has fallen well below the market. The notice must then say so and show how you reached the figure.</p>

@@ -26,12 +26,12 @@ export const table = (id, caption, head, rows, num = []) => {
     : `<td${role("cell")}${cls(i)} data-label="${head[i]}">${c}</td>`).join("")}</tr>`).join("\n")}</tbody></table></div>`;
 };
 export const steps = items => `<ol class="steps">${items.map(x => `<li><span>${x}</span></li>`).join("")}</ol>`;
-// "2%" under "0.5%": the room of the decimal it does not have, so that the points fall in one line. The text stays "2%".
-export const percent = n => Number.isInteger(n) ? `${n}<i class="whole"></i>%` : `${n}%`;
+// "2%" under "0.5%": it leaves the room of the decimal it does not have, so that units stand under units. The text stays "2%".
+export const percent = n => Number.isInteger(n) ? `<span class="whole">${n}%</span>` : `${n}%`;
 // An amount as a bar with its figure at the end. most: the largest of its table.
 export const bar = (n, most, text) => `<div class="bar" style="--w:${(n / most).toFixed(3)}">${text}</div>`;
-// yes, part or no, before the words that say it.
-export const mark = (kind, text) => `<span class="mark ${kind}" aria-hidden="true"></span>${text}`;
+// yes, part or no: a square before the words that say it.
+export const mark = (kind, text) => `<span class="mark ${kind}">${text}</span>`;
 export const list = items => `<ul>${items.map(x => `<li>${x}</li>`).join("")}</ul>`;
 
 export const crumbsNav = pages.crumbs;
@@ -114,6 +114,6 @@ ${more ? `<section class="cta-band land" aria-labelledby="more-h"><h2 class="tit
 }
 // The end of a page. links: one thing to do, and the phone goes beside it; or two. who: whom you will talk to, from the team.
 // id: the address of this part, where the page has one for it.
-export const closing = ({ id, h2, text, links, who = [] }) => `<section class="cta-band land"${id ? ` id="${id}"` : ""} aria-labelledby="next-h"><div><h2 class="title" id="next-h">${phrases(h2)}</h2>${
-  who.map(name => team.find(t => t.name === name)).map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>
-<div><p class="lead">${text}</p>${buttons(links, links.length > 1 ? "" : `<a class="phone-lg num" href="${TEL}">${PHONE}</a>`)}</div></section>`;
+export const closing = ({ id, h2, text, links, who = [] }) => `<section class="cta-band land"${id ? ` id="${id}"` : ""} aria-labelledby="next-h"><h2 class="title" id="next-h">${phrases(h2)}</h2>
+<div>${!who.length ? "" : `<div class="who">${who.map(name => team.find(t => t.name === name)).map(t =>
+  `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>`}<p class="lead">${text}</p>${buttons(links, links.length > 1 ? "" : `<a class="phone-lg num" href="${TEL}">${PHONE}</a>`)}</div></section>`;
