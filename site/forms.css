@@ -103,12 +103,12 @@
 
 /* ---------- /register, /alerts ---------- */
 .form-page { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); grid-template-rows: auto 1fr; padding: 0; }
-.form-page > .page-head { grid-row: 1 / span 2; display: block; padding: 0 0 var(--s2); }
+.form-page > .page-head { grid-area: 1 / 1 / span 2; display: block; padding: 0 0 var(--s2); }
 .form-page .page-head > div { display: flex; flex-direction: column; gap: 22px; }
 .form-page .page-head :is(h1, .lead) { padding: 0 var(--s1) 0 var(--m); }
 .form-page h1 { font-size: clamp(2.25rem, 1rem + 3.4vw, 5rem); }
-.apply-body { padding: var(--s2) var(--m) var(--s2) var(--s2); }
-.form-page .copy { padding: 0 var(--m) var(--s3) var(--s2); }
+.apply-body { grid-area: 1 / 2; padding: var(--s2) var(--m) var(--s2) var(--s2); }
+.form-page .copy { grid-area: 2 / 2; padding: 0 var(--m) var(--s3) var(--s2); }
 .form-page:has(.confirm) .copy { display: none; }
 .apply-progress { scroll-margin-top: 24px; display: flex; align-items: center; gap: 18px; max-width: 46rem; margin: 18px 0 var(--s2); }
 .apply-progress p { flex: none; font-weight: 500; }
