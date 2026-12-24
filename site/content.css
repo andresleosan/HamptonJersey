@@ -246,7 +246,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .face h3 { white-space: nowrap; font-weight: 500; font-size: var(--size-title); line-height: 1.1; letter-spacing: -.02em; }
 .duo .face p { margin-top: 8px; } .duo .face .role { margin-top: 2px; color: var(--soft); }
 .face .num a { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 500; }
-.copy .proof { max-width: none; margin-top: var(--s2); font-size: var(--size-title); line-height: 1.16; letter-spacing: -.02em; font-weight: 500; text-wrap: balance; }
+.copy p.proof { max-width: none; margin-top: var(--s2); font-size: var(--size-title); line-height: 1.16; letter-spacing: -.02em; font-weight: 500; text-wrap: balance; }
 
 /* ---------- the end of a page: on the sea, and the footer goes on from it ---------- */
 .closing { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); padding: var(--s3) 0 var(--s2); }
@@ -357,6 +357,11 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .board b { font-weight: 460; font-size: var(--size-heading); line-height: 1.06; letter-spacing: -.026em; text-wrap: balance; }
 .board li .num { text-align: right; font-size: var(--size-title); letter-spacing: -.02em; white-space: nowrap; }
 .board li a:hover b { text-decoration: underline 2px; text-underline-offset: .14em; }
+@media (max-width: 1240px) { /* the parish under the name, which needs the room */
+  .board ul { grid-template-columns: minmax(0, 1fr) auto; }
+  .board li span:not(.num) { grid-area: 2 / 1; font-size: var(--size-data); }
+  .board li .num { grid-area: 1 / 2; }
+}
 .board > p { border-top: 1px solid var(--rule); }
 .board > p a { display: inline-flex; align-items: center; min-height: var(--hit); }
 
@@ -473,9 +478,6 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
   .for-trade h1 { font-size: clamp(2.25rem, 9.4vw, 4.5rem); }
   .for-trade .say { padding: 18px var(--m) var(--s1); }
   .board { padding: 0 var(--m) var(--s1); }
-  .board ul { grid-template-columns: minmax(0, 1fr) auto; }
-  .board li span:not(.num) { grid-area: 2 / 1; font-size: var(--size-data); }
-  .board li .num { grid-area: 1 / 2; }
   .joshua { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   .joshua .say { padding-right: var(--s1); }
   .call-us { grid-template: "crumbs crumbs" auto "title title" auto "phone phone" auto "email email" auto "two say" auto / minmax(0, 3fr) minmax(0, 2fr); }

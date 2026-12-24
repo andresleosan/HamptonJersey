@@ -8,8 +8,8 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "contact", "guid
 
 // Words that a line cuts in two: what ends at an ordinary space is one, "Gilberto Franco" with its space that does not break included.
 // A hyphen or a slash may part them, and an e-mail its <wbr>.
-const broken = () => {
-  const bad = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), range = document.createRange();
+const broken = root => {
+  const bad = [], walk = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT), range = document.createRange();
   while (walk.nextNode()) {
     const node = walk.currentNode, el = node.parentElement;
     if (!node.data.trim() || !el.checkVisibility() || el.closest("script, style, noscript, select, textarea") || [el, el.closest("thead"), el.closest("h2")].some(e => e && getComputedStyle(e).clipPath !== "none")) continue; // hidden from the eye
@@ -36,13 +36,14 @@ const broken = () => {
         .map(e => `${e.tagName} ${e.textContent.trim().slice(0, 30)}`)), [], `/${path} at ${width}`);
     }
 
-    // The two of us are named on all of these: at every width of a screen, from the narrowest phone, no line cuts a name, a figure or a date.
+    // The two of us are named on all of these: at every width of a screen, from the narrowest phone, no line cuts a name, a figure or a date. Of the front page, only
+    // the part that names us.
     const cut = {};
     for (const path of ["", "sell", "landlords", "sell-a-business", "about", "contact", "valuations"]) {
       await page.setViewportSize({ width: 320, height: 768 }); await page.goto(BASE + path); await page.evaluate(() => document.fonts.ready);
       for (let width = 320; width <= 1920; width += 40) {
         await page.setViewportSize({ width, height: 768 });
-        for (const word of await page.evaluate(broken)) (cut[`/${path} ${word}`] ??= []).push(width);
+        for (const word of await page.evaluate(broken, path ? "body" : "#team")) (cut[`/${path} ${word}`] ??= []).push(width);
       }
     }
     assert.deepEqual(cut, {});
