@@ -62,7 +62,7 @@ export const offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !
 // A home of ours beside what we say, with its name, its parish and its price. Not the one that opens the front page: that photo is its own.
 export const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
 // Its name as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line.
-export const nameOf = p => lib.esc(p.title).replace(/ - /g, "&nbsp;- ");
+export const nameOf = p => pages.titled(p.title);
 export const homePhoto = (p, f = pages.coverOf(p)) => `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(f, "wide", { alt: "" })}</div>
 <p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
 // Over them, why they are here. kind: "selling" or "letting".
@@ -74,7 +74,7 @@ export const gardenNow = PUB => { const gardens = homesNow(PUB, "sale").flatMap(
 // One of us where the page opens: the first screen waits for it.
 export const portraitFirst = t => pages.portrait(t).replace('loading="lazy"', 'fetchpriority="high"');
 // One of us, with a line of what we already say of them and one phone.
-export const face = (name, say) => { const t = team.find(x => x.name === name); return `<article class="face">${pages.portrait(t)}<div><h3>${name}</h3><p class="role">${t.role}</p><p>${say}</p>
+export const face = (name, say) => { const t = team.find(x => x.name === name); return `<article class="face">${pages.portrait(t, false, "")}<div><h3>${name}</h3><p class="role">${t.role}</p><p>${say}</p>
 <p class="num"><a href="tel:+44${(t.phone || t.office).replace(/\D/g, "").slice(1)}">${t.phone || t.office}</a></p></div></article>`; };
 // The cut: what stays, on the sea, and what is read.
 export const grid = (side, body, cls = "copy") => `<div class="split page-grid land"><div class="side sea"><div class="stay">${side}</div></div>
@@ -159,4 +159,4 @@ ${more ? `<section class="cta-band land" aria-labelledby="more-h"><h2 class="tit
 // id: the address of this part, where the page has one for it.
 export const closing = ({ id, h2, text, links, who = [], big = "" }) => `<section class="closing sea${who.length ? " with-who" : ""}"${id ? ` id="${id}"` : ""} aria-labelledby="next-h"><h2 class="voice" id="next-h">${phrases(h2)}</h2>
 ${big}<div class="closing-say"><p class="lead">${text}</p>${buttons(links)}</div>${!who.length ? "" : `
-<div class="who">${who.map(name => team.find(t => t.name === name)).map(t => `<div class="face">${pages.portrait(t)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>`}</section>`;
+<div class="who">${who.map(name => team.find(t => t.name === name)).map(t => `<div class="face">${pages.portrait(t, false, "")}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>`}</section>`;

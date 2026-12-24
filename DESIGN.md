@@ -62,7 +62,7 @@ Contraste AA medido en las dos paletas (mar y negocio) por la prueba. Dos letras
 | `--size-lead`, `--size-text`, `--size-data` | 23 / 19, 18 / 17, 17 / 16 | Entradilla; texto; datos y tablas |
 | `--size-hint`, `--size-small` | 15, 14 | Ayudas; línea legal. Nada baja de 13 px |
 
-Espacio, de menos a más: `--t1` 8 px entre las líneas de una cosa · `--t2` 14 px entre dos cosas · `--t3` 22 px entre dos grupos · `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `--s2` entre piezas · `--s3` entre capítulos · `--m` margen de página. `--column` es la línea de texto más larga; `--hit` (44 px), lo mínimo que se toca; `--field` (54 px), alto de campos y botones. `--m` nunca es menor que la muesca de un teléfono tumbado.
+Espacio, de menos a más: `--t0` 4 px dentro de una línea · `--t1` 8 px entre las líneas de una cosa · `--t2` 14 px entre dos cosas · `--t3` 22 px entre dos grupos · `--t4` 30 px entre dos casas · `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `--s2` entre piezas · `--s3` entre capítulos · `--m` margen de página. `--column` es la línea de texto más larga; `--hit` (44 px), lo mínimo que se toca; `--field` (54 px), alto de campos y botones. En `base.css`, `home.css` y `catalog.css` ningún `margin`, `padding` ni `gap` lleva un número suelto (hay prueba): lo que cae entre dos pasos es su suma, `calc(var(--t0) + var(--t2))`. `--m` nunca es menor que la muesca de un teléfono tumbado.
 
 **Tres ejes y ninguno más**: el margen, un tercio de la página más `--s2`, y dos tercios más `--s2`. En ellos empiezan el menú, el texto de `.split`, la segunda columna de `.ledger` y los enlaces del pie. Dentro de una caja con el margen a los lados, el primer tercio es `calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m))`.
 
@@ -85,14 +85,14 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Pieza | Cómo | Cuándo no |
 |---|---|---|
 | Foto de una casa | `foto(f, "wide" \| "half", {alt, first})` dentro de `<div class="ph">` | Nunca un `<img>` a mano. `first` solo para la única foto que espera la primera pantalla. El original, solo en el visor |
-| Tarjeta | `card(p, {place, parish, note, first})`; sus dormitorios, baños y, en alquiler, la categoría, con `keysOf(p)` | Con `parish` solo si la lista no va ya por parroquias. Dentro no se pone nada que se pulse |
+| Tarjeta | `card(p, {place, parish, note, first})`; sus dormitorios, baños y, en alquiler, la categoría, con `keysOf(p)` | Con `parish` solo si la lista no va ya por parroquias. La foto lleva `alt` vacío: el enlace ya dice su nombre. Dentro no se pone nada que se pulse |
 | Casas por parroquia | `byParish(PUB)`, `leadHome(PUB)`, `placeOf(p)` | |
 | Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
 | La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Con `counts`, los nombres miden 13 px o más en cualquier pantalla; en un teléfono, solo los de las parroquias con casas. Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
 | Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
 | Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha |
 | Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |
-| Palabras que no se separan | `nb(texto)`, en `lib.js`: St y su santo, 42 Bath Street, número y calle, cifra y unidad, nombre y apellido. **Ya lo llevan** todo lo que dibujan `pages.js` y `server/content`. Los formularios que pinta el navegador lo escriben a mano | Títulos de búsqueda, descripciones, JSON-LD, direcciones y valores de un campo: ahí, espacio normal |
+| Palabras que no se separan | `nb(texto)`, en `lib.js`: St y su santo, Le, La o Les y lo que sigue, 42 Bath Street, número y calle, cifra y unidad, día y mes, nombre y apellido. **Ya lo llevan** todo lo que dibujan `pages.js` y `server/content`. Los formularios que pinta el navegador lo escriben a mano | Títulos de búsqueda, descripciones, JSON-LD, direcciones y valores de un campo: ahí, espacio normal |
 | Icono | `icono("left")`; los 18 están en `index.html` (`#i-…`), 24 × 24, trazo de 1,7, sin cerrar del todo | Nada de «‹», «×» ni emoji |
 | Retrato | `portrait(t)`; `portrait(t, true)` pequeño, junto a su nombre | A más de 400 px de ancho: es lo que mide el archivo |
 | Precio | `priceText(p)` | En títulos y descripciones, `titlePrice` |
@@ -116,7 +116,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
-| Pie | Bajo en todas: la dirección en una línea con la isla entera al lado y, por debajo de 900 px, sola y de margen a margen. Entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada. La isla solo se corta contra tierra: tras un cierre en mar (`.closing.sea`) va completa | |
+| Pie | Bajo en todas: la dirección en una línea con la isla entera al lado y, por debajo de 900 px, sola y de margen a margen; también en pantalla ancha si la página ya tiene una isla en su columna (listado, categorías, registro). En el teléfono, sin rótulos ni horario: firma y se quita. Entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada. La isla solo se corta contra tierra: tras un cierre en mar (`.closing.sea`) va completa | |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
 | Tres casas al final de una página | `otherHomes(título, casas)`. En la ficha, si es la única de su clase, `.only-one` | |
 
@@ -177,7 +177,11 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
-- Las cuatro opciones (Homes for sale, Homes to rent, Businesses for sale, Outside Jersey) se excluyen y se llaman igual en toda la web (`KINDS`). El número es lo que se verá al pulsar, contando los dormitorios elegidos. Las tres primeras son «en Jersey»; una casa de huéspedes en venta sale en viviendas y en negocios.
+- Las cuatro opciones (Homes for sale, Homes to rent, Businesses for sale, Outside Jersey) se excluyen y se llaman igual en toda la web (`KINDS`). El número es lo que se verá al pulsar, contando los dormitorios elegidos (en negocios no se preguntan). La elegida es blanca, del ancho de las demás y sin marca: la marca es de los formularios. Sin nada elegido no se escribe el total: una casa puede contar en dos. Las tres primeras son «en Jersey»; una casa de huéspedes en venta sale en viviendas y en negocios.
+- **Los dos desplegables, solo si la clase tiene más de cinco casas** (`few`), y mientras haya algo elegido en ellos: lo que filtra está a la vista. Van colgados del título: al aparecer o irse no mueven las opciones.
+- **En el teléfono, la primera foto de una categoría empieza antes de los 500 px**: ni la última miga ni la cuenta, que ya dicen el título y la casilla blanca.
+- En alquiler, si todas las casas tienen categoría y ninguna es «Registered», se dice antes de la primera (`noRegistered`): quien es Entitled for Work Only o Standard no puede alquilar ninguna por su cuenta.
+- El registro se pide una vez, al acabar la lista; el texto de la categoría no lo repite.
 - En cada parroquia, primero viviendas y luego negocios. Una sola, a lo ancho; las demás, de tres en tres, con las parejas que hagan falta para cerrar todas las filas. Desde trece casas, letra menor y, en el teléfono, la foto al lado.
 - Solo las doce parroquias van en grande. Lo demás se nombra en pequeño: «Jersey» cuando falta la parroquia, «Normandy, France» fuera.
 - Por debajo de 900 px, una barra baja (`.strip`) acompaña la lista: la isla, la parroquia que se lee y, al abrirla, el salto a las demás. Sin JavaScript también se abre y lleva.

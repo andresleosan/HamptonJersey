@@ -42,7 +42,9 @@
   /* measure */
   /* page margin; with the phone on its side, never under the notch */
   --m: max(clamp(20px, 3.2vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
-  --t1: 8px; --t2: 14px; --t3: 22px; /* tight: between the lines of one thing, between two things, between two groups */
+  /* tight, fixed: within a line, between the lines of one thing, between two things, between two groups, between two homes. What falls between
+     two of them is a sum: calc(var(--t0) + var(--t2)) */
+  --t0: 4px; --t1: 8px; --t2: 14px; --t3: 22px; --t4: 30px;
   --s1: clamp(20px, 2.2vw, 36px);    /* inside a piece */
   --s2: clamp(40px, 4.6vw, 80px);    /* between pieces */
   --s3: clamp(64px, 7.6vw, 144px);   /* between chapters */
@@ -50,6 +52,7 @@
   --column: 38rem;                   /* longest line of text */
   --top: clamp(88px, 6.2vw, 128px);  /* header */
   --hit: 44px;                       /* smallest target */
+  --chat: 80px;                      /* room at the foot for the chat button */
   --field: 54px;                     /* height of a field and a button */
   /* movement */
   --ease: cubic-bezier(.2, .7, .1, 1);
@@ -85,12 +88,15 @@ main#app:empty { min-height: 100vh; }
 [data-side] main { visibility: hidden; } /* set by index.html's first script until the page is drawn */
 :target { scroll-margin-top: var(--s1); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-.skip { position: absolute; left: 12px; top: -80px; z-index: 30; padding: 14px 18px; background: var(--white); color: var(--ink); }
+.skip { position: absolute; left: 12px; top: -80px; z-index: 30; padding: var(--t2) calc(var(--t0) + var(--t2)); background: var(--white); color: var(--ink); }
 .skip:focus { top: 12px; }
 .sprite { position: absolute; width: 0; height: 0; }
 .icon { flex: none; width: 1.375em; height: 1.375em; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .num { font-variant-numeric: tabular-nums; }
 a.num, p a[href^="tel:"], time { white-space: nowrap; }
+.dash { white-space: nowrap; }
+p a.num { font-variant-numeric: inherit; } /* in a sentence, the figures of the sentence: those of one width are for columns */
+p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
 .wrap { padding-inline: var(--m); }
 
 /* ---------- voices ---------- */
@@ -122,19 +128,19 @@ a.num, p a[href^="tel:"], time { white-space: nowrap; }
 @media (min-height: 720px) { .stay { position: sticky; top: var(--s2); } }
 
 /* ---------- buttons ---------- */
-.btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: var(--field); padding: 6px 26px 7px; border: 0; border-radius: 0; background: var(--btn); color: var(--btn-fg); font: 500 1.0625rem/1.2 var(--land); text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease); }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--t1); min-height: var(--field); padding: var(--t1) calc(var(--t0) + var(--t3)); border: 0; border-radius: 0; background: var(--btn); color: var(--btn-fg); font: 500 1.0625rem/1.2 var(--land); text-align: center; text-decoration: none; cursor: pointer; transition: background-color var(--quick) var(--ease), color var(--quick) var(--ease); }
 @media (hover: hover) { .btn:not(.ghost, :disabled):hover { background: var(--btn-over); } } /* a finger leaves no hover behind */
 .btn:not(.ghost, :disabled):active { background: var(--ink); color: var(--white); }
 .btn:focus-visible { outline-color: var(--fg); }
 /* second choice: words and a line */
-.btn.ghost { min-height: 48px; padding: 6px 0 5px; background: none; color: inherit; border-bottom: 2px solid; }
-.btn.ghost:hover { border-bottom-width: 4px; padding-bottom: 3px; }
+.btn.ghost { min-height: 48px; padding: var(--t1) 0 var(--t0); background: none; color: inherit; border-bottom: 2px solid; }
+.btn.ghost:hover { border-bottom-width: 4px; padding-bottom: calc(var(--t0) / 2); }
 .btn.ghost:active { opacity: .7; }
 .btn:disabled { background: color-mix(in srgb, var(--fg) 14%, var(--bg)); color: color-mix(in srgb, var(--fg) 74%, var(--bg)); cursor: not-allowed; }
 .btn[aria-busy=true] { cursor: progress; }
-.btns { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 28px; }
-.link { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); font-weight: 500; }
-.linkbtn { display: inline-flex; align-items: center; gap: 8px; min-height: var(--hit); padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline 1px; text-underline-offset: .22em; cursor: pointer; }
+.btns { display: flex; flex-wrap: wrap; align-items: center; gap: calc(var(--t0) + var(--t1)) var(--t4); }
+.link { display: inline-flex; align-items: center; gap: var(--t1); min-height: var(--hit); font-weight: 500; }
+.linkbtn { display: inline-flex; align-items: center; gap: var(--t1); min-height: var(--hit); padding: 0; border: 0; background: none; font-weight: 500; text-decoration: underline 1px; text-underline-offset: .22em; cursor: pointer; }
 .linkbtn:hover { text-decoration-thickness: 2px; }
 
 /* ---------- header: it grows with the window; what you look at, then what you do ---------- */
@@ -143,17 +149,17 @@ a.num, p a[href^="tel:"], time { white-space: nowrap; }
 @media (hover: hover) { .top a:not(.btn):hover, .menu-btn:hover { text-decoration: underline 2px; text-underline-offset: .35em; } }
 .logo { flex: none; display: flex; align-items: center; min-height: var(--hit); margin-right: auto; overflow: hidden; }
 .logo svg { flex: none; height: clamp(56px, 3.9vw, 80px); width: auto; max-width: none; }
-nav.main { display: flex; gap: clamp(20px, 2vw, 40px); }
-nav.main a:not(.btn) { padding-inline: 10px; margin-inline: -10px; } /* "Let" is a short word to press */
+nav.main { display: flex; gap: clamp(var(--t3), 2vw, calc(5 * var(--t1))); }
+nav.main a:not(.btn) { padding-inline: calc(var(--t3) / 2); margin-inline: calc(var(--t3) / -2); } /* "Let" is a short word to press */
 .nav-rest { display: contents; }
 nav.main a, .tel, .nav-cta.btn, .menu-btn { display: inline-flex; align-items: center; min-height: var(--hit); font-size: var(--word); font-weight: 500; white-space: nowrap; }
-.nav-cta.btn { margin: 0 32px 0 48px; }
+.nav-cta.btn { margin: 0 var(--t4) 0 calc(6 * var(--t1)); }
 /* where you are: a point of granite under the word */
 .top [aria-current] { position: relative; }
 .top [aria-current]::after { content: ""; position: absolute; left: calc(50% - 4px); bottom: 0; width: 8px; height: 8px; border-radius: 50%; background: var(--here); }
 .nav-cta[aria-current]::after { bottom: -14px; }
 nav.main .nav-more, .tel-call, .menu-btn { display: none; }
-.menu-btn { gap: 10px; border: 0; background: none; cursor: pointer; }
+.menu-btn { gap: var(--t1); border: 0; background: none; cursor: pointer; }
 .menu-btn i { width: 20px; height: 9px; border: solid currentColor; border-width: 2px 0; }
 .menu-btn .when-open, .menu-btn[aria-expanded=true] .when-shut { display: none; }
 .menu-btn[aria-expanded=true] .when-open { display: inline; }
@@ -166,8 +172,8 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 @media (max-width: 1240px) {
   .menu-btn, nav.main a.nav-more { display: inline-flex; }
   .top .nav-cta { display: none; }
-  .tel, .menu-btn { min-width: var(--hit); justify-content: center; padding: 0 10px; }
-  .menu-btn { margin-right: -10px; } /* the word stays on the margin */
+  .tel, .menu-btn { min-width: var(--hit); justify-content: center; padding: 0 calc(var(--t3) / 2); }
+  .menu-btn { margin-right: calc(var(--t3) / -2); } /* the word stays on the margin */
   /* Open, it takes the whole screen behind the header's own line, wherever the page was: four large ways in, the others under them,
      and at the foot, where the thumb is, what the agency asks for and its phone. */
   nav.main { display: none; position: fixed; z-index: -1; inset: 0; padding: calc(var(--top) + var(--t1)) var(--m) calc(var(--t3) + env(safe-area-inset-bottom, 0px)); overflow: hidden auto; overscroll-behavior: contain; background: var(--bg); flex-direction: column; align-items: stretch; gap: 0; }
@@ -175,11 +181,12 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
   @starting-style { nav.main.open { opacity: 0; } }
   .top:has(nav.main.open) > .tel { visibility: hidden; } /* it is at the foot */
   nav.main > a:not(.btn) { align-self: flex-start; min-height: clamp(50px, 7svh, 64px); font-size: clamp(2rem, 4.6svh, 2.75rem); font-weight: 460; letter-spacing: -.03em; line-height: 1.1; }
-  nav.main .nav-kinds { display: flex; flex-wrap: wrap; gap: 0 26px; margin: -4px 0 var(--t1); }
+  nav.main :is(.nav-kinds, .nav-rest) { display: grid; grid-template-columns: max(8.4rem, 40%) 1fr; } /* one axis for the two lists */
+  nav.main .nav-kinds { margin: calc(-1 * var(--t0)) 0 var(--t1); }
   .nav-kinds a, .nav-rest a { font-size: 1.125rem; }
-  nav.main .nav-rest { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(18px, 6vw, 40px); margin: var(--t1) 0 0; padding-top: var(--t1); border-top: 1px solid var(--rule); }
-  .nav-rest a { justify-self: start; }
-  nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t1) 20px; padding-top: var(--t2); }
+  nav.main .nav-rest { margin: var(--t1) 0 0; padding-top: var(--t1); border-top: 1px solid var(--rule); }
+  .nav-kinds a, .nav-rest a { justify-self: start; }
+  nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t1) var(--t3); padding-top: var(--t2); }
   .nav-end .btn { grid-column: 1 / -1; min-height: 60px; font-size: 1.1875rem; justify-content: center; }
   .nav-end .phone-lg { font-size: var(--size-title); }
   .nav-end p { justify-self: end; font-size: var(--size-hint); text-align: right; }
@@ -211,17 +218,17 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 /* without JavaScript there is no button to press: the links are there, in lines under the logo */
 @media (max-width: 1240px) and (scripting: none) {
   .menu-btn, .nav-end :is(.phone-lg, p), nav.main .nav-isle { display: none !important; }
-  nav.main { display: flex; position: static; order: 1; flex: 1 0 100%; flex-flow: row wrap; gap: 0 20px; padding: 0; }
+  nav.main { display: flex; position: static; order: 1; flex: 1 0 100%; flex-flow: row wrap; gap: 0 var(--t3); padding: 0; }
   nav.main .nav-kinds, nav.main .nav-rest, nav.main .nav-end { display: contents; }
-  .nav-end .btn { flex: none; width: auto; min-height: var(--hit); padding: 0 14px; font-size: 1.0625rem; }
+  .nav-end .btn { flex: none; width: auto; min-height: var(--hit); padding: 0 var(--t2); font-size: 1.0625rem; }
   nav.main a:not(.btn) { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
 }
 
 /* ---------- breadcrumbs: one line, whatever the name ---------- */
 .crumbs { font-size: var(--size-hint); }
-.crumbs ol { display: flex; gap: 0 18px; min-width: 0; }
+.crumbs ol { display: flex; gap: 0 calc(var(--t0) + var(--t2)); min-width: 0; }
 .crumbs li { display: flex; align-items: center; min-height: var(--hit); white-space: nowrap; }
-.crumbs a { display: inline-flex; align-items: center; min-width: var(--hit); min-height: var(--hit); }
+.crumbs a { display: inline-flex; align-items: center; min-height: var(--hit); margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* a short word to press, and the same step between them all */
 .crumbs li:last-child { flex: 0 1 auto; display: block; min-width: 0; line-height: var(--hit); overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- the island: drawn once per page (#isle), used at most twice ---------- */
@@ -252,7 +259,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
 .ph.tall img { object-position: 50% 24%; }
 /* a photo that did not load: index.html's first script marks its frame */
-.noimg { display: grid; place-items: center; padding: 8px; background: var(--chart); text-align: center; }
+.noimg { display: grid; place-items: center; padding: var(--t1); background: var(--chart); text-align: center; }
 .noimg img { display: none; }
 .noimg::after { content: "Photo unavailable"; font-size: var(--size-hint); color: var(--fg); }
 /* one blue ink: the family, and homes already sold */
@@ -266,10 +273,10 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .card h3 { font-weight: 500; font-size: var(--size-title); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
 .card:hover h3 { text-decoration: underline 2px; text-underline-offset: .16em; }
 .card:focus-visible { outline-offset: 5px; }
-.card .ph { aspect-ratio: 3 / 2; margin-bottom: 14px; }
-.card .meta { text-wrap: pretty; margin-top: 5px; font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
-.card .keys { margin-top: 5px; font-size: var(--size-data); font-weight: 500; line-height: 1.4; }
-.card .price { margin-top: 5px; font-size: var(--size-title); line-height: 1.2; letter-spacing: -.02em; }
+.card .ph { aspect-ratio: 3 / 2; margin-bottom: var(--t2); }
+.card .meta { text-wrap: pretty; margin-top: var(--t0); font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
+.card .keys { margin-top: var(--t0); font-size: var(--size-data); font-weight: 500; line-height: 1.4; }
+.card .price { margin-top: var(--t0); font-size: var(--size-title); line-height: 1.2; letter-spacing: -.02em; }
 .card .parish { font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4.25rem); color: var(--blue); margin-bottom: .16em; }
 .sea .card .parish { color: inherit; }
 .price small { font-size: .66em; letter-spacing: 0; }
@@ -280,26 +287,27 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 /* ---------- a ruled list of links ---------- */
 .ledger li { border-top: 1px solid var(--rule); }
 .ledger li:last-child { border-bottom: 1px solid var(--rule); }
-.ledger a { display: grid; grid-template-columns: 1.15fr 1fr; gap: 6px 32px; align-items: baseline; padding: clamp(16px, 1.7vw, 30px) 0 clamp(18px, 1.9vw, 32px); text-decoration: none; }
+.ledger a { display: grid; grid-template-columns: 1.15fr 1fr; gap: var(--t1) var(--t4); align-items: baseline; padding: clamp(var(--t2), 1.7vw, var(--t4)) 0 clamp(calc(var(--t0) + var(--t2)), 1.9vw, var(--t4)); text-decoration: none; }
 @media (min-width: 900px) { .split > .body.ledger a, .split > .body .ledger a { grid-template-columns: calc((100% + var(--m) + var(--s2)) / 2 - 32px) minmax(0, 1fr); } } /* its second column starts at two thirds of the page and --s2 */
 .ledger :is(h2, h3, b) { font-weight: 460; font-size: var(--size-heading); line-height: 1.04; letter-spacing: -.028em; text-wrap: balance; }
 .ledger a:hover :is(h2, h3, b) { text-decoration: underline 2px; text-underline-offset: .14em; }
 
 /* ---------- facts ---------- */
-.facts > div { display: grid; grid-template-columns: minmax(7.5em, 1fr) 1.9fr; gap: 2px 18px; padding: 10px 0 11px; border-top: 1px solid var(--rule); font-size: var(--size-data); line-height: 1.42; }
+.facts > div { display: grid; grid-template-columns: minmax(7.5em, 1fr) 1.9fr; gap: var(--t0) calc(var(--t0) + var(--t2)); padding: var(--t1) 0 calc(var(--t0) + var(--t1)); border-top: 1px solid var(--rule); font-size: var(--size-data); line-height: 1.42; }
 .facts dt { color: var(--soft); }
 .facts dd { font-weight: 500; }
 
 /* ---------- people: the words in the first third, a person in each of the others ---------- */
 .people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--s3) 0; }
-.people-say { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 0 var(--s1) 0 var(--m); }
+.people-say { display: flex; flex-direction: column; align-items: flex-start; gap: calc(var(--t0) + var(--t2)); padding: 0 var(--s1) 0 var(--m); }
 .people .person { padding: 0 var(--m) 0 var(--s2); }
-.agent-mini { display: flex; gap: 16px; align-items: flex-end; font-size: var(--size-data); line-height: 1.4; }
-.agent-mini a { display: inline-flex; align-items: center; min-height: var(--hit); margin-bottom: -10px; }
-.person h3 { margin-top: 16px; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.15; }
+.people .portrait { width: min(100%, clamp(300px, 20.8vw, 400px)); } /* 400: the whole of the file */
+.agent-mini { display: flex; gap: var(--t2); align-items: flex-end; font-size: var(--size-data); line-height: 1.4; }
+.agent-mini a { display: inline-flex; align-items: center; min-height: var(--hit); margin-bottom: calc(-1 * var(--t1)); }
+.person h3 { margin-top: var(--t2); font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.15; }
 .person .role { color: var(--soft); }
-.person p:not(.role) { margin-top: 10px; }
-.person .phones { margin-top: 8px; }
+.person p:not(.role) { margin-top: var(--t1); }
+.person .phones { margin-top: var(--t1); }
 .phones a { display: flex; align-items: center; min-height: var(--hit); width: max-content; max-width: 100%; font-weight: 500; }
 
 /* ---------- running text ---------- */
@@ -315,19 +323,19 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 
 /* ---------- tables: a wide one stacks on a phone and every cell keeps its column's name; a table of figures stays a table ---------- */
 table { width: 100%; border-collapse: collapse; font-size: var(--size-data); line-height: 1.4; }
-caption { padding-bottom: 12px; text-align: left; font-weight: 600; }
-th, td { padding: 11px 20px 12px 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
+caption { padding-bottom: var(--t2); text-align: left; font-weight: 600; }
+th, td { padding: calc(var(--t0) + var(--t1)) var(--t3) calc(var(--t0) + var(--t1)) 0; border-top: 1px solid var(--rule); text-align: left; vertical-align: top; font-weight: 400; }
 thead th { border-top: 0; padding-top: 0; color: var(--soft); vertical-align: bottom; }
 tbody th { font-weight: 500; }
-th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
-.num + :is(th, td):not(.num) { padding-left: 32px; }
+th.num, td.num { text-align: right; padding-right: 0; padding-left: var(--t2); }
+.num + :is(th, td):not(.num) { padding-left: var(--t4); }
 
 /* ---------- messages ---------- */
 .block { padding-block: var(--s2); } /* a page the browser draws itself (demand.js), and what it says when it cannot */
 .confirm, .empty, .notice { max-width: var(--column); }
-.confirm > * + *, .empty > * + *, .notice > * + * { margin-top: 16px; }
+.confirm > * + *, .empty > * + *, .notice > * + * { margin-top: var(--t2); }
 .confirm:focus { outline: none; }
-.notice { padding: 16px 0 18px; border-block: 2px solid; }
+.notice { padding: var(--t2) 0 calc(var(--t0) + var(--t2)); border-block: 2px solid; }
 
 /* ---------- footer: the office, on its island ---------- */
 /* Two heights of one piece. Low: the address on one line and, beside it, the whole island. Whole height: where a story ends, the home
@@ -347,9 +355,12 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
 .foot a:hover { text-decoration: underline 1px; }
 .foot :is(address, nav) a { display: flex; align-items: center; min-height: var(--hit); width: fit-content; line-height: 1.2; overflow-wrap: anywhere; }
 .foot .big { font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; }
-.foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--t2) calc(-1 * var(--m)) 0; padding: var(--t1) var(--m); border-top: 1px solid var(--rule); font-size: var(--size-small); }
+.foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 var(--t4); margin: var(--t2) calc(-1 * var(--m)) 0; padding: var(--t1) var(--m); border-top: 1px solid var(--rule); font-size: var(--size-small); }
 .foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .foot .legal a:last-child { margin-left: auto; }
+/* Low, on a page with an island beside the text: one on a screen, and the address takes its place, from margin to margin. */
+body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .foot-place .island { display: none; }
+body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
 body:has(:where(#team, #viewing)) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
 body:has(:where(#team, #viewing)) .foot-place { height: calc(var(--isle) * var(--h)); margin-bottom: var(--s1); padding-block: 0; }
 body:has(:where(#team, #viewing)) .foot-place .island { position: absolute; max-width: none; left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
@@ -360,7 +371,7 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
 
 /* ---------- a page or a home that is not here: also site/404.html ---------- */
 .lost { padding-bottom: var(--s3); }
-.lost h1 { padding: clamp(14px, 3vw, 60px) var(--m) var(--s2); font-weight: var(--weight-name); margin-left: -.019em; font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
+.lost h1 { padding: clamp(var(--t2), 3vw, calc(2 * var(--t4))) var(--m) var(--s2); font-weight: var(--weight-name); margin-left: -.019em; font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
 .lost .split > :is(.side, .body) { padding-block: 0; }
 /* 404.html: the wrong number, struck out, and ours on its plate */
 .lost:has(.door) { display: flex; flex-direction: column; justify-content: space-between; min-height: min(100svh - var(--top), 52rem); padding-bottom: var(--s2); } /* the homes that come after it move nothing in sight */
@@ -376,7 +387,7 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
 .similar { padding: var(--s2) 0; }
 .similar > h2 { padding-inline: var(--m); }
 .similar-homes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--s1); }
-.similar-homes .card > :not(.ph) { padding-inline: var(--s1) 14px; }
+.similar-homes .card > :not(.ph) { padding-inline: var(--s1) var(--t2); }
 .similar-homes .card:first-child > :not(.ph) { padding-left: var(--m); }
 @media (min-width: 900px) { /* the axes of the page: a third and two, and --s2, less what the gaps push each card */
   .similar-homes .card:nth-child(2) > :not(.ph) { padding-left: calc(var(--s2) - var(--gap) / 3); }
@@ -395,8 +406,8 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
 .btn.chat-btn { position: fixed; right: var(--m); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 15; --btn: var(--ink); --btn-fg: var(--white); --btn-over: var(--blue-deep); width: auto; min-height: 48px; }
 .chat-btn[aria-expanded=true] { visibility: hidden; }
 /* room under the page for it: it never covers the last links or a focused control */
-html:has(.chat-btn:not([hidden])) { scroll-padding-bottom: 80px; }
-body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
+html:has(.chat-btn:not([hidden])) { scroll-padding-bottom: var(--chat); }
+body:has(.chat-btn:not([hidden])) .foot { padding-bottom: var(--chat); }
 
 /* ---------- widths ---------- */
 /* the names of the large island, 13 px or more on every screen, in units of the drawing; a phone has room for those with homes, and the list under it has the numbers */
@@ -416,19 +427,19 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .foot { grid-template-columns: 1.3fr 1fr 1fr; gap: 0 var(--s1); }
   .foot-place { padding-top: var(--s2); }
   .foot-place .island { display: none; } /* low, the address alone, from margin to margin */
-  .office { font-size: calc((100vw - 2 * var(--m)) / 5.87); }
+  .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
   .foot address { grid-row: 2 / span 2; }
   /* the third list has no title to see, and goes along one line */
   .foot-firm { grid-column: 2 / -1; border-top: 1px solid var(--rule); }
   .foot-firm h2 { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .foot-firm ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
+  .foot-firm ul { display: flex; flex-wrap: wrap; gap: 0 var(--t4); }
   body:has(:where(#team, #viewing)) .foot { --isle: 196vw; --y: .2826; --h: .345; }
   body:has(:where(#team, #viewing)) .foot-place { align-items: flex-end; }
   body:has(:where(#team, #viewing)) .foot-place .island { display: block; left: -49vw; }
   body:has(:where(#team, #viewing)) .office { width: auto; padding-bottom: .2em; font-size: 17vw; }
   body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: calc(100vw - 2 * var(--m)); --h: .98; }
   body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot .island { left: var(--m); }
-  .lost .split > .body { padding-top: 24px; }
+  .lost .split > .body { padding-top: var(--t3); }
   .door { grid-template-columns: auto 1fr; gap: var(--t3) 5vw; }
   .door :is(s, b) { font-size: 27.5vw; }
   .lost .door h1 { grid-column: 1 / -1; padding: 0; font-size: clamp(2.25rem, 8.4vw, 4.5rem); }
@@ -442,41 +453,45 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
 @media (max-width: 759px) { /* narrower, the e-mail would break beside the lists */
   .foot { grid-template-columns: 1.1fr 1fr; }
   .foot address, .foot-firm { grid-column: 1 / -1; grid-row: auto; }
-  .foot address { margin-bottom: var(--t2); } .foot address h2 { display: none; } .foot address p { min-height: 0; padding-block: 4px; } /* the address goes on from the large words */
-  .foot-firm { margin-top: var(--t1); }
-  .foot .legal { gap: 0 18px; }
+  .foot-place { padding-top: var(--t3); padding-bottom: var(--t1); }
+  /* it signs and goes: the address goes on from the large words, and the links say themselves what they are */
+  .foot address h2, .foot address p ~ p { display: none; } .foot address p { min-height: 0; padding-block: var(--t0); }
+  .foot nav h2 { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .foot nav { border-top: 1px solid var(--rule); }
+  .foot .legal { margin-top: 0; padding-block: 0; }
+  .foot .legal { gap: 0 calc(var(--t0) + var(--t2)); }
 }
 @media (max-width: 599px) {
   .people { grid-template-columns: minmax(0, 1fr); }
-  .people .person { display: grid; grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: 18px; }
+  .people .person { display: grid; grid-template-columns: 38% minmax(0, 1fr); grid-template-rows: repeat(4, auto) 1fr; column-gap: calc(var(--t0) + var(--t2)); }
   .people .portrait { grid-row: 1 / -1; }
   .people h3 { margin-top: 0; }
   .btn { width: 100%; }
   .btn.ghost { width: auto; }
   .ledger a { grid-template-columns: minmax(0, 1fr); }
-  .similar-homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .similar-homes { grid-template-columns: minmax(0, 1fr); gap: var(--t4); }
   .similar-homes .card > :not(.ph) { padding-inline: var(--m); }
   .logo svg { height: 42px; }
   .menu-btn i { display: none; }
   .tel, .menu-btn { font-size: 1rem; }
   table.stack, table.stack :is(caption, tbody, tr, th, td) { display: block; }
   table.stack thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  table.stack tr { padding: 12px 0 13px; border-top: 1px solid var(--rule); }
+  table.stack tr { padding: calc(var(--t0) + var(--t1)) 0; border-top: 1px solid var(--rule); }
   table.stack :is(th, td) { padding: 0; border: 0; }
-  table.stack td { margin-top: 3px; }
+  table.stack td { margin-top: var(--t0); }
   table.stack td::before { content: attr(data-label) ": "; color: var(--soft); }
-  th.num, td.num { padding-left: 8px; }
+  th.num, td.num { padding-left: var(--t1); }
 }
 @media (max-width: 374px) {
-  .phones a { font-size: var(--size-hint); white-space: nowrap; }
+  .phones a { font-size: var(--size-hint); white-space: nowrap; } .people h3 { font-size: 1.375rem; } /* a name on one line beside its photo */
   .tel-no { display: none; } .tel-call { display: inline; }
   .logo svg { height: 38px; }
-  .foot { gap: 0 16px; } .foot nav a { font-size: 1rem; }
+  .foot { gap: 0 var(--t2); } .foot nav a { font-size: 1rem; }
   table { font-size: var(--size-hint); }
 }
 /* a phone of 390 at 200 %: the house alone, "Call" and "Menu" */
 @media (max-width: 259px) {
-  .people .person { display: block; } .people h3 { margin-top: 12px; }
+  .people .person { display: block; } .people h3 { margin-top: var(--t2); }
   .logo-letters { display: none; }
   .logo { width: 44px; }
   .logo svg { height: 44px; }

@@ -255,7 +255,7 @@ test("a category with listings: one h1, cards that work without the app, an Item
     assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
     assert.equal(d.querySelectorAll("h1").length, 1);
     assert.equal(d.querySelectorAll("main button, main input, main .empty").length, 0);
-    for (const img of d.querySelectorAll(".card img")) assert.ok(img.alt && img.getAttribute("width") && img.getAttribute("height"));
+    for (const img of d.querySelectorAll(".card img")) assert.ok(img.alt === "" && img.getAttribute("width") && img.getAttribute("height"));
     const [node] = JSON.parse(d.querySelector("script").textContent)["@graph"];
     assert.equal(node["@type"], "CollectionPage");
     assert.deepEqual(node.mainEntity.itemListElement.map(x => [x.url, x.name]),

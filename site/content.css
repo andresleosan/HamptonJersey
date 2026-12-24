@@ -61,7 +61,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .copy thead th { text-wrap: balance; }
 /* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. An image for each ground and
    not one mask: Safari paints the mask of a piece of a line as a full box. */
-:is(.copy, .friday, .figures, .closing-say) a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23566274' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+:is(.copy, .friday, .figures, .closing-say) a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .54em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23566274' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
 .sea a[href^="http"][href]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E"); }
 
 :is(.copy, .friday, .figures, .closing-say) a small { font-size: .8125rem; }

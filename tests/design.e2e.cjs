@@ -102,12 +102,12 @@ async function shot(page, name, width) {
           const [bar, title] = [await page.locator('.strip').boundingBox(), await page.locator('#outside-jersey h2').boundingBox()]; assert.ok(Math.abs(bar.y) < 1 && title.y >= bar.y + bar.height && title.y < 200, JSON.stringify([bar, title]));
           await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'})); await page.waitForFunction(() => document.querySelector('.strip .p-st-saviour.now') && /Saviour/.test(document.querySelector('.strip .reading').textContent));
         }
-        const heights = () => page.$eval('.filters', el => el.getBoundingClientRect().height), before = await heights();
+        const kinds = () => page.$$eval('.op-buttons a', all => all.map(a => { const b = a.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round); })), before = await kinds();
         await page.evaluate(() => { window.photos = new Set(document.querySelectorAll('#grid img')); });
         await page.click('.op-buttons [data-op=international]');
         await page.waitForFunction(() => document.querySelector('#count').textContent === '2 properties');
         assert.ok(await page.$$eval('#grid img', all => all.every(img => window.photos.has(img))), 'the homes that stay are not drawn again');
-        assert.equal(await heights(), before, 'a choice moves nothing in the filters');
+        assert.deepEqual(await kinds(), before, 'a choice moves none of the four, under the pointer or the finger');
         assert.ok(new URL(page.url()).searchParams.get('region') === 'international');
         await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.waitForSelector('.op-buttons [data-op=international][aria-current]');
         assert.equal(await page.textContent('#count'), '2 properties');

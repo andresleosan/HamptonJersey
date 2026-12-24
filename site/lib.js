@@ -4,11 +4,13 @@ const searchDimensionDefs = typeof module === "object" ? require("./measurement-
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
 // Words that do not part at the end of a line: St and its saint, a number and its street or its unit, a name and its surname, the hyphens
-// of La Haye-du-Puits. For what is read on the page only: titles, descriptions, structured data and links keep the ordinary space.
+// of La Haye-du-Puits, a day and its month, an article and its place. For what is read on the page only: titles, descriptions, structured data and links keep the ordinary space.
 const nb = text => String(text).replace(/\b42 Bath Street\b/g, "42\u00a0Bath\u00a0Street")
   .replace(/\b(\d{1,3}[a-z]?) (?=(?:\p{Lu}[^\s<,]* ){1,3}(?:Street|Road|Avenue|Lane|Close|Hill|Place|Parade|Square|Terrace|Gardens)\b)/gu, "$1\u00a0")
   .replace(/\bSt (?=\p{Lu})/gu, "St\u00a0").replace(/\b(Gilberto|Joshua) (?=Franco\b)/g, "$1\u00a0")
-  .replace(/(\d) (?=(?:bed|bath|reception|home|photo|people|sq|ft|m²|metre|km|mile|minute|hour|day|week|month|year|pcm|pw|vergée)[a-z]*\b)/gi, "$1\u00a0")
+  .replace(/(\d) (?=(?:bed|bath|reception|home|photo|people|sq|ft|m²|metre|km|mile|minute|hour|day|week|month|year|acre|car|vehicle|storey|kwh|per cent|pcm|pw|p\.a\.|vergée)[a-z]*(?![\p{L}\d]))/giu, "$1\u00a0").replace(/\bsq (?=ft\b|m\b)/g, "sq\u00a0")
+  .replace(/\b(\d{1,2}) (?=(?:January|February|March|April|May|June|July|August|September|October|November|December)\b)/g, "$1\u00a0")
+  .replace(/\b(Le|La|Les) (?=\p{L})/gu, "$1\u00a0")
   .replace(/\bover (?=\d)/g, "over\u00a0").replace(/\b(JE\d|0\d{4}) (?=\d)/g, "$1\u00a0")
   .replace(/\p{L}+(?:-(?:du|de|des|la|le|les|sur|en))+-\p{L}+/gu, place => place.replace(/-/g, "\u2011"));
 // The same on a page's markup: only its words, never an attribute, a script or what a form sends.
@@ -134,6 +136,7 @@ const catalogQuery = f => {
 function catalogFilter(search, full, max) {
   const f = readCatalogQuery(search);
   if (!full) return {op: f.region === "international" ? "all" : f.op, region: f.region === "international" ? f.region : "all", beds: 0, max: 0};
+  if (f.op === "business") f.beds = 0; // a business is not asked for bedrooms
   if (f.region === "international") f.op = "all"; // one choice of the four on the page: an old address with two showed only this one
   return {...f, max: (max[f.op] || []).includes(f.max) ? f.max : 0};
 }

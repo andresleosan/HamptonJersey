@@ -299,6 +299,28 @@ test("filters offer only what has something to show today, and the choice alread
   assert.equal(list.querySelector(".empty .title").textContent, "Nothing on the website matches this search today.");
 });
 
+test("the two selects are for a kind with more than a few, stay while something is chosen in them, and never ask a business for bedrooms", async () => {
+  const page = await open("/properties"), $ = page.$, hidden = s => $(s).closest("label").hidden || $(".narrow").hidden, choose = (s, v) => { $(s).value = v; $(s).dispatchEvent(new page.w.Event("change", {bubbles: true})); };
+  await page.answer();
+  assert.deepEqual([hidden("#c-beds"), $("#count").className], [false, "sr"], "every property: no total beside kinds that overlap");
+  $('[data-op="sale"]').click();
+  assert.deepEqual([$(".narrow").hidden, $("#count").className], [true, "num"], "five homes are seen, not filtered");
+  $("#show-all").click(); choose("#c-beds", "3"); $('[data-op="sale"]').click();
+  assert.deepEqual([hidden("#c-beds"), $("#c-beds").value, page.w.location.search], [false, "3", "?op=sale&beds=3"], "what narrows the list stays in sight");
+  $('[data-op="business"]').click();
+  assert.deepEqual([hidden("#c-beds"), $("#c-beds").value, page.w.location.search], [true, "0", "?op=business"]);
+  const shops = Array.from({length: 7}, (_, i) => listing(i + 1, {operation: "business", use: "commercial", tenureType: "freehold", salePrice: 1e5 * (i + 1)}));
+  const d = new JSDOM(pages.catalogHtml({PUB: pages.publicProps(shops), savedSearches: false, categories, filter: {...pages.NO_FILTER, op: "business"}})).window.document;
+  assert.deepEqual(["#c-beds", "#c-max"].map(s => d.querySelector(s).closest("label").hidden || d.querySelector(".narrow").hidden), [true, false]);
+});
+
+test("whoever can only rent a Registered home is told before the first one, only when it is known that there is none", () => {
+  const says = (cats, op = "rent") => !!new JSDOM(pages.catalogHtml({PUB: pages.publicProps(cats.map((housingCategory, i) => listing(i + 1, {operation: "rent", salePrice: null, rent: 2000, rentPeriod: "month", housingCategory}))),
+    savedSearches: false, categories, filter: {...pages.NO_FILTER, op}})).window.document.querySelector("#grid > .whose + .group");
+  assert.deepEqual([says(["qualified"]), says(["qualified", "qualified"])], [true, true]);
+  assert.deepEqual([says(["qualified", "registered"]), says(["qualified", null]), says([]), says(["qualified"], "all")], [false, false, false, false]);
+});
+
 test("the catalogue goes parish by parish, homes before businesses, and holds with any number of homes", async () => {
   const draw = (raw, filter = {}) => new JSDOM(pages.catalogHtml({PUB: pages.publicProps(raw), savedSearches: false, categories, filter: {...pages.NO_FILTER, ...filter}})).window.document;
   const shape = d => [...d.querySelectorAll(".group")].map(g => [g.id, g.querySelector("h2").textContent, ...[...g.querySelectorAll(".card")].map(a => a.getAttribute("href").slice(3))]);
