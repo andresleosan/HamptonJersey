@@ -24,6 +24,8 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/home.css`, `catalog.css`, `listing.css` | Portada, listado, ficha. Solo en la app (`data-app`); las categorías piden además `catalog.css` |
 | `site/catalog.js` | Lo que el listado hace en el navegador: encender la parroquia que se lee y volver a dibujar la lista al filtrar, conservando las casas que siguen. `/properties` y las categorías |
 | `site/content.css` | Páginas de texto (`data-content`) |
+| `site/chapters.js` | En una página por capítulos: marca en la barra el que se está leyendo y lo mantiene a la vista |
+| `site/cover.js` | La casa del dueño que abre `/sell`: su nombre a todo lo que da y lo que viaja a la tasación |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
 | `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía, el control antispam y el final |
 | `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
@@ -85,7 +87,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
 | La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
 | Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
-| Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha y en la cubierta de `/sell` |
+| Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha |
 | Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |
 | Palabras que no se separan | `nb(texto)`, en `lib.js`: St y su santo, 42 Bath Street, número y calle, cifra y unidad, nombre y apellido. **Ya lo llevan** todo lo que dibujan `pages.js` y `server/content`. Los formularios que pinta el navegador lo escriben a mano | Títulos de búsqueda, descripciones, JSON-LD, direcciones y valores de un campo: ahí, espacio normal |
 | Icono | `icono("left")`; los 18 están en `index.html` (`#i-…`), 24 × 24, trazo de 1,7, sin cerrar del todo | Nada de «‹», «×» ni emoji |
@@ -99,13 +101,15 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Datos | `<dl class="facts">`; tablas con `caption` y `th scope`. `.stack` en las de palabras; las de cifras siguen siendo tablas | |
 | Personas | `.people`, `.people-say`, `.person`; `.agent-mini` | |
 | Avisos | `.notice`, `.confirm`, `.empty` | |
-| Elegir una entre varias, en rayas | `.pick`: `input + span`. Las parroquias de `/sell` y la calculadora | |
-| Lo que vendemos o alquilamos hoy | `onOffer(homes)`: lugar, nombre y precio, sin fotos | |
+| Elegir una entre varias, en rayas | `.pick`: `input + span`. La calculadora | |
+| Una casa nuestra junto a lo que decimos | `homePhoto(p)`; una o dos a todo el ancho, `showing(etiqueta, casas)`. `homesNow(PUB, op)` da las que valen: ni negocios ni la que abre la portada | La foto de un negocio junto a «confidential» |
+| Primera pantalla de una guía | `first` en `guide()` (`server/content/guides.js`): la tabla corta, la calculadora o las cuatro cifras. Su cifra en `/guides` sale de `GUIDES` | Una cifra que la guía no explique |
+| Tabla de palabras que se compara | `pairs(table(…))`: en el teléfono, el nombre de la fila y debajo sus dos respuestas, con los rótulos de las columnas siempre a la vista | Más de dos columnas que comparar |
 | Una guía en un minuto | `inOneMinute([[parte, cifra, qué significa], …])`, lo primero de cada guía | Cifras que la guía no explique |
 | Fuente | `src(clave, texto)`: enlaza al documento con su nombre corto y dice si es PDF. La flecha de los enlaces que salen de la web la pone `content.css` | «Government of Jersey» como texto de dos fuentes distintas |
-| Índice | `toc` corto (una a tres palabras) en cada apartado. En el teléfono es una línea que se abre | `index: false` en una página corta |
-| Calculadora | `dutyCalculator(pages)`, de `site/duty.js`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
-| Cierre | `band`: una acción y el teléfono; `who`, el retrato de quien atiende | `who` si la página ya enseña a los dos arriba |
+| Índice | `toc` corto (una a tres palabras) en cada apartado. Por capítulos es la barra que se queda arriba; en las demás, una columna o, en el teléfono, una línea que se abre | `index: false` en una página corta |
+| Calculadora | `dutyCalculator(pages, precio)`, de `site/duty.js`. Se llega con el precio puesto: `/guides/buying-property-in-jersey?price=675000#calculator`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
+| Cierre | `band`, en el mar y unido al pie: una frase nuestra en cursiva, pocas palabras y una acción; `who`, el retrato de quien atiende a tamaño de persona; `big`, algo más grande todavía | El teléfono al lado del botón: está justo debajo, en el pie |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, who, next})`: gracias, qué sigue, lo que se pidió y quién contesta. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
@@ -114,6 +118,21 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Tres casas al final de una página | `otherHomes(título, casas)`. En la ficha, si es la única de su clase, `.only-one` | |
 
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
+
+## Las páginas por capítulos
+`page({chapters: true, …})`, en `server/content/layout.js`. No hay columna azul al lado del texto: el mar que se queda es una barra fina con los nombres de los apartados y la acción de la página (`aside`), y todo lo demás es tierra. La pregunta ocupa el primer tercio y la respuesta los otros dos; desde 1600 px, lo que la acompaña pasa a una tercera columna. Cada apartado usa uno de cuatro moldes, según lo que traiga, y dos seguidos no repiten el mismo (salvo el primero; hay prueba):
+
+| Molde | Se pide con | Para |
+|---|---|---|
+| Pregunta y respuesta | nada; pasos y tablas, en `body` | Lo que se explica |
+| Cifra | `figures: [["3 months", "qué significa"], …]` | Una o dos cifras que son la respuesta |
+| Lista | `items: [[nombre, texto], …]` o `[nombre, …]` | Lo que se enumera o se compara, en columnas |
+| Voz | `say: "…"` y, si hay, `photo` | Una frase de la agencia, en el mar, con una casa al lado. Una o dos por página |
+
+- Bajo cada pregunta, `answer`: 40 a 60 palabras que se entienden solas (hay prueba).
+- Ni una pantalla y media sin foto, color, cara o cifra.
+- **Cada página abre con un gesto suyo** (`opening`): `/sell`, la casa del dueño; `/landlords`, Joshua; `/sell-a-business`, lo que vendemos hoy como una lista de precios; `/about`, los dos y «1982»; `/contact`, el teléfono con los dos encima. La foto del château abre la portada y su ficha, y ninguna más.
+- En `/sell`, la parroquia y el nombre que escribe el dueño solo se guardan al pulsar un enlace a la tasación, en esa pestaña: `sessionStorage["hampton-home"] = {parish, name}`. El formulario los lee de ahí. Nunca van en una dirección.
 
 ## La ficha
 - **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un tercio de su alto; las verticales y las de tamaño desconocido no se recortan en pantalla ancha, y en el visor están todas enteras. Su borde izquierdo es siempre el corte. En el teléfono, la cuenta deja además el precio entero encima de la barra (`--under`).
@@ -155,7 +174,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - **Se lee entera sin JavaScript.** Controles nativos primero; ARIA solo donde no llegan.
 - Una opción es siempre `input + span`: las pruebas pulsan el `span`.
 - Todo dato pasa por `esc()`; direcciones, por su validador (`safeMedia`, `safeHttps`, `embedUrl`). Sin `onclick=` y sin `style=` que no sea una variable (`--w`, `--photo`, `--r`).
-- Datos personales, nunca en el navegador (`localStorage`, dirección); el registro guarda en la pestaña solo lo no personal.
+- Datos personales, nunca en `localStorage` ni en una dirección; el registro guarda en la pestaña solo lo no personal, y `/sell` la casa que se lleva a la tasación.
 - Nada de terceros hasta que el visitante lo pida (formulario, visita 3D). Ninguna librería.
 - Una foto en la primera pantalla. Salto (CLS) por debajo de 0,1.
 - Solo hechos que la agencia haya confirmado. Un cambio de aspecto no mueve la fecha `updated`.

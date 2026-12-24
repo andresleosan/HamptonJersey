@@ -653,7 +653,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
 // What the pages say leaves with its words tied (nb), wherever they come from.
 const tied = draw => (...args) => nbHtml(draw(...args));
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
-  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
+  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, fillsPage, crumbs, ledger, cardLine, statusOf,
   card, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, sheetHtml, monthly, detailHtml: tied(detailHtml)};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
