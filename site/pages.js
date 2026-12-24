@@ -165,6 +165,8 @@ const priceText = p => amount(p) == null ? "Ask us for the price" : priceLabel(p
 const WIDTHS = [[.24, " .,:;'’|iIjl!íì·"], [.37, "frt()-/·*°"], [.46, "Jszçx"], [.52, "acekvy?LFéèêëàâäáã"], [.57, "bdghnopquEZT£ñòóôöùúûü$05"],
   [.63, "PRUSXYBK&34689"], [.69, "AHNCDVOÀÂÉÈG"], [.74, "wQÔÖ"], [.92, "mMW"]];
 const widthOf = t => [...t].reduce((sum, c) => sum + (WIDTHS.find(([, set]) => set.includes(c))?.[0] ?? .92) - .035, 0); // .035: its letter-spacing
+// The same for a parish as headline: the raised t of "St" (ss20) takes a fifth of an em less.
+const parishWidth = name => (widthOf(name) - (/^St /.test(name) ? .2 : 0)).toFixed(2);
 // The narrowest way to set some words in at most `lines` lines: the width of its longest line.
 const narrowest = (words, lines) => lines === 1 || words.length === 1 ? widthOf(words.join(" "))
   : Math.min(...words.map((_, i) => i ? Math.max(widthOf(words.slice(0, i).join(" ")), narrowest(words.slice(i), lines - 1)) : widthOf(words.join(" "))));
@@ -281,7 +283,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   return `<section class="hero sea">
     <h1 class="voice">Family-run estate agents in&nbsp;Jersey since&nbsp;1982</h1>
     ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
-    <div class="hero-here"><p class="parish" style="--w:${widthOf(placeOf(lead)).toFixed(2)}">${esc(placeOf(lead))}</p>
+    <div class="hero-here"><p class="parish" style="--w:${parishWidth(placeOf(lead))}">${esc(placeOf(lead))}</p>
       <a class="hero-home" href="/p/${lead.id}"><h2>${titled(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${keys && `<p class="meta">${keys}</p>`}<span class="see">See this ${isTrade(lead) ? "property" : "home"}</span></a></div>` : ""}
     <div class="hero-does"><p>We sell and let homes across Jersey, and we sell businesses too. Come and see us at 42&nbsp;Bath&nbsp;Street, St&nbsp;Helier. Valuations are free.</p>
       <a class="btn" href="/valuations">Ask for a free valuation</a></div>
@@ -355,7 +357,7 @@ function catalogGrid(list, empty) {
   // An upright photo first of all: on a phone its small copy is enough, and the large one kept the first screen waiting.
   const place = (i, n, p) => { const half = i < [0, 4, 2][n % 3], phone = many ? 38 : p === first && shape(coverOf(p)) < 1 ? 60 : 75;
     return `(max-width: ${n === 1 && !many ? "899" : "599"}px) ${phone}vw, ${n === 1 && !many ? 67 : half ? 34 : 23}vw`; };
-  return `<div id="grid"${many ? ' class="many"' : ""}>${strip(groups)}${groups.map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}">${PARISHES[name] ? `<h2 class="parish" style="--w:${widthOf(name).toFixed(2)}">` : '<h2 class="heading">'}${esc(name)}</h2>
+  return `<div id="grid"${many ? ' class="many"' : ""}>${strip(groups)}${groups.map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}">${PARISHES[name] ? `<h2 class="parish" style="--w:${parishWidth(name)}">` : '<h2 class="heading">'}${esc(name)}</h2>
     ${homesHtml(homes.map((p, i) => card(p, {place: place(i, homes.length, p), first: p === first})))}</section>`).join("")
     || empty()}</div>`;
 }

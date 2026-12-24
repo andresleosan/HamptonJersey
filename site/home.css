@@ -126,7 +126,7 @@
   .hero h1 { font-size: min(2.25rem, 9.1vw); padding-bottom: 16px; }
   .hero .ph { aspect-ratio: 6 / 5; }
   .hero-here { display: block; padding-top: 18px; }
-  .hero-here .parish { font-size: min(27vw, calc((100vw - 2 * var(--m)) / var(--w))); } /* from side to side, as on a poster */
+  .hero-here .parish { font-size: min(30vw, calc((100vw - 2 * var(--m)) / var(--w))); } /* from side to side, as on a poster */
   .hero-home { display: block; margin-top: 14px; }
   .hero-does { grid-template-columns: minmax(0, 1fr); margin-top: 14px; padding: 22px 0 32px; }
   .parishes { grid-template-columns: minmax(0, 1fr); }
