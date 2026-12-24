@@ -123,6 +123,7 @@ const shifts = [];
       await side.click('#main-nav a[href="/properties"]');
       await side.waitForSelector("#catalog");
       assert.equal(await side.evaluate(() => window.sameDocument), 1);
+      assert.equal(await side.evaluate(() => document.activeElement.id), "app", "the keyboard goes on from the new view");
       if (width === 390) assert.equal(await side.getAttribute(".menu-btn", "aria-expanded"), "false");
       await page.context().close(); await side.context().close();
     }
