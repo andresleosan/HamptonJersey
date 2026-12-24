@@ -4,14 +4,19 @@
 const box = document.querySelector(".your-home"), field = box.querySelector("#home-name"), place = box.querySelector("#home-parish");
 const again = document.querySelector(".and-yours span"), still = again?.textContent;
 const pen = document.createElement("canvas").getContext("2d");
-// The width of some words in em, in the letter they are painted with; .035 is its letter-spacing.
-const widthOf = text => { pen.font = `430 100px ${getComputedStyle(field).fontFamily}`; return pen.measureText(text).width / 100 - text.length * .035; };
+// How large some words can be, in the letter they are painted with, as fitLine in pages.js works it out for the words of the server: --w,
+// the width of their ink in em with a letter-spacing of -.035, and --lsb, the white before the first.
+const fit = (el, text) => {
+  pen.font = `430 100px ${getComputedStyle(field).fontFamily}`;
+  const ink = pen.measureText(text), lsb = -ink.actualBoundingBoxLeft / 100;
+  el.style.setProperty("--w", (ink.actualBoundingBoxRight / 100 - lsb - (text.length - 1) * .035).toFixed(2)); el.style.setProperty("--lsb", lsb.toFixed(3));
+};
 const answers = () => ({ parish: box.querySelector("[type=radio]:checked")?.value ?? "", name: field.value.trim() });
 const write = () => {
   const { parish, name } = answers();
   place.textContent = parish ? `${parish.replace(" ", "\u00a0")}, Jersey` : "Jersey";
-  field.style.setProperty("--w", (widthOf(field.value || field.placeholder) + .1).toFixed(2));
-  if (again) { again.textContent = name ? `And ${name}?` : still; again.style.setProperty("--w", (widthOf(again.textContent) + .1).toFixed(2)); }
+  fit(field, field.value || field.placeholder);
+  if (again) fit(again, again.textContent = name ? `And ${name}?` : still);
 };
 box.addEventListener("input", write);
 // On the island itself, not only on the names.

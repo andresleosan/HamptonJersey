@@ -103,7 +103,7 @@ export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo 
   return `<section class="chapter${kind}" id="${id}">
 ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
 <div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
-  figures ? `\n<ul class="figures">${figures.map(([n, text]) => `<li><b class="num" style="--w:${pages.widthOf(n).toFixed(2)}">${n}</b> <span>${text}</span></li>`).join("")}</ul>` : ""}${
+  figures ? `\n<ul class="figures">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${text}</span></li>`).join("")}</ul>` : ""}${
   items ? `\n<ul class="columns" style="--n:${items.length % 3 ? Math.min(items.length, 4) : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
   photo && `\n${photo}`}
 </section>`;

@@ -298,3 +298,7 @@ test("weekly viewing preferences reject overlapping intervals independently of t
   const overlap = [{ day: 1, start: "09:00", end: "12:00" }, { day: 1, start: "11:00", end: "13:00" }];
   assert.ok(errorsOf(pub({ viewing_availability: overlap })).viewing_availability);
 });
+
+test("the status of a newcomer has the name of the official card, and the stored value stays", () => {
+  assert.equal(Object.fromEntries(OPTIONS.housing_status).standard, "Standard");
+});

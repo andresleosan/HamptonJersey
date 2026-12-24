@@ -61,12 +61,12 @@ const yourHome = ({ h1, crumbs, lead }) => `<header class="your-home lights sea"
 <div class="parish-pick">${Object.entries(pages.PARISHES).map(([name, [x, y]]) =>
   `<label style="--x:${at(x, -6, 1012)};--y:${at(y, -6, 640)}"><input type="radio" name="parish" value="${name}" data-p="${pages.slug(name)}"><span>${name.replace(" ", "&nbsp;")}</span></label>`).join("")}</div></div></div>
 <div class="home-name"><label for="home-name">And its name, or number and street?</label>
-<input id="home-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Your home" style="--w:${pages.widthOf("Your home").toFixed(2)}"></div>
+<input id="home-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Your home" style="${pages.fitLine("Your home")}"></div>
 <div class="home-go"><p class="lead" aria-live="polite">For sale in <span id="home-parish">Jersey</span></p>
 <a class="btn" href="${OWNERS}">Ask for a free valuation</a></div>
 <script type="module" data-shell src="/cover.js"></script></header>`;
 
-const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="heading" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
+const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word flush" style="${pages.fitLine("Friday")}" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="heading" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
 <div class="body prose"><p class="lead">The contract of sale is passed before the Royal Court of Jersey, which sits for property on Friday afternoons. Buyer and seller attend in person or appoint someone to act for them. The sale is not certain until that moment. The contract is then recorded in the Public Registry.</p>
 <p>A qualified lawyer has to present the contract (${src("registry", "Public Registry")}). The Friday sitting is described in the ${src("chambers", "Chambers real estate guide")}.</p>
 <p>By custom, you hand over a set of keys when the contract is passed, but you often have until around midday on the Saturday to move out. You are usually paid on the second working day after it is passed (${src("mourantSale", "Mourant")}). Ask your lawyer to confirm both, above all if you are buying another home with the money.</p></div></div></section>`;
@@ -122,14 +122,14 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   ],
   sources: ["agents", "consultation", "mourantSale", "registry", "chambers", "licence", "tenancyGuide", "prices"], note: notAdvice,
   band: { h2: "The median 3-bedroom house in Jersey sold for £709,000.",
-    big: '<p class="and-yours"><span style="--w:5.05">And yours?</span></p>',
+    big: `<p class="and-yours"><span class="flush" style="${pages.fitLine("And yours?")}">And yours?</span></p>`,
     text: `That was in the third quarter of 2026 (${src("prices", "Statistics Jersey")}). We will tell you what yours could sell for.`,
     links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See the other sizes"]] },
 }), [PHOTO, PUB => homePhoto(homesNow(PUB, "sale")[2])], [HOMES, PUB => showing("Homes we are selling now", homesNow(PUB, "sale").slice(0, 2))]);
 
 // /landlords opens with Joshua, whom the page is about, at the size of a person.
 const joshuaFirst = ({ h1, crumbs, lead }) => { const t = team.find(x => x.name === "Joshua Franco");
-  return `<header class="joshua sea">${crumbsNav(crumbs)}
+  return `<header class="joshua sea" style="${pages.fitLine(h1.split(" in ")[0])}">${crumbsNav(crumbs)}
 <h1>${h1.replace(" in ", " <br>in ")}</h1>
 <div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
 <div class="face">${portraitFirst(t)}<p><b>${t.name}</b><br>${t.role}. Your first call for rental enquiries.</p></div></header>`; };
@@ -180,7 +180,7 @@ const board = homes => !homes.length ? "" : `<div class="board" id="now"><h2>Bus
   `<li><a href="/p/${p.id}"><b>${nameOf(p)}</b><span>${lib.esc(pages.placeOf(p))}</span><span class="num">${lib.esc(pages.priceText(p))}</span></a></li>`).join("")}</ul>
 <p>${link(BUSINESSES, homes.length > BOARD ? `See all ${homes.length}, with photos` : "See them with photos")}</p></div>`;
 const businessEntry = {
-  path: "/sell-a-business", type: "Service", service: "Sale of businesses and commercial premises", updated, trade: true,
+  path: "/sell-a-business", type: "Service", service: "Sale of businesses and commercial premises", updated,
   title: "Sell a Business in Jersey | Hampton Estates Jersey",
   description: "Selling a restaurant, café, shop or lodging house in Jersey? Talk to a St Helier family agency established in 1982 before you advertise. Free valuation.",
   h1: "Sell your business or commercial premises in Jersey",

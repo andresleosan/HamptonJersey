@@ -26,7 +26,7 @@ export const about = withToday(page({ ...aboutEntry, chapters: true, index: fals
   opening: `<header class="family sea">${crumbsNav(aboutEntry.crumbs)}
 <h1>${twoLines(aboutEntry.h1)}</h1>
 <p class="lead">${aboutEntry.lead}</p>
-<p class="year num"><span>Since</span> <b>1982</b></p>
+<p class="year num"><span>Since</span> <b class="flush" style="${pages.fitLine("1982")}">1982</b></p>
 <div class="two">${team.map(portraitFirst).join("")}</div></header>
 <section class="names land" id="team" aria-label="The two of us">${team.map((t, i) => `<article><h2 class="title">${t.name}</h2><p class="role">${t.role}</p><p>${BIOS[i]}</p>
 <div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("")}</section>`,
@@ -55,7 +55,7 @@ const contactPage = { path: "/contact", type: "ContactPage", updated,
   crumbs: [["Home", "/"], ["Contact", "/contact"]] };
 export const contact = { ...contactPage, html: `<header class="call-us sea">${crumbsNav(contactPage.crumbs)}
 <h1>${twoLines(contactPage.h1)}</h1>
-<a class="phone-name num" href="${TEL}">${PHONE}</a>
+<a class="phone-name num flush" style="${pages.fitLine(PHONE)}" href="${TEL}">${PHONE}</a>
 <p class="email-name">Email ${EMAIL}</p>
 <div class="two">${team.map(portraitFirst).join("")}</div>
 <div class="say"><p class="voice">Ask for Gilberto or&nbsp;Joshua.</p>

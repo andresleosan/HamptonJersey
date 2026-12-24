@@ -2,7 +2,7 @@
 // server/seo.js. One source, so the page the server sends is the one the browser would draw and it can keep it.
 (function (root, L) {
 const {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, shownOnSite,
-  safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG} = L;
+  safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG, nb, nbHtml} = L;
 // Compatibility for a failed measurement resource, including when a cached older lib.js is used.
 // The catalogue values below must match the canonical module; the parity test protects updates.
 const UI_DIMENSIONS = L.SEARCH_DIMENSIONS || {
@@ -55,7 +55,7 @@ const caption = (title, alt) => {
 };
 const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
 // A title as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line. The data is not touched.
-const titled = t => esc(t).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
+const titled = t => esc(nb(t)).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
 
 // A photo's size, when it is known, and the size of its copy of at most `side` pixels a side.
 const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 0) ? [f.width, f.height] : null;
@@ -155,20 +155,52 @@ const THEME = {sea: "#2b6ca3", trade: "#1b4a76"};
 // A price in words for the pages. Not in titles or descriptions: titlePrice leaves it out there.
 const priceText = p => amount(p) == null ? "Ask us for the price" : priceLabel(p);
 
-// How large a listing's name can be set: numbers worked out from its letters, nothing measured in the browser, so the server and
-// the page write the same. A container takes cls and style; its <h1>, html and no attributes. From 45 letters it is an ordinary
-// heading that wraps. wide, narrow: the width of the longest line in em, on a wide screen and on a phone; lines, on a wide screen.
-// The advance of each letter of land.woff2 at weight 430, rounded up; one that is not here counts as an "m".
-const WIDTHS = [[.24, " .,:;'’|iIjl!íì·"], [.37, "frt()-/·*°"], [.46, "Jszçx"], [.52, "acekvy?LFéèêëàâäáã"], [.57, "bdghnopquEZT£ñòóôöùúûü$05"],
-  [.63, "PRUSXYBK&34689"], [.69, "AHNCDVOÀÂÉÈG"], [.74, "wQÔÖ"], [.92, "mMW"]];
-const widthOf = t => [...t].reduce((sum, c) => sum + (WIDTHS.find(([, set]) => set.includes(c))?.[0] ?? .92) - .035, 0); // .035: its letter-spacing
-// The narrowest way to set some words in at most `lines` lines: the width of its longest line.
-const narrowest = (words, lines) => lines === 1 || words.length === 1 ? widthOf(words.join(" "))
-  : Math.min(...words.map((_, i) => i ? Math.max(widthOf(words.slice(0, i).join(" ")), narrowest(words.slice(i), lines - 1)) : widthOf(words.join(" "))));
+// How large a name can be set: numbers worked out from its letters, nothing measured in the browser, so the server and the page write
+// the same. A line set at (width there is) / --w ends exactly on the right margin, and --lsb, in em, brings its first letter to the left one.
+// Each letter of land-2.woff2 at weight 430, in thousandths of an em: its advance and the white at its left and at its right; "_", the space.
+const LETTERS = Object.fromEntries(("A661,9,9 B632,74,39 C680,43,37 D684,74,42 E569,74,40 F510,74,30 G708,43,60 H686,74,74 I248,74,74 J390,20,70 K620,74,-3 L513,74,19 " +
+  "M816,74,74 N672,74,74 O725,42,42 P608,74,25 Q725,42,42 R624,74,19 S597,35,37 T598,19,20 U656,68,68 V638,12,11 W908,19,19 X605,8,8 " +
+  "Y607,12,12 Z565,30,29 a501,37,53 b555,64,39 c515,37,32 d555,39,65 e517,38,39 f320,18,-21 g537,21,17 h537,64,61 i226,64,64 " +
+  "j226,-76,64 k481,64,5 l226,64,64 m817,64,60 n537,64,61 o542,38,38 p555,64,39 q554,39,64 r366,64,16 s452,30,35 t354,16,17 u537,60,65 " +
+  "v498,14,14 w701,18,18 x465,8,9 y492,12,13 z442,33,30 0656,47,47 1332,17,76 2555,41,42 3583,39,48 4620,31,22 5575,39,36 6606,47,43 " +
+  "7502,13,19 8593,44,44 9596,40,47 -355,46,45 '206,48,38 .216,57,57 ,198,45,48 &625,37,15 (278,41,15 )278,15,41 /365,12,12 :217,58,58 " +
+  "+445,60,61 _215,0,0")
+  .split(" ").map(s => [s[0], s.slice(1).split(",").map(n => n / 1000)]));
+// And the pairs that go closer or further apart, in hundredths: any of the first letters before any of the last.
+const PAIRS = {};
+for (const s of ("_-2vyWX _-3AJTVY' '-7a '-8cdeoqAJ '-6gs '-2mnpru '-10- A-1as A-2cdefoqtw- A-8' APTY'-3_ AZ-4vy BSa-1vy E-2cdefoqtuw- E-3vy " +
+  "F-2amnprvyz_ F-1su F-4x K-3cdeoqt K-2fu_ K-1s K-4w- KL-6vy L-2cdefoq L-3t_ L-4w L-10' L-8- P-2acdeoq PRkx-4- Rkx-2cdeoq " +
+  "T-12acdegmnopqrsu T-5f T-6t T-11vyz T-10wx T-9- V-6acdegoqs- V-2ftx V-5mnpru V-3vwyz_ W-4acdeoq W-3gmnprs- W-2u_ W-1vyz X-1a " +
+  "X-4ceow- X-3dqu X-2fst_ X-5vy Y-10acdeoqs Y-4f Y-9gu- Y-8mnpr Y-5t Y-6vwxy Y-7z Z-2cdefoqtu- Z-3w ace-5' bop-2vxy bop-6' ces-2vy " +
+  "e-1x f-1adq f-2ceo_ f3' fz-3- g5j g-2- hmns-4' j2j q4j r-2acdegoqs_ r3ftvwy r-6- t-1cdeoq t2vwy t-5- vy-2acdegoqs_-").split(" ")) {
+  const [, first, units, second] = s.match(/^([^-\d]+)(-?\d+)(\D+)$/);
+  for (const a of first) for (const b of second) PAIRS[a + b] = units / 100;
+}
+// An accent does not change a letter's advance; a sign that is not here counts as an "m".
+const plain = t => t.normalize("NFD").replace(/\p{M}/gu, "").replace(/\s/g, "_").replace(/[‘’]/g, "'").replace(/[\u2010-\u2015]/g, "-");
+// One line as it is set, letter-spacing of -.035em included: w, from the edge of its first letter to the edge of its last; lsb, the white
+// before the first; box, the width the browser needs not to break it. raised: with the small t of "St" (.parish).
+function lineOf(text, raised = false) {
+  const t = [...plain(String(text))], sizes = t.map(c => LETTERS[c] || LETTERS.m);
+  if (!t.length) return {w: 0, lsb: 0, box: 0};
+  let box = t.reduce((sum, c, i) => sum + sizes[i][0] - .035 + (PAIRS[c + t[i + 1]] || 0), 0);
+  if (raised) box -= .113 * (plain(text).match(/St_/g) || []).length;
+  return {w: box + .035 - sizes[0][1] - sizes.at(-1)[2], lsb: sizes[0][1], box};
+}
+const widthOf = text => lineOf(text).w;
+// The two numbers of a line that is one word or a parish, for the style of its element: "--w:3.71;--lsb:.035".
+const fitLine = (text, raised) => { const {w, lsb} = lineOf(text, raised); return `--w:${w.toFixed(2)};--lsb:${lsb}`; };
+// The narrowest way to set some words in at most `lines` lines: what its longest line takes.
+const narrowest = (words, lines) => lines === 1 || words.length === 1 ? lineOf(words.join(" ")).box
+  : Math.min(...words.map((_, i) => i ? Math.max(lineOf(words.slice(0, i).join(" ")).box, narrowest(words.slice(i), lines - 1)) : lineOf(words.join(" ")).box));
+// A line that would nearly reach the margin reaches it; a shorter one keeps the size that `least` gives, clearly short of it.
+const reach = (w, least) => w > least * .88 ? w : least;
+// A listing's name. A container takes cls and style; its <h1>, html and no attributes. From 45 letters it is an ordinary heading that
+// wraps. wide, narrow: the width of the longest line in em, on a wide screen and on a phone; lines, on a wide screen.
 function nameFit(title) {
-  const name = String(title).trim(), words = name.split(/\s+/), up = n => Math.ceil(n * 10) / 10;
+  const name = nb(String(title).trim().replace(/\s+/g, " ")), words = name.split(" "), up = n => Math.ceil(+(n * 100).toFixed(6)) / 100, {lsb} = lineOf(name);
   if (name.length >= 45) { const lines = Math.ceil(widthOf(name) / 22); // the em of a line at that size
-    return {html: titled(name), cls: "named long", style: `--l:${lines}`, wide: null, narrow: null, lines, long: true}; }
+    return {html: titled(name), cls: "named long", style: `--l:${lines};--lsb:${lsb}`, wide: null, narrow: null, lines, long: true}; }
   // One line if it fits; if not, two. The break goes where staff wrote " - " or a comma; failing that, where the longer half is
   // shortest, never leaving a number alone at the end of a line ("St Clements / 3 Bedroom House").
   let cut = null;
@@ -180,15 +212,17 @@ function nameFit(title) {
     }
   }
   // More lines, smaller letters: the name never fills the screen.
-  const wide = up(cut ? Math.max(...cut.map(widthOf), 11.6) : Math.max(widthOf(name), 6.6));
+  const wide = up(cut ? reach(Math.max(...cut.map(widthOf)), 11.6) : reach(widthOf(name), 6.6));
+  const room = box => box * 1.004 - lsb; // a hair more than it takes, or the browser would break a line that fits exactly
   let narrow;
   if (cut) {
     const [a, b] = cut.map(part => part.split(" "));
-    narrow = Math.max(Math.min(Math.max(narrowest(a, 2), narrowest(b, 1)), Math.max(narrowest(a, 1), narrowest(b, 2))), 6.4);
-  } else for (let n = 1; n <= 3; n++) { const w = narrowest(words, n); narrow = Math.max(w, [4.4, 5.4, 6.4][n - 1]); if (w <= 6.4) break; }
+    narrow = reach(room(Math.min(Math.max(narrowest(a, 2), narrowest(b, 1)), Math.max(narrowest(a, 1), narrowest(b, 2)))), 6.4);
+  } else for (let n = 1; n <= 3; n++) { const w = room(narrowest(words, n)); narrow = reach(w, [4.4, 5.4, 6.4][n - 1]); if (w <= 6.4) break; }
   narrow = up(narrow);
-  const lines = cut ? 2 : 1;
-  return {html: (cut || [name]).map(titled).join(" <br>"), cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines}`, wide, narrow, lines, long: false};
+  const lines = cut ? 2 : 1, shift = cut ? +(lineOf(cut[1]).lsb - lsb).toFixed(3) : 0; // the second line starts on the margin too
+  const html = !cut ? titled(name) : `${titled(cut[0])} <br>${Math.abs(shift) > .01 ? `<span style="--lsb:${shift}">${titled(cut[1])}</span>` : titled(cut[1])}`;
+  return {html, cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines};--lsb:${lsb}`, wide, narrow, lines, long: false};
 }
 
 // The way back, on one line whatever the name. rows: [name, path], the last one this page. The same as in its BreadcrumbList.
@@ -352,10 +386,10 @@ function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
 // ---------- a listing ----------
 // The same way on as site/404.html and, for whoever came for a home, the newest ones.
 const notFoundHtml = (PUB = []) => `<section class="lost sea"><h1>This property is no longer available</h1>
-    <div class="split"><div class="side"><p class="lead">It may have been sold or let, or the link may be incomplete. You can carry on from here.</p></div>
-    <ul class="body ledger"><li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
+    <div class="split"><div class="side"><p class="lead">It may have been sold or let, or the link may be missing a piece. Here is what we have today.</p></div>
+    <ul class="body ledger"><li><a href="/properties"><b>See our properties</b><span>Homes and businesses</span></a></li>
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
-      <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></div></section>${otherHomes("Latest properties", homePicks(PUB, 3))}`;
+      <li><a href="tel:+441534727582"><b>Call us</b><span class="num">${OFFICE}</span></a></li></ul></div></section>${otherHomes("Latest properties", homePicks(PUB, 3))}`;
 const otherHomes = (title, list, card1 = p => card(p)) => list.length ? `<section class="similar land" aria-labelledby="sim-h"><h2 class="heading" id="sim-h">${esc(title)}</h2>
     <div class="similar-homes">${list.map(card1).join("")}</div></section>` : "";
 const photosOf = p => p.photos.length ? p.photos : [coverOf(p)];
@@ -550,9 +584,11 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   <p class="own-home land">Do you have a property of your own to sell or let? <a href="/valuations">Book a free valuation</a></p>`;
 }
 
+// What the pages say leaves with its words tied (nb), wherever they come from.
+const tied = draw => (...args) => nbHtml(draw(...args));
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
-  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, widthOf, fillsPage, crumbs, ledger, cardLine, statusOf,
-  card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, otherHomes, photosOf, coverIndex, stageFrame, photoView, photoRows, rowsHtml, detailHtml};
+  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, fillsPage, crumbs, ledger, cardLine, statusOf,
+  card, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, rowsHtml, detailHtml: tied(detailHtml)};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
@@ -560,6 +596,7 @@ if (typeof module === "object") module.exports = api; else Object.assign(root, a
   : {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, shownOnSite,
     safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG,
     SEARCH_DIMENSIONS: typeof SEARCH_DIMENSIONS === "undefined" ? null : SEARCH_DIMENSIONS,
+    nb: typeof nb === "function" ? nb : String, nbHtml: typeof nbHtml === "function" ? nbHtml : String,
     safeTeamPhoto: typeof safeTeamPhoto === "function" ? safeTeamPhoto : () => null,
     catalogOp: typeof catalogOp === "function" ? catalogOp : p => p.use === "commercial" ? "business" : p.operation,
     listingVideoUrl: typeof listingVideoUrl === "function" ? listingVideoUrl : () => null});

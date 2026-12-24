@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
+import pages from "../../site/pages.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { homePage, sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
@@ -134,6 +135,8 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
     if (u.pathname !== p.path) linked.add(u.pathname);
   }
+  // The alerts are offered only while they are open: the home page, the catalogue and the registration ask first.
+  if (pages.homeHtml({ PUB: [], TEAM: [], savedSearches: true }).includes('href="/alerts"')) linked.add("/alerts");
   for (const p of PAGES) assert.ok(linked.has(p.path), `nothing links to ${p.path}`);
 });
 
@@ -300,9 +303,15 @@ test("the median at the end of /sell is the one of the table in /valuations", ()
   assert.ok(sell.querySelector(".closing").textContent.includes(row.querySelector("td").textContent));
 });
 
+test("the pages of businesses are in the darker blue, and no other", async () => {
+  const live = world(), dark = [];
+  for (const p of PAGES) if ((await contentPage(req(p.path), live, p)).trade) dark.push(p.path);
+  assert.deepEqual(dark.sort(), ["/properties/commercial", "/sell-a-business"]);
+});
+
 test("/sell-a-business lists what we sell today and /landlords shows what we let, and they say nothing without any or without D1", async t => {
   const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
-  const live = world(), rows = d => [...d.querySelectorAll(".board li a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
+  const live = world(), rows = d => [...d.querySelectorAll(".board li a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent.replace(/\u00a0/g, " "))]);
   live.DB.raw.prepare("UPDATE listings SET parish = 'St Helier', title = 'Café <b>Mar</b>' WHERE id = 'HE-C004'").run();
   live.DB.raw.prepare("UPDATE listings SET availability = 'sold' WHERE id = 'HE-R002'").run();
   const business = rows(await page(live, "/sell-a-business"));
@@ -313,10 +322,6 @@ test("/sell-a-business lists what we sell today and /landlords shows what we let
   t.mock.method(console, "error", () => {});
   for (const env of [live, { ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } }]) for (const path of ["/sell-a-business", "/landlords", "/about"])
     assert.equal((await page(env, path)).querySelector("#now, .board, .shown, .showing"), null, path);
-});
-
-test("the pages about businesses go in the darker blue", async () => {
-  for (const p of FIXED) assert.equal(!!(await contentPage(req(p.path), env, p)).trade, p.path === "/sell-a-business", p.path);
 });
 
 test("the privacy notice: every heading has its link beside it", () => {

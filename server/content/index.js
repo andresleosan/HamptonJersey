@@ -10,7 +10,6 @@
 //   type: "Service" | "AboutPage" | "ContactPage" | "Article" | "CollectionPage" | "WebPage",
 //   summary,                    one plain sentence for /llms.txt and for links from other pages
 //   op, empty,                  only on property categories: "sale" | "rent" | "business", and what to say without listings
-//   trade: true,                a page about businesses: the darker blue
 //   service, parts,             JSON-LD only: the kind of service, and the pages a collection holds
 //   html }                      what goes inside <main>, trusted markup written in this folder
 // Pages are written with page() in layout.js.
