@@ -19,7 +19,9 @@
 .kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
 .kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
 @media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
-.kinds [aria-current] { background: var(--white); color: var(--blue); margin-inline: -10px; padding-inline: 10px; }
+.kinds [aria-current] { gap: 6px; background: var(--white); color: var(--blue); margin-inline: -10px; padding-inline: 10px; }
+.kinds [aria-current] .num { white-space: nowrap; }
+.kinds [aria-current] .num::before { content: ""; display: inline-block; width: 6px; height: 12px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 42deg; } /* the tick of what is chosen in a form */
 .narrow { display: flex; gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 16px; } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
 .narrow > * { flex: 1 1 0; min-width: 0; }
 @media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
@@ -78,9 +80,9 @@
 .ask-us { display: grid; gap: 18px; margin: var(--s2) var(--m) 0 var(--start); padding-top: var(--s1); border-top: 1px solid var(--rule); }
 
 /* On a phone the photos under the first screen wait a second, out of their frames, while the page opens: a photo out of sight is
-   not asked for, and the first one gets the line to itself. */
+   not asked for, and the first one gets the line to itself. Only with JavaScript: without it, moving them brings WebKit down. */
 @keyframes wait { from, to { translate: 0 200%; } }
-@media (max-width: 599px) { #app:not([data-ready]) :is(.group + .group, li + li) .ph img { animation: wait 1s; } }
+@media (max-width: 599px) and (scripting: enabled) { #app:not([data-ready]) :is(.group + .group, li + li) .ph img { animation: wait 1s; } }
 
 @media (max-width: 899px) {
   .catalog { --start: var(--m); }
