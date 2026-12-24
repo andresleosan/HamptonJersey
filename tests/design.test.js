@@ -72,7 +72,7 @@ test("visible copy has no en or em dash", () => {
   for (const f of ["site/index.html", ...SHEETS, "site/pages.js", "site/apply.js"]) assert.doesNotMatch(code(read(f)), /[–—]/, f);
 });
 test("the script closes the menu at the width where the CSS unfolds it", () => {
-  const folded = +base.match(/@media \(max-width: (\d+)px\) \{\s*\.menu-btn, nav\.main \.nav-more \{ display: inline-flex; \}/)[1];
+  const folded = +base.match(/@media \(max-width: (\d+)px\) \{\s*\.menu-btn, nav\.main a\.nav-more \{ display: inline-flex; \}/)[1];
   assert.ok(read("site/nav.js").includes(`(min-width:${folded + 1}px)`));
 });
 test("the not-found page is a copy of the website's sprite, header and footer, on the same sheet", () => {

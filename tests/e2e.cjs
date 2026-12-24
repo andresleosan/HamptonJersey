@@ -403,7 +403,7 @@ async function listingUrls(browser) {
   // Review Focus 5: not found → its own state, with a way back to the listings.
   assert.equal((await page.goto(BASE + "p/HE-R999")).status(), 404);
   await page.waitForSelector("#app h1 >> text=This property is no longer available");
-  await page.click("#app >> text=Current properties");
+  await page.click("#app >> text=See our properties");
   await page.waitForSelector("#catalog #grid .card");
   assert.equal(new URL(page.url()).pathname, "/properties");
   // /p/<id>/ is the listing, without the slash; any other /p/… is not found (not the home page).

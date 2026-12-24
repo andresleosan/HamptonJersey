@@ -43,7 +43,7 @@ const shifts = [];
       const phone = await open(browser, 390, {javaScriptEnabled: false});
       for (const path of ["", "sell", "nothing-here"]) {
         await phone.goto(BASE + path);
-        assert.deepEqual([await phone.locator(".menu-btn").isVisible(), await phone.locator("#main-nav a:visible").count()], [false, 9], `/${path}`);
+        assert.deepEqual([await phone.locator(".menu-btn").isVisible(), await phone.locator("#main-nav a:visible").count()], [false, 12], `/${path}`);
         assert.ok(await phone.locator("h1").first().isVisible(), `/${path}`);
       }
       await phone.context().close();

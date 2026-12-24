@@ -280,7 +280,7 @@ test("/sell opens with the photo of a home for sale; without one, or without D1,
 
 test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {
   const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
-  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
+  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent.replace(/\u00a0/g, " "))]);
   live.DB.raw.prepare("UPDATE listings SET parish = 'St Helier', title = 'Café <b>Mar</b>' WHERE id = 'HE-C004'").run();
   live.DB.raw.prepare("UPDATE listings SET availability = 'sold' WHERE id = 'HE-R002'").run();
   const business = rows(await page(live, "/sell-a-business"));
