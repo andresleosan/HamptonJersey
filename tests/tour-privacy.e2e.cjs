@@ -11,45 +11,31 @@ const BASE = process.env.BASE;
       const page = await ctx.newPage(), requests = [], errors = [];
       await page.emulateMedia({reducedMotion:'reduce'});
       page.on('pageerror', e => errors.push(e.message));
-      await page.route('**/api/tours', route => route.fulfill({json:[
-        {title:'First tour',url:'https://my.matterport.com/show/?m=fixture1'},
-        {title:'Second tour',url:'https://player.vimeo.com/video/123?h=abc&dnt=0'}
-      ]}));
+      await page.route('**/api/listings', async route => { const answer = await route.fetch(), list = await answer.json();
+        await route.fulfill({response:answer, json:list.map(p => p.id === 'HE-R001' ? {...p, videoUrl:'https://player.vimeo.com/video/123?h=abc&dnt=0'} : p)}); });
       await page.route(/https:\/\/(my\.matterport\.com|player\.vimeo\.com|www\.youtube-nocookie\.com)\//, route => {
         requests.push(route.request().url());
         return route.fulfill({status:200,contentType:'text/html',body:'<!doctype html><title>Tour fixture</title>'});
       });
-      await page.goto(BASE); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.locator('#tour3d').waitFor();
-      await page.locator('#tour3d').scrollIntoViewIfNeeded();
-      assert.equal(await page.locator('#tour3d iframe').count(),0);
-      assert.equal(requests.length,0);
-      await page.evaluate(() => Object.defineProperty(navigator,'onLine',{value:false, configurable:true}));
-      await page.getByRole('button',{name:'Load Matterport tour'}).click();
-      assert.equal(await page.locator('#tour3d iframe').count(),0);
-      assert.equal(requests.length,0);
-      assert.match(await page.locator('#tour3d [role=alert]').textContent(), /offline/);
-      await page.evaluate(() => Object.defineProperty(navigator,'onLine',{value:true, configurable:true}));
-      await page.getByRole('button',{name:'Try again'}).click();
-      try { await page.locator('#tour3d iframe').waitFor({timeout:8000}); } catch (error) { console.error('home gate state',width,await page.evaluate(() => ({gate:document.querySelector('#tour3d .tour-gate')?.textContent,frame:!!document.querySelector('#tour3d iframe'),stage:document.querySelector('#tour3d .tour3d-stage')?.getBoundingClientRect().toJSON()}))); throw error; }
-      assert.equal(requests.length,1);
-      await page.locator('#tour3d input[value="1"]').focus();
-      await page.keyboard.press('Space');
-      assert.equal(await page.locator('#tour3d input[value="1"]').isChecked(),true);
-      assert.equal(await page.locator('#tour3d iframe').count(),0);
-      assert.equal(requests.length,1);
-      await page.getByRole('button',{name:'Load Vimeo tour'}).click();
-      await page.locator('#tour3d iframe').waitFor();
-      const vimeo = new URL(await page.locator('#tour3d iframe').getAttribute('src'));
-      assert.equal(vimeo.searchParams.get('dnt'),'1'); assert.equal(vimeo.searchParams.get('h'),'abc');
-      await page.getByRole('button',{name:'Unload tour'}).click();
-      assert.equal(await page.locator('#tour3d iframe').count(),0);
       await page.goto(BASE+'p/HE-R001'); await page.waitForSelector('#app[data-ready]', {state: 'attached'});
-      await page.evaluate(() => Object.defineProperty(navigator,'onLine',{value:true, configurable:true}));
+      const gate = name => page.getByRole('button',{name,exact:true}), frames = page.locator('#stage iframe');
       await page.locator('#tab-tour').click();
-      assert.equal(await page.locator('#stage iframe').count(),0);
-      const previous = requests.length;
-      await page.getByRole('button',{name:'Load Matterport tour'}).focus(); await page.keyboard.press('Enter');
-      await page.locator('#stage iframe').waitFor(); assert.equal(requests.length,previous+1);
+      assert.equal(await frames.count(),0); assert.equal(requests.length,0);
+      await page.evaluate(() => Object.defineProperty(navigator,'onLine',{value:false, configurable:true}));
+      await gate('Load Matterport tour').click();
+      assert.equal(await frames.count(),0); assert.equal(requests.length,0);
+      assert.match(await page.locator('#stage [role=alert]').textContent(), /offline/);
+      await page.evaluate(() => Object.defineProperty(navigator,'onLine',{value:true, configurable:true}));
+      await gate('Try again').focus(); await page.keyboard.press('Enter');
+      await frames.waitFor(); assert.equal(requests.length,1);
+      // Each provider asks for its own yes: going to the video leaves the tour and connects to nobody.
+      await page.locator('#tab-video').click();
+      assert.equal(await frames.count(),0); assert.equal(requests.length,1);
+      await gate('Load Vimeo video').click(); await frames.waitFor();
+      const vimeo = new URL(await frames.getAttribute('src'));
+      assert.equal(vimeo.searchParams.get('dnt'),'1'); assert.equal(vimeo.searchParams.get('h'),'abc');
+      await gate('Unload video').click();
+      assert.equal(await frames.count(),0);
       await page.locator('#tab-aerial').click(); assert.equal(await page.locator('#stage iframe').count(),0);
       await page.locator('#tab-tour').click(); assert.equal(await page.locator('#stage iframe').count(),0);
       const beforeZoom = await page.evaluate(() => innerWidth);
@@ -66,13 +52,11 @@ const BASE = process.env.BASE;
         const controlBounds = await loadTour.evaluate(el => { const r=el.getBoundingClientRect(), p=el.closest('.tour-gate').getBoundingClientRect(); return {top:r.top,bottom:r.bottom,parentTop:p.top,parentBottom:p.bottom}; });
         assert.ok(controlBounds.top >= controlBounds.parentTop-1 && controlBounds.bottom <= controlBounds.parentBottom+1, `tour button clipped: ${JSON.stringify(controlBounds)}`);
         if (process.env.E2E_SHOTS) { mkdirSync(process.env.E2E_SHOTS, {recursive:true}); execFileSync('python3',['tests/e2e-x11-screenshot.py',`${process.env.E2E_SHOTS}/pre11-tour-focus-${width}.png`,String(width),'900']); }
-        const dimensions = await page.evaluate(() => ({viewport:innerWidth, scroll:document.documentElement.scrollWidth, scrollX, client:document.documentElement.clientWidth, body:document.body.getBoundingClientRect().toJSON(), bodyScroll:document.body.scrollWidth, propertyChildren:[...document.querySelector('form.tour label.field').children].map(e=>({tag:e.tagName,width:e.clientWidth,scroll:e.scrollWidth,rect:e.getBoundingClientRect().toJSON(),overflow:getComputedStyle(e).overflowX})), overflowBoxes:[...document.querySelectorAll('body *')].filter(e=>e.scrollWidth>e.clientWidth+1 && getComputedStyle(e).overflowX==='visible' && !e.closest('.media-tabs,.opts.days')).slice(0,20).map(e=>({tag:e.tagName,classes:String(e.className).slice(0,50),label:e.matches('label.field') ? e.querySelector('span')?.textContent : undefined,width:e.clientWidth,scroll:e.scrollWidth})), scrollParents:[...document.querySelectorAll('.media-tabs,.opts.days')].map(e=>({kind:e.className,rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollWidth,client:e.clientWidth})), offenders:[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right + scrollX > innerWidth+2 && !e.closest('.media-tabs, .opts.days')).slice(0,16).map(e => ({tag:e.tagName, classes:String(e.className).slice(0,60), right:Math.round(e.getBoundingClientRect().right + scrollX)}))}));
+        const dimensions = await page.evaluate(() => ({viewport:innerWidth, scroll:document.documentElement.scrollWidth, scrollX, client:document.documentElement.clientWidth, body:document.body.getBoundingClientRect().toJSON(), bodyScroll:document.body.scrollWidth, overflowBoxes:[...document.querySelectorAll('body *')].filter(e=>e.scrollWidth>e.clientWidth+1 && getComputedStyle(e).overflowX==='visible' && !e.closest('.media-tabs,.opts.days')).slice(0,20).map(e=>({tag:e.tagName,classes:String(e.className).slice(0,50),label:e.matches('label.field') ? e.querySelector('span')?.textContent : undefined,width:e.clientWidth,scroll:e.scrollWidth})), scrollParents:[...document.querySelectorAll('.media-tabs,.opts.days')].map(e=>({kind:e.className,rect:e.getBoundingClientRect().toJSON(),scroll:e.scrollWidth,client:e.clientWidth})), offenders:[...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right + scrollX > innerWidth+2 && !e.closest('.media-tabs, .opts.days')).slice(0,16).map(e => ({tag:e.tagName, classes:String(e.className).slice(0,60), right:Math.round(e.getBoundingClientRect().right + scrollX)}))}));
         assert.ok(dimensions.scroll <= dimensions.viewport, `native zoom overflow ${width}: ${JSON.stringify(dimensions)}`);
-        const property = page.locator('#detail-slot select[name=prop]');
-        await property.focus();
-        assert.equal(await property.evaluate(el => document.activeElement === el), true, 'property selector remains keyboard-focusable');
-        assert.ok(await property.evaluate(el => { const r=el.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth+1; }), 'property selector fits the viewport');
-        if (process.env.E2E_SHOTS) { mkdirSync(process.env.E2E_SHOTS, {recursive:true}); execFileSync('python3',['tests/e2e-x11-screenshot.py',`${process.env.E2E_SHOTS}/pre11-property-focus-${width}.png`,String(width),'900']); }
+        const field = page.locator('#detail-slot input[name=name]');
+        await field.focus();
+        assert.ok(await field.evaluate(el => { const r=el.getBoundingClientRect(); return document.activeElement === el && r.left >= 0 && r.right <= innerWidth+1; }), 'the booking fields take the focus and fit the viewport');
         console.log(`PRE-11 ${width}: native zoom above 200% fits viewport PASS`);
       } finally {
         execFileSync('python3', ['tests/e2e-x11-zoom.py','reset']);

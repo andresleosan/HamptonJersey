@@ -61,13 +61,12 @@ async function newPage(ctx, viewport) {
 async function publicSite(browser) {
   const ctx = await browser.newContext();
   const page = await newPage(ctx, {width: 1280, height: 800});
-  await page.emulateMedia({reducedMotion: "reduce"}); // Keep the initial hero stable even on slow test hosts.
   // Spec §1: the counter carries no cookies, even when the browser has one for the site (e.g. staff signed in).
   await ctx.addCookies([{name: "probe", value: "1", url: BASE}]);
   const stats = [], statsCookies = [];
   page.on("request", r => r.url().endsWith("/api/stats") && stats.push(r.postDataJSON()) && statsCookies.push(r.allHeaders().then(h => h.cookie)));
   await page.goto(BASE);
-  await page.waitForSelector("#grid .card");
+  await page.waitForSelector("#portfolio .card");
   await shot(page, "home");
   assert.equal(await page.getAttribute("footer a.staff", "href"), "/admin/", "discreet staff link in the footer");
   const body = await page.textContent("body");
@@ -78,17 +77,15 @@ async function publicSite(browser) {
     while (texts.nextNode()) if (texts.currentNode.textContent.includes("·")) return false;
     return true;
   }), "home facts are separate items");
-  const hrefs = await page.$$eval("#grid .card", cs => cs.map(c => c.getAttribute("href")));
+  // The home page opens with one property and has a line for every other, by parish.
+  const hrefs = await page.$$eval('.parishes a[href^="/p/"]', as => as.map(a => a.getAttribute("href")));
   assert.ok(!hrefs.includes("/p/HE-R003"), "drafts are not public");
-  // Few listings: a showcase home (hero presents one property, every card shown, no search or filters).
   assert.deepEqual([...hrefs].sort(), ["/p/HE-C001", "/p/HE-R001", "/p/HE-R002", "/p/HE-R018", "/p/HE-R050"]);
-  assert.match(await page.textContent('#grid .card[href="/p/HE-R002"] .price'), /£1,900 pcm/);
-  assert.equal(await page.$("#quick"), null, "no search form with few listings");
-  assert.equal(await page.$("#tabs-region"), null, "no filter tabs with few listings");
-  assert.match(await page.textContent(".hero .slide:first-child h2"), /Le Bernage/);
-  await page.emulateMedia({reducedMotion: "no-preference"}); // Subsequent navigations still exercise tour autoplay and normal motion.
+  assert.match(await page.textContent('.parishes a[href="/p/HE-R002"]'), /£1,900 pcm/);
+  assert.match(await page.textContent(".hero h2"), /Le Bernage/);
   // PUB-22: the home's section is Properties with at most five cards and View all; the menu opens /properties.
-  assert.equal(await page.textContent("#portfolio h2"), "Latest properties");
+  assert.equal(await page.textContent("#portfolio h2"), "Latest properties, parish by parish");
+  assert.equal(await page.$$eval("#portfolio .card", cs => cs.length), 4);
   assert.equal(await page.getAttribute("#portfolio a.btn", "href"), "/properties");
   assert.equal(await page.getAttribute('#main-nav a:has-text("Properties")', "href"), "/properties");
   await page.click('#main-nav a:has-text("Properties")');
@@ -98,13 +95,13 @@ async function publicSite(browser) {
   assert.equal(await page.$("#portfolio"), null, "a page of its own, not the home page");
   const catalog = () => page.$$eval("#catalog #grid .card", cs => cs.map(c => c.getAttribute("href")).sort());
   assert.deepEqual(await catalog(), [...hrefs].sort(), "mixed at first: sales, rentals and businesses");
-  assert.deepEqual(await page.$$eval(".op-buttons a b", b => b.map(x => x.textContent)), ["Rent", "Buy", "Commercial", "International"]);
+  assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.firstElementChild.textContent)), ["Buy", "Rent", "Commercial", "Outside Jersey"]);
   await shot(page, "properties");
   await page.click('.op-buttons a[data-op="rent"]');
   assert.deepEqual(await catalog(), ["/p/HE-R002"]);
   assert.equal(await page.getAttribute('.op-buttons a[data-op="rent"]', "aria-current"), "true");
   assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.getAttribute("href"))),
-    ["/properties/to-rent", "/properties/for-sale", "/properties/commercial", "/properties?region=international"], "real pages, for whoever has no JavaScript");
+    ["/properties/for-sale", "/properties/to-rent", "/properties/commercial", "/properties?region=international"], "real pages, for whoever has no JavaScript");
   assert.equal(new URL(page.url()).search, "?op=rent", "the choice is in the link");
   await page.click('.op-buttons a[data-op="rent"]');
   assert.equal((await catalog()).length, hrefs.length, "pressing it again brings the mix back");
@@ -127,47 +124,12 @@ async function publicSite(browser) {
   await phone.goto(BASE + "properties");
   await phone.waitForSelector("#catalog #grid .card");
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll at 390");
-  assert.ok((await phone.$$eval(".op-buttons a", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 120), "stacked bands");
+  assert.ok((await phone.$$eval(".op-buttons a", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 44), "44px targets");
   await shot(phone, "properties-mobile");
   assert.deepEqual(phone.errors, []);
   await phone.close();
   await page.goto(BASE);
-  await page.waitForSelector("#grid .card");
-  assert.equal(await page.$$eval(".hero .slide", s => s.length), 5, "one slide per published listing");
-  assert.equal(await page.textContent("#hero-count"), "1 of 5");
-  assert.ok(await page.$eval('.hero-arrow[data-dir="-1"]', b => b.disabled));
-  await page.click('.hero-arrow[data-dir="1"]');
-  await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "2 of 5");
-  await page.$eval(".hero-track", t => { t.scrollLeft = t.clientWidth * 4; });
-  await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "5 of 5");
-  assert.ok(await page.$eval('.hero-arrow[data-dir="1"]', b => b.disabled));
-  await page.focus(".hero-track"); await page.keyboard.press("ArrowLeft");
-  await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "4 of 5");
-  assert.equal(await page.$eval(".hero-track", t => getComputedStyle(t).overscrollBehaviorX), "contain");
-  await page.waitForTimeout(8000);
-  assert.equal(await page.textContent("#hero-count"), "4 of 5", "no autoplay");
-  await page.mouse.move(400, 300); await page.mouse.wheel(0, 600);
-  await page.waitForFunction(() => scrollY > 0);
-  await page.$eval(".hero-track", t => { t.scrollLeft = 0; });
-  await page.waitForFunction(() => document.querySelector("#hero-count").textContent === "1 of 5");
-  await page.evaluate(() => new Promise((resolve, reject) => {
-    const track = document.querySelector('.hero-track'); let previous = track.scrollLeft, stable = 0, frames = 0;
-    const tick = () => { const current = track.scrollLeft; stable = Math.abs(current-previous)<0.5 ? stable+1 : 0; previous=current;
-      if (stable >= 12) return resolve(); if (++frames >= 240) return reject(new Error('Hero scrolling did not settle'));
-      requestAnimationFrame(tick);
-    }; requestAnimationFrame(tick);
-  }));
-  await page.click('.slide:first-child [data-book]');
-  await page.waitForFunction(() => document.querySelector('#book-slot select[name=prop]')?.value === 'HE-R001');
-  assert.equal(await page.inputValue("#book-slot select[name=prop]"), "HE-R001", "slide booking preselects it");
-  // The external tour waits for the visitor, including when it is scrolled into view.
-  assert.equal(await page.$("#tour3d iframe"), null);
-  await page.$eval("#tour3d", el => el.scrollIntoView({block: "center", behavior: "instant"}));
-  assert.equal(await page.$("#tour3d iframe"), null);
-  await clickWhenStill(page, page.getByRole('button', {name: 'Load Matterport tour'}));
-  await page.waitForSelector("#tour3d iframe");
-  assert.match(await page.getAttribute("#tour3d iframe", "src"), /my\.matterport\.com\/show\/\?m=JGPnGQ6hosj/);
-  await shot(page, "home-tour");
+  await page.waitForSelector("#portfolio .card");
 
   // I3: opening a listing counts a view; the counter answers 204 whether it counts or not.
   // An old #/p/<id> link (here opened from the home page, so without a reload) moves to /p/<id> (S1).
@@ -180,15 +142,15 @@ async function publicSite(browser) {
   assert.match(await page.textContent(".summary .interest"), /^2 people interested\s+Upcoming viewings, and those of the last 30 days that went well$/);
   assert.ok(await page.$eval(".summary .interest", el => el.nextElementSibling.matches(".btns")), "right above Book a viewing");
   assert.deepEqual(await page.$$eval(".media-tabs button", bs => bs.map(b => b.textContent)), ["Photos", "3D tour", "Aerial"]);
-  assert.equal(await page.$$eval("#thumbs button", b => b.length), 2, "two public photos; external one hidden");
+  assert.equal(await page.locator("#stage .stage-frame").count(), 2, "two public photos; external one hidden");
   assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/, "M6: detail opens on the chosen cover");
-  await page.click('#thumbs [data-i="1"]');
-  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/);
   assert.equal(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "alt"), "Kitchen");
   await page.click("[data-all]");
-  assert.equal(await page.textContent("#lb-count"), "2 / 2", "full-screen viewer opens on the current photo");
-  await page.keyboard.press("ArrowRight");
-  assert.equal(await page.textContent("#lb-count"), "1 / 2");
+  assert.equal(await page.textContent("#lb-count"), "2 photos", "the viewer opens on all of them");
+  await page.click('.lb-all [data-photo="1"]');
+  assert.equal(await page.textContent("#lb-count"), "2 of 2");
+  await page.keyboard.press("ArrowLeft");
+  await page.waitForFunction(() => document.querySelector("#lb-count").textContent === "1 of 2");
   await page.evaluate(() => { window.galleryClosed = new Promise(done => document.querySelector("#lightbox").addEventListener("close", () => done(true), {once: true})); });
   await page.keyboard.press("Escape"); await page.evaluate(() => window.galleryClosed);
   await page.click(".stage-nav.next");
@@ -202,14 +164,14 @@ async function publicSite(browser) {
   assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /A00003/);
   assert.match(await page.textContent(".detail"), /Property details[\s\S]*Oil-fired[\s\S]*Floor plans/);
   // Review Focus 3 (Jersey fields): a legacy tenure text that has no tenure type yet is still the listing's tenure.
-  assert.match(await page.textContent("dl.facts-list"), /TenureFreehold \/ share transfer/);
+  assert.match(await page.textContent(".stay .facts"), /TenureFreehold \/ share transfer/);
   assert.ok(await page.$("#calc"));
   assert.equal((await page.request.get(BASE + "media/A00005")).status(), 404, "external photo is private");
   assert.equal((await page.request.get(BASE + "media/A00009")).status(), 404, "draft photo is private");
   // Back home and to the same listing without reloading: no second view.
   await page.click("header .logo");
-  await page.waitForSelector("#grid .card");
-  await page.click('#grid .card[href="/p/HE-R001"]');
+  await page.waitForSelector("#portfolio .card");
+  await page.click(".hero-home");
   await page.waitForSelector(".summary h1");
   // A draft is not found (404 from the server, the not-found state on the page).
   assert.equal((await page.goto(BASE + "p/HE-R003")).status(), 404);
@@ -374,10 +336,10 @@ async function listingUrls(browser) {
   const ctx = await browser.newContext({permissions: ["clipboard-read", "clipboard-write"]});
   const page = await newPage(ctx, {width: 1280, height: 800});
   await page.goto(BASE);
-  await page.waitForSelector("#grid .card");
+  await page.waitForSelector("#portfolio .card");
   const before = await page.evaluate(() => (window.sameDocument = 1));
   // Review Focus 2: home → listing → a similar listing → Back → Back, all in one document, each at the top.
-  await page.click('#grid .card[href="/p/HE-R001"]');
+  await page.click(".hero-home");
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(new URL(page.url()).pathname, "/p/HE-R001");
   assert.equal(await page.title(), "3-bed house for sale in St Saviour · £779,000 · Le Bernage · Hampton Estates Jersey", "S8: tab title as the server's");
@@ -392,7 +354,7 @@ async function listingUrls(browser) {
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(new URL(page.url()).pathname, "/p/HE-R001");
   await page.goBack();
-  await page.waitForSelector("#grid .card");
+  await page.waitForSelector("#portfolio .card");
   assert.equal(new URL(page.url()).pathname, "/");
   assert.equal(await page.title(), "Estate Agents in Jersey since 1982 | Hampton Estates Jersey");
   await page.goForward();
@@ -411,7 +373,7 @@ async function listingUrls(browser) {
   await page.goBack();
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   await page.click("header .logo");
-  await page.waitForSelector("#grid .card");
+  await page.waitForSelector("#portfolio .card");
   await page.waitForFunction(() => location.pathname === "/" && !location.hash);
   assert.equal(await page.evaluate(() => window.sameDocument), before, "still no full reload");
 
@@ -472,7 +434,7 @@ async function listingUrls(browser) {
   await phone.goto(BASE + "p/HE-R001");
   await phone.waitForSelector(".share a");
   assert.equal(await phone.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0, "no horizontal scroll at 360px");
-  const boxes = await phone.$$eval(".share .btn", bs => bs.map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
+  const boxes = await phone.$$eval(".share :is(button, a)", bs => bs.map(b => { const r = b.getBoundingClientRect(); return [r.left, r.right, r.top]; }));
   assert.ok(boxes[0][2] === boxes[1][2] && boxes.every(([l, rt]) => l >= 0 && rt <= 360), JSON.stringify(boxes));
   await phone.$eval(".share", el => el.scrollIntoView({block: "center", behavior: "instant"}));
   await shot(phone, "listing-share-360", {fullPage: false});
@@ -623,18 +585,18 @@ async function admin(browser) {
   await page.getByRole("button", {name: "Restore", exact: true}).click();
   await page.waitForSelector("text=Restored as a draft.");
 
-  // Featured: the star in the table puts a listing in the home page's Featured section.
+  // Featured: the first star in the table opens the home page.
   await page.goto(BASE + "admin/#/listings");
   assert.equal(await page.getAttribute('tr:has-text("HE-R001") a:has-text("View on the website")', "href"), "/p/HE-R001", "the panel links to the listing's own URL");
   await page.click('tr:has-text("HE-R018") .star');
   await page.waitForSelector('tr:has-text("HE-R018") .star[aria-pressed=true]');
-  const fresh = async () => { const c = await browser.newContext(); const p = await c.newPage(); await p.goto(BASE); await p.waitForSelector("#grid .card"); return [c, p]; };
+  const fresh = async () => { const c = await browser.newContext(); const p = await c.newPage(); await p.goto(BASE); await p.waitForSelector("#portfolio .card"); return [c, p]; };
   d1("UPDATE listings SET published = 1, archived_at = NULL WHERE id IN ('HE-R002', 'HE-R004'); UPDATE media SET public = 1 WHERE listing_id = 'HE-C001' AND kind = 'photo'");
   let [hc, home] = await fresh();
-  assert.deepEqual(await home.$$eval(".feature h2", h => h.map(x => x.textContent)), ["Pathfield Road"], "only starred listings get a Featured block");
+  assert.equal(await home.textContent(".hero h2"), "Pathfield Road", "the starred listing opens the home page");
   await hc.close();
 
-  // Table: the visibility switch publishes/hides and the star adds a Featured block, without opening the editor.
+  // Table: the visibility switch publishes/hides and the star features a listing, without opening the editor.
   await page.goto(BASE + "admin/#/listings");
   await page.getByRole("group", {name: "Status"}).getByRole("button", {name: /^All/}).click();
   await page.click('tr:has-text("HE-R003") .switch');
@@ -645,14 +607,16 @@ async function admin(browser) {
   await page.waitForSelector('tr:has-text("HE-R003") .switch[aria-checked=false]');
   await page.click('tr:has-text("HE-R001") .star');
   await page.waitForSelector('tr:has-text("HE-R001") .star[aria-pressed=true]');
-  assert.equal(await page.textContent('tr:has-text("HE-R001") .star-no'), "2", "a new star goes last in the Featured section");
+  assert.equal(await page.textContent('tr:has-text("HE-R001") .star-no'), "2", "a new star goes last");
   [hc, home] = await fresh();
-  assert.deepEqual(await home.$$eval(".feature h2", h => h.map(x => x.textContent)), ["Pathfield Road"], "two stars: the first keeps the only Featured block");
+  assert.equal(await home.textContent(".hero h2"), "Pathfield Road", "two stars: the first still opens it");
   await hc.close();
   await page.click('tr:has-text("HE-R001") .star');
   await page.waitForSelector('tr:has-text("HE-R001") .star[aria-pressed=false]');
   d1("UPDATE listings SET published = 0 WHERE id IN ('HE-R002', 'HE-R004'); UPDATE media SET public = 0 WHERE listing_id = 'HE-C001' AND kind = 'photo'");
-  // PUB-22: the home page and the carousel start with the listing published last (hide, then show again).
+  // PUB-22: without stars, the home page opens with the listing published last (hide, then show again).
+  await page.click('tr:has-text("HE-R018") .star');
+  await page.waitForSelector('tr:has-text("HE-R018") .star[aria-pressed=false]');
   await page.click('tr:has-text("HE-R018") .switch');
   await page.getByRole("dialog").getByLabel("Reason").selectOption("data_correction");
   await page.getByRole("dialog").getByRole("button", {name: "Remove from website"}).click();
@@ -660,8 +624,7 @@ async function admin(browser) {
   await page.click('tr:has-text("HE-R018") .switch');
   await page.waitForSelector('tr:has-text("HE-R018") .switch[aria-checked=true]');
   [hc, home] = await fresh();
-  assert.equal(await home.getAttribute("#grid .card", "href"), "/p/HE-R018", "newest first on the home page");
-  assert.match(await home.textContent(".hero .slide:first-child h2"), /Pathfield/, "and the carousel starts with it");
+  assert.equal(await home.textContent(".hero h2"), "Pathfield Road", "without stars, the newest opens the home page");
   await hc.close();
   assert.equal(await page.$(".handle"), null, "no drag-to-order any more");
   // SPR-06 / SPR-07: Operation, Bedrooms, Price and 7-day filters, and the Checked / Matched / Interested columns.
@@ -721,14 +684,7 @@ async function admin(browser) {
   await page.click('[role=switch][aria-label="Visible on the website: Sample 3D tour"]');
   await page.waitForSelector("text=Tour hidden.");
   await shot(page, "admin-tours");
-  [hc, home] = await fresh();
-  await home.waitForSelector("#tour3d");
-  await home.$eval("#tour3d", el => el.scrollIntoView({block: "center", behavior: "instant"}));
-  assert.equal(await home.locator("#tour3d iframe").count(), 0);
-  await clickWhenStill(home, home.getByRole("button", {name: "Load YouTube tour"}));
-  await home.waitForSelector("#tour3d iframe");
-  assert.match(await home.getAttribute("#tour3d iframe", "src"), /youtube-nocookie\.com\/embed\/dQw4w9WgXcQ/, "home shows only the visible tour");
-  await hc.close();
+  assert.deepEqual((await (await page.request.get(BASE + "api/tours")).json()).map(t => t.title), ["Le Bernage walkthrough"], "only the visible tour is public");
   // F7-A Insights. The seed's website opens are a day and forty days old and this run's are today's, so 30 days holds
   // the first and the last, 90 days all of them (the -20 days bound keeps clear of the UTC/Jersey date edge).
   const views = where => JSON.parse(d1(`SELECT COALESCE(SUM(n), 0) AS n FROM daily_stats WHERE metric = 'view'${where}`))[0].results[0].n;
@@ -1039,21 +995,13 @@ async function webChatTabs(page) {
   });
   const vctx = await page.context().browser().newContext();
   const [one, two] = [await newPage(vctx, {width: 390, height: 844}), await newPage(vctx, {width: 1280, height: 800})];
-  // A navigation while WebKit is still loading availability raises a cancellation page error.
-  const bookingSettled = p => p.waitForFunction(() => {
-    const agents = document.querySelector("#book-slot .agents");
-    return agents && !agents.textContent.includes("Loading available times");
-  });
   await one.goto(BASE);
-  await bookingSettled(one);
   await one.evaluate(k => localStorage.setItem("hampton-chat", JSON.stringify({key: k, at: Date.now(), seen: 0})), keys[0]);
   await one.reload();
-  await bookingSettled(one);
   await one.getByRole("button", {name: /^Message us/}).click();
   const box = one.locator("dialog.chat");
   await box.getByText("Written in chat A").waitFor();
   await two.goto(BASE);
-  await bookingSettled(two);
   await two.evaluate(k => localStorage.setItem("hampton-chat", JSON.stringify({key: k, at: Date.now(), seen: 0})), keys[1]);
   await box.getByText("Written in chat B").waitFor();
   assert.equal(await box.getByText("Written in chat A").count(), 0, "the other tab's chat replaces this one, never mixed");
@@ -1076,8 +1024,6 @@ async function webChatRecovers(page) {
   const vctx = await page.context().browser().newContext();
   const visitor = await newPage(vctx, {width: 390, height: 844});
   await visitor.goto(BASE);
-  // Finish the independent availability request before reloading to simulate the chat outage.
-  await visitor.waitForSelector('#book-slot [name=time]:checked');
   await visitor.evaluate(k => localStorage.setItem("hampton-chat", JSON.stringify({key: k, at: Date.now(), seen: 0})), key);
   const drop = r => r.request().method() === "GET" ? r.abort("internetdisconnected") : r.continue();
   await visitor.route("**/api/chat", drop);

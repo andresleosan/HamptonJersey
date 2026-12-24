@@ -36,12 +36,14 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
         assert.equal(await page.locator('#detail-book').count(),0,id);
         const contact=page.locator('.summary').getByRole('link',{name:'Contact us'});
         assert.equal(await contact.count(),1,id);
-        assert.equal(await contact.getAttribute('href'),'/#team');
+        assert.equal(await contact.getAttribute('href'),'#detail-ask');
         await contact.focus();
         assert.equal(await contact.evaluate(node=>node===document.activeElement),true,id);
         await page.keyboard.press('Enter');
-        await page.waitForURL('**/#team');
-        assert.equal(await page.evaluate(()=>document.activeElement?.id),'team',id);
+        // The way to ask is on the listing's own page: nobody loses the home they were looking at.
+        assert.equal(await page.evaluate(()=>document.activeElement?.id),'detail-ask',id);
+        assert.equal(new URL(page.url()).pathname,'/p/'+id);
+        assert.ok(await page.locator('#detail-ask a[href^="tel:"]').isVisible(),id);
       }
       visibleFixtures=[listing(6,'For Sale',false)];
       await page.goto(BASE+'p/HE-R006');
