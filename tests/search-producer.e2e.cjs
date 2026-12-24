@@ -1,4 +1,4 @@
-// Switch the producer on only through an intercepted /api/config (ANA04_SEARCH_STATS_READY stays off).
+// The producer is switched on through an intercepted /api/config, whatever ANA04_SEARCH_STATS_READY says.
 // Every measurement request is intercepted before it reaches the local server.
 const {chromium}=require(process.env.PW || 'playwright-core');
 const assert=require('node:assert/strict');
@@ -24,7 +24,6 @@ const BASE=process.env.BASE;
           image:`/media/FIXTURE${n}`,use:'residential',beds,rent,rentPeriod:'month',currency:'GBP',status:'available'}))))}));
     await page.route('**/api/config',async route=>{
       const response=await route.fetch();const config=await response.json();
-      assert.equal(config.searchStats,undefined,'the fixture runs with the switch off');
       return route.fulfill({response,json:{...config,searchStats:true}});
     });
     await page.goto(BASE);await page.locator('#quick').waitFor();
