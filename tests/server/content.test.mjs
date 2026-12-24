@@ -260,14 +260,22 @@ test("a category when D1 fails: 503, never stored", async t => {
 test("/valuations: the form is in the HTML with the valuation chosen, what is required said, and the phone beside it", () => {
   const d = doc(PAGES.find(p => p.path === "/valuations")), form = d.querySelector("#request form.owner-form");
   assert.equal(form.querySelector("[name=valuation_requested]").checked, true);
+  assert.deepEqual([...new Set([...form.elements].map(c => c.name).filter(Boolean))], ["address", "operation", "name", "phone", "email", "valuation_requested"], "the home first");
   for (const name of ["name", "phone", "email", "address", "operation"]) {
-    const c = form.elements.namedItem(name), label = d.querySelector(`label[for="${c.id}"]`).textContent;
+    const c = form.querySelector(`[name=${name}]`), label = (d.querySelector(`label[for="${c.id}"]`) ?? c.closest("fieldset").querySelector("legend")).textContent;
     assert.ok(label.endsWith(c.required ? "(required)" : "(optional)"), label);
     if (c.hasAttribute("aria-describedby")) assert.ok(d.getElementById(c.getAttribute("aria-describedby")));
   }
   assert.equal(form.querySelector("button").disabled, true, "nothing can be sent before the script is there");
   assert.equal(form.method, "post");
   assert.ok(d.querySelector('#request a[href="tel:+441534727582"]'));
+  assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
+});
+
+test("/contact: the phone, the place of the viewing form and, without JavaScript, the phone and the email", () => {
+  const d = doc(PAGES.find(p => p.path === "/contact")), box = d.querySelector("#viewing [data-form=booking]");
+  assert.ok(box.querySelector('a[href="tel:+441534727582"]') && box.querySelector('a[href^="mailto:"]'));
+  assert.equal(d.querySelector(".phone-name").textContent, "01534 727582");
   assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
 });
 
@@ -278,4 +286,6 @@ test("the old addresses lead to pages that exist", async () => {
   const moved = JSON.parse(html.match(/const to = (\{.*?\})\[location\.hash/)[1]);
   assert.deepEqual(Object.keys(moved), ["#/apply", "#/privacy", "#/alerts"]);
   for (const path of Object.values(moved)) assert.ok(PAGES.some(p => p.path === path), path);
+  // The general viewing form left the home page (/#book) for /contact.
+  assert.match(html, /location\.hash === "#book"[\s\S]{0,120}\/contact\$\{location\.search\}#viewing/);
 });

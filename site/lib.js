@@ -31,14 +31,10 @@ const liveSummary = (lines, today) => lines.filter(l => {
 
 // Booking form, on GET /api/availability's slots: a negotiator's free times on a day.
 const freeTimes = (day, id) => (day?.slots[id] || []).filter(s => !s.booked).map(s => s.time);
-// The day and time the form shows as chosen. The wanted day stays while it has a free time, else the first day that
-// has one. With no wanted time (the form opening) the first free time is chosen; a wanted time that isn't free (taken
-// since, or not one of this negotiator's) leaves none, so the visitor picks it.
+// The day and time the form shows as chosen: the visitor's, while they are free. Nobody chooses for them.
 function pickSlot(days, id, want = {}) {
-  const day = days.find(d => d.date === want.date && freeTimes(d, id).length) || days.find(d => freeTimes(d, id).length);
-  if (!day) return {date: null, time: null};
-  const free = freeTimes(day, id);
-  return {date: day.date, time: !("time" in want) ? free[0] : free.includes(want.time) ? want.time : null};
+  const free = freeTimes(days.find(d => d.date === want.date), id);
+  return {date: free.length ? want.date : null, time: free.includes(want.time) ? want.time : null};
 }
 // Only well-formed negotiators, days and slots reach the page; slots are kept per negotiator in the answer.
 function parseAvailability(x) {

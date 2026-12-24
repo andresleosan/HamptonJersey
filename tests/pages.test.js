@@ -60,14 +60,14 @@ async function open(path, {main = drawn(path), raw = RAW, fail = false, tsKey = 
 }
 
 test("home drawn by the server: the booking form mounts on it, and nothing already on screen is redrawn, hidden or scrolled", async () => {
-  const {w, $, app, errors, scrolls, answer} = await open("/");
+  const {w, $, app, errors, scrolls, answer} = await open("/", {tsKey: "key"});
   const slide = $(".slide"), heading = $("#team h2"), card = $("#grid .card");
   assert.ok(slide && card && $("h1"), "the content is in the page before any request answers");
   assert.equal($("#book-slot form"), null);
   slide.querySelector("a").focus();
   await answer();
   assert.deepEqual(errors, []);
-  assert.ok($("#book-slot form [name=time]:checked"), "booking mounted, with its times");
+  assert.ok($("#book-slot form [name=date]"), "booking mounted, with its days");
   assert.equal($("#q-max").options.length, 1, "the search is wired");
   assert.ok($("#tour3d .tour-gate"), "the tour is wired");
   assert.ok(slide === $(".slide") && heading === $("#team h2") && card === $("#grid .card"), "the same nodes");
@@ -129,7 +129,7 @@ test("the anti-spam script waits until the visitor gets near the form", async ()
   await answer();
   assert.ok($("#book-slot form .ts"));
   assert.equal(script(), null, "not for a visitor who only looks at the home page");
-  near("form.tour");
+  near("form.tour .ts");
   assert.ok(script());
   w.turnstile = {render: (el, o) => { el.textContent = o.sitekey; return "widget"; }};
   w.onTurnstile();
