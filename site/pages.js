@@ -335,25 +335,68 @@ function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
 }
 
 // ---------- a listing ----------
-// The same way on as site/404.html.
-const notFoundHtml = () => `<section class="lost sea"><h1>This property is no longer available</h1>
+// The same way on as site/404.html and, for whoever came for a home, the newest ones.
+const notFoundHtml = (PUB = []) => `<section class="lost sea"><h1>This property is no longer available</h1>
     <div class="split"><div class="side"><p class="lead">It may have been sold or let, or the link may be incomplete. You can carry on from here.</p></div>
     <ul class="body ledger"><li><a href="/properties"><b>Current properties</b><span>Homes and businesses</span></a></li>
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
-      <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></div></section>`;
+      <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></div></section>${otherHomes("Latest properties", homePicks(PUB, 3))}`;
+const otherHomes = (title, list, card1 = p => card(p)) => list.length ? `<section class="similar land" aria-labelledby="sim-h"><h2 class="heading" id="sim-h">${esc(title)}</h2>
+    <div class="similar-homes">${list.map(card1).join("")}</div></section>` : "";
+const photosOf = p => p.photos.length ? p.photos : [coverOf(p)];
 const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image)); // open on the chosen cover
-// Without the photo's caption until every published one is in English (HE-R1196's are in Spanish). To show them: revert this commit.
-const photoNote = ({photos}, i) => photos.length > 1 ? `Photo ${i + 1} of ${photos.length}` : "";
-// The Photos view: the stage, its note and the thumbnails, open on photo idx.
+// Without the photo's caption until every published one is in English (HE-R1196's are in Spanish).
+const photoNote = ({photos}, i) => photos.length > 1 ? `<span class="sr">Photo </span>${i + 1} of ${photos.length}` : "";
+// The Photos view, open on photo idx, and the bar under it. The page arrives with that photo alone, so nothing competes with it;
+// the browser adds the others to the track, each when its turn comes (photoStrip in site/index.html).
 function photoView(p, idx) {
-  const photos = p.photos.length ? p.photos : [{src: p.image, alt: p.title}], many = photos.length > 1;
-  return {many, stage: `<div class="stage-track" tabindex="0" aria-label="Property photos">${photos.map((f, i) =>
-      `<div class="stage-frame" data-photo="${i}">${foto(f, "wide", {first: i === idx})}</div>`).join("")}</div>` + (many ? `
-        <button type="button" class="stage-nav prev" data-step="-1" aria-label="Previous photo">‹</button>
-        <button type="button" class="stage-nav next" data-step="1" aria-label="Next photo">›</button>` : ""),
-    note: (photoNote(p, idx) && `<span>${esc(photoNote(p, idx))}</span>`) + (many ? `<button type="button" class="linkbtn" data-all>View all ${photos.length} photos</button>` : ""),
-    thumbs: many ? photos.map((f, i) =>
-      `<button type="button" data-i="${i}" aria-label="Show photo ${i + 1} of ${photos.length}" aria-pressed="${i === idx}"><img src="${esc(f.thumb)}" alt="" loading="lazy"></button>`).join("") : ""};
+  const photos = photosOf(p), step = (d, side, name, icon) =>
+    `<button type="button" class="stage-nav ${side}" data-step="${d}" aria-label="${name} photo" aria-disabled="${!photos[idx + d]}">${icono(icon)}</button>`;
+  return {stage: `<div class="stage-track" tabindex="0" role="region" aria-label="Property photos"><div class="stage-frame" data-photo="${idx}">${
+      foto(photos[idx], isUpright(p) ? "half" : "wide", {first: true})}</div></div>`,
+    bar: photos.length < 2 ? "" : `<div class="stage-bar" id="stage-bar">${step(-1, "prev", "Previous", "left")}${step(1, "next", "Next", "right")}<span class="num" id="stage-note" aria-live="polite">${
+      photoNote(p, idx)}</span><button type="button" class="linkbtn" data-all>View all<span class="sr"> ${photos.length} photos</span></button></div>`};
+}
+// Width by height. One not known counts as 4:3, the shape foto() keeps for it.
+const shape = f => { const size = sizeOf(f); return size ? size[0] / size[1] : 4 / 3; };
+const isUpright = p => photosOf(p).length === 1 && shape(photosOf(p)[0]) < 1; // one photo, and upright: an opening of its own
+// Photos in rows of one height, whole and in the panel's order: one, two, three and over again. Upright ones take less, so more
+// of them share a row. What is left at the end joins the row before; if that made it too thin, it takes from it until it can stand alone.
+function photoRows(photos) {
+  const rows = [], sum = row => row.reduce((n, f) => n + shape(f), 0), full = () => [1.2, 2.2, 3.7][(rows.length - 1) % 3];
+  for (const f of photos) { if (!rows.length || sum(rows.at(-1)) >= full()) rows.push([]); rows.at(-1).push(f); }
+  const last = rows.at(-1), before = rows.at(-2);
+  if (before && sum(last) < full()) {
+    if (sum(before) + sum(last) <= 4.7) before.push(...rows.pop());
+    else while (sum(last) < 1.2) last.unshift(before.pop());
+  }
+  return rows;
+}
+// Each photo is a link to its original: the viewer opens it instead, and without JavaScript it still opens. On a phone the
+// upright ones pair up, and one without a pair ("alone") takes the width of two.
+const rowsHtml = (p, rows) => { const tall = rows.flat().filter(f => shape(f) < 1), alone = tall.length % 2 && tall.at(-1);
+  return rows.length ? `<div class="rows">${rows.map(row => `<div class="row">${row.map(f =>
+    `<figure${shape(f) < 1 ? ` class="tall${f === alone ? " alone" : ""}"` : ""} style="--r:${shape(f).toFixed(3)}"><a href="${esc(f.src)}" data-photo="${p.photos.indexOf(f)}">${foto(f, row.length > 1 ? "half" : "wide")}</a></figure>`).join("")}</div>`).join("\n")}</div>` : ""; };
+// A listing's text, typed by hand as lines, in chapters: [{title, lines}], the first with one only if the text starts with it. A line that starts in lower
+// case carries on the one before. A chapter's title is a short line without a full stop over a whole paragraph.
+const ends = l => /[.!?:;…]["'”’)]*$/.test(l);
+function chapters(p) {
+  const lines = [], out = [{title: "", lines: []}];
+  for (const l of p.description) if (l.toLowerCase() === p.title.toLowerCase()) continue;
+    else if (lines.length && /^\p{Ll}/u.test(l) && !ends(lines.at(-1))) lines.push(`${lines.pop()} ${l}`); else lines.push(l);
+  lines.forEach((l, i) => !(l.length <= 40 && !ends(l) && lines[i + 1]?.length >= 100) ? out.at(-1).lines.push(l) : i ? out.push({title: l, lines: []}) : out[0].title = l);
+  return out;
+}
+const bullets = lines => lines.length ? `<ul class="bullets">${lines.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : "";
+// Paragraphs; two or more notes in a row (short lines without a full stop) are a list. lead: the first paragraph opens the text.
+function linesHtml(lines, lead) {
+  const note = l => /^[-•]/.test(l) || l.length < 120 && !ends(l);
+  let html = "";
+  for (let i = 0, n; i < lines.length; i = n) {
+    for (n = i; n < lines.length && note(lines[n]);) n++;
+    if (n - i > 1) html += bullets(lines.slice(i, n)); else { n = i + 1; html += `<p${lead && !html ? ' class="lead"' : ""}>${esc(lines[i])}</p>`; }
+  }
+  return html;
 }
 // The path to a listing, as shown and as in its BreadcrumbList. categories: the catalogue's own pages by choice, those that exist.
 const CATEGORY = {sale: "Homes for sale", rent: "Homes to let", business: "Commercial properties"};
@@ -370,98 +413,127 @@ const listingCrumbs = (p, categories) => { const op = L.catalogOp(p);
 const dutyHtml = p => p.region !== "jersey" || p.operation !== "sale" || p.use !== "residential" || isSold(p) || p.salePrice == null || p.currency !== "GBP"
   || !p.beds || p.beds > 9 || p.restriction === "first_time_buyer" || /lease/i.test(p.tenureType || p.tenure || "") || /lodging|guest ?house|hotel|block/i.test(p.type || "") ? "" :
   `<p class="duty">${{freehold: "Stamp duty", flying_freehold: "Stamp duty", share_transfer: "Land transaction tax"}[p.tenureType] || "Stamp duty (land transaction tax if it is a share transfer)"}: <b class="num">${esc(money(homeDuty(p.salePrice), "GBP"))}</b> at 2026 rates, if this will be your main home. Fixed charges, and any duty on a mortgage, are extra. <a href="/guides/buying-property-in-jersey#stamp-duty">How stamp duty works in Jersey</a></p>`;
+// What the panel's own fields don't hold and a buyer asks first: these rows of the property details go up beside the text.
+const KEY_FACTS = /^(floor area|land area|grounds|reception rooms|units|parking( spaces)?|listing|lease)$/i;
+const isYes = s => /^yes$/i.test(s.value.trim());
+const factsHtml = (rows, cls = "facts") => rows.length ? `<dl class="${cls}">${rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
+// Where each parish is in the island's drawing (index.html): x, y, width and height, for the opening that shows it close.
+const CLOSE = {"Grouville": [725, 371, 202, 244], "St Brelade": [36, 361, 352, 244], "St Clement": [646, 511, 244, 110], "St Helier": [482, 271, 213, 320], "St John": [345, -3, 255, 278], "St Lawrence": [378, 161, 175, 253],
+  "St Martin": [759, 160, 214, 250], "St Mary": [221, 53, 215, 195], "St Ouen": [0, 6, 305, 305], "St Peter": [114, 170, 295, 249], "St Saviour": [636, 232, 237, 306], "Trinity": [573, 43, 292, 302]};
+function whereHtml(p) {
+  if (p.region !== "jersey") return `<div class="where"><p class="parish">${esc(placeOf(p))}</p></div>`;
+  const box = isUpright(p) && CLOSE[p.parish], island = isla({on: [p.parish]});
+  return `<div class="where">${box ? island.replace(/viewBox="[^"]*"/, `viewBox="${box[0] - 20} ${box[1] - 20} ${box[2] + 40} ${box[3] + 40}"`) : island}<p class="parish">${esc(placeOf(p))}</p></div>`;
+}
+const EMAIL = "francopropertiesjersey@gmail.com";
 function detailHtml({PUB, TEAM, site, categories}, p) {
-  const shareUrl = `${site}/p/${p.id}`;
-  const agent = agentFor(p, TEAM);
+  const shareUrl = `${site}/p/${p.id}`, photos = photosOf(p), at = coverIndex(p), view = photoView(p, at), name = nameFit(p.title);
+  const agent = agentFor(p, TEAM), status = statusOf(p), count = (n, word) => n && `${n} ${word}${n === 1 ? "" : "s"}`;
   const canCalc = p.operation === "sale" && p.salePrice != null;
-  const cur = p.currency || "GBP";
-  const desc = p.description.filter(l => l.toLowerCase() !== p.title.toLowerCase());
-  const similar = comparables(p, PUB);
-  const listingFacts = [["Location", p.place], ...(p.exactAddress ? [["Exact address", p.exactAddress]] : []), ["Market", REGIONS[p.region]],
-    ["Tenure", TENURE[p.tenureType] || p.tenure], ["Housing", housingLabel(p)]].filter(([, v]) => v);
   // First-time buyer schemes concern purchases only.
   const restriction = p.restriction === "first_time_buyer" && p.operation !== "sale" ? null : RESTRICTION[p.restriction];
   // VIS-03 (§5.9): the real count of people interested, which the server sends only from 2. A sold house takes no viewings.
   const interest = isSold(p) ? null : p.interest;
-  const groups = p.specs.reduce((a, s) => ((a[s.group || "Details"] ||= []).push(s), a), {});
   const tabs = [["photo", "Photos"], ...(p.tourUrl ? [["tour", "3D tour"]] : []),
     ...(p.videoUrl ? [["video", "Video"]] : []), ...(p.aerial ? [["aerial", "Aerial"]] : [])];
-  const photos = photoView(p, coverIndex(p)), opening = sizeOf(p.photos[coverIndex(p)]); // the stage opens at that photo's shape
 
-  return `${crumbs(listingCrumbs(p, categories))}
-  <div class="wrap d-top">
-    <div class="listing-media">
-      ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
-        `<button role="tab" id="tab-${v}" data-v="${v}" aria-controls="stage" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${t}</button>`).join("")}</div>` : ""}
-      <div class="stage" id="stage"${opening ? ` style="--photo:${opening.join("/")}"` : ""} ${tabs.length > 1 ? 'role="tabpanel" aria-labelledby="tab-photo"' : ""}>${photos.stage}</div>
-      <div class="stage-note" id="stage-note" aria-live="polite">${photos.note}</div>
-      <div class="thumbs" id="thumbs">${photos.thumbs}</div>
-      ${p.photos.length > 1 ? `<dialog class="lightbox" id="lightbox" aria-label="Photos of ${esc(p.title)}">
-        <div class="lb-top"><span id="lb-count" class="num" aria-live="polite"></span><button type="button" class="lb-close" data-lb="close">Close</button></div>
-        <div class="lb-stage"><img id="lb-img" alt="">
-          <button type="button" class="lb-nav prev" data-lb="-1" aria-label="Previous photo">‹</button>
-          <button type="button" class="lb-nav next" data-lb="1" aria-label="Next photo">›</button></div>
-      </dialog>` : ""}
-    </div>
-    <section class="summary" aria-label="Summary">
-      <h1>${esc(p.title)}</h1>
-      <p class="place">${esc(headline(p))}</p>
-      <p class="price num">${esc(priceText(p))}</p>
-      ${dutyHtml(p)}
-      ${restriction ? `<span class="tag restrict">${esc(restriction)}</span>` : ""}
-      ${p.tags.length ? `<div aria-label="Property features">${p.tags.map(tag => `<span class="tag">${esc(tag)}</span>`).join(" ")}</div>` : ""}
-      ${p.beds || p.baths ? `<div class="keys num">${p.beds ? `<div><b>${p.beds}</b><span>Bedroom${p.beds === 1 ? "" : "s"}</span></div>` : ""}${p.baths ? `<div><b>${p.baths}</b><span>Bathroom${p.baths === 1 ? "" : "s"}</span></div>` : ""}</div>` : ""}
-      ${agent ? `<div class="agent-mini">${agent.photo ? `<img src="${esc(agent.photo)}" alt="">` : ""}<div><b>${esc(agent.name)}</b><div class="hint">${esc(agent.role)}</div>${agent.office ? `<div class="num">${telLink(agent.office, "Call ")}</div>` : ""}</div></div>` : ""}
-      <p class="src">Marketed by <a href="/about">Hampton Estates</a>, 42 Bath Street, St Helier</p>
+  // Beside the text. A row of the property details already said here is not said again below.
+  const key = p.specs.filter(s => KEY_FACTS.test(s.label) && !isYes(s)), tenure = TENURE[p.tenureType] || p.tenure, housing = housingLabel(p);
+  const listingFacts = [["Price", priceText(p)], ["Location", p.place === "Jersey" ? p.parish : p.place], ["Exact address", p.exactAddress], ["Type", p.type],
+    ...(key.length ? key.map(s => [s.label, s.value]) : [["Bedrooms", p.beds], ["Bathrooms", p.baths]]), ["Tenure", tenure]].filter(([, v]) => v).map(([k, v]) => [k, esc(v)]);
+  if (housing) listingFacts.push(["Housing", `${esc(housing)}. <a href="/guides/jersey-housing-qualifications">What it means</a>`]);
+  const highlight = p.specs.find(s => /^highlight$/i.test(s.group || ""));
+  const groups = Object.entries(p.specs.filter(s => s !== highlight && !key.includes(s) && !(s.label === "Tenure" && s.value === tenure))
+    .reduce((a, s) => ((a[s.group || "Details"] ||= []).push(s), a), {}));
+
+  // The text: its chapters, each with a row of photos after it, and the rest of the rows at the end.
+  const text = chapters(p), points = p.summary.map(l => l.replace(/^[-•]\s*/, "")).filter(l => l.toLowerCase() !== p.title.toLowerCase())
+    .map(l => l === l.toUpperCase() && /\p{L}{4}/u.test(l) ? l.charAt(0) + l.slice(1).toLowerCase() : l); // nobody is shouted at
+  const heading = text[0].title || (text.length > 1 && points[0]?.length <= 90 ? points.shift() : "About this property");
+  const others = photos.filter((_, i) => i !== at), rows = photoRows(others.slice(0, 12));
+  const noText = text.length === 1 && !text[0].lines.length;
+  const about = `<h2 class="heading">${esc(heading)}</h2>`;
+  const body = text.map((c, i) => `<div class="chapter">${!i && noText ? about + (points.length ? `<ul class="ways">${points.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "<p>Full particulars available from our office.</p>")
+    : `<div class="prose">${i ? `<h3 class="title">${esc(c.title)}</h3>` : about}${linesHtml(c.lines, !i)}${i ? "" : bullets(points)}</div>`}</div>
+    ${rowsHtml(p, i < text.length - 1 ? rows.slice(i, i + 1) : rows.slice(i))}`).join("\n");
+
+  // Others around its price; short of three, the rest of its kind.
+  const near = comparables(p, PUB), free = PUB.filter(x => x.id !== p.id && !isSold(x)), trade = isTrade(p);
+  const kin = free.filter(x => isTrade(x) === trade && (trade ? x.operation !== "rent" : x.operation === p.operation)).sort((a, b) => (b.region === p.region) - (a.region === p.region));
+  const similar = [...new Set([...near, ...(kin.length ? kin : free)])].slice(0, 3);
+  const similarTitle = near.length === similar.length ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : !kin.length ? "Current properties"
+    : trade ? "Other businesses for sale" : p.operation === "rent" ? "Other homes to let" : "Other homes for sale";
+  const gap = s => { const n = Math.round((amount(s) / amount(p) - 1) * 100); return n ? `${Math.abs(n)}% ${n < 0 ? "less" : "more"}` : "same price"; };
+
+  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""} sea" style="${[name.style, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
+  ${crumbs(listingCrumbs(p, categories))}
+  <div class="listing-media">
+    ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
+      `<button type="button" role="tab" id="tab-${v}" data-v="${v}" aria-controls="stage" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${t}</button>`).join("")}</div>` : ""}
+    <div class="stage" id="stage"${tabs.length > 1 ? ' role="tabpanel" aria-labelledby="tab-photo"' : ""}>${view.stage}</div>
+    ${view.bar}
+    <dialog class="lightbox sea" id="lightbox" aria-label="Photos of ${esc(p.title)}">
+      <div class="lb-top"><p><b>${esc(p.title)}</b><span class="num" id="lb-count" aria-live="polite"></span></p>${photos.length > 1 ? `<button type="button" class="linkbtn" data-lb="all">All photos</button>` : ""}<button type="button" class="linkbtn" data-lb="close">Close</button></div>
+      <div class="lb-stage"><div class="stage-track" tabindex="0" role="region" aria-label="Photo"></div>${photos.length > 1 ? `
+        <button type="button" class="lb-nav prev" data-step="-1" aria-label="Previous photo">${icono("left")}</button><button type="button" class="lb-nav next" data-step="1" aria-label="Next photo">${icono("right")}</button>` : ""}</div>
+      <div class="lb-all" hidden></div>
+    </dialog>
+  </div>
+  <div class="summary"><h1>${name.html}</h1>
+    <div class="summary-data"><p class="place">${esc(headline(p))}</p>
+      <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}</p>
+      ${p.beds || p.baths ? `<p class="keys">${[count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", ")}</p>` : ""}
+      ${restriction ? `<p class="restrict"><b>${esc(restriction)}</b></p>` : ""}
+      ${p.tags.length ? `<p class="tags">${esc(p.tags.join(", "))}</p>` : ""}
       ${interest ? `<p class="interest"><b>${interest} people interested</b> <span class="hint">Upcoming viewings, and those of the last 30 days that went well</span></p>` : ""}
-      <div class="btns">${!canBook(p) ? `<a class="btn" href="/#team" data-contact-team>Contact us</a>` : `<a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a>`}
-        ${p.tourUrl ? `<button class="btn ghost" type="button" data-go="tour">Open the 3D tour</button>` : ""}</div>
-      <div class="share"><button class="btn ghost" type="button" data-share>Share</button>
-        <a class="btn ghost" href="https://wa.me/?text=${esc(encodeURIComponent(`${p.title} ${shareUrl}`))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">WhatsApp</a>
-        <p class="hint" id="share-status" role="status" aria-live="polite"></p></div>
-    </section>
-  </div>
-  <div class="wrap detail">
-    <div><h2 class="sub">About this property</h2>
-      <div class="prose">${p.summary.length ? `<ul class="bullets">${p.summary.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : ""}
-        ${desc.map(l => `<p>${esc(l)}</p>`).join("") || (p.summary.length ? "" : "<p>Full particulars available from our office.</p>")}</div></div>
-    <div><h2 class="sub">Listing details</h2>
-      <dl class="facts-list">${listingFacts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl></div>
-    ${p.specs.length ? `<div class="full"><h2 class="sub">Property details</h2>
-      <div class="specs">${Object.entries(groups).map(([g, rows]) => `<div><h3>${esc(g)}</h3><dl>${rows.map(s =>
-        `<div><dt>${esc(s.label)}</dt><dd>${esc(s.value)}</dd></div>`).join("")}</dl></div>`).join("")}</div></div>` : ""}
-    ${p.floorplans.length ? `<div class="full"><h2 class="sub">Floor plans</h2><div class="plans">${p.floorplans.map(f =>
-      `<a href="${esc(f.src)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(f.src)}" alt="${esc(f.alt)}"></a>`).join("")}</div></div>` : ""}
-    ${canCalc ? `<div class="full"><h2 class="sub" id="mortgage">Mortgage calculator</h2>
-      <div class="calc" id="calc">
-        <div>
-          <label class="field"><span>Purchase price (${esc(cur)})</span><input id="c-price" type="number" min="10000" step="5000" value="${p.salePrice}"></label>
-          <div class="field"><div class="lbl"><label for="c-dep">Deposit</label><output id="o-dep" for="c-dep"></output></div><input id="c-dep" type="range" min="5" max="60" value="25"></div>
-          <div class="field"><div class="lbl"><label for="c-rate">Interest rate</label><output id="o-rate" for="c-rate"></output></div><input id="c-rate" type="range" min="1" max="9" step="0.05" value="4.6"></div>
-          <div class="field"><div class="lbl"><label for="c-term">Term</label><output id="o-term" for="c-term"></output></div><input id="c-term" type="range" min="5" max="35" value="25"></div>
-        </div>
-        <div class="result num"><div class="eyebrow">Estimated monthly repayment</div><div class="big" id="r-month"></div>
-          <div class="bar"><i id="b-p" style="background:var(--ink)"></i><i id="b-i" style="background:var(--bronze)"></i></div>
-          <div class="split"><div><span>Loan</span><b id="r-loan"></b></div><div><span>Total interest</span><b id="r-int"></b></div>
-            <div><span>Deposit</span><b id="r-dep"></b></div><div><span>Total repaid</span><b id="r-tot"></b></div></div>
-          <p class="hint">Indicative capital-and-repayment estimate. Excludes stamp duty and lender fees; your lender's offer will differ.</p>
-          ${agent && canBook(p) ? `<div><a class="btn ghost" href="#detail-book" data-scroll="detail-book">Talk to ${esc(agent.name.split(" ")[0])} about finance</a></div>` : ""}</div>
-      </div></div>` : ""}
-  </div>
-  ${similar.length ? `<section class="block" style="background:var(--mist)"><div class="wrap">
-    <div class="head"><div><h2>Around ${esc(priceLabel(p))} in ${esc(REGIONS[p.region])}</h2>
-      <p>Compared only with other ${p.use} listings ${{sale: "for sale", rent: "to let", business: "offered as businesses"}[p.operation]} in the same market.</p></div></div>
-    <div class="grid">${similar.map(s => { const gap = Math.round((amount(s) / amount(p) - 1) * 100); return card(s, {note: gap ? `${Math.abs(gap)}% ${gap < 0 ? "less" : "more"}` : "same price"}); }).join("")}</div>
-  </div></section>` : ""}
-  ${!canBook(p) ? "" : `<div class="mbar"><span class="price num">${esc(priceText(p))}</span><a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a></div>`}
-  ${!canBook(p) ? "" : `<section class="block" id="detail-book" tabindex="-1"><div class="wrap book">
-    <div><h2>Book a viewing</h2><p class="hint booking-hint">Choose your agent, the type of viewing and a slot that suits you.</p></div>
-    <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
+      <div class="btns">${!canBook(p) ? `<a class="btn" href="#detail-ask" data-scroll="detail-ask">Contact us</a>` : `<a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a>`}
+        ${p.tourUrl ? `<button class="btn ghost" type="button" data-go="tour">${icono("tour")}Open the 3D tour</button>` : ""}</div>
+      ${whereHtml(p)}</div></div>
+  </section>
+  <div class="split listing land"><div class="side sea"><div class="stay">
+    ${factsHtml(listingFacts)}
+    ${dutyHtml(p)}
+    ${agent ? `<div class="agent-mini">${portrait(agent, true)}<div><b>${esc(agent.name)}</b><br>${esc(agent.role)}<br>${telLink(agent.office || OFFICE, "Call ")}</div></div>` : `<p>${telLink(OFFICE, "Call ")}</p>`}
+    ${canBook(p) ? `<p class="btns again"><a class="btn ghost" href="#detail-book" data-scroll="detail-book">Book a viewing</a></p>` : ""}
+    <p class="hint">Marketed by <a href="/about">Hampton Estates</a>, 42 Bath Street, St Helier</p>
+    <div class="share btns"><button class="linkbtn" type="button" data-share>${icono("share")}Share</button>
+      <a class="link" href="https://wa.me/?text=${esc(encodeURIComponent(`${p.title} ${shareUrl}`))}" target="_blank" rel="noopener" aria-label="Share on WhatsApp">${icono("whatsapp")}WhatsApp</a>
+      <p class="hint" id="share-status" role="status" aria-live="polite"></p></div>
+  </div></div>
+  <div class="body">${body}
+    ${others.length ? `<div class="all-photos"><button class="btn ghost" type="button" data-all>${icono("photos")}View all ${photos.length} photos</button></div>` : ""}
+    ${canCalc ? `<div class="chapter"><details class="fold" id="mortgage"><summary><h2>Mortgage calculator</h2>${icono("down")}</summary>
+      <div class="calc" id="calc"><div class="calc-fields">
+          <label class="field"><span>Purchase price</span><input id="c-price" type="text" inputmode="numeric" autocomplete="off" value="${esc(money(p.salePrice, p.currency || "GBP"))}"></label>
+          <div class="field"><div class="lbl"><label for="c-dep">Deposit</label><output id="o-dep" for="c-dep" class="num"></output></div><input id="c-dep" type="range" min="5" max="60" value="25"></div>
+          <div class="field"><div class="lbl"><label for="c-rate">Interest rate</label><output id="o-rate" for="c-rate" class="num"></output></div><input id="c-rate" type="range" min="1" max="9" step="0.05" value="4.6"></div>
+          <div class="field"><div class="lbl"><label for="c-term">Term</label><output id="o-term" for="c-term" class="num"></output></div><input id="c-term" type="range" min="5" max="35" value="25"></div></div>
+        <div class="calc-result"><p>Estimated monthly repayment</p><p class="big num" id="r-month"></p><p class="sr" id="r-say" role="status"></p>
+          ${factsHtml([["Loan", "r-loan"], ["Total interest", "r-int"], ["Total repaid", "r-tot"]].map(([k, id]) => [k, `<span class="num" id="${id}"></span>`]))}
+          <p class="hint">Indicative capital-and-repayment estimate. Excludes stamp duty and lender fees; your lender’s offer will differ. The interest rate is only an example to start from.</p></div>
+      </div></details></div>` : ""}</div></div>
+  ${highlight ? `<section class="only-here sea"><p class="voice">${esc(highlight.value)}</p><div class="ph">${foto(photos.at(-1), "wide")}</div></section>` : ""}
+  ${groups.length ? `<section class="details land" aria-labelledby="det-h"><h2 class="heading" id="det-h">Property details</h2>
+    <div class="specs${groups.length > 1 ? " groups" : ""}">${groups.map(([g, list]) => `<div>${groups.length > 1 ? `<h3>${esc(g)}</h3>` : ""}${
+      factsHtml(list.filter(s => !isYes(s)).map(s => [s.label, esc(s.value)]))}${bullets(list.filter(isYes).map(s => s.label))}</div>`).join("")}</div></section>` : ""}
+  ${p.floorplans.length ? `<section class="details land" aria-labelledby="plans-h"><h2 class="heading" id="plans-h">Floor plans</h2>
+    <div class="plans">${p.floorplans.map(f => `<a href="${esc(f.src)}" target="_blank" rel="noopener">${foto(f, "half")}</a>`).join("")}</div></section>` : ""}
+  ${canBook(p) ? `<div class="mbar sea"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><a class="btn" href="#detail-book" data-scroll="detail-book">Book a viewing</a></div>
+  <section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay"><h2 class="viewing-title" id="detail-book-h">Book a viewing</h2>
+    <p>Choose your agent, the type of viewing and a slot that suits you.</p><p>Or call <a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p></div></div>
+    <div class="body" id="detail-slot">${bookByPhone}</div></section>`
+  : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${isSold(p)
+      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and our team will be in touch.</p><p><a class="btn" href="/register">Register your search</a></p>`
+      : `<h2 class="viewing-title" id="detail-ask-h">Ask about this property</h2><p>Viewings of this property cannot be booked online. Call us or send us an e-mail.</p>`}</div></div>
+    <div class="body"><div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
+      <div class="phones">${telLink(agent?.office || OFFICE)}<a href="mailto:${EMAIL}?subject=${esc(encodeURIComponent(`${p.title} (${p.id})`))}">${EMAIL}</a></div></div></div></section>`}
+  </article>
+  ${otherHomes(similarTitle, similar, s => card(s, {note: near.includes(s) ? gap(s) : ""}))}`;
 }
 
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
-  card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
+  card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, photosOf, coverIndex, photoView, photoRows, rowsHtml, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
