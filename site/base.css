@@ -174,35 +174,47 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
   nav.main.open { display: flex; transition: opacity var(--quick) var(--ease); }
   @starting-style { nav.main.open { opacity: 0; } }
   .top:has(nav.main.open) > .tel { visibility: hidden; } /* it is at the foot */
-  nav.main > a:not(.btn) { align-self: flex-start; min-height: 52px; font-size: clamp(2rem, 1.35rem + 2.8vw, 2.75rem); font-weight: 460; letter-spacing: -.03em; line-height: 1.1; }
-  nav.main .nav-kinds { display: flex; gap: 0 26px; margin: -4px 0 var(--t2); }
+  nav.main > a:not(.btn) { align-self: flex-start; min-height: clamp(50px, 7svh, 64px); font-size: clamp(2rem, 4.6svh, 2.75rem); font-weight: 460; letter-spacing: -.03em; line-height: 1.1; }
+  nav.main .nav-kinds { display: flex; flex-wrap: wrap; gap: 0 26px; margin: -4px 0 var(--t1); }
   .nav-kinds a, .nav-rest a { font-size: 1.125rem; }
-  nav.main .nav-rest { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(18px, 6vw, 40px); margin: var(--t2) 0 var(--t3); padding-top: var(--t2); border-top: 1px solid var(--rule); }
+  nav.main .nav-rest { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(18px, 6vw, 40px); margin: var(--t1) 0 0; padding-top: var(--t1); border-top: 1px solid var(--rule); }
   .nav-rest a { justify-self: start; }
-  nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t2) 20px; margin-top: auto; }
+  nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t1) 20px; padding-top: var(--t2); }
   .nav-end .btn { grid-column: 1 / -1; min-height: 60px; font-size: 1.1875rem; justify-content: center; }
   .nav-end .phone-lg { font-size: var(--size-title); }
   .nav-end p { justify-self: end; font-size: var(--size-hint); text-align: right; }
-  nav.main .island { display: block; position: absolute; z-index: -1; width: 190%; left: 34%; top: 22%; }
+  /* the island takes the room that is left between the links and the button, and goes when it is too little to be one */
+  nav.main .nav-isle { display: block; flex: 1 1 0; min-height: 0; container-type: size; }
+  .nav-isle .island { display: block; height: 100%; padding-top: var(--t3); }
+  @container (max-height: 130px) { .nav-isle .island { display: none; } }
   nav.main [aria-current]::after { left: auto; right: -18px; bottom: calc(50% - 5px); }
 }
-@media (min-width: 600px) and (max-width: 1240px) { /* and on its side, or on a tablet, the two halves */
+@media (min-width: 600px) and (max-width: 1240px) { /* on its side, two halves */
   nav.main.open { display: grid; grid-template: repeat(5, auto) 1fr / 1fr 1fr; column-gap: var(--s2); }
   nav.main > a, .nav-kinds { grid-column: 1; justify-self: start; }
   nav.main .nav-rest { grid-area: 1 / 2 / 4 / 3; align-self: start; margin: 0; padding: 0; border: 0; }
-  nav.main .nav-end { grid-area: 4 / 2 / 7 / 3; align-self: end; margin: 0; }
-  nav.main .island { width: 120%; top: 10%; }
+  nav.main .nav-end { grid-area: 4 / 2 / 7 / 3; align-self: end; }
+  nav.main .nav-isle { display: none; }
 }
-@media (min-width: 600px) and (max-width: 1240px) and (min-height: 700px) { nav.main > a:not(.btn) { min-height: 80px; font-size: 4rem; } nav.main .nav-kinds { margin-bottom: var(--t3); } .nav-kinds a, .nav-rest a { font-size: 1.25rem; } }
-@media (max-width: 1240px) and (max-height: 480px) { nav.main .island { width: 66%; left: 38%; } } /* nothing to scroll to under the last line */
+@media (min-width: 600px) and (max-width: 1240px) and (min-height: 700px) { /* a tablet: the links, the whole island and, at the foot, the way to us */
+  nav.main > a:not(.btn) { min-height: 72px; font-size: 3.5rem; }
+  nav.main .nav-kinds { margin-bottom: var(--t2); }
+  .nav-kinds a, .nav-rest a { font-size: 1.1875rem; }
+  nav.main .nav-rest { grid-row-end: 6; padding-top: var(--t1); }
+  nav.main .nav-isle { display: block; grid-area: 6 / 1 / 7 / 3; }
+  .nav-isle .island { padding-block: var(--s1); }
+  nav.main .nav-end { grid-area: 7 / 1 / 8 / 3; grid-template-columns: 1fr 1fr; gap: 0 var(--s2); }
+  .nav-end .btn { grid-area: 1 / 2 / 3 / 3; }
+  .nav-end p { justify-self: start; }
+}
 
 /* without JavaScript there is no button to press: the links are there, in lines under the logo */
 @media (max-width: 1240px) and (scripting: none) {
-  .menu-btn, .nav-end :is(.phone-lg, p), nav.main .island { display: none !important; }
+  .menu-btn, .nav-end :is(.phone-lg, p), nav.main .nav-isle { display: none !important; }
   nav.main { display: flex; position: static; order: 1; flex: 1 0 100%; flex-flow: row wrap; gap: 0 20px; padding: 0; }
   nav.main .nav-kinds, nav.main .nav-rest, nav.main .nav-end { display: contents; }
   .nav-end .btn { flex: none; width: auto; min-height: var(--hit); padding: 0 14px; font-size: 1.0625rem; }
-  nav.main > a, .nav-kinds a, .nav-rest a { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
+  nav.main a:not(.btn) { min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; letter-spacing: 0; }
 }
 
 /* ---------- breadcrumbs: one line, whatever the name ---------- */
@@ -318,14 +330,16 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
 .notice { padding: 16px 0 18px; border-block: 2px solid; }
 
 /* ---------- footer: the office, on its island ---------- */
-/* Two heights of one piece. Low: the south coast under one line. Whole: where a story ends, the home page, /about and /contact; their
-   own anchors say so (#team, #viewing), with nothing to mark. The coast meets the top edge a third of the way across, so after a page
-   that ends in a blue column nothing is cut in the middle of the blue. --x, --y: that point, in widths of the drawing; --h: from there to the sea. */
-.foot { --isle: 62vw; --x: .1255; --y: .401; --h: .228; display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) repeat(2, calc((100% + 2 * var(--m)) / 6)) minmax(0, 1fr); padding: 0 var(--m); }
-.foot-place { position: relative; grid-column: 1 / -1; display: flex; align-items: center; height: calc(var(--isle) * var(--h)); margin: 0 calc(-1 * var(--m)) var(--t2); padding: 0 var(--m); overflow: hidden; }
-.foot-place .island { position: absolute; max-width: none; width: var(--isle); left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
-.foot-place use { stroke-width: 1.6; }
-.foot-place .ring { fill: none; stroke: var(--ink); stroke-width: 3; }
+/* Two heights of one piece. Low: the address on one line and, beside it, the whole island. Whole height: where a story ends, the home
+   page, /about and /contact; their own anchors say so (#team, #viewing), with nothing to mark.
+   There the coast is cut by the end of the page before it, and meets that edge a third of the way across. After a part that is sea
+   too there would be no edge, only blue cut in the middle of blue, so the island is whole: --cut: 0.
+   --x, --y: where it meets the edge, in widths of the drawing; --h: from there to the sea. */
+.foot { --isle: calc(100vw / 3 - var(--m) - var(--s2)); display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) repeat(2, calc((100% + 2 * var(--m)) / 6)) minmax(0, 1fr); padding: 0 var(--m); }
+.foot-place { position: relative; grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; margin: 0 calc(-1 * var(--m)); padding: var(--s1) var(--m) var(--t2); overflow: hidden; }
+.foot-place .island { order: 1; width: var(--isle); }
+.foot-place use { stroke-width: 2.6; }
+:is(.foot-place, .nav-isle) .ring { fill: none; stroke: var(--ink); stroke-width: 3; }
 .office { position: relative; margin-left: -.031em; font-size: var(--size-group); font-weight: var(--weight-name); line-height: .88; letter-spacing: -.035em; white-space: nowrap; }
 .foot h2, .foot address p { display: flex; flex-wrap: wrap; align-content: center; gap: 0 .3em; min-height: var(--hit); }
 .foot h2 { font-weight: 600; font-size: var(--size-data); }
@@ -336,10 +350,12 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
 .foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--t2) calc(-1 * var(--m)) 0; padding: var(--t1) var(--m); border-top: 1px solid var(--rule); font-size: var(--size-small); }
 .foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .foot .legal a:last-child { margin-left: auto; }
-body:has(#team, #viewing) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
-body:has(#team, #viewing) .foot-place { margin-bottom: var(--s1); }
-body:has(#team, #viewing) .foot-place use { stroke-width: 1.3; }
-body:has(#team, #viewing) .office { width: min-content; font-size: 12.4vw; white-space: normal; }
+body:has(:where(#team, #viewing)) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
+body:has(:where(#team, #viewing)) .foot-place { height: calc(var(--isle) * var(--h)); margin-bottom: var(--s1); padding-block: 0; }
+body:has(:where(#team, #viewing)) .foot-place .island { position: absolute; max-width: none; left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
+body:has(:where(#team, #viewing)) .foot-place use { stroke-width: 1.3; }
+body:has(:where(#team, #viewing)) .office { width: min-content; font-size: 12.4vw; white-space: normal; }
+body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56vw; --x: -.134; --y: 0; --h: .64; }
 .office span { white-space: nowrap; }
 
 /* ---------- a page or a home that is not here: also site/404.html ---------- */
@@ -347,7 +363,7 @@ body:has(#team, #viewing) .office { width: min-content; font-size: 12.4vw; white
 .lost h1 { padding: clamp(14px, 3vw, 60px) var(--m) var(--s2); font-weight: var(--weight-name); margin-left: -.019em; font-size: clamp(2.75rem, 1rem + 8vw, 10rem); line-height: .9; letter-spacing: -.035em; max-width: 9.5em; text-wrap: balance; }
 .lost .split > :is(.side, .body) { padding-block: 0; }
 /* 404.html: the wrong number, struck out, and ours on its plate */
-.lost:has(.door) { min-height: calc(100svh - var(--top)); } /* the homes that come after it move nothing in sight */
+.lost:has(.door) { display: flex; flex-direction: column; justify-content: space-between; min-height: min(100svh - var(--top), 52rem); padding-bottom: var(--s2); } /* the homes that come after it move nothing in sight */
 /* three pieces on two axes: the number from the margin, our plate where the text starts, and the last line of the words on their foot */
 .door { display: grid; grid-template-columns: calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m)) auto minmax(0, 1fr); padding: var(--s1) var(--m) var(--s2); }
 .door p { display: contents; }
@@ -385,28 +401,38 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .split > .side { padding: var(--s2) var(--m); }
   .split > .body { padding: var(--s2) var(--m); }
   .stay { position: static; }
-  .foot { --isle: 150vw; --y: .391; --h: .238; grid-template-columns: 1.3fr 1fr 1fr; gap: 0 var(--s1); }
-  .foot-place { align-items: flex-end; }
-  .foot-place .island { left: -12vw; }
-  .office { font-size: 11vw; padding-bottom: .2em; }
+  .foot { grid-template-columns: 1.3fr 1fr 1fr; gap: 0 var(--s1); }
+  .foot-place { padding-top: var(--s2); }
+  .foot-place .island { display: none; } /* low, the address alone, from margin to margin */
+  .office { font-size: calc((100vw - 2 * var(--m)) / 5.87); }
   .foot address { grid-row: 2 / span 2; }
   /* the third list has no title to see, and goes along one line */
   .foot-firm { grid-column: 2 / -1; border-top: 1px solid var(--rule); }
   .foot-firm h2 { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .foot-firm ul { display: flex; flex-wrap: wrap; gap: 0 28px; }
-  body:has(#team, #viewing) .foot { --isle: 196vw; --y: .2826; --h: .345; }
-  body:has(#team, #viewing) .foot-place .island { left: -49vw; }
-  body:has(#team, #viewing) .office { width: auto; font-size: 17vw; }
+  body:has(:where(#team, #viewing)) .foot { --isle: 196vw; --y: .2826; --h: .345; }
+  body:has(:where(#team, #viewing)) .foot-place { align-items: flex-end; }
+  body:has(:where(#team, #viewing)) .foot-place .island { display: block; left: -49vw; }
+  body:has(:where(#team, #viewing)) .office { width: auto; padding-bottom: .2em; font-size: 17vw; }
+  body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: calc(100vw - 2 * var(--m)); --h: .98; }
+  body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot .island { left: var(--m); }
   .lost .split > .body { padding-top: 24px; }
   .door { grid-template-columns: auto 1fr; gap: var(--t3) 5vw; }
   .door :is(s, b) { font-size: 27.5vw; }
-  .lost .door h1 { grid-column: 1 / -1; padding: 0; }
+  .lost .door h1 { grid-column: 1 / -1; padding: 0; font-size: clamp(2.25rem, 8.4vw, 4.5rem); }
   body:has(.mbar) .btn.chat-btn { bottom: calc(84px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (max-width: 899px) {
   .people { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: var(--s2); padding: var(--s2) 0; }
   .people-say { grid-column: 1 / -1; padding-right: var(--m); }
   .people .person { padding-inline: var(--m); }
+}
+@media (max-width: 759px) { /* narrower, the e-mail would break beside the lists */
+  .foot { grid-template-columns: 1.1fr 1fr; }
+  .foot address, .foot-firm { grid-column: 1 / -1; grid-row: auto; }
+  .foot address { margin-bottom: var(--t2); } .foot address h2 { display: none; } .foot address p { min-height: 0; padding-block: 4px; } /* the address goes on from the large words */
+  .foot-firm { margin-top: var(--t1); }
+  .foot .legal { gap: 0 18px; }
 }
 @media (max-width: 599px) {
   .people { grid-template-columns: minmax(0, 1fr); }
@@ -419,11 +445,6 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .similar-homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .similar-homes .card > :not(.ph) { padding-inline: var(--m); }
   .logo svg { height: 42px; }
-  .foot { grid-template-columns: 1.1fr 1fr; }
-  .foot address, .foot-firm { grid-column: 1 / -1; grid-row: auto; }
-  .foot address { margin-bottom: var(--t2); } .foot address h2 { display: none; } .foot address p { min-height: 0; padding-block: 4px; } /* the address goes on from the large words */
-  .foot-firm { margin-top: var(--t1); }
-  .foot .legal { gap: 0 18px; }
   .menu-btn i { display: none; }
   .tel, .menu-btn { font-size: 1rem; }
   table.stack, table.stack :is(caption, tbody, tr, th, td) { display: block; }
@@ -471,16 +492,17 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   :root { --size-text: 10.5pt; --size-data: 10pt; --size-hint: 9pt; --size-small: 8.5pt; --size-lead: 12pt; --size-title: 14pt; --size-heading: 18pt; --size-voice: 20pt; --size-parish: 30pt; --size-group: 24pt; --s1: 5mm; --s2: 7mm; --s3: 10mm; --m: 0px; }
   .sea, .land, body { --bg: var(--white); --fg: var(--ink); --soft: var(--ink); --rule: #999; --chart: #ddd; --here: var(--ink); --here-fg: var(--white); }
   html, body { background: var(--white); }
-  .skip, nav.main, .tel, .nav-cta, .menu-btn, .crumbs, .btns, .share, form, .stage-bar, .mbar, .chat-btn, .toc, .similar, .own-home, .door p, .foot nav, .foot-place .island, .foot .legal, dialog { display: none !important; }
+  .skip, nav.main, .tel, .nav-cta, .menu-btn, .crumbs, .btns, .share, form, .stage-bar, .mbar, .chat-btn, .toc, .similar, .own-home, .door p, .foot nav, .foot-place .island, .foot .legal, .btn, dialog { display: none !important; }
+  .parts { visibility: hidden; height: 0; padding: 0; overflow: hidden; } /* gone, the first chapter would jump to the next sheet */
   .top { min-height: 0; padding: 0 0 6mm; color: var(--blue); }
   .named h1, .name { --size: 30pt; line-height: 1; }
   .split, .foot { display: block; }
   .stay { position: static; }
   .split > .side, .split > .body { padding: 0 0 6mm; }
-  .foot { padding: 6mm 0 0; border-top: 1pt solid; } .foot address { columns: 2; }
-  .foot-place { display: block; height: auto; margin: 0; padding: 0; } body .foot .office { width: auto; margin: 0; padding: 0; font-size: 14pt; letter-spacing: 0; }
+  .foot { padding: 6mm 0 0; border-top: 1pt solid; } .foot address { columns: 2; } .foot :is(h2, address p, address a) { min-height: 0; padding: 0 0 1mm; }
+  body .foot .foot-place { display: block; height: auto; margin: 0; padding: 0; } body .foot .office { width: auto; white-space: nowrap; margin: 0; padding: 0; font-size: 14pt; letter-spacing: 0; }
   .people { grid-template-columns: repeat(2, 1fr); padding: 4mm 0; } .people-say { grid-column: 1 / -1; } .portrait { width: 35mm; }
-  .ink { background: none; } .ink img { mix-blend-mode: normal; }
+  .ph, .ink { background: none; } .ink img { mix-blend-mode: normal; }
   h1, h2, h3 { break-after: avoid; } figure, tr, .card, .foot, .facts > div { break-inside: avoid; }
   .sources a[href^="http"]::after { content: " " attr(href); overflow-wrap: anywhere; }
 }

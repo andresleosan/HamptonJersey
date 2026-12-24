@@ -285,7 +285,7 @@
 .home-name:focus-within::after { border-color: var(--here); box-shadow: 0 2px 0 var(--here), 0 4px 0 var(--here); }
 .home-go { grid-area: go; align-self: end; display: grid; gap: 14px; justify-items: start; padding: 0 var(--m) 0 var(--s2); }
 .and-yours { container-type: inline-size; grid-column: 1 / -1; margin: var(--s1) var(--m) 0; font-weight: var(--weight-name); line-height: .95; letter-spacing: -.035em; }
-.and-yours span { display: block; letter-spacing: -.035em; font-size: min(calc(100cqw / var(--w)), 24rem); white-space: nowrap; }
+.and-yours span { display: block; letter-spacing: -.035em; font-size: min(calc(100cqw / var(--w)), 30rem); white-space: nowrap; }
 
 .friday { padding: var(--s2) 0; }
 .friday-word { padding-left: var(--m); white-space: nowrap; font-size: calc((100vw - 2 * var(--m)) / var(--w)); font-weight: var(--weight-name); line-height: .8; letter-spacing: -.035em; }
@@ -575,5 +575,9 @@
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .friday { padding: 6mm 0; }
   .friday .split { margin: 0; }
+  .call-us { display: block; } /* a grid that does not fit goes whole to the next sheet and leaves this one empty */
+  .call-us h1 { font-size: 24pt; } .call-us .phone-name { display: block; margin: 3mm 0; padding: 0; line-height: 1; }
+  .closing .ink { width: 28mm; } .call-us .ink { width: 18mm; }
+  .year { break-inside: avoid; } .year b, .and-yours span { font-size: 36pt; } /* large on a screen, not on a sheet */
   .page-grid > .side, .cta-band, .duty, .friday-word, .call-us .island { display: none; }
 }

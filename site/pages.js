@@ -423,7 +423,7 @@ const notFoundHtml = (PUB = []) => `<section class="lost sea"><h1>This property 
     <div class="split"><div class="side"><p class="lead">It may have been sold or let, or the link may be missing a piece. Here is what we have today.</p></div>
     <ul class="body ledger"><li><a href="/properties"><b>See our properties</b><span>Homes and businesses</span></a></li>
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
-      <li><a href="tel:+441534727582"><b>Call us</b><span class="num">${OFFICE}</span></a></li></ul></div></section>${otherHomes("Latest properties", homePicks(PUB, 3))}`;
+      <li><a href="tel:+441534727582"><b>Call us</b><span class="num">${OFFICE}</span></a></li></ul></div></section>${otherHomes("On our books today", homePicks(PUB, 3))}`;
 const otherHomes = (title, list, card1 = p => card(p)) => list.length ? `<section class="similar land" aria-labelledby="sim-h"><h2 class="heading" id="sim-h">${esc(title)}</h2>
     <div class="similar-homes">${list.map(card1).join("")}</div></section>` : "";
 const photosOf = p => p.photos.length ? p.photos : [coverOf(p)];

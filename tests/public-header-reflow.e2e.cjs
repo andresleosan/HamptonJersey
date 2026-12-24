@@ -25,7 +25,7 @@ const BASE = process.env.BASE;
         assert.equal(await header.getByRole('button',{name:'Close',exact:true}).count(),1);
         assert.equal(await nav.getByRole('link',{name:'Properties',exact:true}).evaluate(el=>el===document.activeElement),true);
         // What someone looking to rent and an owner ask for are both there; nothing is smaller than a finger.
-        for (const name of ['Rent','Let','Free valuation','01534 727582']) assert.equal(await nav.getByRole('link',{name,exact:true}).isVisible(),true,name);
+        for (const name of ['Homes to rent','Let','Free valuation','01534 727582']) assert.equal(await nav.getByRole('link',{name,exact:true}).isVisible(),true,name);
         const small=()=>page.evaluate(()=>[...document.querySelectorAll('header.top a,header.top button')].filter(el=>el.checkVisibility({visibilityProperty:true}))
           .map(el=>[el.textContent.trim(),Math.round(el.getBoundingClientRect().width),Math.round(el.getBoundingClientRect().height)]).filter(([,w,h])=>w<44||h<44));
         assert.deepEqual(await small(),[]);
