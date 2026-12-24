@@ -30,7 +30,7 @@ export function validateSavedSearch(b) {
     return { errors: { form: "Invalid request" } };
   const errors = {}, email = emailAddress(b.email);
   if (!email) errors.email = "Enter a valid email address";
-  if (!["rent", "buy"].includes(b.operation)) errors.operation = "Choose To Let or To Buy";
+  if (!["rent", "buy"].includes(b.operation)) errors.operation = "Choose To rent or To buy";
   const [lo, hi] = BUDGET[b.operation] ?? BUDGET.buy;
   if (b.budget_max != null && !(Number.isInteger(b.budget_max) && b.budget_max >= lo && b.budget_max <= hi))
     errors.budget_max = `Enter a maximum from £${lo.toLocaleString("en-GB")} to £${hi.toLocaleString("en-GB")}`;
@@ -93,7 +93,7 @@ const NO_STORE = { "cache-control": "no-store" };
 async function create({ request, env }) {
   const policy = await savedSearchPolicy(env) ?? fail(503, "Property alerts are not available");
   const r = validateSavedSearch(await readJson(request, 4096));
-  if (r.errors) return json({ error: "Please check the highlighted fields.", fields: r.errors }, 400, NO_STORE);
+  if (r.errors) return json({ error: "Please check the marked answers.", fields: r.errors }, 400, NO_STORE);
   const v = r.value;
   if (v.notice_version !== policy.version) fail(409, "Privacy notice changed. Please reload and review it.");
   if (!(await verifyTurnstile(v.turnstile, env.TURNSTILE_SECRET, request.headers.get("cf-connecting-ip"), new URL(request.url).hostname)))

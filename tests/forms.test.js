@@ -63,7 +63,7 @@ test("valuation: a check that fails never takes away what the owner has written,
   assert.deepEqual([p.kept(), p.$("button[type=submit]").disabled], [ALL, false], "and it can be tried again");
   answer = () => OPEN; await p.send();
   assert.deepEqual(p.posts().map(a => [a.sent.privacy_version, a.sent.address]), [["v1", ALL[0]]]);
-  assert.match(p.$(".confirm").textContent, /Thank you, Alex Example\./);
+  assert.match(p.$(".confirm").textContent, /Thank you\. We\shave your request\./);
 });
 
 test("valuation: closed, it says whom to call; with something written, beside the button and without touching it", async () => {
@@ -86,7 +86,8 @@ test("valuation: without an answer the same request goes again under the same nu
   assert.equal(p.posts().length, 2, "changed details are not sent until the owner says so");
   p.write("name", "Alex Example"); await p.send();
   assert.equal(new Set(p.posts().map(a => a.sent.request_id)).size, 1);
-  assert.match(p.$(".confirm").textContent, /We will use07797 123456 or alex@example\.test.*Not right\? Call 01534 727582/, "the receipt says how we will answer");
+  assert.match(p.$(".confirm").textContent, /Your contact details07797 123456, alex@example\.test.*Not right\? Call 01534 727582/, "the receipt says how we will answer");
+  assert.ok(p.$(".confirm").textContent.includes("12\u00a0Example Road, St\u00a0Helier"), "a number and its street, St and its saint, stay together");
 });
 
 test("valuation: a privacy notice that changed meanwhile is said, and the next try carries the new one", async () => {
@@ -197,7 +198,7 @@ test("chat: a message without an answer is looked for in the conversation before
 test("chat: ending it can be undone where it is said, and deleting it is asked again, never in a window of the browser", async () => {
   const p = await chatPage((url, o) => o.method === "DELETE" ? [204, null] : [200, {listing: null, messages: [said(1, "visitor", "Hello")]}], {stored: true});
   p.pick("[data-end]");
-  assert.match(p.$(".chat-note").textContent, /gone from this device.*Undo/); assert.equal(p.w.localStorage.getItem("hampton-chat"), null);
+  assert.match(p.$(".chat-note").textContent, /removed from this device.*Undo/); assert.equal(p.w.localStorage.getItem("hampton-chat"), null);
   p.pick(".chat-note button"); await tick();
   assert.equal(p.w.document.querySelectorAll(".chat-log li").length, 1); assert.equal(JSON.parse(p.w.localStorage.getItem("hampton-chat")).key, "k");
   p.pick("[data-delete]"); assert.equal(p.asked.some(a => a.method === "DELETE"), false);

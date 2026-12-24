@@ -156,13 +156,14 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - **Se ve qué es cada cosa antes de tocarla:** en lo blanco con una raya debajo se escribe; lo que lleva marco se pulsa, y con un cuadro vacío dentro admite varias. Elegido es siempre azul con la marca.
 - **Lo escrito no se pierde nunca:** un fallo se dice junto a lo que falla, con «Your answers are still here», otro intento y el teléfono. Los envíos van con `postForm` (20 segundos como mucho) y `sending`. Si no hubo respuesta, no se invita a repetir algo que quizá llegó: la tasación reutiliza su número, la reserva mira si la hora ya está cogida y el chat busca el mensaje en la conversación.
 - Lo que pide datos encima de un formulario lleva la clase `before` (o es la `.lead`): desaparece con el recibo.
+- Un mensaje de fallo se entiende también fuera de su campo, en la lista de arriba: nombra lo que falla («The least cannot be more than the most you would pay») y se da en el paso donde está.
 - Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`).
 - Las horas de una visita son las de Jersey y lo dicen a quien tiene otro reloj.
 
 ## El registro
-- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo.
+- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo. En el teléfono, del paso 3 al último son dos líneas y «Show it all»; en el recibo vuelve a leerse entera.
 - Las respuestas de una pregunta son una rejilla con tantas columnas como respuestas (`n3`, `n5`…): ninguna queda sola y elegir no mueve nada.
-- Lo imprescindible se pregunta una vez, al final del paso 6, y solo de lo ya contestado.
+- Lo imprescindible se pregunta una vez, al final del paso 6, y solo de lo ya contestado. Los animales lo son siempre y salen los primeros en «Essential:». En la web no se dice «must-have»: esa palabra es del panel.
 - Quitar algo no pide permiso: se hace, se dice y se ofrece «Undo».
 - Lo personal no se guarda en la pestaña: cada paso lo dice, y al recargar se vuelve al primero que lo ha perdido.
 - Un local no pasa por los pasos de una casa (`home` en `STEPS`).

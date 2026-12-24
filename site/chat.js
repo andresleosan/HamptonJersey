@@ -137,7 +137,7 @@ function shell() {
   // Ending and deleting are kept apart from the conversation, each with what it does.
   dlg.innerHTML = `<div class="chat-top sea"><h2 class="title" id="chat-h">Message us</h2>
       <details class="chat-options" hidden><summary class="linkbtn">Options</summary><div class="land">
-        <button type="button" class="linkbtn" data-end>End chat</button><p class="hint">It goes from this device. We keep it, so we can still reply by email or phone.</p>
+        <button type="button" class="linkbtn" data-end>End chat</button><p class="hint">This removes the chat from this device. We keep a copy, so we can still reply by email or phone.</p>
         <button type="button" class="linkbtn" data-delete>Delete chat</button><p class="hint">Your messages and our replies are deleted for good.</p>
         <p class="sure" hidden><button type="button" class="linkbtn" data-sure>Yes, delete it</button> <button type="button" class="linkbtn" data-keep>Keep it</button></p></div></details>
       <button type="button" class="linkbtn chat-close">Close</button></div>
@@ -152,7 +152,7 @@ function shell() {
   dlg.querySelector("[data-end]").addEventListener("click", () => {
     const before = store, undo = Object.assign(el("button", "linkbtn", "Undo"), {type: "button"});
     options.open = false;
-    ended("This chat has gone from this device. We keep it, so we can still reply by email or phone.", {showWhenDisabled: true});
+    ended("The chat has been removed from this device. We keep a copy, so we can still reply by email or phone.", {showWhenDisabled: true});
     undo.addEventListener("click", () => { store = before; save(store); conversation(); refreshChat(); });
     body.querySelector(".chat-note").append(" ", undo);
   });

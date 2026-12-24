@@ -17,7 +17,7 @@ export const valuations = page({
   h1: "Free property valuations in Jersey",
   summary: "Free valuations for owners who are thinking of selling or letting a property in Jersey.",
   crumbs: [["Home", "/"], ["Free valuation", "/valuations"]],
-  lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge.",
+  lead: "Thinking of selling or letting? We will tell you what your property could achieve.",
   // Who answers, beside the form from the first moment; the form, drawn here so that it is in view before any script runs
   // (site/form-page.js makes it work); and what comes after sending it, under the faces or, on a phone, under the button. Over the
   // form, only for whoever comes from /sell, the home they named there (site/arrival.js).
@@ -25,13 +25,14 @@ export const valuations = page({
 <div class="faces">${team.map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div></section>
 <section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
 <div class="your-place sea" hidden><p class="voice"></p>${pages.isla({ pick: true })}<p class="named-home"><b class="flush"></b></p></div><script data-shell src="/arrival.js"></script>
-<h2 class="title" id="request-h">Ask for your free valuation</h2>
+<h2 class="title" id="request-h">Tell us about your property</h2>
 <noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
 <p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
+<p class="before hint">Selling a business? When we contact you, tell us first what you want kept private.</p>
 ${ownerForm(true)}
 </section>
 <section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
-${steps(["One of us gets in touch with you.", "We tell you what we think it could sell or let for, free of charge.", "You decide whether to sell, let or stay where you are."])}</section>
+${steps(["One of us gets in touch with you.", "We tell you what we think it could sell or let for.", "You decide whether to sell, let or stay where you are."])}</section>
 ${FORM_SCRIPT}`,
   chapters: true, aside: ["#request", "Free valuation"],
   sections: [
@@ -43,7 +44,7 @@ ${FORM_SCRIPT}`,
 ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Type of home", "Median price"], [["1-bedroom flat", 297000], ["2-bedroom flat", 465000], ["2-bedroom house", 560000], ["3-bedroom house", 709000], ["4-bedroom house", 1050000]].map(([home, price]) =>
     [home, bar(price, 1050000, `£${price.toLocaleString("en-GB")}`)]))}
 <p>Source: ${src("prices", "Statistics Jersey")}, published 5 November 2026. With 270 sales in the quarter, the figures can move from one quarter to the next. Homes restricted to first-time buyers and those sold through the affordable housing gateway are left out. Overall, prices were almost unchanged over the year.</p>` },
-    { id: "surveyor", h2: "Is an agent's valuation the same as a surveyor's?", toc: "Agent or surveyor", say: "Ours is an opinion, and it is free.",
+    { id: "surveyor", h2: "Is an agent's valuation the same as a surveyor's?", toc: "Agent or surveyor", say: "What it could sell for, and why.",
       answer: "No. An agent's valuation, like ours, is an opinion of the price a property should reach on the market, used to set an asking price or a rent. A surveyor's valuation is a formal report, usually paid for, which a mortgage lender or a court may ask for. A survey also looks at the building's condition.",
       body: `<p>You may meet both in one sale: ours at the start, and the one the buyer's lender may want once you have accepted an offer (${src("consultation", "consultation paper, October 2026")}). For a court case, an estate or a loan, ask your lawyer or lender what kind of report they accept before you order one.</p>` },
     { id: "ready", h2: "What should you have ready for a valuation?", toc: "What to have ready",

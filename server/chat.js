@@ -31,8 +31,8 @@ export function validateStart(b) {
   }
   if (!blank(b?.phone)) phone = (typeof b.phone === "string" && normalizePhone(b.phone)) || err("phone", "Enter a valid phone number");
   if (blank(b?.email) && blank(b?.phone)) {
-    err("email", "Enter an email address or a mobile number");
-    err("phone", "Enter an email address or a mobile number");
+    err("email", "Enter your email or your phone number");
+    err("phone", "Enter your email or your phone number");
   }
   if (b?.privacy !== true) err("privacy", "Tick the box once you have read the privacy notice");
   const first = text(b?.text, VISITOR_MAX) ?? err("text", `Write your message (up to ${VISITOR_MAX} characters)`);

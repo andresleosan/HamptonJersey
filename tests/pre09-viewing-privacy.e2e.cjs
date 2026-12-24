@@ -42,7 +42,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
           assert.ok(text.includes(phrase), `privacy notice is missing: ${phrase}`);
         assert.ok(!text.includes('Google Fonts'), 'the public website loads its own typefaces');
         assert.equal(await name.inputValue(), 'Synthetic visitor');
-        assert.equal(await form.getByRole('button', { name: path === 'contact' ? 'Request appointment' : 'Request viewing' }).count(), 1);
+        assert.equal(await form.getByRole('button', { name: path === 'contact' ? 'Request an appointment' : 'Request a viewing' }).count(), 1);
         await privacy.close();
       }
       await context.close();

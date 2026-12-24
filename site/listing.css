@@ -188,7 +188,6 @@
 .this-home .ph { aspect-ratio: 3 / 2; margin: 0 calc(-1 * var(--s1)) 18px calc(-1 * var(--m)); }
 .this-home .price { margin-top: 2px; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.2; }
 .viewing:has(.this-home) .viewing-home { display: none; }
-.viewing .viewing-title { font-size: clamp(2.25rem, 1.2rem + 2.6vw, 4.25rem); }
 /* no word left alone on its line */
 :is(.opening .place, .viewing-title, .viewing .stay > p, .fold .answer .hint) { text-wrap: balance; }
 .listing .facts dd { text-wrap: pretty; }

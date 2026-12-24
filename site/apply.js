@@ -1,4 +1,4 @@
-import { CRITERIA, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor, budgetLimitNote } from "./requirements.js";
+import { CRITERIA, hasAnswer, hasHouseholdPets, notApplicable, prioritiesFor } from "./requirements.js";
 // "Register your search" (spec §5), on its page /register (server/content/forms.js draws the page; form-page.js imports
 // this module). Values from the API or the visitor reach the page only through esc() or textContent.
 
@@ -12,7 +12,7 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // email is already on another contact: both only go to the team.
 export function showRegistrationConfirmation(body) {
   thanks(body, { title: "Thank you. We\u00a0have your search.", who: "team",
-    lead: "We will be in touch within one working day, and will ask about anything we need to check. A new search is active straight away. If you have registered before, we look at it with your earlier one first.",
+    lead: "We will be in touch within one working day, and will ask about anything we need to check. If this is your first search with us, it starts straight away. If you have registered before, we look at it with your earlier one first.",
     next: '<a class="btn ghost" href="/properties">See our properties</a>' });
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
@@ -98,7 +98,7 @@ function checkStep(i, a) {
     const slots = a.viewing_availability, i = badSlot(slots);
     if (i > -1) e.viewing_availability = wrongTimes(slots[i]) ? `Day and time ${i + 1}: choose when it starts and a later time when it ends` : `Day and time ${i + 1} overlaps another one`;
   }
-  if (has("operation")) missing("operation", "Choose to rent, to buy or both");
+  if (has("operation")) missing("operation", a.search_category === "commercial" ? "Choose one of the four options" : "Choose To rent, To buy or Both");
   if (has("search_category")) missing("search_category", "Choose what you are looking for");
   if (has('area_answer')) {
     if (!['selected','any','unknown'].includes(a.area_answer)) e.area_answer='Tell us where, or choose Not sure yet';
@@ -112,7 +112,7 @@ function checkStep(i, a) {
   }
   if (has('parking_spaces') && a.search_category !== 'commercial') {
     if (!String(a.parking_spaces ?? '').trim()) e.parking_spaces='Choose a number, None or Not sure';
-    if (!(a.pets ?? []).length) e.pets='Tell us about pets, or choose Not sure';
+    if (!(a.pets ?? []).length) e.pets='Tell us about pets, or choose Not sure yet';
   }
   if (has("household_children") && a.search_category !== "commercial" && a.household_children_status === "known")
     missing("household_children", "Enter how many children will live with you");
@@ -136,6 +136,11 @@ function checkStep(i, a) {
     else if (MONEY.includes(k) && typeof n === "string") e[k] = "Enter an amount in pounds, like 1,500";
     else if (INTS.includes(k) && typeof n === "string") e[k] = "Enter a whole number";
   }
+  if (has("budget_max") && a.search_category !== "commercial" && a.operation !== "both" && !e.budget_max) {
+    const [min, max, stretch] = [a.budget_min, a.budget_max, a.budget_stretch].map(number);
+    if (!e.budget_min && min != null && min > max) e.budget_min = "The least cannot be more than the most you would pay";
+    if (!e.budget_stretch && stretch != null && stretch < max) e.budget_stretch = "At a stretch, enter the same as the most you would pay, or more";
+  }
   if (has("bedrooms_max") && a.search_category !== "commercial") {
     for (const k of ["bedrooms_min", "bedrooms_max"]) {
       const n = number(a[k]);
@@ -143,17 +148,17 @@ function checkStep(i, a) {
     }
     const min = number(a.bedrooms_min), max = number(a.bedrooms_max);
     if (!e.bedrooms_min && !e.bedrooms_max && min != null && max != null && min > max)
-      e.bedrooms_max = "The most has to be the same as the least, or more";
+      e.bedrooms_max = "Your maximum cannot be fewer than your minimum";
   }
   if (has("area_min") && a.search_category === "commercial") {
     for (const k of ["area_min", "area_max"]) {
       const n = number(a[k]);
-      if (n != null && !(typeof n === "number" && n >= 0.01 && n <= 100000000)) e[k] = "Enter an area from 0.01 to 100,000,000";
+      if (n != null && !(typeof n === "number" && n >= 0.01 && n <= 100000000)) e[k] = "Enter a size in figures, like 1,500";
     }
     const min = number(a.area_min), max = number(a.area_max);
     if ((min != null || max != null) && !a.area_unit) e.area_unit = "Choose square metres or square feet";
     if (!e.area_min && !e.area_max && min != null && max != null && min > max)
-      e.area_max = "The most has to be the same as the least, or more";
+      e.area_max = "The largest size cannot be below the smallest";
   }
   return e;
 }
@@ -195,7 +200,7 @@ export function searchWords(a) {
     say(2, use && `, for ${use.length > 60 ? `${use.slice(0, 58).trim()}…` : use}`);
     say(2, unit && (from || to) && `, ${from && to ? `${from} to ${to}` : from ? `at least ${from}` : `up to ${to}`} ${unit}`);
     const rent = pounds(a.commercial_rent), buy = pounds(a.commercial_purchase), business = pounds(a.commercial_premium);
-    const most = [buy && `${buy} to buy`, rent && `${rent}${{ month: " a month", year: " a year" }[a.commercial_rent_period] ?? " in rent"}`, business && `${business} for the business`].filter(Boolean);
+    const most = [buy && `${buy} to buy`, rent && `${rent}${{ month: "\u00a0a\u00a0month", year: "\u00a0a\u00a0year" }[a.commercial_rent_period] ?? " in rent"}`, business && `${business} for the business`].filter(Boolean);
     say(4, most.length && `, up to ${listed(most, "and")}`);
   } else {
     const baths = number(a.bathrooms_min), extras = [a.parking_spaces !== "unknown" && parking(a), ...(a.outdoor ?? []).map(x => `a ${x}`)].filter(Boolean);
@@ -205,9 +210,9 @@ export function searchWords(a) {
     const pets = (a.pets ?? []).filter(k => ["cat", "dog", "other"].includes(k)).map(k => [k, Math.max(1, number(a[`pets_${k}`]) || 1)]);
     const others = pets.length > 1 ? ["another pet", "other pets"] : ["a pet", "pets"];
     say(3, pets.length && `, where ${listed(pets.map(([k, n]) => many(n, ...(k === "other" ? others : [`a ${k}`, `${k}s`]))), "and")} ${pets.length === 1 && pets[0][1] === 1 ? "is" : "are"} welcome`);
-    const least = pounds(a.budget_min), top = pounds(a.budget_max), stretch = pounds(a.budget_stretch), month = a.operation === "rent" ? " a\u00a0month" : "";
+    const least = pounds(a.budget_min), top = pounds(a.budget_max), stretch = pounds(a.budget_stretch), month = a.operation === "rent" ? "\u00a0a\u00a0month" : "";
     if (a.operation === "both") {
-      const most = [pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)} a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean);
+      const most = [pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)}\u00a0a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean);
       say(4, most.length && `, up to ${listed(most, "or")}`);
     } else say(4, top && `, ${least ? `${least} to` : "up to"} ${top}${month}${stretch ? ` (${stretch} at a stretch)` : ""}`);
     const lease = number(a.lease_term_months);
@@ -226,13 +231,14 @@ const NEED = {
   parking: a => capital(parking(a)),
   garden: () => "A garden", terrace: () => "A terrace", balcony: () => "A balcony",
   furnished: a => (a.furnished === "no" ? "Unfurnished" : "Furnished"),
-  budget: a => (a.operation === "both" ? "What you would pay" : `Up to ${pounds(a.budget_stretch) || pounds(a.budget_max)}${a.operation === "rent" ? " a month" : ""}`),
+  budget: a => `Up to ${a.operation === "both" ? listed([pounds(a.budget_max_rent) && `${pounds(a.budget_max_rent)}\u00a0a\u00a0month to rent`, pounds(a.budget_max_buy) && `${pounds(a.budget_max_buy)} to buy`].filter(Boolean), "or")
+    : `${pounds(a.budget_stretch) || pounds(a.budget_max)}${a.operation === "rent" ? "\u00a0a\u00a0month" : ""}${pounds(a.budget_stretch) && ", stretch included"}`}`,
   lease_term_months: a => `A lease of ${many(number(a.lease_term_months), "one month", "months")}`,
   move_in_date: a => `Ready for ${dayOf(a.move_in_date)}`,
   near: a => `Near ${String(a.near).trim()}`,
   children: () => "A home that suits children",
 };
-const KEEP = { area: "the parish", type: "the type of home", bedrooms: "the bedrooms", bathrooms: "the bathrooms", parking: "parking", garden: "the garden", terrace: "the terrace",
+const KEEP = { pets: "your pets", area: "the parish", type: "the type of home", bedrooms: "the bedrooms", bathrooms: "the bathrooms", parking: "parking", garden: "the garden", terrace: "the terrace",
   balcony: "the balcony", budget: "the budget", lease_term_months: "the lease", move_in_date: "the date", near: "being near", children: "room for children" };
 const answered = (key, a) => (key === "budget" && a.operation === "both" ? !!(pounds(a.budget_max_rent) || pounds(a.budget_max_buy)) : hasAnswer(key, a)) && !notApplicable(key, a);
 
@@ -241,6 +247,7 @@ const $ = (s, el) => el.querySelector(s);
 // The visitor's words: the options from the server say "To Let" and "To Buy", as the panel does.
 const OP_WORD = { rent: "To rent", buy: "To buy" };
 const PETS = { cat: "cats", dog: "dogs", other: "other pets" };
+const BUYER = { first_time: "A first-time buyer", nothing_to_sell: "A buyer with nothing to sell", needs_to_sell: "A buyer with a home to sell", cash: "A cash buyer" };
 
 export function renderApply(body, { esc, tsKey, tsReady }) {
   // Without its anti-spam check nothing can be sent: it is said before anybody writes a word.
@@ -280,8 +287,8 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   // the sea: in the blue column when there is one, over the parishes in one column.
   const wanted = list("parishes").map(([v, l]) => `<label><input type="checkbox" name="parishes_wanted" data-p="${esc(v.toLowerCase().replace(/ /g, "-"))}" value="${esc(v)}"><span>${esc(saint(l))}</span></label>`).join("");
   const island = document.getElementById("island")?.innerHTML ?? "";
-  const must = (key, words = "") => `<label class="check" hidden><input type="checkbox" data-must="${key}"${key === "budget" ? ' aria-describedby="budget-limit"' : ""}><span>${words}</span></label>`;
-  const forgets = what => `For your privacy, this page forgets ${what} if you reload it.`;
+  const must = (key, words = "") => `<label class="check" hidden><input type="checkbox" data-must="${key}"><span>${words}</span></label>`;
+  const forgets = what => `For your privacy, ${what} are cleared if you reload the page.`;
 
   const steps = [
     `<p class="hint">Skip anything marked optional.${alerts ? ' If you only want an email when a new home appears, there is a shorter form: <a class="num" href="/alerts">Email me new homes</a>.' : ""}</p>`
@@ -299,23 +306,23 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       + input("near", "Near somewhere in particular? (optional)", `maxlength="200" placeholder="Your work, a school"`),
     `<div data-category="residential">${group("property_types", "What type? (optional)", pills("property_types", list("property_types"), "checkbox"), "", "Choose as many as you like.")
       + group("bedrooms_min", "How many bedrooms, at least? (required)", pills("bedrooms_min", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]], "radio", true))
-      + `<details class="more-beds"><summary class="linkbtn">Add the most, or your ideal number</summary>${group("bedrooms_max", "Bedrooms, at most (optional)", pills("bedrooms_max", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]]))
+      + `<details class="more-beds"><summary class="linkbtn">Add a maximum or an ideal number</summary>${group("bedrooms_max", "Bedrooms, at most (optional)", pills("bedrooms_max", [[0, "Studio"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5"]]))
       + group("bedrooms_ideal", "Bedrooms, ideally (optional)", pills("bedrooms_ideal", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]]))}</details>`
       + group("bathrooms_min", "How many bathrooms, at least? (optional)", pills("bathrooms_min", [[1, "1"], [2, "2"], [3, "3+"]]))}</div>`
       + `<div data-category="commercial">${input("commercial_use", "What would you use it for? (optional)", 'maxlength="200"')
-      + `<div class="row-2 short">${input("area_min", "Least area (optional)", count)}${input("area_max", "Most area (optional)", count)}</div>`
+      + `<div class="row-2">${input("area_min", "Smallest size (optional)", count)}${input("area_max", "Largest size (optional)", count)}</div>`
       + group("area_unit", "Measured in (optional)", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
     group("parking_spaces", "How many parking spaces? (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio", true))
       + group("outdoor", "Any outdoor space? (optional)", pills("outdoor", list("outdoor"), "checkbox"))
       + group("furnished", "Furnished or unfurnished? (optional)", pills("furnished", list("furnished")), "rent")
-      + group("pets", "Do you have pets? (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row-2 short pet-count">${pets.map(([v, l]) =>
+      + group("pets", "Will pets live with you? (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure yet"]], "checkbox") + `<div class="row-2 short pet-count">${pets.map(([v, l]) =>
         `<div class="field" data-pet="${esc(v)}" hidden><label for="f-pets_${esc(v)}">How many ${esc(PETS[v] ?? l)}?</label>
           <input id="f-pets_${esc(v)}" name="pets_${esc(v)}" value="1" ${count}></div>`).join("")}</div><p class="hint" data-pets-mandatory hidden>We treat your pets as essential: we look for homes that take them.</p>`),
     `<div data-category="residential"><div data-both="no">${input("budget_max", money("The most you would pay", "required"), `${count} required`)
-      + `<div class="row-2">${input("budget_stretch", money("At a stretch", "optional"), count)}${input("budget_min", money("At least", "optional"), count)}</div>`}</div>`
+      + `<div class="row-2">${input("budget_stretch", money("At a stretch", "optional"), count)}${input("budget_min", money("The least you would pay", "optional"), count)}</div>`}</div>`
       + `<div class="row-2" data-both="yes">${input("budget_max_rent", "The most you would pay in rent, per month (required)", `${count} required`)}${input("budget_max_buy", "The most you would pay to buy (required)", `${count} required`)}</div>`
       + input("lease_term_months", "How long a lease, in months? (optional)", count, "rent")
-      + group("buyer_position", "What is your position? (optional)", pills("buyer_position", list("buyer_position")), "buy")
+      + group("buyer_position", "Which of these are you? (optional)", pills("buyer_position", list("buyer_position").map(([v, l]) => [v, BUYER[v] || l])), "buy")
       + group("mortgage_aip", "Do you have a mortgage agreed in principle? (optional)", pills("mortgage_aip", list("mortgage_aip")), "buy") + `</div>`
       + `<div data-category="commercial"><fieldset class="sums"><legend>The most you would pay</legend><div class="row-2">${input("commercial_purchase", "To buy (optional)", count)
       + input("commercial_premium", "For the business (optional)", count)
@@ -332,12 +339,12 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       + group("household_children_status", "Will children live with you? (optional)", pills("household_children_status", [["known", "Yes"], ["unknown", "Not sure yet"], ["not_applicable", "No"]]))
       + `<div data-children-count>${input("household_children", "How many children?", `${count} required`)}<div class="field" data-ages><p class="hint">Their ages help us suggest homes that suit all of you.</p><div class="children-ages" data-children-ages></div></div></div>
         <fieldset class="field essentials"><legend>What could you not do without? <i>(optional)</i></legend><p class="hint">These are your answers so far. Mark only what is essential: we treat the rest as nice to have.</p>
-        <div class="needs">${Object.keys(NEED).map(k => must(k)).join("")}</div><p id="budget-limit" class="hint" hidden></p></fieldset>`,
+        <div class="needs">${Object.keys(NEED).map(k => must(k)).join("")}</div></fieldset>`,
     `<p class="hint">${forgets("your details")}</p>`
       + input("name", "Full name (required)", `autocomplete="name" autocapitalize="words" maxlength="120" required`)
       + `<div class="row-2">${input("email", "Email (required)", `type="email" autocomplete="email" maxlength="254" required`)
       + input("phone", "Phone (required)", `type="tel" autocomplete="tel" required aria-describedby="h-phone"`,
-        "", "Outside the UK and the Channel Islands, start with + and the country code.")}</div>`
+        "", "Outside the UK and the Channel Islands? Start with your country code, like +33.")}</div>`
       + group("preferred_channel", "How should we contact you? (optional)", pills("preferred_channel", list("channels")))
       + `<div class="row-2">${input("best_time", "Best time to reach you (optional)", `maxlength="200" placeholder="Weekday mornings"`)
       + input("preferred_language", "Preferred language (optional)", `maxlength="80"`)}</div>`
@@ -361,8 +368,17 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   // The blue column writes the search down as it is told: a few words in large, each part a way back to its question, and the island.
   const page = body.closest("article"), side = page && $(".page-head > div", page), words = document.createElement("div");
   words.className = "apply-said none";
-  words.innerHTML = `<p class="sr">Your search so far. Each part leads back to its question.</p><p class="voice"></p><p class="keep"></p>${island && `<div class="pick-isle">${island}</div>`}`;
+  words.innerHTML = `<p class="sr">Your search so far. Each part leads back to its question.</p><p class="voice" id="said"></p><p class="keep"></p><button class="linkbtn" type="button" aria-controls="said" hidden>Show it all</button>${island && `<div class="pick-isle">${island}</div>`}`;
   side?.append(words);
+  // On a phone, from the third step on, the search is two lines, so that the question comes first; the rest is behind a button (forms.css).
+  const more = $("button", words), unfold = open => { words.classList.toggle("short", !open); more.setAttribute("aria-expanded", open); more.textContent = open ? "Show less" : "Show it all"; };
+  const fold = () => {
+    const folds = step > 1 && !sent, voice = $(".voice", words);
+    words.classList.toggle("folds", folds); unfold(!folds);
+    more.hidden = !folds || (voice.scrollHeight <= voice.clientHeight + 4 && !$(".keep", words).textContent);
+  };
+  more.addEventListener("click", () => unfold(words.classList.contains("short")));
+  words.addEventListener("focusin", e => { if (e.target !== more) unfold(true); }); // the keyboard never goes to a part that cannot be seen
   page?.classList.add("registering", "lights"); // a parish lights on the island from its button, wherever the island is
 
   const form = $("form", body), sets = [...form.querySelectorAll("fieldset.step")], last = sets.length - 1;
@@ -406,11 +422,12 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       if (!before.has(text)) el.className = "new";
       return el;
     }), sent || step === last ? "." : "…");
-    const keep = Object.keys(KEEP).concat("furnished").filter(k => $(`[data-must="${k}"]`, form)?.checked).map(k => KEEP[k] ?? NEED.furnished(a).toLowerCase());
+    const keep = Object.keys(KEEP).concat("furnished").filter(k => k === "pets" ? (a.pets ?? []).some(x => PETS[x]) : $(`[data-must="${k}"]`, form)?.checked).map(k => KEEP[k] ?? NEED.furnished(a).toLowerCase());
     $(".keep", words).textContent = keep.length ? `Essential: ${listed(keep, "and")}.` : "";
     const long = voice.textContent.length;
     words.dataset.size = long < 48 ? "s" : long < 130 ? "m" : "l";
     words.classList.toggle("none", !parts.length);
+    fold();
   };
   // Shows what fits the chosen operation and pets; hidden fields are not sent (toBody) and not checked.
   const sync = () => {
@@ -453,8 +470,6 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       row.hidden=!on; if (!on) el.checked=false; else if (NEED[key]) $("span",row).textContent=NEED[key](a);
     });
     $(".essentials", form).hidden = !$(".needs label:not([hidden])", form);
-    const limit=$('#budget-limit',form), limits=budgetLimitNote({...a,requirement_priorities:{values:{budget:$('[data-must=budget]',form).checked?'must':'preferred'}}});
-    limit.textContent=limits; limit.hidden=!limits;
     if ((a.parishes_excluded ?? []).length) $("details.more", form).open = true;
     if (a.bedrooms_max || a.bedrooms_ideal) $("details.more-beds", form).open = true;
     if (wide()) write(a);
@@ -616,7 +631,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     // What the server refuses brings the visitor back to the first step with something to put right.
     const fields = data?.fields && typeof data.fields === "object" ? data.fields : {}, at = STEPS.findIndex(s => s.fields.some(k => fields[k]));
     if (at >= 0 && at !== step) go(at, { focus: false });
-    const marked = errors.show(fields), sorry = !data ? "We couldn’t reach our server." : marked ? "Please check the highlighted fields." : Object.values(fields).join(". ") || String(data.error || "Something went wrong.");
+    const marked = errors.show(fields), sorry = !data ? "We couldn’t reach our server." : marked ? "Please check the marked answers." : Object.values(fields).join(". ") || String((r.status < 500 && data.error) || "We could not send it.");
     status.textContent = `${sorry.replace(/\.?$/, ".")} Your answers are still here.`;
     if (!marked) status.insertAdjacentHTML("beforeend", ` Please try again, or call ${CALL}.`);
   });
@@ -642,5 +657,5 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   gone = lost.filter(i => i > start); // still to be filled in again further on
   try { window.history.scrollRestoration = "manual"; } catch { /* the browser's own way */ }
   go(start, { focus: false, how: "replace" });
-  if (lost.length && start === Math.min(...lost)) tell("We kept your search. For your privacy, this page forgets your times, your household and your contact details when it is reloaded: please fill them in again from here.");
+  if (lost.length && start === Math.min(...lost)) tell("We kept your search. For your privacy, your viewing times, household and contact details were cleared: please fill them in again.");
 }
