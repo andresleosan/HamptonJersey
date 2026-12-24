@@ -1,10 +1,28 @@
-// The pages of text: nothing past the edge on a phone at 200 % zoom (195px); the list of contents, one line on a phone; and the
+// The pages of text: no name, figure or date broken inside at any width; nothing past the edge on a phone at 200 % zoom (195px); the list of contents, one line on a phone; and the
 // owner's home on /sell, which sends nothing. The guides and their calculator: guides.e2e.cjs. Isolated fixture only (npm run test:e2e:isolated).
 const assert = require("./loose-assert.cjs");
 const { chromium } = require(process.env.PW || "playwright-core");
 const BASE = process.env.BASE;
 const PATHS = ["sell", "landlords", "sell-a-business", "about", "contact", "guides", "guides/jersey-housing-qualifications", "guides/buying-property-in-jersey",
   "guides/jersey-landlord-rules", "privacy"];
+
+// Words that a line cuts in two: what ends at an ordinary space is one, "Gilberto Franco" with its space that does not break included.
+// A hyphen or a slash may part them, and an e-mail its <wbr>.
+const broken = root => {
+  const bad = [], walk = document.createTreeWalker(document.querySelector(root), NodeFilter.SHOW_TEXT), range = document.createRange();
+  while (walk.nextNode()) {
+    const node = walk.currentNode, el = node.parentElement;
+    if (!node.data.trim() || !el.checkVisibility() || el.closest("script, style, noscript, select, textarea") || [el, el.closest("thead"), el.closest("h2")].some(e => e && getComputedStyle(e).clipPath !== "none")) continue; // hidden from the eye
+    range.selectNodeContents(node);
+    if (new Set([...range.getClientRects()].map(r => Math.round(r.top))).size < 2) continue;
+    for (const m of node.data.matchAll(/[^ \n\t]+/g)) {
+      range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length);
+      const tops = [...range.getClientRects()].filter(r => r.width > 1).map(r => r.top);
+      if (Math.max(...tops) - Math.min(...tops) > 4 && !/[-/]/.test(m[0])) bad.push(m[0]);
+    }
+  }
+  return bad;
+};
 
 (async () => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
@@ -16,6 +34,24 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "contact", "guid
       assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => !e.closest(".sr, .island, .parts ul") && e.checkVisibility()
         && getComputedStyle(e.closest("thead") || e).clipPath === "none" && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
         .map(e => `${e.tagName} ${e.textContent.trim().slice(0, 30)}`)), [], `/${path} at ${width}`);
+    }
+
+    // The two of us are named on all of these: at every width of a screen, from the narrowest phone, no line cuts a name, a figure or a date. Of the front page, only
+    // the part that names us.
+    const cut = {};
+    for (const path of ["", "sell", "landlords", "sell-a-business", "about", "contact", "valuations"]) {
+      await page.setViewportSize({ width: 320, height: 768 }); await page.goto(BASE + path); await page.evaluate(() => document.fonts.ready);
+      for (let width = 320; width <= 1920; width += 40) {
+        await page.setViewportSize({ width, height: 768 });
+        for (const word of await page.evaluate(broken, path ? "body" : "#team")) (cut[`/${path} ${word}`] ??= []).push(width);
+      }
+    }
+    assert.deepEqual(cut, {});
+    // On a laptop, with the bars of the browser too, the one button of the first screen of /sell is whole.
+    for (const [width, height] of [[1366, 768], [1366, 650], [1280, 720], [1024, 768]]) {
+      await page.setViewportSize({ width, height }); await page.goto(BASE + "sell"); await page.evaluate(() => document.fonts.ready);
+      const end = await page.locator(".home-go .btn").evaluate(e => e.getBoundingClientRect().bottom);
+      assert.ok(end <= height, `the button of /sell ends at ${end} of ${height}`);
     }
 
     // /sell opens with the owner's home: no parish chosen; its name and its parish are written as large as they fit, on the page alone, and

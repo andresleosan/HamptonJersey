@@ -1,21 +1,20 @@
 // The pages that are a form: /register and /alerts. The server sends what they are for and the phone; site/form-page.js
 // draws the form. (The valuation form has its place on /valuations, in services.js.)
-import { FORM_SCRIPT, PHONE, TEL, byline, crumbsNav, link } from "./layout.js";
+import { FORM_SCRIPT, PHONE, TEL, crumbsNav, link } from "./layout.js";
 import pages from "../../site/pages.js";
 
 const updated = "2026-12-24";
 const CALL = `<a class="num" href="${TEL}">${PHONE}</a>`;
 
 // form: the key of the form in site/form-page.js. after: what to read under it or, with beside, next to it under the heading. extra:
-// something of the server's the form uses. signed: who published it and when.
-const formPage = ({ lead, form, after, beside = false, extra = "", signed = true, ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land${beside ? " beside" : ""}">
+// something of the server's the form uses.
+const formPage = ({ lead, form, after, beside = false, extra = "", ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land${beside ? " beside" : ""}">
 <header class="page-head sea"><div>${crumbsNav(entry.crumbs)}
 <h1>${entry.h1}</h1>
 <p class="lead">${lead}</p></div></header>
 <div class="apply-body" data-form="${form}"><p class="hint" role="status">Loading the form…</p>
 <noscript><style>[data-form]>.hint{display:none}</style><p class="notice">This form needs JavaScript. Please call us on ${CALL} instead.</p></noscript></div>
-<div class="copy${beside ? " sea" : ""}"><section>${after}
-${signed ? byline(updated) : ""}</section></div>
+<div class="copy${beside ? " sea" : ""}"><section>${after}</section></div>
 </article>
 ${extra}
 ${FORM_SCRIPT}` });
@@ -30,7 +29,6 @@ export const register = formPage({
   lead: `Tell us what you want to rent or buy in Jersey, and we will look for homes and businesses that match. If you would rather talk, call ${CALL}.`,
   form: "apply",
   extra: `<template id="island">${pages.isla({ pick: true })}</template>`,
-  signed: false,
   after: `<h2 class="heading">After you send it</h2>
 <p>If this is your first search with us, it starts straight away. We will be in touch within one working day, and will ask about anything we need to check. The right place may not be on the market yet.</p>
 <p>You can also look through ${link("/properties", "the properties we have now")}.</p>`,

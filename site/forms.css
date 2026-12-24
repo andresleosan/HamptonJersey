@@ -98,9 +98,8 @@
 .with-form > :not(.ask) { grid-column: 1; }
 .with-form > .page-head { display: flex; flex-direction: column; gap: 22px; padding: 0; }
 .with-form .page-head > * { padding-inline: var(--m) var(--s1); }
-.with-form h1, .form-page h1 { font-weight: var(--weight-name); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
-.with-form h1 { font-size: clamp(2.125rem, 1rem + 2.15vw, 4.25rem); }
-/* /#/owners: nothing to keep beside the form, so the heading goes over it */
+.with-form h1, .form-page h1 { font-size: var(--size-side, 2.5rem); font-weight: var(--weight-name); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
+/* /#/owners: nothing to keep beside the form, so the heading goes over it (and without content.css, which has the size of the others) */
 .with-form:not(:has(.asked)) { display: block; }
 .with-form:not(:has(.asked)) .page-head { padding-block: var(--s2); }
 .with-form:not(:has(.asked)) .ask { padding-left: var(--m); }
@@ -154,7 +153,6 @@
 .form-page > .page-head { grid-area: 1 / 1 / span 2; display: block; padding: 0 0 var(--s2); }
 .form-page .page-head > div { display: flex; flex-direction: column; gap: 22px; }
 .form-page .page-head :is(h1, .lead) { padding: 0 var(--s1) 0 var(--m); }
-.form-page h1 { font-size: clamp(2.25rem, 1rem + 3.4vw, 5rem); }
 .apply-body { grid-area: 1 / 2; padding: var(--s2) var(--m) var(--s2) var(--s2); }
 .form-page .copy { grid-area: 2 / 2; padding: 0 var(--m) var(--s3) var(--s2); }
 .form-page:has(.confirm):not(.beside) .copy, .form-page:has(.apply-body > .empty) .copy { display: none; }
@@ -253,7 +251,6 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .ask .form { max-width: 38rem; }
   .with-form .page-head > *, .form-page .page-head :is(h1, .lead) { padding-inline: var(--m); }
   .form-page .page-head > div { gap: 10px; }
-  .with-form h1, .form-page h1 { font-size: clamp(2rem, 1.2rem + 3.4vw, 3rem); }
   .with-form .lead, .form-page .lead { font-size: var(--size-text); line-height: 1.45; }
   .ask, .apply-body { padding: 26px var(--m) var(--s2); }
   .your-place:not([hidden]) { margin: -26px calc(-1 * var(--m)) 26px; padding-inline: var(--m); }
