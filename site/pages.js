@@ -551,7 +551,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
 }
 
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
-  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
+  foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, widthOf, fillsPage, crumbs, ledger, cardLine, statusOf,
   card, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, otherHomes, photosOf, coverIndex, stageFrame, photoView, photoRows, rowsHtml, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
