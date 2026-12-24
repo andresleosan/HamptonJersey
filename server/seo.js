@@ -95,23 +95,47 @@ const HOME_TAGS = 'meta[name="description"], meta[name="robots"], meta[property^
 //   main   what goes inside <main id="app">: a string, or a function returning one (or its promise), so HEAD reads nothing.
 //   shell  true: a content page. The website's app is left out: its scripts, except those marked data-shell, and the sheets
 //          only it uses, marked data-app.
-export function withPageHead(html, page) {
+// sheet: href → the text of that style sheet, or null. The sheets are separate files to work on and travel inside the page:
+// as links, the first paint waited for one more round trip (0.4 s on a slow phone).
+export function withPageHead(html, page, sheet = async () => null) {
   const rw = new HTMLRewriter();
   if (page.head) rw.on(HOME_TAGS, { element: e => e.remove() });
   if (page.shell) rw.on("body script:not([data-shell]), .chat-btn, link[data-app]", { element: e => e.remove() });
-  if (page.headEnd) rw.on("head", { element: e => e.append(page.headEnd, { html: true }) });
+  if (page.headEnd) rw.on("head", { async element(e) { e.append(await withSheets(page.headEnd, sheet), { html: true }); } });
+  rw.on('link[rel="stylesheet"][href^="/"]', { async element(e) {
+    const css = e.removed ? null : await sheet(e.getAttribute("href"));
+    if (css) e.replace(`<style>${css}</style>`, { html: true });
+  } });
   // Any page that answers 200 lets a search result show its photos large.
   const head = [page.status === 200 && '<meta name="robots" content="max-image-preview:large">', page.head].filter(Boolean).join("\n");
   if (page.main) rw.on("main#app", { element: e => e.setInnerContent(streamed(page.main), { html: true }) });
   const body = rw
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
-    // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~12 KB.
+    // near the top of <head>: some preview robots read only the first bytes, and the CSS below is some 50 KB.
     .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (head) e.after(head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");
   return new Response(body, { status: page.status, headers: page.headers });
 }
+// The same for the links in a string of ours, which the rewriter does not read again.
+export async function withSheets(markup, sheet) {
+  for (const [link, href] of markup.matchAll(/<link rel="stylesheet" href="(\/[^"]+)">/g)) {
+    const css = await sheet(href);
+    if (css) markup = markup.replace(link, () => `<style>${css}</style>`);
+  }
+  return markup;
+}
+// Read once per deployment: a new one starts with this empty.
+const SHEETS = new Map();
+const sheetReader = ({ request, env }) => async href => {
+  if (!SHEETS.has(href)) {
+    const r = await env.ASSETS.fetch(new URL(href, request.url)).catch(() => null);
+    if (!r?.ok || !/^text\/css/.test(r.headers.get("content-type"))) return null; // the link stays and the browser asks for it
+    SHEETS.set(href, await r.text());
+  }
+  return SHEETS.get(href);
+};
 // A stream and not a string: the head, with its CSS, leaves before D1 answers.
 const streamed = main => new Response(new ReadableStream({ async start(c) {
   c.enqueue(new TextEncoder().encode(typeof main === "function" ? await main() : main)); c.close();
@@ -131,7 +155,7 @@ export async function servePage(ctx, label, build) {
     return new Response(r.body, { status: 503, headers });
   }
   countVisit(ctx, page.status); // the day's totals by source; never delays or breaks the page
-  return withPageHead(html, page);
+  return withPageHead(html, page, sheetReader(ctx));
 }
 
 // S6: the home page, the catalogue, the content pages and each live listing. listings: [{id, updated_at, ops}], ops the

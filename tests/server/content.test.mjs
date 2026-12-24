@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
-import { sitemapResponse } from "../../server/seo.js";
+import { sitemapResponse, withSheets } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
 import { longDate } from "../../server/content/layout.js";
 import { HSTS, publicPage } from "../../server/public-page.js";
@@ -256,6 +256,11 @@ test("a category when D1 fails: 503, never stored", async t => {
   const r = await onRequestGet({ request: req("/properties/for-sale"), env: env503, next: () => assert.fail("the page exists") });
   assert.deepEqual([r.status, r.headers.get("cache-control")], [503, "no-store"]);
   assert.equal(errors.mock.callCount(), 1);
+});
+
+test("a style sheet goes inside the page, and its link stays when it cannot be read", async () => {
+  const link = href => `<link rel="stylesheet" href="${href}">`, css = "a::after{content:'$& $1'}";
+  assert.equal(await withSheets(`${link("/a.css")}\n${link("/b.css")}`, async href => (href === "/a.css" ? css : null)), `<style>${css}</style>\n${link("/b.css")}`);
 });
 
 // ---------- the forms with a page of their own ----------

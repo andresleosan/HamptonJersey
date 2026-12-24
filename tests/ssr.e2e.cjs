@@ -26,6 +26,8 @@ async function open(browser, width = 1280, o = {}) {
 }
 // The page asks nobody else for anything until the visitor chooses to (a form, a tour).
 const offSite = page => { const urls = []; page.on("request", r => { if (new URL(r.url()).origin !== new URL(BASE).origin) urls.push(r.url()); }); return urls; };
+// The style sheets travel inside the page (server/seo.js withPageHead): a link left in it is one more wait before anything shows.
+const sheetLinks = page => page.locator('link[rel="stylesheet"]').count();
 const ready = page => page.waitForSelector("#app[data-ready]", {state: "attached"});
 
 const shifts = [];
@@ -54,6 +56,7 @@ const shifts = [];
       release(); await ready(page);
       assert.deepEqual(await page.evaluate(() => ({same: kept.every(el => el.isConnected), focus: document.activeElement.matches("#portfolio .btn"), y: scrollY})),
         {same: true, focus: true, y: at}, `${width}px: nothing redrawn or moved`);
+      assert.equal(await sheetLinks(page), 0, "no style sheet is asked for apart");
       if (width === 390) assert.deepEqual(asked, [], "no request leaves the website; the anti-spam check waits for the form");
       assert.ok(await page.evaluate(() => document.fonts.ready.then(() => document.fonts.check("16px Montserrat") && document.fonts.check("16px 'Tenor Sans'"))), "its own fonts");
       await page.waitForSelector("#book-slot [name=time]");
