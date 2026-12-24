@@ -1,5 +1,5 @@
 // ANA-10: staff see and download a listing's window poster QR; a scan opens the listing page and counts one aggregate
-// open; a listing no longer on the website opens "Property not found" and counts nothing; Insights totals the opens.
+// open; a listing no longer on the website opens the not-found page and counts nothing; Insights totals the opens.
 // Run only through test:e2e:isolated with the synthetic local fixture (ANA10_QR_OPENS_READY on in tests/run-e2e.cjs).
 const { chromium } = require(process.env.PW || 'playwright-core');
 const assert = require('node:assert/strict');
@@ -70,12 +70,12 @@ const { join, dirname } = require('node:path');
       await page.reload(); await page.locator('h1', { hasText: 'Le Bernage' }).waitFor(); await page.waitForTimeout(500);
       assert.equal(opens('HE-R001'), before + 1);
 
-      // A printed QR of a listing no longer on the website: Property not found (404), nothing counted.
+      // A printed QR of a listing no longer on the website: not found (404), nothing counted.
       const sent = [];
       page.on('request', r => { if (r.url().endsWith('/api/stats') && r.postDataJSON()?.metric === 'qr') sent.push(r.url()); });
       const gone = await page.goto(new URL('/p/HE-R003?src=qr', BASE).href);
       assert.equal(gone.status(), 404);
-      await page.getByRole('heading', { name: 'Property not found' }).waitFor();
+      await page.getByRole('heading', { name: 'This property is no longer available' }).waitFor();
       await page.waitForTimeout(500);
       assert.deepEqual(sent, []);
       assert.equal(opens('HE-R003'), 0);
