@@ -631,8 +631,8 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     ${factsHtml(listingFacts)}
     <div class="who">${agent ? `<div class="agent-mini">${portrait(agent, true)}<p><b>${esc(agent.name)}</b><br>${esc(agent.role)}</p></div>` : ""}
       <p class="reach-us">${telLink(agent?.office || OFFICE, "Call ")}<a href="${mailAbout(p)}">Email about this ${thing}</a></p>
-      ${rent && !trade && !/furnish|\bpets?\b|available from/i.test([...p.specs.map(s => s.label), ...p.summary, ...p.description].join(" ")) ? `<p class="hint">Ask us about furniture, pets and the move-in date.</p>` : ""}</div>
-    ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>${book ? '<p class="hint" data-next-free></p>' : ""}`}
+      ${rent && !trade && !/furnish|\bpets?\b|available from/i.test([...p.specs.map(s => s.label), ...p.summary, ...p.description].join(" ")) ? `<p class="hint">Ask us about furniture, pets and the move-in date.</p>` : ""}${book ? '<p class="hint" data-next-free></p>' : ""}</div>
+    ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>`}
     <p class="paper">Hampton Estates, 42 Bath Street, St&nbsp;Helier. ${EMAIL}</p>
   </div></div>
   <div class="body">${body}
@@ -659,7 +659,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       factsHtml(list.filter(s => !isYes(s)).map(s => [s.label, esc(s.value)]))}${bullets(list.filter(isYes).map(s => s.label))}</div>`).join("")}</div></section>` : ""}
   ${p.floorplans.length ? `<section class="details land" aria-labelledby="plans-h"><h2 class="heading" id="plans-h">Floor plans</h2>
     <div class="plans">${p.floorplans.map(f => `<a href="${esc(f.src)}" target="_blank" rel="noopener">${foto(f, "half")}</a>`).join("")}</div></section>` : ""}
-  ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Monday to&nbsp;Saturday" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
+  ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Mon&nbsp;to&nbsp;Sat" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
   ${book ? `<section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay">${thisHome(p)}
     <h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
     <p class="if-open before">Pick a day and a time. We will contact you to confirm it.</p>

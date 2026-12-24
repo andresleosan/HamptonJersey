@@ -101,7 +101,7 @@
 .reach-us { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
 .reach-us a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .again.btns { margin-top: -10px; }
-.listing [data-next-free] { min-height: 1lh; margin-top: -8px; } /* its room, before the times arrive */
+.listing [data-next-free] { min-height: 1lh; } /* its room, before the times arrive */
 .paper { display: none; }
 /* a row of whole photos: one height, each as wide as its shape (--r). Its lines count only on a phone */
 .row { display: flex; gap: var(--gap); }
@@ -188,7 +188,7 @@
 .viewing:has(.this-home) .viewing-home { display: none; }
 .viewing .viewing-title { font-size: clamp(2.25rem, 1.2rem + 2.6vw, 4.25rem); }
 /* no word left alone on its line */
-:is(.opening .place, .viewing-title, .viewing .stay > .hint, .fold .answer .hint) { text-wrap: balance; }
+:is(.opening .place, .viewing-title, .viewing .stay > p, .fold .answer .hint) { text-wrap: balance; }
 .listing .facts dd { text-wrap: pretty; }
 .if-shut, .viewing:has([data-closed]) .if-open { display: none; }
 .viewing:has([data-closed]) .if-shut { display: block; }
@@ -283,11 +283,12 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .mbar .btn { width: auto; min-height: 48px; padding: 4px 20px 5px; white-space: nowrap; }
   .mbar .price { font-weight: 500; font-size: clamp(1.0625rem, 4.6vw, 1.5rem); letter-spacing: -.02em; line-height: 1.1; }
   /* while the price is in sight under the name, the bar says when one can come */
-  .say { display: grid; align-items: center; }
+  .say { display: grid; align-items: center; min-height: 48px; }
   .say > * { grid-area: 1 / 1; }
   .mbar:not(.past) .price, .mbar.past .hint { visibility: hidden; }
   .mbar.landed { border-color: transparent; }
   .mbar.landed * { visibility: hidden; }
+  .mbar.landed > a.btn { position: absolute; } /* the chat, which stays, goes to the margin */
   .detail:has(.mbar) :is(.summary-data .btn:not(.ghost), .again) { display: none; } /* the bar already has the button */
   /* the booking opens with the home in one line; the bar, already empty, is the air over it */
   .viewing .this-home { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 16px; align-items: center; }
@@ -352,6 +353,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 }
 @media (max-width: 899px) and (max-height: 480px) { .stage, .upright .stage { max-height: 74svh; } } /* a phone on its side */
 @media (max-width: 374px) {
+  .mbar .price { font-size: 1rem; }
   .mbar .unpriced { display: none; } .mbar.past .unpriced ~ .hint { visibility: visible; } /* no figure to show */
 }
 @media (max-width: 299px) {
