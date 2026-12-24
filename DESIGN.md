@@ -15,7 +15,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 5. **La isla, dos veces por página como mucho**: una que trabaja y la del pie.
 6. **La cursiva (`.voice`) es la agencia hablando, y solo en el mar.** En tierra se dan datos, en recta.
 7. **Un botón sólido por pantalla.** Lo demás son palabras con una raya debajo (`.btn.ghost`, `.link`).
-8. **Esquinas rectas, sin sombras, sin degradados.** Nada viaja: cambios de color de 0,2 s y nada más.
+8. **Esquinas rectas, sin sombras, sin degradados.** Cambios de color de 0,2 s y un solo viaje: la foto de la casa que se pulsa va a su ficha, y vuelve (`travel()`, en `index.html`; 0,35 s, y sin soporte o con movimiento reducido el cambio es inmediato).
 
 ## Dónde está cada cosa
 | Archivo | Qué lleva |
@@ -25,7 +25,8 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/catalog.js` | Lo que el listado hace en el navegador: encender la parroquia que se lee y volver a dibujar la lista al filtrar, conservando las casas que siguen. `/properties` y las categorías |
 | `site/content.css` | Páginas de texto (`data-content`) |
 | `site/forms.css` | Campos, reserva, registro, chat. En todas; es la última y gana los empates |
-| `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía y el control antispam |
+| `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía, el control antispam y el final |
+| `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
 | `site/booking.js` | El formulario de visitas: en la ficha, para esa casa; en `/contact#viewing`, para cualquiera |
 | `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
 | `site/pages.js` | Las piezas en HTML. Las usan el servidor y el navegador, y tienen que dar **el mismo HTML**: nada de hora, azar ni ancho de pantalla |
@@ -96,9 +97,19 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Avisos | `.notice`, `.confirm`, `.empty` | |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
-| Página o casa que ya no está | `.lost` | |
+| Final de un formulario | `thanks(caja, {title, lead, facts, who, next})`: gracias, qué sigue, lo que se pidió y quién contesta. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
+| Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
+| Tres casas al final de una página | `otherHomes(título, casas)` | |
 
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
+
+## La ficha
+- **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un cuarto de su alto; las verticales y las de tamaño desconocido no se recortan nunca, y en el visor están todas enteras.
+- La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones.
+
+## Los formularios
+- Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
+- Un error solo se dice bajo su campo; si son dos o más, también en la lista de arriba.
 
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
