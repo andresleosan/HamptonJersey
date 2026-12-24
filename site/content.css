@@ -240,9 +240,9 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .sources.chapter .copy { font-size: var(--size-data); }
 .sources.chapter .copy > :first-child { margin-top: 0; }
 /* the two of us beside what we do: small enough for the words to lead */
-.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s1); }
+.duo { display: grid; grid-template-columns: repeat(2, minmax(0, 13fr) minmax(min-content, 15fr)); gap: var(--s1); } /* the portraits give way to the names, both alike */
 .face .portrait { width: 100%; }
-.duo .face { display: grid; grid-template-columns: minmax(0, 13fr) minmax(min-content, 15fr); gap: var(--s1); align-items: start; } /* the portrait gives way to the name */
+.duo .face { display: grid; grid-template-columns: subgrid; grid-column: span 2; align-items: start; }
 .face h3 { white-space: nowrap; font-weight: 500; font-size: var(--size-title); line-height: 1.1; letter-spacing: -.02em; }
 .duo .face p { margin-top: 8px; } .duo .face .role { margin-top: 2px; color: var(--soft); }
 .face .num a { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 500; }
@@ -423,7 +423,8 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
   .chapters { --third: calc(30% + 10px); --bar: 56px; }
   .chapter > .copy { padding-left: var(--s1); }
   .chapter > .heading { font-size: var(--size-title); font-weight: 500; }
-  .duo .face { grid-template-columns: minmax(0, 1fr); gap: 14px; align-content: start; }
+  .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .duo .face { grid-template-columns: minmax(0, 1fr); grid-column: auto; gap: 14px; align-content: start; }
   .columns { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
   .voiced { grid-template: "voice voice" auto "head text" auto "photo photo" auto / var(--third) minmax(0, 1fr); padding-top: var(--s2); }
   .voiced > .copy { padding: 0 var(--m) var(--s2) 0; }
