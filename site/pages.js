@@ -248,7 +248,7 @@ const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
 // A photo that can fill two thirds of the page: landscape and not small. Without a known size, it is taken as one.
 const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0] > size[1] && size[0] >= 1000; };
 const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) + (status && ` <span class="status">${esc(status)}</span>`); };
-// Which photos take the large places: one that can fill them, of a home for sale, and that the panel says is good to look at:
+// Which photos take the large places, of all we have: one that can fill them, of a home for sale, and that the panel says is good to look at:
 // its caption names the outside, or staff starred the home. Equal, in the panel's order.
 const OUTSIDE = /exterior|front|fa[cç]ade|fachada|garden/i;
 const showing = p => 4 * fillsPage(p) + 2 * (p.operation === "sale" && !isTrade(p)) + (!!p.featured || OUTSIDE.test(coverOf(p).caption || ""));
@@ -259,11 +259,11 @@ function inShort(homes) {
   const prices = homes.filter(p => p.operation === "sale" && !isSold(p) && p.currency === "GBP" && p.salePrice != null).map(p => p.salePrice);
   return `${homes.length} properties${prices.length > 1 ? `, from ${money(Math.min(...prices), "GBP")}` : ""}`;
 }
-// One home opens the page; two of the newest follow, with the ways in for whoever buys, rents or looks for a business; then every
+// One home opens the page; two more follow, the best photo large and the newest small, with the ways in for whoever buys, rents or looks for a business; then every
 // home, by parish, beside the island; and two more.
 function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const lead = leadHome(PUB), keys = lead && keysOf(lead), groups = byParish(PUB), inJersey = groups.filter(g => PARISHES[g.name]);
-  const picks = homePicks(PUB.filter(p => p !== lead), 4), large = bestFirst(picks).slice(0, 2), small = picks.filter(p => !large.includes(p));
+  const others = homePicks(PUB.filter(p => p !== lead), PUB.length), large = bestFirst(others).slice(0, 2), small = others.filter(p => !large.includes(p)).slice(0, 2);
   const shown = (p, size) => p ? `<div class="${size}">${card(p, {place: size === "large" ? "wide" : "(max-width: 599px) 45vw, 34vw", parish: true})}</div>` : "";
   const kinds = KINDS.slice(0, 3).map(([op, word]) => [kindPath(op, categories), word, PUB.filter(p => matches(p, {...NO_FILTER, ...kindFilter(op)})).length]);
   const now = `<div class="latest-say">${lead ? '<p class="lead">Come and see one. We show homes Monday to Saturday, in person or by live video.</p>' : ""}

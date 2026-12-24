@@ -88,7 +88,7 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.deepEqual(ids(d, ".parishes li li a").sort(), raw.map(p => p.id), "all of them, once");
   assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
   assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(a => a.textContent).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
-  assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R005", "HE-R006", "HE-R007", "HE-R008"], "the newest still on the market, without the one that opens the page");
+  assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
   assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
   assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
