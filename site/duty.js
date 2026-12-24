@@ -11,7 +11,7 @@ export const dutyPrice = text => { const n = digits(String(text ?? "").slice(0, 
 
 // What the calculator answers. pages: site/pages.js, on the server and in the browser.
 const answer = ({ dutyBands, dutyRelief, homeDuty }, { price, kind }) => {
-  if (!price) return `<p class="voice">${NO_PRICE}</p>`;
+  if (!price) return `<p class="heading">${NO_PRICE}</p>`;
   const relief = dutyRelief(price, kind), sum = pounds(homeDuty(price, kind)), row = (part, rate, duty) => `<li><span>${part}</span> <span>${rate}</span> <b>${duty}</b></li>`;
   return `<p class="duty-sum num"><b style="--n:${sum.length}">${sum}</b> <span class="lead">${KINDS[kind][1](pounds(price))}</span></p>
 <ul class="duty-bands num">${dutyBands(price, kind).map(b => row(b.from ? `${pounds(b.from)} to ${pounds(b.to)}` : `Up to ${pounds(b.to)}`, `at ${b.rate.toFixed(1)}%`, pounds(b.duty))).join("")}${
