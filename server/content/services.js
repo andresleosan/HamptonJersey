@@ -86,7 +86,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   sections: [
     { id: "hampton", h2: "What will we do for you?", toc: "What we do",
       answer: "Beyond the valuation and the advert, we show your home in person or by live video, which helps when a buyer is moving to Jersey and cannot travel yet. People tell us what they are looking for before it comes up. If you are thinking of selling, tell us early.",
-      body: `<div class="faces">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
+      body: `<div class="duo">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
 <p class="proof">The ${src("agents", "Government of Jersey's list of estate agents")} has us as Hampton Estates.</p>` },
     { id: "process", h2: "How does selling a house in Jersey work?", toc: "How it works",
       answer: "Six steps take you from an asking price to handing over the keys. The last one is what makes Jersey different: a freehold or flying freehold sale completes when the contract is passed before the Royal Court, and nothing is certain until then. A share transfer sale completes without the court.",

@@ -15,10 +15,9 @@ const write = () => {
 };
 box.addEventListener("input", write);
 // On the island itself, not only on the names.
-box.querySelector(".island").addEventListener("click", e => {
-  const parish = [...e.target.classList].find(c => c.startsWith("p-"))?.slice(2), choice = parish && box.querySelector(`[data-p="${parish}"]`);
-  if (choice) { choice.checked = true; write(); }
-});
+const island = box.querySelector(".island"), named = e => { const parish = [...e.target.classList].find(c => c.startsWith("p-")); return parish && box.querySelector(`[data-p="${parish.slice(2)}"]`); };
+island.addEventListener("click", e => { const choice = named(e); if (choice) { choice.checked = true; write(); } });
+for (const [type, on] of [["pointerover", true], ["pointerout", false]]) island.addEventListener(type, e => named(e)?.parentElement.classList.toggle("over", on));
 document.addEventListener("click", e => {
   if (!e.target.closest('a[href^="/valuations"]')) return;
   const home = answers();
