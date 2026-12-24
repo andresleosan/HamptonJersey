@@ -141,7 +141,11 @@
   .latest .small .card > :not(.ph) { grid-column: 1; }
   .latest .small .parish { font-size: min(2rem, 8.2vw); }
 }
-@media (max-width: 299px) { .latest .small .card { display: block; padding-right: var(--m); } }
+@media (max-width: 299px) {
+  .latest .small .card { display: block; padding-right: var(--m); }
+  .latest .small .parish { font-size: 1.75rem; } .latest .small .ph { margin-bottom: 14px; }
+  .parishes > li { display: block; } .parishes .ph { display: none; } .parishes .yours h3 a { flex-wrap: wrap; }
+}
 
 /* The one gesture: homes light up on the island as it comes into view (under half a second of scroll). The list beside it
    says the same and never waits. Without support, or with reduced motion, they are lit from the start. */
@@ -154,7 +158,7 @@
 @media print {
   .hero, .index, .parishes { display: block; columns: 1; }
   .hero .ph { height: 80mm; aspect-ratio: auto; } #team .portrait { width: 26mm; }
-  .hero .btn, .hero .see, .index .chart, .parishes .yours, .parishes :is(.ph, .short), .latest-say, #team .btn { display: none; }
+  .hero .btn, .hero .see, .index .chart, .parishes .yours, .parishes :is(.ph, .short), #team .btn { display: none; } .latest-row > .latest-say { display: none !important; }
   .parishes > li { display: flow-root; break-inside: avoid; padding: 0; } .parishes h3 { float: left; width: 6.4em; } .parishes > li > ul { display: block !important; margin-left: 9.2em; } /* a grid broken by the end of a sheet prints one row over another */
   #portfolio { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--gap); } #portfolio .index { grid-column: 1 / -1; order: -1; } /* the four in a line, after the list */
   .latest, .latest-row, .latest-row > :is(.large, .small) { display: contents; }

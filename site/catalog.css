@@ -100,6 +100,7 @@
   .strip a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-top: 1px solid var(--rule); font-weight: 500; text-decoration: none; }
   .group { scroll-margin-top: 40px; } /* under the bar: its heading brings its own air */
 }
+@media (max-width: 899px) and (scripting: none) { .strip, .strip ul { position: static; } .group { scroll-margin-top: 0; } } /* nothing would close it over what it leads to */
 @media (max-width: 599px) {
   .homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .group > .parish { font-size: min(22vw, calc((100vw - 2 * var(--m)) / var(--w))); }
