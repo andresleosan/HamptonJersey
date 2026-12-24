@@ -319,6 +319,13 @@
   .friday .split { margin-top: 9vw; }
   .friday .split > .body { padding-top: 18px; }
 }
+/* a large screen has three columns: the question, the answer and, beside it, what goes with it */
+@media (min-width: 1600px) {
+  .chapter:not(.voiced) > .copy:has(.answer + .more):not(:has(.steps, .table, .duo, .ledger, .proof)), .friday .body { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 0 var(--s2); max-width: none; }
+  .chapter:not(.voiced) > .copy:not(:has(.steps, .table, .duo, .ledger, .proof)) > .answer + .more { margin-top: .3em; }
+  .friday .body > .lead { grid-row: 1 / span 3; }
+  .friday .body > .lead + p { margin-top: .3em; }
+}
 /* chapters: a tablet has the question beside the answer, narrower; a phone, one after the other, with one more change of ground */
 @media (max-width: 899px) {
   .chapters { --third: calc(30% + 10px); --bar: 56px; }
