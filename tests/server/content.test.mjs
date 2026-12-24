@@ -174,7 +174,7 @@ test("head: canonical, unique description and JSON-LD by the organisation", asyn
   for (const p of FIXED) {
     const page = await contentPage(req(p.path), env, p), d = new JSDOM(`<head>${page.head}</head>`).window.document;
     assert.equal(page.shell, true);
-    assert.equal(page.headers.get("cache-control"), "public, max-age=300");
+    assert.equal(page.headers.get("cache-control"), p.today ? "no-store" : "public, max-age=300", p.path);
     assert.equal(page.headers.get("x-robots-tag"), null);
     assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
     const graph = JSON.parse(d.querySelector("script").textContent)["@graph"], agency = { "@id": `${SITE}/#agency` };
