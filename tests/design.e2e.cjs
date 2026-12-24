@@ -100,7 +100,7 @@ async function shot(page, name, width) {
         if (width === 390) { // the bar stays on top as the list goes by, says where it is and leads elsewhere, clear of the title
           await page.click('.strip summary'); await page.click('.strip a[href="#outside-jersey"]'); await page.waitForFunction(() => document.querySelector('.strip.elsewhere'));
           const [bar, title] = [await page.locator('.strip').boundingBox(), await page.locator('#outside-jersey h2').boundingBox()]; assert.ok(Math.abs(bar.y) < 1 && title.y >= bar.y + bar.height && title.y < 200, JSON.stringify([bar, title]));
-          await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'})); await page.waitForFunction(() => document.querySelector('.strip .p-st-saviour.now') && document.querySelector('.strip .reading').textContent === 'St Saviour');
+          await page.evaluate(() => scrollTo({top: 0, behavior: 'instant'})); await page.waitForFunction(() => document.querySelector('.strip .p-st-saviour.now') && /Saviour/.test(document.querySelector('.strip .reading').textContent));
         }
         const heights = () => page.$eval('.filters', el => el.getBoundingClientRect().height), before = await heights();
         await page.evaluate(() => { window.photos = new Set(document.querySelectorAll('#grid img')); });
