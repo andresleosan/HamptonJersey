@@ -242,6 +242,8 @@ async function shot(page, name, width) {
           assert.equal(await reg.locator('fieldset.step:visible').count(), 1);
           assert.ok(await noOverflow(reg)); await shot(reg, `register-${step + 1}`, width);
           if (step === 0) { await reg.locator('label:has(input[name=search_category][value=residential])').click(); await reg.locator('label:has(input[name=operation][value=rent])').click(); }
+          if (step === 1) await reg.locator('label:has(input[name=area_answer][value=any])').click();
+          if (step === 3) for (const name of ['parking_spaces', 'pets']) await reg.locator(`label:has(input[name=${name}][value=unknown])`).click();
           if (step === 2) await reg.locator('label:has(input[name=bedrooms_min][value="2"])').click();
           if (step === 4) await reg.fill('[name=budget_max]', '2000');
           if (step < 6) await reg.click('.apply-actions button[type=submit]');

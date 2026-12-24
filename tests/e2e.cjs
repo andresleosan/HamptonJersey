@@ -41,11 +41,12 @@ async function newPage(ctx, viewport) {
     Object.defineProperty(navigator, "onLine", {value: true, configurable: true});
   });
   await page.setViewportSize(viewport);
-  // The server draws the public pages: their controls work once the scripts have taken over (data-ready).
+  // The server draws the public pages: their controls work once the scripts have taken over (data-ready). The
+  // content pages and the forms' own pages do not carry those scripts.
   const goto = page.goto.bind(page);
   page.goto = async (...args) => {
     const response = await goto(...args);
-    if (await page.locator("main#app").count()) await page.waitForSelector("main#app[data-ready]", {state: "attached"});
+    if (await page.locator('script[src="/pages.js"]').count()) await page.waitForSelector("main#app[data-ready]", {state: "attached"});
     return response;
   };
   page.errors = [];
