@@ -251,6 +251,7 @@
 .closing:not(:has(.and-yours)) > .voice { font-size: clamp(2.75rem, 7.4vw, 10rem); line-height: .96; letter-spacing: -.02em; }
 .closing-say { grid-column: 1 / -1; display: grid; gap: 22px; max-width: 46em; padding: var(--s1) var(--m) 0; }
 .closing-say p { text-wrap: balance; }
+@media (min-width: 600px) { .closing-say p a { white-space: nowrap; } }
 .closing.with-who > .voice, .closing.with-who > .closing-say { grid-column: 1; }
 .closing.with-who { grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 4fr); padding-bottom: 0; }
 .closing.with-who .closing-say { padding-bottom: var(--s2); }
