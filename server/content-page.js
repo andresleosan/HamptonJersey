@@ -35,7 +35,7 @@ export async function contentPage(request, env, p) {
   const PUB = p.op ? await publicListings(env) : [], listings = pages.inOrder(PUB.filter(x => pages.inCategory(x, p.op)));
   // The two pages of businesses are in their darker blue, as each of their listings is.
   return { status: 200, headers, siteUrl, title: p.title, shell: true, trade: p.op === "business" || p.path === "/sell-a-business", sheets: p.op ? ["/catalog.css"] : [],
-    main: !p.today ? lib.nbHtml(p.op ? withListings(p, PUB) : p.html)
+    main: !p.today ? lib.nbHtml(p.op ? withListings(p, PUB) : p.priced?.(new URL(request.url)) ?? p.html)
     // Without D1 it says the same, without them.
     : async () => lib.nbHtml(p.today(await publicListings(env).catch(err => { console.error(p.path, err); return []; }))),
     // An empty category still answers, but a search result should not lead to it.

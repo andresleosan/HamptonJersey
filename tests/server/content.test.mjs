@@ -94,7 +94,7 @@ test("updated is a real date, not in the future, and the one shown and in dateMo
     assert.match(p.updated, /^\d{4}-\d\d-\d\d$/);
     assert.ok(new Date(p.updated) <= new Date(), p.path);
     // Shown once, wherever the page rests on something checked that day; a page about the agency itself has no such date.
-    const d = doc(p), t = d.querySelectorAll(".byline span:has(time):not(:nth-child(3)) time, .checked time");
+    const d = doc(p), t = d.querySelectorAll(".byline time, .checked > time");
     if (p.type === "Article") assert.equal(t[0], d.querySelector(".page-head .byline time"), `${p.path}: under its title`);
     else assert.ok(t.length === 1 || !d.querySelector(".sources"), p.path);
     for (const x of t) assert.deepEqual([x.getAttribute("datetime"), x.textContent], [p.updated, longDate(p.updated)], p.path);
@@ -114,7 +114,7 @@ test("a page in chapters: its bar leads to every part, in order, and no two part
   const chaptered = PAGES.filter(p => p.html.includes('class="chapters'));
   assert.ok(chaptered.length);
   for (const p of chaptered) {
-    const d = doc(p), parts = [...d.querySelectorAll(".chapters > section[id]")];
+    const d = doc(p), parts = [...d.querySelectorAll(".chapters > section[id]:not(.sources)")];
     if (p.path === "/about") assert.equal(d.querySelector(".parts"), null, "too short for one");
     else assert.deepEqual([...d.querySelectorAll(".parts li a")].map(a => a.getAttribute("href")), parts.map(s => "#" + s.id), p.path);
     const moulds = parts.map(s => s.className.match(/figure|list|voiced|friday/)?.[0]);
@@ -196,7 +196,7 @@ test("head: canonical, unique description and JSON-LD by the organisation", asyn
     if (p.type === "Article") {
       assert.deepEqual(graph[0].author, agency);
       assert.ok(graph[0].datePublished === p.published && p.published <= p.updated, p.path);
-      const shown = [...doc(p).querySelectorAll(".byline time")].map(t => t.getAttribute("datetime"));
+      const shown = [...doc(p).querySelectorAll(".byline time, .checked span time")].map(t => t.getAttribute("datetime"));
       assert.deepEqual(shown, [...new Set([p.updated, p.published])], "and it is shown, once if it is the same day");
     }
     if (p.type === "Service") assert.deepEqual(graph.find(n => n["@type"] === "Service").provider, agency);

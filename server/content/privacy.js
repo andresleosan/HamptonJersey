@@ -27,7 +27,7 @@ const notice = `<p>This notice explains how Hampton Estates uses the personal de
       <li>Your name, email address and mobile number, and how, when and in which language you prefer us to contact you.</li>
       <li>What you are looking for: renting, buying or a business transfer, areas, the kind and size of home or commercial
         property, intended use, budgets, timing, pets and anything else you tell us.</li>
-      <li>Your housing status in Jersey how many adults and children would live in the home, and the children’s ages you choose to tell us.</li>
+      <li>Your housing status in Jersey, how many adults and children would live in the home, and the children’s ages you choose to tell us.</li>
       <li>Whether you accepted this notice and whether you asked for our news, with the date.</li>
       <li>For a viewing request: the property, the day and the time you chose.</li>
       <li>If you use the chat on our website: your name, the email or mobile number you give, your messages and our
@@ -70,7 +70,7 @@ const notice = `<p>This notice explains how Hampton Estates uses the personal de
 
     <h2>Search statistics</h2>
     <p>When anyone uses the search filters on our website, we add one to a daily total for each choice, for example
-      "to rent" or "2 bedrooms". These totals are not linked to you, your device or your other choices, and we delete
+      “to rent” or “2 bedrooms”. These totals are not linked to you, your device or your other choices, and we delete
       them after 90 days.</p>
 
     <h2>How long we keep it</h2>
@@ -90,11 +90,11 @@ const notice = `<p>This notice explains how Hampton Estates uses the personal de
     <h2>Property alerts</h2>
     <p>If you ask us to email you new homes, we first send you an email with a link to confirm it. Until you confirm, we
       send you nothing else, and after 7 days we delete the request; the confirmation email itself is kept like our app's
-      other emails (see "Email sent to the app"). Once you confirm, your email
+      other emails (see “Email sent to the app”). Once you confirm, your email
       address is kept with your record with us, as when you register your search, and we send you at most one email a day
       for each saved search, with the new or changed homes that match it. Every alert has a link to stop them: when you use
       it, we stop straight away, delete your saved searches and keep a note that you do not want alerts. Your saved
-      searches are deleted with your record, which we keep as explained in "How long we keep it"; if you only asked for
+      searches are deleted with your record, which we keep as explained in “How long we keep it”; if you only asked for
       alerts, we delete it after 12 months without activity on it. Confirming a search counts as activity; the alerts we
       send do not.</p>
 
@@ -102,7 +102,7 @@ const notice = `<p>This notice explains how Hampton Estates uses the personal de
     <p>A person from Hampton Estates reads and answers every message; the chat does not reply automatically. We use what
       you write only to answer you, in the chat or by contacting you. We delete a conversation 30 days after its last
       message. If you ask us to register your search or arrange a viewing, those details are kept as explained above.
-      While the conversation is still open on your device, you can delete it yourself with "Delete chat"; at any time,
+      While the conversation is still open on your device, you can delete it yourself with “Delete chat”; at any time,
       you can ask us to delete it.</p>
 
     <h2>Messages on Facebook</h2>
@@ -157,7 +157,7 @@ const notice = `<p>This notice explains how Hampton Estates uses the personal de
     <p>While you fill in Register your search, your answers about the home you want are kept in that browser tab, so a
       reload does not lose them. Your name, contact details and housing status are not. They are cleared when you send
       the form or close the tab. If you start a chat, this browser keeps a random key, not your details, so you can come
-      back to the conversation for 7 days. "End chat" removes it.</p>
+      back to the conversation for 7 days. “End chat” removes it.</p>
 
     <h2>Contact us</h2>
     <p>To ask about your data or use any of these rights, email <a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a>, write to us at the address

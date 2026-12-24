@@ -43,12 +43,15 @@
 .copy ul:not([class]) > li, .sources ol > li { position: relative; padding-left: 1.4em; }
 .copy ul:not([class]) > li + li, .sources li + li { margin-top: .5em; }
 .copy ul:not([class]) > li::before { content: ""; position: absolute; left: 0; top: .74em; width: .7em; border-top: 2px solid var(--here); }
-.sources ol { counter-reset: source; font-size: var(--size-data); }
-.sources ol > li { counter-increment: source; }
+/* notes, not a chapter: small, at the end, in two columns where they fit */
+.sources h2, .chapters .sources > .heading { font-weight: 600; font-size: var(--size-data); letter-spacing: 0; line-height: 1.4; }
+.copy .sources :is(p, ol), .sources .copy :is(p, ol) { max-width: none; margin-top: 10px; font-size: var(--size-hint); line-height: 1.45; }
+.sources ol { counter-reset: source; columns: 22em auto; column-gap: var(--s1); }
+.sources ol > li { counter-increment: source; break-inside: avoid; }
 .sources ol > li::before { content: counter(source); position: absolute; left: 0; color: var(--soft); }
 .sources li:target { background: var(--white); }
 .copy .checked { color: var(--soft); }
-.copy .byline { display: flex; flex-wrap: wrap; gap: 0 .4em; font-size: var(--size-hint); color: var(--soft); }
+.byline { display: flex; flex-wrap: wrap; gap: 0 .4em; font-size: var(--size-hint); color: var(--soft); }
 .copy .table { margin-top: 28px; }
 .copy .table + p { margin-top: 14px; font-size: var(--size-data); } /* its source: never larger than the table */
 .copy table { font-variant-numeric: tabular-nums; }
@@ -61,8 +64,9 @@
 /* what a guide comes down to: a figure and what it means, each leading to its part */
 .minute { margin-top: var(--s1); }
 .minute li { border-top: 1px solid var(--rule); }
-.minute a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 28px; align-items: baseline; padding: 14px 0 18px; text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
+.minute a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 28px; align-items: start; padding: 14px 0 18px; text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
 .minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); }
+.minute span { padding-top: .2em; } /* its first line by the top of the figure */
 .minute a:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 /* residence, on a scale of years */
@@ -83,27 +87,74 @@
 .bar::before { content: ""; flex: none; width: calc(var(--w) * (100% - 6.5em)); height: 1.15em; background: var(--here); }
 .copy td:has(.bar)::before { content: none; }
 .copy table:has(.bar) tbody th { width: 11em; }
-.copy .whole::after { content: ".0"; visibility: hidden; }
-.copy table:has(.whole) tbody th { white-space: nowrap; }
 .copy .none { color: var(--soft); }
+.copy table:has(#t-bands) tbody th { white-space: nowrap; }
+.copy table:has(#t-notice) :is(th, td):first-child { width: 48%; }
 
-/* ---------- the stamp duty calculator: the sea comes in between the text and its tables ---------- */
-.duty { container-type: inline-size; margin: var(--s2) calc(-1 * var(--m)) var(--s2) calc(-1 * var(--s2)); padding: var(--s2) var(--m) var(--s2) var(--s2); }
-.duty-ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px 28px; align-items: end; margin-top: var(--s1); }
+/* ---------- a guide opens with its answer: the title, what people come for, and beside it the words that explain it ---------- */
+.answers { gap: var(--s1) 0; }
+.answers .first { grid-column: 2; grid-row: 2; min-width: 0; padding: 0 var(--m) 0 var(--s2); }
+.answers .words { grid-column: 1; grid-row: 2; padding: 0 var(--s1) 0 var(--m); }
+.answers .words .lead { padding: 0; font-size: var(--size-text); line-height: 1.5; }
+.answers .words .byline { display: flex; flex-wrap: wrap; gap: 0 .4em; margin-top: 18px; padding: 0; font-size: var(--size-small); }
+.answers .duty-sum .lead { padding: 0; }
+/* who can rent and who can buy: a line each */
+.at-a-glance { --here: var(--white); }
+.at-a-glance caption { font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; padding-bottom: 6px; }
+.at-a-glance table { table-layout: fixed; }
+.at-a-glance :is(th, td) { width: 31%; padding-block: 10px 11px; line-height: 1.3; }
+.at-a-glance :is(th, td):first-child { width: 38%; }
+.at-a-glance tbody { border-bottom: 1px solid var(--rule); }
+.at-a-glance p { margin-top: 6px; }
+.at-a-glance p a { display: inline-flex; align-items: center; min-height: var(--hit); }
+/* four figures, two by two */
+.answers .minute { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s1); margin: 0; }
+.answers .minute { --here: var(--white); }
+.answers .minute a { grid-template-columns: minmax(0, 1fr); gap: 10px; height: 100%; padding: 18px 0 var(--s1); align-content: start; font-size: var(--size-text); line-height: 1.42; }
+.answers .minute b { font-size: 6.4vw; line-height: .95; white-space: nowrap; }
+.answers .minute span { max-width: 24em; padding: 0; }
+
+/* ---------- the list of guides: each by its figure ---------- */
+.page-head.beside { align-items: end; padding-bottom: var(--s1); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+.beside h1 { grid-column: 1; }
+.beside .lead { grid-row: 1; padding-left: 0; font-size: var(--size-text); line-height: 1.5; }
+.guides li { position: relative; display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); align-items: start; padding: clamp(20px, 2vw, 40px) 0 clamp(22px, 2.2vw, 44px); }
+.guides li + li { border-top: 1px solid var(--rule); }
+.guides .figure { padding: 0 var(--s2) 0 var(--m); }
+.guides .figure b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: calc(1.35 * var(--size-group)); line-height: .86; letter-spacing: -.045em; color: var(--here); white-space: nowrap; }
+.guides .figure span { display: block; margin-top: 14px; }
+.guides div { padding-right: var(--m); }
+.guides h2 { font-weight: 500; font-size: var(--size-title); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
+.guides h2 a { text-decoration: none; }
+.guides h2 a::after { content: ""; position: absolute; inset: 0; }
+.guides h2 a:focus-visible { outline: none; }
+.guides h2 a:focus-visible::after { outline: 3px solid var(--fg); outline-offset: -6px; }
+.guides li:hover h2 a { text-decoration: underline 2px; text-underline-offset: .16em; }
+.guides div p { margin-top: 10px; color: var(--soft); font-size: var(--size-data); }
+/* the calculator, from here: the price goes with the visitor */
+.try-duty { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, .6fr) auto; gap: 20px 28px; align-items: end; padding: var(--s2) var(--m) var(--s3); border-top: 1px solid var(--rule); }
+.try-duty h2 { font-size: var(--size-voice); line-height: 1; padding-bottom: 6px; }
+.try-duty .btn { min-height: 72px; }
+.try-duty input { border-bottom: 2px solid var(--ink); }
+
+/* ---------- the stamp duty calculator ---------- */
+.duty { container-type: inline-size; }
+.duty-ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 20px 28px; align-items: end; margin-top: 16px; }
 .duty-price span { display: block; margin-bottom: 8px; font-weight: 500; }
 .duty-price { position: relative; display: block; }
 .duty-price::after { content: "£"; position: absolute; left: 16px; bottom: 0; line-height: 72px; font-size: var(--size-heading); color: var(--ink); }
 .duty-price input { width: 100%; height: 72px; padding: 0 14px 4px calc(16px + var(--size-heading) * .68); border: 0; border-radius: 0; background: var(--white); color: var(--ink); font-size: var(--size-heading); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .duty-price input:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
-.duty-answer { margin-top: var(--s2); }
+.duty-answer { margin: var(--s1) 0 14px; }
 .duty p.duty-sum { max-width: none; margin: 0; white-space: nowrap; }
 .duty-sum .lead { white-space: normal; }
-.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 165cqw / var(--n), 13rem); line-height: .86; letter-spacing: -.03em; }
+.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 165cqw / var(--n), 11rem); line-height: .86; letter-spacing: -.03em; }
 .duty-sum .lead { display: block; margin-top: 16px; }
-.duty-bands { margin-top: var(--s1); font-size: var(--size-data); }
-.duty-bands li { display: grid; grid-template-columns: minmax(0, 1fr) 5em 7em; gap: 0 12px; padding: 11px 0 12px; border-top: 1px solid var(--rule); }
+.duty-bands { margin-top: 20px; font-size: var(--size-data); }
+.duty-bands li { display: grid; grid-template-columns: minmax(0, 1fr) 5em 7em; gap: 0 12px; padding: 8px 0 9px; border-top: 1px solid var(--rule); }
 .duty-bands li:last-child { border-bottom: 1px solid var(--rule); }
-.duty-bands b { text-align: right; }
+.duty-bands li > :nth-child(n+2) { text-align: right; }
+.duty-bands + .hint { margin-top: 14px; }
 
 .steps { counter-reset: step; margin-top: var(--s1); }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 14px 0 16px; border-top: 1px solid var(--rule); font-size: var(--size-title); font-weight: 500; line-height: 1.18; letter-spacing: -.018em; text-wrap: pretty; }
@@ -318,7 +369,17 @@
   .toc a { font-size: var(--size-text); }
   .contact-box { display: none; } /* the number is in the header, at the end of the page and in the footer */
   .stay > .voice { padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
-  .duty { margin-inline: calc(-1 * var(--m)); padding-inline: var(--m); }
+  .answers { gap: 24px; }
+  .answers :is(.first, .words) { padding-inline: var(--m); }
+  .page-head.beside { align-items: stretch; }
+  .beside .lead { padding-left: var(--m); }
+  .guides li { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 0 26px; }
+  .guides .figure { padding-right: var(--m); }
+  .guides .figure b { font-size: 22vw; padding-bottom: .1em; }
+  .guides .figure span { margin-top: 10px; }
+  .guides div { padding-left: var(--m); }
+  .try-duty { grid-template-columns: minmax(0, 1fr) auto; }
+  .try-duty h2 { grid-column: 1 / -1; }
   .cta-band { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .cta-band > :is(:first-child, :last-child) { padding-inline: var(--m); }
   .friday .split { margin-top: 9vw; }
@@ -436,17 +497,44 @@
   .your-home > .lead { order: 7; padding: var(--s1) var(--m) var(--s2); }
 }
 @media (scripting: none) { .home-name label { display: none; } .home-name input { pointer-events: none; } .home-name::after { display: none; } } /* nobody would write it: the island and the button do their work */
-@media (scripting: none) { .duty { display: none; } } /* nobody would write them; the tables answer */
+@media (scripting: none) { .duty-ask { display: none; } } /* nobody would write it; the example and the tables answer */
 @media (max-width: 599px) {
   .steps li { grid-template-columns: 1.6em minmax(0, 1fr); }
   .minute a, .duty-ask { grid-template-columns: minmax(0, 1fr); }
   .ladder { flex-direction: column; gap: 14px; margin-top: 20px; }
   .ladder li { flex: none; width: calc(4% * var(--n)); text-align: left; white-space: nowrap; }
-  .mark { display: inline; padding: 0; }
-  .mark::before { position: static; display: inline-block; margin-right: .5em; }
-  .duty-bands li { grid-template-columns: minmax(0, 1fr) 3.6em 5em; gap: 0 8px; }
+  .mark::before { width: .9em; height: .9em; top: .24em; }
+  .duty-bands li { grid-template-columns: minmax(0, 1fr) 4.4em 4.6em; gap: 0 8px; }
+  .try-duty { grid-template-columns: minmax(0, 1fr); }
+  .copy table:has(#t-search) .num:last-child { width: 4.5em; padding-left: 18px; }
+  .copy table:has(#t-notice) :is(th, td):first-child { width: auto; }
+  .answers .minute { gap: 0 18px; }
+  .answers .minute b { font-size: 10.4vw; }
+  /* a row's name over its two answers, side by side, with the names of the two columns always in sight */
+  .copy .pairs thead { position: sticky; top: var(--bar, 0px); z-index: 1; display: block; width: auto; height: auto; overflow: visible; clip-path: none; background: var(--bg); }
+  .copy .pairs tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px; }
+  .copy .pairs thead tr { padding: 10px 0 8px; border: 0; }
+  .copy .pairs thead th { font-weight: 600; }
+  .copy .pairs thead th:is(:first-child, :nth-child(4)) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .copy .pairs tbody th, .copy .pairs td:nth-child(4) { grid-column: 1 / -1; }
+  .copy .pairs tbody th { font-weight: 600; }
+  .copy .pairs td { margin: 0; }
+  .copy .pairs td:not(:nth-child(4))::before { content: none; }
+  .copy .pairs td:nth-child(4) { color: var(--soft); font-size: var(--size-hint); }
+  /* and in the opening of the guide, three columns all the way down */
+  .at-a-glance table.stack { display: table; }
+  .at-a-glance table.stack caption { display: table-caption; }
+  .at-a-glance table.stack thead { position: static; display: table-header-group; clip-path: none; }
+  .at-a-glance table.stack tbody { display: table-row-group; }
+  .at-a-glance table.stack tr { display: table-row; }
+  .at-a-glance table.stack :is(th, td) { display: table-cell; padding: 9px 10px 10px 0; border-top: 1px solid var(--rule); font-size: var(--size-hint); }
+  .at-a-glance table.stack :is(th, td):first-child { width: 30%; }
+  .at-a-glance table.stack :is(th, td):nth-child(2) { width: 38%; }
+  .at-a-glance table.stack .mark { margin-right: -8px; }
+  .at-a-glance table.stack thead th { border: 0; }
+  .at-a-glance table.stack td::before { content: none; }
 }
-@media (max-width: 374px) { .copy :is(td, th).num { padding-left: 4px; } } /* four columns of prices fit */
+@media (max-width: 374px) { .copy table:has(#t-bands) tbody th { white-space: normal; } .copy :is(td, th).num { padding-left: 4px; } } /* four columns of prices fit */
 /* a phone at 200 %: the longest word of a title fits, and the tables of figures stack like the others */
 @media (max-width: 319px) {
   .page-head h1 { font-size: 1.75rem; }

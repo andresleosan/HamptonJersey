@@ -139,7 +139,7 @@ const landlordsEntry = {
   description: "Let your Jersey property through a family agency in St Helier, established in 1982. Free rental valuation, viewings Monday to Saturday. Call 01534 727582.",
   h1: "Let your property in Jersey",
   summary: "How to let a home in Jersey through Hampton Estates, and what a landlord needs in place first.",
-  crumbs: [["Home", "/"], ["Landlords", "/landlords"]],
+  crumbs: [["Home", "/"], ["Let", "/landlords"]],
   lead: "We suggest a rent, free of charge, advertise your property on our website and show it to prospective tenants.",
 };
 export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chapters: true,
