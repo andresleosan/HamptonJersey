@@ -528,7 +528,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
           <div class="field"><div class="lbl"><label for="c-term">Term</label><output id="o-term" for="c-term" class="num"></output></div><input id="c-term" type="range" min="5" max="35" value="25"></div></div>
         <div class="calc-result"><p>Estimated monthly repayment</p><p class="big num" id="r-month"></p><p class="sr" id="r-say" role="status"></p>
           ${factsHtml([["Loan", "r-loan"], ["Total interest", "r-int"], ["Total repaid", "r-tot"]].map(([k, id]) => [k, `<span class="num" id="${id}"></span>`]))}
-          <p class="hint">Indicative capital-and-repayment estimate. Excludes stamp duty and lender fees; your lender's offer will differ. The interest rate is only an example to start from.</p></div>
+          <p class="hint">Indicative capital-and-repayment estimate. Excludes stamp duty and lender fees; your lender’s offer will differ. The interest rate is only an example to start from.</p></div>
       </div></details></div>` : ""}</div></div>
   ${highlight ? `<section class="only-here sea"><p class="voice">${esc(highlight.value)}</p><div class="ph">${foto(photos.at(-1), "wide")}</div></section>` : ""}
   ${groups.length ? `<section class="details land" aria-labelledby="det-h"><h2 class="heading" id="det-h">Property details</h2>
