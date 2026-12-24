@@ -1,32 +1,32 @@
 /* /properties and its categories: the filters and the island stay, the parishes go by. After base.css. */
 
-.catalog > .side { padding-top: clamp(10px, 1.2vw, 26px); }
+.catalog > .side { padding-top: clamp(var(--t1), 1.2vw, calc(var(--t0) + var(--t3))); }
 .catalog > .body { padding: 0 0 var(--s2); min-width: 0; }
 @media (min-height: 720px) and (min-width: 900px) {
   /* All of it on one screen: the island, at the foot, is as tall as its width asks or as the words leave it, and goes when that is too
      little. The filters hang from the title: whatever comes or goes under the kinds, they stay under the pointer. */
   .catalog .stay { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0; top: var(--s1); height: calc(100svh - var(--top) - clamp(20px, 2.4vw, 52px)); }
-  .catalog .filters { margin-top: clamp(14px, 25svh - 160px, 80px); }
-  .guide { display: flex; flex-direction: column; justify-content: flex-end; margin-top: 14px; container: guide / size; }
+  .catalog .filters { margin-top: clamp(var(--t2), 25svh - 20 * var(--t1), var(--s2)); }
+  .guide { display: flex; flex-direction: column; justify-content: flex-end; margin-top: var(--t2); container: guide / size; }
   .guide .island { flex: none; width: min(100%, 420px, (100cqh - var(--hit)) * 1.58); } /* from the margin, like everything over it */
   .guide .osm { flex: none; }
   @container guide (max-height: 150px) { .guide > * { display: none; } }
 }
-.catalog .crumbs { padding: 0 0 6px; }
+.catalog .crumbs { padding: 0 0 var(--t1); }
 .catalog > .side:has(.crumbs) { padding-top: 0; } /* the way back is on the same pixel as on every other page */
 .catalog h1.voice { font-size: clamp(2.25rem, 1rem + 2.1vw, 3.75rem); } /* it stays while the list goes by: smaller, and the island keeps its size */
 
 /* ---------- filters ---------- */
-.kinds { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 20px; }
-.kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
+.kinds { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 var(--t3); }
+.kinds a { display: flex; justify-content: space-between; align-items: center; gap: var(--t1); line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
 @media (min-width: 900px) and (max-width: 1240px) { .kinds { grid-template-columns: minmax(0, 1fr); } .kinds a { min-height: var(--hit); } } /* two would break their names */
 @media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
-.kinds [aria-current] { background: var(--white); color: var(--blue); padding-inline: 8px; } /* white says it is the chosen one */
-.narrow { display: flex; gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 16px; } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
+.kinds [aria-current] { background: var(--white); color: var(--blue); padding-inline: var(--t1); } /* white says it is the chosen one */
+.narrow { display: flex; gap: 0 var(--t3); border-top: 1px solid var(--rule); padding-top: var(--t2); } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
 .narrow > * { flex: 1 1 0; min-width: 0; }
 @media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
 .count:has(.sr) { min-height: 0; } /* every property: the kinds say how many, and one of them can be in two */
-.count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: var(--hit); font-weight: 500; }
+.count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--t3); min-height: var(--hit); font-weight: 500; }
 .guide .island { max-width: 420px; }
 :is(.guide, .strip) :is(.now ~ .on, .on:has(~ .now)), :is(.guide, .strip).elsewhere .on { fill: var(--chart-lit); }
 
@@ -35,9 +35,9 @@
 
 /* ---------- one parish after another ---------- */
 .group { padding-top: var(--s2); }
-.whose { max-width: calc(42rem + var(--start)); padding: clamp(14px, 1.8vw, 34px) var(--m) 0 var(--start); font-size: var(--size-data); line-height: 1.4; } /* before the first home: who cannot rent any of them */
+.whose { max-width: calc(42rem + var(--start)); padding: clamp(var(--t2), 1.8vw, var(--s1)) var(--m) 0 var(--start); font-size: var(--size-data); line-height: 1.4; } /* before the first home: who cannot rent any of them */
 .whose a { white-space: nowrap; }
-.group:first-child, :is(.strip, .whose) + .group, .catalog .empty { padding-top: clamp(16px, 1.8vw, 34px); }
+.group:first-child, :is(.strip, .whose) + .group, .catalog .empty { padding-top: clamp(var(--t2), 1.8vw, var(--s1)); }
 /* --start: where the words begin after the cut, here as in the text under a category's list */
 .catalog { --start: var(--s2); }
 .group > h2 { padding: 0 var(--m) .2em var(--start); }
@@ -53,14 +53,14 @@
   .homes > :is(.pair, .three) { display: grid; padding-bottom: var(--s1); }
   .homes > :is(.pair, .three) .card { display: flex; flex-direction: column; }
   .homes > :is(.pair, .three) .ph { flex: none; min-height: 0; } /* its frame, not the photo's height */
-  .homes > :is(.pair, .three) .price { margin-top: auto; padding-top: 5px; }
+  .homes > :is(.pair, .three) .price { margin-top: auto; padding-top: var(--t0); }
 }
 .homes > li.one .ph { aspect-ratio: 2 / 1; }
-.homes > li.one .card { display: grid; grid-template-columns: 1fr auto; column-gap: 32px; }
+.homes > li.one .card { display: grid; grid-template-columns: 1fr auto; column-gap: var(--t4); }
 .homes > li.one .ph { grid-column: 1 / -1; }
 .homes > li.one .price { grid-area: 2 / 2; margin: 0; padding-right: var(--m); text-align: right; }
 .homes > li.one .keys { grid-area: 3 / 2; padding-right: var(--m); text-align: right; }
-.homes .card > :not(.ph) { padding-inline: var(--s1) 14px; }
+.homes .card > :not(.ph) { padding-inline: var(--s1) var(--t2); }
 .homes .ph img { scale: 1.012; } /* some photos carry a grey line on their edge */
 .homes .meta { text-wrap: pretty; }
 @media (min-width: 600px) { .homes > .edge .card > :not(.ph, .keys, .price), .homes > .edge:not(.one) .card > :not(.ph) { padding-left: var(--start); } }
@@ -72,15 +72,15 @@
 /* more than twelve homes: smaller words, and one alone in its parish has its photo beside it; on a phone, all of them do */
 .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
 .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
-.many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: 5px; padding-right: 14px; text-align: left; }
+.many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
 .many .card :is(h3, .price) { font-size: var(--size-lead); }
 .many .group > .parish { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
 
 .near { padding-top: var(--s2); }
 .near > h2 { padding: 0 var(--m) .6em var(--start); }
 .near .card .parish { font-size: var(--size-heading); }
-.catalog .empty .btns { gap: 12px 28px; }
-.ask-us { display: grid; gap: 18px; margin: var(--s2) var(--m) 0 var(--start); padding-top: var(--s1); border-top: 1px solid var(--rule); }
+.catalog .empty .btns { gap: calc(var(--t0) + var(--t1)) var(--t4); }
+.ask-us { display: grid; gap: calc(var(--t0) + var(--t2)); margin: var(--s2) var(--m) 0 var(--start); padding-top: var(--s1); border-top: 1px solid var(--rule); }
 
 /* On a phone the photos under the first screen wait a second, out of their frames, while the page opens: a photo out of sight is
    not asked for, and the first one gets the line to itself. Only with JavaScript: without it, moving them brings WebKit down. */
@@ -89,19 +89,19 @@
 
 @media (max-width: 899px) {
   .catalog { --start: var(--m); }
-  .catalog > .side { padding: 4px var(--m) 6px; }
-  .catalog .stay { gap: 22px; }
+  .catalog > .side { padding: var(--t0) var(--m) var(--t1); }
+  .catalog .stay { gap: var(--t3); }
   .kinds a { font-size: var(--size-lead); }
   .guide { display: none; }
   .strip { display: block; position: sticky; top: 0; z-index: 10; border-top: 1px solid var(--rule); }
-  .strip summary { display: flex; align-items: center; gap: 14px; height: 52px; padding: 0 var(--m); font-weight: 500; font-size: var(--size-lead); letter-spacing: -.015em; list-style: none; cursor: pointer; }
+  .strip summary { display: flex; align-items: center; gap: var(--t2); height: 52px; padding: 0 var(--m); font-weight: 500; font-size: var(--size-lead); letter-spacing: -.015em; list-style: none; cursor: pointer; }
   .strip summary::-webkit-details-marker { display: none; }
   .strip summary:focus-visible { outline-offset: -4px; }
   .strip .island { flex: none; width: 60px; }
   .strip .island use { stroke-width: 6; }
   .strip .icon { margin-left: auto; transition: rotate var(--quick) var(--ease); }
   .strip[open] .icon { rotate: 180deg; }
-  .strip ul { position: absolute; inset: 100% 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; max-height: calc(100svh - 52px); overflow-y: auto; padding: 0 var(--m) 14px; background: var(--bg); }
+  .strip ul { position: absolute; inset: 100% 0 auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--t3); max-height: calc(100svh - 52px); overflow-y: auto; padding: 0 var(--m) var(--t2); background: var(--bg); }
   .strip a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-top: 1px solid var(--rule); font-weight: 500; text-decoration: none; }
   .group { scroll-margin-top: 40px; } /* under the bar: its heading brings its own air */
 }
@@ -111,24 +111,24 @@
      the way to all of them is over the title. */
   .catalog h1.voice { font-size: min(2.25rem, 8.6vw); }
   .catalog .crumbs li:last-child, .catalog:has(.crumbs):not(:has(.narrow:not([hidden]))) .count { display: none; }
-  .homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .homes { grid-template-columns: minmax(0, 1fr); gap: var(--t4); }
   .group > .parish { font-size: min(22vw, calc((100vw - 2 * var(--m)) / var(--w))); }
   .homes > li.one .ph { aspect-ratio: 3 / 2; }
   .homes > li.one .card { display: block; }
-  .homes > li.one :is(.price, .keys) { margin-top: 5px; text-align: left; } /* as in the others */
+  .homes > li.one :is(.price, .keys) { margin-top: var(--t0); text-align: left; } /* as in the others */
   .group > h2, .homes .card > :not(.ph), .homes > li.one .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
   .three .card :is(h3, .price) { font-size: var(--size-title); }
   .kinds a { font-size: min(1.0625rem, 4.36vw); }
-  .many .homes { gap: 14px; }
-  .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: 14px; padding-inline: var(--m); }
+  .many .homes { gap: var(--t2); }
+  .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: var(--t2); padding-inline: var(--m); }
   .many .homes .card > :not(.ph) { padding: 0 !important; }
   .many .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
 }
 @media (max-width: 299px) {
   .kinds { grid-template-columns: minmax(0, 1fr); }
-  .narrow { flex-direction: column; gap: 14px; }
+  .narrow { flex-direction: column; gap: var(--t2); }
   .many .homes .card, .many .homes > li.one .card { display: block; }
-  .many .homes .ph { margin-bottom: 14px; }
+  .many .homes .ph { margin-bottom: var(--t2); }
 }
 @media print {
   .guide, .strip, .near, .kinds, .narrow, .ask-us, .count .linkbtn { display: none; }
@@ -138,5 +138,5 @@
   .homes > li.one { grid-column: 1 / -1 !important; }
   .homes > li.one .card { grid-template: auto auto auto 1fr / 1fr 2fr; column-gap: var(--gap); }
   .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
-  .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: 5px; text-align: left; }
+  .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); text-align: left; }
 }

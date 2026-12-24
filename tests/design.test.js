@@ -96,6 +96,12 @@ test("the photos that wait do so only with JavaScript: without it, WebKit goes d
   assert.equal(waits.length, 2);
   for (const line of waits) assert.match(line, /^@media [^{]*\(scripting: enabled\)/);
 });
+test("the spaces of the base, the home page and the catalogue come from the scale", () => {
+  for (const f of ["site/base.css", "site/home.css", "site/catalog.css"]) {
+    const loose = [...code(read(f)).matchAll(/(?<![\w-])(?:margin|padding|gap|row-gap|column-gap)[\w-]*:\s*[^;}]+/g)].map(m => m[0]).filter(d => /(?<![\w.])-?(?!0px)[\d.]+px/.test(d));
+    assert.deepEqual(loose, [], `${f}: a variable of :root (--t0 to --t4, --s1 to --s3) or a sum of two`);
+  }
+});
 test("no title has a small label over it", () => {
   for (const f of ["site/pages.js", "site/index.html", ...SHEETS]) assert.doesNotMatch(read(f), /eyebrow/, f);
 });
