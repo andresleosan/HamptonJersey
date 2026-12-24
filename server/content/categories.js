@@ -4,7 +4,7 @@ import pages from "../../site/pages.js";
 import { page as contentPage, table, list, link, src, OWNERS, REGISTER, PHONE, TEL, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
 const categories = { sale: FOR_SALE, rent: TO_RENT, business: BUSINESSES };
-const draw = (p, PUB) => `${pages.catalogHtml({ PUB, categories, filter: { ...pages.NO_FILTER, op: p.op } }, p)}\n<script src="/catalog.js" defer></script>`;
+const draw = (p, PUB) => `<script src="/catalog.js" defer></script>\n${pages.catalogHtml({ PUB, categories, filter: { ...pages.NO_FILTER, op: p.op } }, p)}`;
 const page = p => contentPage({ ...p, opening: draw(p, []) });
 // PUB: every listing the website shows, for the counts of the other kinds too.
 export const withListings = (p, PUB) => p.html.replace(draw(p, []), () => draw(p, PUB));
