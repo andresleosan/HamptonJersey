@@ -1,5 +1,6 @@
-// The pages of text: nothing past the edge on a phone at 200 % zoom (195px), and the cover of your home on /sell, which asks
-// for the website's scripts only when someone types and sends nothing. Isolated fixture only (npm run test:e2e:isolated).
+// The pages of text: nothing past the edge on a phone at 200 % zoom (195px); the list of contents, one line on a phone; and the two
+// things that work something out, the cover of your home on /sell and the stamp duty calculator, which ask for the website's
+// scripts only when someone types and send nothing. Isolated fixture only (npm run test:e2e:isolated).
 const assert = require("node:assert/strict");
 const { chromium } = require(process.env.PW || "playwright-core");
 const BASE = process.env.BASE;
@@ -29,6 +30,26 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
     assert.equal(await name.textContent(), "La <b>Vieille</b> Maison", "as text");
     await page.fill("#cover-input", ""); assert.equal(await name.textContent(), "Your home");
     assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
+
+    const guide = BASE + "guides/buying-property-in-jersey", total = page.locator(".duty-sum b");
+    await page.goto(guide); await page.waitForLoadState("networkidle"); asked.length = 0;
+    assert.equal(await page.locator(".toc a").first().isVisible(), true, "beside the text, always open");
+    const examples = await page.locator("table:has(#t-examples) tbody tr").evaluateAll(rows => rows.map(r => [...r.children].map(c => c.textContent)));
+    for (const [price, ...sums] of examples) for (const [i, label] of ["I will live in it", "first home", "not be my main home"].entries()) {
+      await page.fill("#duty-price", price.replace(/\D/g, "")); await page.locator(".duty .pick label", { hasText: label }).click();
+      const sum = sums[i] === "No relief" ? sums[0] : sums[i];
+      await page.waitForFunction(s => document.querySelector(".duty-sum b").textContent === s, sum);
+      assert.equal(await page.inputValue("#duty-price"), price.slice(1), "with its commas");
+      assert.ok((await page.locator(".duty-sum").innerText()).includes(price));
+    }
+    await page.fill("#duty-price", ""); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent === "£0");
+    assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
+    await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide);
+    assert.equal(await page.locator(".toc a").first().isVisible(), false);
+    await page.locator(".toc summary").click(); await page.locator(".toc a", { hasText: "Stamp duty" }).click();
+    assert.equal(new URL(page.url()).hash, "#stamp-duty");
+    const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(guide);
+    assert.deepEqual([await plain.locator(".duty").isVisible(), await plain.locator("#t-examples").isVisible()], [false, true], "without JavaScript, the tables");
     console.log("content pages e2e OK");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

@@ -38,8 +38,7 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
       answer: "No. An agent's valuation, like ours, is an opinion of the price a property should reach on the market, used to set an asking price or a rent. A surveyor's valuation is a formal report, usually paid for, which a mortgage lender or a court may ask for. A survey also looks at the building's condition.",
       body: `<p>You may meet both in one sale: ours at the start, and the one the buyer's lender may want once you have accepted an offer (${src("consultation", "consultation paper, October 2026")}). For a court case, an estate or a loan, ask your lawyer or lender what kind of report they accept before you order one.</p>` },
     { id: "ready", h2: "What should you have ready for a valuation?", toc: "What to have ready",
-      answer: "Nothing is essential: you can ask for a valuation with only the address. If they are easy to find, it helps to have the papers that show how you own the property, what work has been done to it and, for a flat or a let home, what is paid each year.",
-      body: list(["Freehold, flying freehold or share transfer, if you know", "Plans, planning permissions and guarantees for past building work", "Service charge statements, for a flat", "The tenancy agreement and rent, if it is let"]) },
+      answer: "Nothing is essential: you can ask for a valuation with only the address. If you have them to hand, bring the papers that show how you own the property, the plans and guarantees for past building work and, for a flat or a let home, the service charge or the tenancy agreement." },
     { id: "rental-business", h2: "Can you value a rental or a business?", toc: "Rentals and businesses",
       answer: "Yes, and property outside the island too. We can suggest a rent for a home you plan to let, as well as a sale price. We also value cafés, restaurants, shops, lodging houses and other business premises. Tell us whether you own the building, hold a lease or run the business from it.",
       body: list([link("/sell", "How selling a home works"), link("/landlords", "Letting your property"), link("/sell-a-business", "Selling a business")]) },
@@ -142,7 +141,7 @@ export const landlords = withToday(page({
   sections: [
     { id: "how", h2: "How does letting with Hampton Estates work?", toc: "How it works",
       answer: "In five steps, shared between you and us. We suggest the rent and show the home from Monday to Saturday, in person or by live video. You choose the tenant and sign the agreement. Joshua Franco handles day-to-day lettings and is your first call for rental enquiries.",
-      body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent. You agree it, and a date for the home to be free.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
+      body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent, and you agree it and a start date with us.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
 ${ON_OFFER}
 <p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>` },
     { id: "rent", h2: "How much rent could you ask in Jersey?", toc: "Rent",

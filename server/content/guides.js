@@ -124,10 +124,10 @@ export const landlordRules = guide({
   title: "Jersey Landlord Rules 2026: A Plain Guide | Hampton Estates",
   description: "What Jersey landlords need in 2026: the rented dwelling licence, the tenancy law in force since 15 April, condition reports, deposits and notice.",
   summary: "Licence, tenancy law, notice periods, rent increases and deposits for landlords in Jersey.",
-  lead: "If you let a home in Jersey, Channel Islands, you need a licence, and since 15 April 2026 you also need to follow an amended tenancy law. This guide covers the rules that landlords meet most often.",
+  lead: "If you let a home in Jersey, Channel Islands, you need a licence, and since 15 April 2026 you also need to follow an amended tenancy law.",
   sections: [
     inOneMinute([["licence", "£61.50", "for the licence each rented home needs. It lasts two years."],
-      ["notice", "1 year", "of notice to end a periodic tenancy without a reason. Less if the law accepts yours."],
+      ["notice", "1 year", "of notice to end a periodic tenancy without a reason. Three or six months if you are selling."],
       ["rent", "2 months", "of written notice for a rent increase, once in any 12 months."],
       ["deposits", "30 days", "to place the deposit with MyDeposits Jersey."]]),
     { id: "licence", h2: "Do you need a licence to rent out a property in Jersey?", toc: "The licence",

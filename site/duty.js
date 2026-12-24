@@ -9,9 +9,9 @@ const START = { price: 500000, kind: "main" };
 // What the calculator answers. pages: site/pages.js, on the server and in the browser.
 const answer = ({ dutyBands, dutyRelief, homeDuty }, { price, kind }) => {
   const relief = dutyRelief(price, kind), row = (part, rate, sum) => `<li><span>${part}</span> <span>${rate}</span> <b>${sum}</b></li>`;
-  return `<p class="duty-sum num" role="status"><b>${pounds(homeDuty(price, kind))}</b> <span class="lead">${KINDS[kind][1](pounds(price))}</span></p>
+  return `<p class="duty-sum num" role="status"><b>${pounds(homeDuty(price, kind))}</b> <span class="lead">${price ? KINDS[kind][1](pounds(price)) : "Type the price of the home."}</span></p>
 <ul class="duty-bands num">${dutyBands(price, kind).map(b => row(b.from ? `${pounds(b.from)} to ${pounds(b.to)}` : `Up to ${pounds(b.to)}`, `at ${b.rate}%`, pounds(b.duty))).join("")}${
-  relief ? row("First-time buyer relief", "", `less ${pounds(relief)}`) : ""}</ul>${kind !== "first" ? "" :
+  relief ? row("First-time buyer relief", "", `less ${pounds(relief)}`) : ""}</ul>${kind !== "first" || !price ? "" :
   `<p class="hint">${price >= 700000 ? "First-time buyers pay the main home rate from £700,000 up." : 'If you qualify: see <a href="#first-time">who can claim</a>.'}</p>`}`;
 };
 export const dutyCalculator = pages => `<div class="duty sea" id="calculator"><h3 class="voice">Stamp duty calculator</h3>
