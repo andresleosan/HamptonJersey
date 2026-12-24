@@ -36,6 +36,9 @@ const BASE = process.env.BASE || 'http://localhost:8788/';
       assert.deepEqual(await page.evaluate(() => [document.activeElement?.getAttribute('aria-label'), document.activeElement?.getAttribute('aria-disabled')]), ['Next photo', 'true']);
       await page.focus('.stage-nav.prev'); await page.keyboard.press('Enter');
       await page.locator('#stage [aria-current=true].noimg').waitFor(); await note('Photo 1 of 2');
+      // Among all the photos, the one that fails can still be pressed.
+      await page.click('[data-all]'); await page.click('.lb-all .noimg [data-photo="0"]');
+      assert.equal(await page.textContent('#lb-count'), '1 of 2');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px: no horizontal overflow`);
       await page.close();
     }
