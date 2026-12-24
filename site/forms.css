@@ -284,7 +284,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   /* on a phone the search is two lines from the third step on, and the rest is a press away (apply.js) */
   .apply-said.folds .voice { font-size: var(--size-title); line-height: 1.18; }
   .apply-said.folds > .linkbtn:not([hidden]) { display: inline-flex; margin-bottom: -10px; }
-  .apply-said.short .voice { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-inline: -8px; padding-inline: 8px; } /* room for the letters that lean out */
+  .apply-said.short .voice { max-height: 2.36em; overflow: hidden; margin-inline: -8px; padding-inline: 8px; } /* whole words, not an ellipsis that may cut a parish; and room for the letters that lean out */
   .apply-said.short .keep { display: none; }
   .faces { grid-template-columns: auto auto; justify-content: space-between; gap: 10px; }
   .faces .agent-mini { gap: 10px; }

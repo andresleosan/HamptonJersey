@@ -26,7 +26,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
   assert.equal(await form.locator('[name=name]').inputValue(),'Synthetic Owner');await phone.fill('07700123458');
   assert.equal(await phone.getAttribute('aria-invalid'),null);assert.equal(await form.locator('#e-phone').count(),0);
   await form.getByRole('button',{name:'Send these details'}).click();await form.getByRole('alert').filter({hasText:'We could not send it. Your answers are still here'}).waitFor();
-  await form.getByRole('button',{name:'Send these details'}).click();await page.getByRole('heading',{name:'Thank you. We have your request.'}).waitFor();assert.equal(await page.locator('.confirm .facts').innerText().then(t=>t.includes('12 Example Street')),true);
+  await form.getByRole('button',{name:'Send these details'}).click();await page.getByRole('heading',{name:'Thank you. We have your request.'}).waitFor();assert.equal(await page.locator('.confirm .facts').innerText().then(t=>/12\sExample Street/.test(t)),true);
   assert.equal(sent.length,4);assert.equal(sent[0].request_id,sent[1].request_id);assert.equal(sent[1].request_id,sent[2].request_id);assert.equal(sent[2].request_id,sent[3].request_id);assert.equal(sent[0].valuation_requested,false);
   const stored=await page.evaluate(()=>JSON.stringify(localStorage));assert.equal(stored.includes('Synthetic Owner'),false);assert.equal(stored.includes('owner@example.test'),false);
   await context.close();
