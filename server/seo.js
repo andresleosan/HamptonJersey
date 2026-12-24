@@ -11,6 +11,7 @@ import lib from "../site/lib.js";
 import pages from "../site/pages.js";
 import team from "./team.cjs";
 import { rentalClosureEnabled } from './rental-closure.js';
+import { countVisit } from "./visits.js";
 export { headTags, listingMeta } from "./listing-meta.js";
 const TEAM = pages.publicTeam(team);
 const base = siteUrl => siteUrl.replace(/\/+$/, "");
@@ -113,7 +114,8 @@ const streamed = main => new Response(new ReadableStream({ async start(c) {
 
 // Every page made from index.html. build(): the page above, or its promise. If it fails (D1 is down): the plain page,
 // whose own "Try again" covers the outage. 503 so a search engine comes back later instead of keeping this answer.
-export async function servePage({ request, env }, label, build) {
+export async function servePage(ctx, label, build) {
+  const { request, env } = ctx;
   const home = () => env.ASSETS.fetch(new URL("/", request.url));
   let page, html;
   try { [page, html] = await Promise.all([build(), home()]); }
@@ -123,6 +125,7 @@ export async function servePage({ request, env }, label, build) {
     headers.set("cache-control", "no-store");
     return new Response(r.body, { status: 503, headers });
   }
+  countVisit(ctx, page.status); // the day's totals by source; never delays or breaks the page
   return withPageHead(html, page);
 }
 
