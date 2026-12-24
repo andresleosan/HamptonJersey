@@ -630,7 +630,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="first"><p class="price num">${esc(priceText(p))}</p>${rooms.length ? `<p>${rooms.join(", ")}</p>` : ""}</div>
     ${factsHtml(listingFacts)}
     <div class="who">${agent ? `<div class="agent-mini">${portrait(agent, true)}<p><b>${esc(agent.name)}</b><br>${esc(agent.role)}</p></div>` : ""}
-      <p class="ways-in">${telLink(agent?.office || OFFICE, "Call ")}<a href="${mailAbout(p)}">Email about this ${thing}</a></p>
+      <p class="reach-us">${telLink(agent?.office || OFFICE, "Call ")}<a href="${mailAbout(p)}">Email about this ${thing}</a></p>
       ${rent && !trade && !/furnish|\bpets?\b|available from/i.test([...p.specs.map(s => s.label), ...p.summary, ...p.description].join(" ")) ? `<p class="hint">Ask us about furniture, pets and the move-in date.</p>` : ""}</div>
     ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>${book ? '<p class="hint" data-next-free></p>' : ""}`}
     <p class="paper">Hampton Estates, 42 Bath Street, St&nbsp;Helier. ${EMAIL}</p>

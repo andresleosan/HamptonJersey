@@ -98,8 +98,8 @@
 .first p + p { margin-top: 4px; }
 .listing .note { grid-column: 1 / -1; margin-top: 3px; font-weight: 400; font-size: var(--size-hint); line-height: 1.45; }
 .listing .agent-mini { margin-bottom: 6px; }
-.ways-in { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
-.ways-in a { display: inline-flex; align-items: center; min-height: var(--hit); }
+.reach-us { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
+.reach-us a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .again.btns { margin-top: -10px; }
 .listing [data-next-free] { min-height: 1lh; margin-top: -8px; } /* its room, before the times arrive */
 .paper { display: none; }
@@ -370,8 +370,8 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .summary-data, .chapter, .details > :is(h2, div, dl) { padding: 0 0 4mm; }
   .details { padding: 3mm 0 0; }
   .listing .facts, .specs.groups, .specs:not(.groups) :is(dl, ul) { columns: 2; column-gap: 8mm; }
-  .listing .stay { display: flex; gap: 3mm; } .listing .facts { margin-top: 0; } .facts dd a, .ways-in a[href^=mailto] { display: none; } /* nobody follows a link on paper */
-  .listing .who, .listing .agent-mini { display: flex; flex-direction: row; align-items: flex-end; gap: 0 8mm; margin: 0; } .listing .agent-mini { gap: 4mm; } .ways-in { flex: none; } .ways-in a { min-height: 0; }
+  .listing .stay { display: flex; gap: 3mm; } .listing .facts { margin-top: 0; } .facts dd a, .reach-us a[href^=mailto] { display: none; } /* nobody follows a link on paper */
+  .listing .who, .listing .agent-mini { display: flex; flex-direction: row; align-items: flex-end; gap: 0 8mm; margin: 0; } .listing .agent-mini { gap: 4mm; } .reach-us { flex: none; } .reach-us a { min-height: 0; }
   .floors > div { padding-block: 1mm; } .floors .sum { display: none; } /* it is on the first sheet, as its floor area */
   .detail .facts > div { padding: 1.2mm 0 1.4mm; }
   .listing > .side { padding: 0 0 5mm; } .listing > .body { padding: 0; }
