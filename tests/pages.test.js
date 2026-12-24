@@ -522,14 +522,15 @@ test("a photo travels only where the browser knows how, and the page changes at 
   const calls = [], img = () => $('#grid .card[href="/p/HE-R002"] img');
   w.document.startViewTransition = draw => { calls.push(img().style.viewTransitionName); draw(); const done = Promise.resolve(); return {ready: done, finished: done}; };
   const show = (el, bottom) => { Object.defineProperty(el, "naturalWidth", {value: 640}); el.getBoundingClientRect = () => ({top: bottom - 100, bottom}); };
+  const back = async () => { w.history.back(); for (let i = 0; i < 200 && !img(); i++) await new Promise(r => setTimeout(r, 10)); };
   show(img(), 0); img().click();
   assert.deepEqual([calls, w.location.pathname], [[], "/p/HE-R002"], "a photo out of sight does not");
-  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  await back();
   show(img(), 300); img().click();
   assert.deepEqual([calls, $("h1").textContent, w.document.activeElement.id], [["home-photo"], 'Home "2" <b>', "app"]);
   await new Promise(r => setTimeout(r));
   assert.equal($("[style*=view-transition-name]"), null, "and nothing keeps the name");
-  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  await back();
   w.matchMedia = () => ({matches: true}); show(img(), 300); img().click();
   assert.deepEqual([calls.length, w.location.pathname], [1, "/p/HE-R002"], "nor with reduced motion");
 });
