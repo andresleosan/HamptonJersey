@@ -34,8 +34,30 @@ const BASE = process.env.BASE;
     assert.equal(await listShown(), false);
     await page.locator(".toc summary").click(); assert.equal(await listShown(), true);
     await page.setViewportSize({ width: 1280, height: 900 }); await page.reload(); assert.equal(await listShown(), true, "beside the text, always open");
-    await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide); await page.locator(".parts a", { hasText: "Stamp duty" }).click();
+    await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide); await page.locator(".parts summary").click(); await page.locator(".parts li a", { hasText: "Stamp duty" }).click();
     assert.equal(new URL(page.url()).hash, "#stamp-duty");
+    // The bar of a phone: the whole name of the part being read, the list closed behind it, and one line for both.
+    const says = text => page.waitForFunction(t => document.querySelector(".parts .reading").textContent === t, text), open = () => page.evaluate(() => document.querySelector(".parts details").open);
+    await says("Stamp duty"); assert.equal(await open(), false);
+    await page.locator(".parts summary").click(); await page.keyboard.press("Escape"); assert.equal(await open(), false);
+    await page.evaluate(() => document.querySelector("#sources").scrollIntoView({ behavior: "instant" })); await says("Sources");
+    // One solid button in sight: that of the bar goes when the last of the page comes.
+    await page.evaluate(() => document.querySelector(".closing .btn").scrollIntoView({ block: "end", behavior: "instant" })); await page.waitForFunction(() => document.querySelector(".parts").classList.contains("quiet"));
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await says("On this page");
+    // On a computer every name is on one line, and the house of the logo comes when the bar holds on to the top.
+    const home = page.locator(".parts .home");
+    for (const path of ["guides/jersey-housing-qualifications", "guides/buying-property-in-jersey", "sell", "valuations", "sell-a-business"]) {
+      await page.setViewportSize({ width: 1241, height: 768 }); await page.goto(BASE + path); await page.evaluate(() => document.fonts.ready); assert.equal(await home.isVisible(), false);
+      await page.evaluate(() => document.querySelector("#sources").scrollIntoView({ behavior: "instant" })); await home.waitFor();
+      assert.ok(await page.evaluate(() => { const right = s => document.querySelector(s).getBoundingClientRect().right, btn = document.querySelector(".parts .btn").getBoundingClientRect(); return right(".parts li:last-child") <= (btn.width ? btn.left : innerWidth); }), `${path}: the names fit`);
+    }
+    // The end of a guide is seen whole: the sentence, the face, never larger than its file, and the button.
+    for (const [width, height] of [[1366, 768], [390, 844]]) for (const path of ["jersey-housing-qualifications", "buying-property-in-jersey", "jersey-landlord-rules"]) {
+      await page.setViewportSize({ width, height }); await page.goto(BASE + "guides/" + path); await page.evaluate(() => document.fonts.ready);
+      const end = await page.locator(".closing").evaluate(e => { const box = s => e.querySelector(s).getBoundingClientRect(), img = e.querySelector(".portrait"); return [Math.max(box(".btn").bottom, box(".portrait").bottom) - box(".voice").top, img.offsetWidth]; });
+      assert.ok(end[0] <= height && end[1] <= 360, `${path} at ${width}: ${end}`);
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "guides"); await page.fill(".try-duty input", "675,000"); await page.click(".try-duty button"); await page.waitForURL(/\?price=675%2C000#calculator$/);
     assert.match(await page.locator(".duty-sum").innerText(), /^£13,250\s+on a £675,000 home/, "the price typed in the list of guides");
     const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(guide);
@@ -45,8 +67,6 @@ const BASE = process.env.BASE;
       scrollTo({ top: row.getBoundingClientRect().top + scrollY - 200, behavior: "instant" });
       return [document.querySelector(".parts"), t.tHead, row].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }); });
     assert.ok(bar[0] === 0 && Math.abs(names[0] - bar[1]) <= 1, "Rent and Buy stay under the bar"); assert.ok(names[1] < row[0]);
-    await page.waitForFunction(() => document.querySelector(".parts ul").scrollLeft > 0); await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" })); await page.waitForTimeout(200);
-    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForFunction(() => document.querySelector(".parts ul").scrollLeft === 0);
     console.log("guides e2e OK");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
