@@ -354,9 +354,9 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .where, .stage-bar, .mbar, .lb-top, .lb-home { flex-wrap: wrap; }
   .stage-bar :is(.num, .linkbtn) { margin-left: 14px; }
 }
-@media print { /* two sheets at most: the photo, the name and what an agent is asked first on one, the text and the rest after it */
+@media print { /* one sheet, two for the longest: the photo, the name, what an agent is asked first, and the text */
   .opening, .opening.upright, .details { display: block; }
-  .stage, .upright .stage { width: auto; height: 74mm; max-height: none; margin: 0; aspect-ratio: auto; }
+  .stage, .upright .stage { width: auto; height: 54mm; max-height: none; margin: 0; aspect-ratio: auto; }
   .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .again, .rows, .after, .fold, .only-here, .only-one, .similar, .viewing, .listing .first { display: none; }
   .paper { display: block; }
   body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
@@ -366,11 +366,13 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .summary-data, .chapter, .details > :is(h2, div, dl) { padding: 0 0 4mm; }
   .details { padding: 3mm 0 0; }
   .listing .facts, .specs.groups, .specs:not(.groups) :is(dl, ul) { columns: 2; column-gap: 8mm; }
-  .listing .stay { display: flex; gap: 3mm; } .listing .facts { margin-top: 0; } .facts dd a { display: none; } /* nobody follows a link on paper */
-  .listing .who, .listing .agent-mini { display: flex; align-items: flex-end; gap: 0 8mm; margin: 0; } .listing .agent-mini { gap: 4mm; } .ways-in a { min-height: 0; }
-  .floors > div { padding-block: 1.5mm; } .floors .sum { margin-top: 0; }
+  .listing .stay { display: flex; gap: 3mm; } .listing .facts { margin-top: 0; } .facts dd a, .ways-in a[href^=mailto] { display: none; } /* nobody follows a link on paper */
+  .listing .who, .listing .agent-mini { display: flex; flex-direction: row; align-items: flex-end; gap: 0 8mm; margin: 0; } .listing .agent-mini { gap: 4mm; } .ways-in { flex: none; } .ways-in a { min-height: 0; }
+  .floors > div { padding-block: 1mm; } .floors .sum { display: none; } /* it is on the first sheet, as its floor area */
   .detail .facts > div { padding: 1.2mm 0 1.4mm; }
-  .listing > .side { padding-bottom: 3mm; }
+  .listing > .side { padding: 0 0 5mm; } .listing > .body { padding: 0; }
+  .prose > :is(h2, h3), .chapter > h2 { grid-row: 1; break-inside: avoid; } .prose > h2 { font-size: 13pt; }
+  .chapter { padding-bottom: 2mm; }
   .listing .portrait { width: 16mm; }
   .listing .prose { max-width: none; }
   .chapter :is(p, li), .details li { font-size: var(--size-data); line-height: 1.38; }

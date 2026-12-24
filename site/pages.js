@@ -599,7 +599,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       <p class="ways-in">${telLink(agent?.office || OFFICE, "Call ")}<a href="${mailAbout(p)}">Email about this ${thing}</a></p>
       ${rent && !trade && !/furnish|\bpets?\b|available from/i.test([...p.specs.map(s => s.label), ...p.summary, ...p.description].join(" ")) ? `<p class="hint">Ask us about furniture, pets and the move-in date.</p>` : ""}</div>
     ${isSold(p) ? "" : `<p class="btns again">${go(" ghost")}</p>`}
-    <p class="paper">Hampton Estates, 42 Bath Street, St&nbsp;Helier</p>
+    <p class="paper">Hampton Estates, 42 Bath Street, St&nbsp;Helier. ${EMAIL}</p>
   </div></div>
   <div class="body">${body}
     <div class="after">${others.length ? `<button class="btn ghost" type="button" data-all>${icono("photos")}View all ${photos.length} photos</button>` : ""}
