@@ -331,7 +331,7 @@ test("/properties lists what it shows, and ?op= points to its category while tha
   assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<a href="/properties/for-sale">Homes for sale</a>'));
   // A house abroad is not on the Jersey page, so its path does not say it is.
   env.DB.raw.prepare("UPDATE listings SET country = 'France' WHERE id = 'HE-R001'").run();
-  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.includes('<li><a href="/properties">Properties</a></li><li aria-current="page">Le Bernage</li>'));
+  assert.ok((await listingPage(req("/p/HE-R001"), env, "HE-R001")).main.replace(/\u00a0/g, " ").includes('<li><a href="/properties">Properties</a></li><li aria-current="page">Le Bernage</li>'));
 });
 
 test("a listing's breadcrumbs say the same on the page and in its data", async () => {
@@ -339,7 +339,7 @@ test("a listing's breadcrumbs say the same on the page and in its data", async (
   assert.equal(listing["@type"], "RealEstateListing");
   assert.equal(trail["@type"], "BreadcrumbList");
   const shown = main.match(/<nav class="wrap crumbs" aria-label="Breadcrumb"><ol>(.*?)<\/ol>/s)[1];
-  assert.deepEqual(trail.itemListElement.map(x => x.name), [...shown.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(m => m[1].replace(/<[^>]+>/g, "")));
+  assert.deepEqual(trail.itemListElement.map(x => x.name), [...shown.matchAll(/<li[^>]*>(.*?)<\/li>/g)].map(m => m[1].replace(/<[^>]+>/g, "").replace(/\u00a0/g, " ")));
   assert.deepEqual([...shown.matchAll(/href="([^"]+)"/g)].map(m => SITE + m[1]), trail.itemListElement.slice(0, 2).map(x => x.item));
   assert.equal(trail.itemListElement[2].item, `${SITE}/p/HE-R001`);
 });

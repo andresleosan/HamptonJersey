@@ -25,7 +25,7 @@
 /* The parish of the line being read stays lit (base.css, .lights); the others step back. */
 .index:has(:where(.parishes [data-p]:is(:hover, :focus-visible))) .island .on { fill: var(--chart-lit); }
 .parishes { grid-area: list; font-size: clamp(var(--size-text), .2rem + .9vw, 1.375rem); }
-.parishes > li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 0 16px; border-top: 1px solid var(--rule); }
+.parishes > li { display: grid; grid-template-columns: 6.4em minmax(0, 1fr); gap: 0 16px; align-items: baseline; border-top: 1px solid var(--rule); }
 .parishes h3 { font-size: 1.25em; font-weight: 500; line-height: 1.1; letter-spacing: -.02em; padding: var(--row-pad) 0; }
 .parishes h3.st { font-feature-settings: "ss20"; white-space: nowrap; }
 .parishes h3 a { display: inline; padding: 0; }
@@ -80,6 +80,7 @@
 /* the guides, all on land: their words in the first third, as the family's over them */
 #guides { border-top: 1px solid var(--rule); }
 #guides .side p { margin-top: 18px; }
+@media (min-width: 900px) { #guides li:first-child { border-top: 0; } #guides li:first-child a { padding-top: 0; } } /* the line of the chapter is the first one, and both titles start on it */
 
 @media (min-width: 900px) and (max-height: 640px) { .hero .ph { height: 42.667vw; } }
 @media (max-width: 1339px) { /* the island takes the whole width and the list goes under it, in two columns */
@@ -98,13 +99,13 @@
   .hero-does { grid-template-columns: minmax(0, 1fr) auto; align-self: stretch; align-items: center; gap: 20px 32px; margin: 20px var(--m) 0; padding: 26px 0 var(--s2); border-top: 1px solid var(--rule); }
   #guides .side { padding-bottom: 0; } #guides .body { padding-top: 24px; }
   /* the list, a photo and a line for each parish */
-  .index { --row-pad: 12px; grid-template: "title" auto "isle" auto "list" auto "osm" auto / minmax(0, 1fr); padding: var(--s2) var(--m); }
-  .index .chart { display: contents; } /* the credit goes to the end, under the list */
+  .index { --row-pad: 12px; grid-template: "title" auto "isle" auto "osm" auto "list" auto / minmax(0, 1fr); padding: var(--s2) var(--m); }
+  .index .chart { display: contents; }
   .index .island { grid-area: isle; }
-  .index .chart .osm { grid-area: osm; text-align: left; }
+  .index .chart .osm { grid-area: osm; margin-top: 14px; } /* the name of St Clement comes out of the drawing */
   .index h2 { margin-bottom: 20px; }
-  .parishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s1); margin-top: 34px; }
-  .parishes > li { position: relative; grid-template: auto 1fr / 84px minmax(0, 1fr); gap: 2px 16px; padding: 12px 0; }
+  .parishes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--s1); margin-top: 8px; }
+  .parishes > li { position: relative; grid-template: auto 1fr / 84px minmax(0, 1fr); gap: 2px 16px; align-items: normal; padding: 12px 0; }
   .parishes > li:not(.yours) > ul { display: none; }
   .parishes h3 { grid-area: 1 / 2; align-self: end; padding: 0; font-size: var(--size-title); }
   .parishes h3 a::after { content: ""; position: absolute; inset: 0; } /* the whole line is the link */

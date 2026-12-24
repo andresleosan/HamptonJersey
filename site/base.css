@@ -91,6 +91,8 @@ main#app:empty { min-height: 100vh; }
 .icon { flex: none; width: 1.375em; height: 1.375em; fill: none; stroke: currentColor; stroke-width: 1.7; }
 .num { font-variant-numeric: tabular-nums; }
 a.num, p a[href^="tel:"], time { white-space: nowrap; }
+p a.num { font-variant-numeric: inherit; } /* in a sentence, the figures of the sentence: those of one width are for columns */
+p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
 .wrap { padding-inline: var(--m); }
 
 /* ---------- voices ---------- */
@@ -175,10 +177,11 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
   @starting-style { nav.main.open { opacity: 0; } }
   .top:has(nav.main.open) > .tel { visibility: hidden; } /* it is at the foot */
   nav.main > a:not(.btn) { align-self: flex-start; min-height: clamp(50px, 7svh, 64px); font-size: clamp(2rem, 4.6svh, 2.75rem); font-weight: 460; letter-spacing: -.03em; line-height: 1.1; }
-  nav.main .nav-kinds { display: flex; flex-wrap: wrap; gap: 0 26px; margin: -4px 0 var(--t1); }
+  nav.main :is(.nav-kinds, .nav-rest) { display: grid; grid-template-columns: max(8.4rem, 40%) 1fr; } /* one axis for the two lists */
+  nav.main .nav-kinds { margin: -4px 0 var(--t1); }
   .nav-kinds a, .nav-rest a { font-size: 1.125rem; }
-  nav.main .nav-rest { display: grid; grid-template-columns: max-content 1fr; gap: 0 clamp(18px, 6vw, 40px); margin: var(--t1) 0 0; padding-top: var(--t1); border-top: 1px solid var(--rule); }
-  .nav-rest a { justify-self: start; }
+  nav.main .nav-rest { margin: var(--t1) 0 0; padding-top: var(--t1); border-top: 1px solid var(--rule); }
+  .nav-kinds a, .nav-rest a { justify-self: start; }
   nav.main .nav-end { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--t1) 20px; padding-top: var(--t2); }
   .nav-end .btn { grid-column: 1 / -1; min-height: 60px; font-size: 1.1875rem; justify-content: center; }
   .nav-end .phone-lg { font-size: var(--size-title); }
@@ -221,7 +224,8 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .crumbs { font-size: var(--size-hint); }
 .crumbs ol { display: flex; gap: 0 18px; min-width: 0; }
 .crumbs li { display: flex; align-items: center; min-height: var(--hit); white-space: nowrap; }
-.crumbs a { display: inline-flex; align-items: center; min-width: var(--hit); min-height: var(--hit); }
+.crumbs a { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); }
+.crumbs a::before { content: ""; position: absolute; inset: 0 -6px; } /* a short word to press, and the same step between them all */
 .crumbs li:last-child { flex: 0 1 auto; display: block; min-width: 0; line-height: var(--hit); overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- the island: drawn once per page (#isle), used at most twice ---------- */
@@ -294,6 +298,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .people { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); padding: var(--s3) 0; }
 .people-say { display: flex; flex-direction: column; align-items: flex-start; gap: 18px; padding: 0 var(--s1) 0 var(--m); }
 .people .person { padding: 0 var(--m) 0 var(--s2); }
+.people .portrait { width: min(100%, clamp(300px, 20.8vw, 400px)); } /* 400: the whole of the file */
 .agent-mini { display: flex; gap: 16px; align-items: flex-end; font-size: var(--size-data); line-height: 1.4; }
 .agent-mini a { display: inline-flex; align-items: center; min-height: var(--hit); margin-bottom: -10px; }
 .person h3 { margin-top: 16px; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.15; }
@@ -350,6 +355,9 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: 14px; }
 .foot .legal { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 0 28px; margin: var(--t2) calc(-1 * var(--m)) 0; padding: var(--t1) var(--m); border-top: 1px solid var(--rule); font-size: var(--size-small); }
 .foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .foot .legal a:last-child { margin-left: auto; }
+/* Low, on a page with an island beside the text: one on a screen, and the address takes its place, from margin to margin. */
+body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .foot-place .island { display: none; }
+body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
 body:has(:where(#team, #viewing)) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
 body:has(:where(#team, #viewing)) .foot-place { height: calc(var(--isle) * var(--h)); margin-bottom: var(--s1); padding-block: 0; }
 body:has(:where(#team, #viewing)) .foot-place .island { position: absolute; max-width: none; left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
@@ -404,7 +412,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .foot { grid-template-columns: 1.3fr 1fr 1fr; gap: 0 var(--s1); }
   .foot-place { padding-top: var(--s2); }
   .foot-place .island { display: none; } /* low, the address alone, from margin to margin */
-  .office { font-size: calc((100vw - 2 * var(--m)) / 5.87); }
+  .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
   .foot address { grid-row: 2 / span 2; }
   /* the third list has no title to see, and goes along one line */
   .foot-firm { grid-column: 2 / -1; border-top: 1px solid var(--rule); }
@@ -430,8 +438,12 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
 @media (max-width: 759px) { /* narrower, the e-mail would break beside the lists */
   .foot { grid-template-columns: 1.1fr 1fr; }
   .foot address, .foot-firm { grid-column: 1 / -1; grid-row: auto; }
-  .foot address { margin-bottom: var(--t2); } .foot address h2 { display: none; } .foot address p { min-height: 0; padding-block: 4px; } /* the address goes on from the large words */
-  .foot-firm { margin-top: var(--t1); }
+  .foot-place { padding-top: var(--t3); padding-bottom: var(--t1); }
+  /* it signs and goes: the address goes on from the large words, and the links say themselves what they are */
+  .foot address h2, .foot address p ~ p { display: none; } .foot address p { min-height: 0; padding-block: 4px; }
+  .foot nav h2 { position: absolute; width: 1px; min-height: 0; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .foot nav { border-top: 1px solid var(--rule); }
+  .foot .legal { margin-top: 0; padding-block: 0; }
   .foot .legal { gap: 0 18px; }
 }
 @media (max-width: 599px) {

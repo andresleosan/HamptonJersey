@@ -57,7 +57,7 @@
 .copy table { font-variant-numeric: tabular-nums; }
 .copy thead th { text-wrap: balance; }
 /* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. */
-.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: var(--soft); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .54em; background: var(--soft); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
 
 .copy a small, .friday a small { font-size: .8125rem; }
 

@@ -54,8 +54,10 @@ const caption = (title, alt) => {
   return !text || text === title || /^(cover image|property photograph|(foto|photo|image|img|dsc|dji|pxl)[\s_-]*\d.*)$/i.test(text) ? null : text;
 };
 const photoAlt = (title, alt, i) => caption(title, alt) ?? `${title}, photo ${i + 1}`;
-// A title as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line. The data is not touched.
-const titled = t => esc(nb(t)).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
+// A title as it is painted: the hyphen typed as a dash in "Coffee Shop Opportunity - King Street" is drawn as one and goes with the words
+// after it. As the page's own <h1> (nameFit) it closes its line instead. The data is not touched.
+const titled = t => esc(nb(t)).replace(/ [-\u2013] /g, " \u2013\u00a0");
+const headed = t => esc(nb(t)).replace(/ ([-\u2013])(?= |$)/g, "\u00a0$1");
 
 // A photo's size, when it is known, and the size of its copy of at most `side` pixels a side.
 const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 0) ? [f.width, f.height] : null;
@@ -106,9 +108,9 @@ function foto(f, place = "wide", {alt = f.alt, first = false} = {}) {
   return `<img src="${esc(f.src)}?web"${f.thumb && small < large ? ` srcset="${esc(f.thumb)} ${small}w, ${esc(f.src)}?web ${large}w" sizes="${SIZES[place] || place}"` : ""} width="${w}" height="${h}" alt="${esc(alt)}" ${first ? 'fetchpriority="high"' : 'loading="lazy"'}>`;
 }
 const coverOf = p => p.photos.find(f => f.src === p.image) || {src: p.image, thumb: p.thumb, alt: p.title};
-// Someone of the team, in the one blue ink. small: beside their name and phone, which say who it is.
-const portrait = (t, small = false) => !t.photo ? "" :
-  `<div class="ink portrait${small ? " small" : ""}"><img src="${esc(t.photo)}" alt="${small ? "" : esc(t.name)}" width="400" height="500" loading="lazy"></div>`;
+// Someone of the team, in the one blue ink. small: beside their name and phone. alt: "" where the words beside it say who it is.
+const portrait = (t, small = false, alt = small ? "" : t.name) => !t.photo ? "" :
+  `<div class="ink portrait${small ? " small" : ""}"><img src="${esc(t.photo)}" alt="${esc(alt)}" width="400" height="500" loading="lazy"></div>`;
 // An icon of index.html's sprite: left right down check close plus call mail share whatsapp photos house video tour plan key shop alert.
 const icono = name => `<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-${name}"/></svg>`;
 
@@ -131,10 +133,10 @@ function isla({on = [], counts = null, pick = false, office = false, label = ""}
   return `<svg class="island${counts ? " named-map" : ""}" viewBox="-6 -6 1012 640" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${
     pick ? Object.keys(PARISHES).map(name => use(name, lit.includes(name) ? "on " : "")).join("") : '<use href="#isle"/>'}${
     counts ? Object.entries(PARISHES).filter(([name]) => !lit.includes(name)).map(([name, [x, y]]) => text("", x, y + (name === "St Clement" ? 7 : 11), name)).join("") : ""}${
-    pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement"; // too low a parish for two lines
+    pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement", sx = x - ({"St Helier": 14, "St Martin": 14}[name] || 0); // too low a parish for two lines; sx: larger, two names need the wide side of theirs
       return !counts ? use(name, "on ") : `<a href="/properties#${slug(name)}" tabindex="-1">${use(name, "on ")}${text("on-text", low ? x - 24 : x, low ? y + 7 : y - 9, name)}${
         text("on-text count", low ? x + 62 : x, low ? y + 12 : y + 25, counts[name])}${
-        low ? text("small", 752, 668, name) : text("on-text small", x, name === "St Saviour" ? y - 44 : name.includes(" ") ? y - 2 : y + 14, name.replace(" ", `<tspan x="${x}" dy="38">`) + (name.includes(" ") ? "</tspan>" : ""))}</a>`; }).join("")}</g>`}${
+        low ? text("small", 752, 668, name) : text("on-text small", sx, name === "St Saviour" ? y - 44 : name.includes(" ") ? y - 2 : y + 14, name.replace(" ", `<tspan x="${sx}" dy="38">`) + (name.includes(" ") ? "</tspan>" : ""))}</a>`; }).join("")}</g>`}${
     office ? `<circle class="ring" cx="621" cy="483" r="9"/>${typeof office === "string" ? text("", 478, 522, esc(office)) : ""}` : ""}</svg>`;
 }
 // Where a home is, for the line over its name: its parish; abroad, the place its address ends in ("Normandy").
@@ -205,7 +207,7 @@ const reach = (w, least) => w > least * .88 ? w : least;
 function nameFit(title) {
   const name = nb(String(title).trim().replace(/\s+/g, " ")), words = name.split(" "), up = n => Math.ceil(+(n * 100).toFixed(6)) / 100, {lsb} = lineOf(name);
   if (name.length >= 45) { const lines = Math.ceil(widthOf(name) / 22); // the em of a line at that size
-    return {html: titled(name), cls: "named long", style: `--l:${lines};--lsb:${lsb}`, wide: null, narrow: null, lines, long: true}; }
+    return {html: headed(name), cls: "named long", style: `--l:${lines};--lsb:${lsb}`, wide: null, narrow: null, lines, long: true}; }
   // One line if it fits; if not, two. The break goes where staff wrote " - " or a comma; failing that, where the longer half is
   // shortest, never leaving a number alone at the end of a line ("St Clements / 3 Bedroom House").
   let cut = null;
@@ -226,7 +228,7 @@ function nameFit(title) {
   } else for (let n = 1; n <= 3; n++) { const w = room(narrowest(words, n)); narrow = reach(w, [4.4, 5.4, 6.4][n - 1]); if (w <= 6.4) break; }
   narrow = up(narrow);
   const lines = cut ? 2 : 1, shift = cut ? +(lineOf(cut[1]).lsb - lsb).toFixed(3) : 0; // the second line starts on the margin too
-  const html = !cut ? titled(name) : `${titled(cut[0])} <br>${Math.abs(shift) > .01 ? `<span style="--lsb:${shift}">${titled(cut[1])}</span>` : titled(cut[1])}`;
+  const html = !cut ? headed(name) : `${headed(cut[0])} <br>${Math.abs(shift) > .01 ? `<span style="--lsb:${shift}">${headed(cut[1])}</span>` : headed(cut[1])}`;
   return {html, cls: "named", style: `--w:${wide};--w-s:${narrow};--l:${lines};--lsb:${lsb}`, wide, narrow, lines, long: false};
 }
 
@@ -254,20 +256,19 @@ const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
 const LETS = {qualified: "Qualified", registered: "Registered, open to every status"};
 const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(", ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
-// the name, where the list is not already by parish. note: a few words after the price ("9% less").
+// the name, where the list is not already by parish. note: a few words after the price ("9% less"). The photo is silent: the link says its name.
 function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
   const f = coverOf(p), size = sizeOf(f), status = statusOf(p), keys = keysOf(p);
-  return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: p.title, first})}</div>
+  return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: "", first})}</div>
     ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>${keys && `<p class="keys">${keys}</p>`}
     <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}${note && ` <span class="compare">${esc(note)}</span>`}</p></a>`;
 }
 
 // ---------- filters ----------
 const NO_FILTER = {region: "all", op: "all", beds: 0, max: 0};
-// The choices of one filter that have something to show today, and the one already chosen. A maximum price depends on the operation.
+// The choices of one filter that have something to show today, and the one already chosen, in the kind that is shown.
 const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER[key] || v === filter[key]
-  || PUB.some(p => matches(p, {...NO_FILTER, ...(key === "max" && {op: filter.op}), [key]: v})));
-const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
+  || PUB.some(p => matches(p, {...NO_FILTER, op: filter.op, region: filter.region, [key]: v})));
 const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
   .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+ bedrooms" : "Any bedrooms"}</option>`).join("");
 const maxOptions = (PUB, filter) => `<option value="0">Any price</option>` +
@@ -275,11 +276,12 @@ const maxOptions = (PUB, filter) => `<option value="0">Any price</option>` +
 
 // The kinds of property, by the names they have on every page; each with its own page, or /properties with the choice made.
 const KINDS = [["sale", "Homes for sale"], ["rent", "Homes to rent"], ["business", "Businesses for sale"], ["international", "Outside Jersey"]];
-const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all"};
+// A business is not asked for bedrooms: none stays chosen out of sight.
+const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all", ...(op === "business" && {beds: 0})};
 const kindPath = (op, categories = {}) => categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`;
 
 // ---------- home ----------
-// ponytail: with only a few listings /properties has no filters; they come back at FEW_MAX + 1.
+// ponytail: with only a few listings, or a few of the kind chosen, there are no filters; they come back at FEW_MAX + 1.
 const FEW_MAX = 5, few = PUB => PUB.length <= FEW_MAX;
 // A photo that can fill two thirds of the page: landscape and not small. Without a known size, it is taken as one.
 const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0] > size[1] && size[0] >= 1000; };
@@ -302,7 +304,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const others = homePicks(PUB.filter(p => p !== lead), PUB.length), large = bestFirst(others).slice(0, 2), small = others.filter(p => !large.includes(p)).slice(0, 2);
   const shown = (p, size) => p ? `<div class="${size}">${card(p, {place: size === "large" ? "wide" : "(max-width: 599px) 45vw, 34vw", parish: true})}</div>` : "";
   const kinds = KINDS.slice(0, 3).map(([op, word]) => [kindPath(op, categories), word, PUB.filter(p => matches(p, {...NO_FILTER, ...kindFilter(op)})).length]);
-  const now = `<div class="latest-say">${lead ? '<p class="lead">Come and see one. We show homes Monday to Saturday, in person or by live video.</p>' : ""}
+  const now = `<div class="latest-say">${lead ? '<p class="lead">We show homes Monday to Saturday, in person or by live video.</p>' : ""}
     <ul class="ways-in">${kinds.map(([path, word, n]) => `<li><a href="${esc(path)}"><span>${word}</span><span class="num">${n || ""}</span></a></li>`).join("")}</ul></div>`;
   const wanted = `<div class="latest-say wanted"><p class="lead">Not seeing the right home? Tell us what you want and we will look for it.</p>
     <div class="btns"><a class="btn ghost" href="/register">Register your search</a><a class="btn ghost" href="/properties">See our properties</a>${savedSearchLink(savedSearches)}</div></div>`;
@@ -312,8 +314,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const lines = g => { const some = g.homes.length > 5 ? g.homes.slice(0, 3) : g.homes, more = g.homes.length - some.length;
     return some.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
       + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${g.name === "Outside Jersey" ? "outside Jersey" : `in ${esc(g.name)}`}</span>`) : ""); };
-  const bios = ["Founded the firm in 1982 and has guided generations of Jersey families through buying, selling and letting.",
-                "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
+  const bios = ["Founded the firm in 1982.", "Your first call for viewings, offers and rental enquiries."]; // the whole of it, in /about
   return `<section class="hero sea">
     <h1 class="voice">Family-run estate agents in&nbsp;Jersey since&nbsp;1982</h1>
     ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
@@ -342,7 +343,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
       <p>Call and you speak to one of us.</p>
       ${TEAM.length ? "" : `<p>Our details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
       <a class="btn ghost" href="/about">More about us</a></div>
-    ${TEAM.map((t, i) => `<article class="person">${portrait(t) || '<div class="ink portrait"></div>'}<h3>${esc(t.name)}</h3><p class="role">${esc(t.role)}</p>${bios[i] ? `<p>${bios[i]}</p>` : ""}
+    ${TEAM.map((t, i) => `<article class="person">${portrait(t, false, "") || '<div class="ink portrait"></div>'}<h3>${esc(t.name)}</h3><p class="role">${esc(t.role)}</p>${bios[i] ? `<p>${bios[i]}</p>` : ""}
       <div class="phones num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}</div></article>`).join("")}
   </section>
 
@@ -381,38 +382,45 @@ function emptyHtml(PUB, filter, categories) {
 // The order of the list, on the page and in its ItemList: by parish and, in each, homes before businesses.
 const inGroups = list => byParish([...list.filter(p => !isTrade(p)), ...list.filter(isTrade)]);
 const inOrder = list => inGroups(list).flatMap(g => g.homes);
+// Said before the first home to rent, when the panel gives the category of all of them and none is Registered: whoever can only rent
+// one of those on their own knows it before the photo. The rule is the guide's (/guides/jersey-housing-qualifications).
+const noRegistered = PUB => { const lets = PUB.filter(p => inCategory(p, "rent"));
+  return lets.length && lets.every(p => LETS[p.housingCategory] && p.housingCategory !== "registered")
+    ? '<p class="whose"><b>Entitled for Work Only or Standard status?</b> On your own you need a Registered home, and we have none today. <a href="/register">Register your search</a> and we will look for one.</p>' : ""; };
 // One parish after another. How many homes go in a row is homesHtml's; here, the width that gives each photo.
 // On a phone and a tablet, a low bar stays on top as the parishes go by: the island, the one being read (site/catalog.js) and,
 // opened, the way to the others. Without JavaScript it opens and leads there all the same.
 const strip = groups => groups.length < 2 ? "" : `<details class="strip sea"><summary>${isla({on: groups.map(g => g.name)})}<span class="reading">Go to a parish</span>${icono("down")}</summary>
     <ul>${groups.map(g => `<li><a href="#${g.key}"><span>${esc(g.name)}</span><span class="num">${g.homes.length}</span></a></li>`).join("")}</ul></details>`;
-function catalogGrid(list, empty) {
+function catalogGrid(list, empty, before = "") {
   const many = list.length > 12, first = inOrder(list)[0], groups = inGroups(list);
   // An upright photo first of all: on a phone its small copy is enough, and the large one kept the first screen waiting.
   const place = (i, n, p) => { const half = i < [0, 4, 2][n % 3], phone = many ? 38 : p === first && shape(coverOf(p)) < 1 ? 60 : 75;
     return `(max-width: ${n === 1 && !many ? "899" : "599"}px) ${phone}vw, ${n === 1 && !many ? 67 : half ? 34 : 23}vw`; };
-  return `<div id="grid"${many ? ' class="many"' : ""}>${strip(groups)}${groups.map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}">${PARISHES[name] ? `<h2 class="parish flush" style="${fitLine(name, true)}">` : '<h2 class="heading">'}${esc(name)}</h2>
+  return `<div id="grid"${many ? ' class="many"' : ""}>${strip(groups)}${groups.length ? before : ""}${groups.map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}">${PARISHES[name] ? `<h2 class="parish flush" style="${fitLine(name, true)}">` : '<h2 class="heading">'}${esc(name)}</h2>
     ${homesHtml(homes.map((p, i) => card(p, {place: place(i, homes.length, p), first: p === first})))}</section>`).join("")
     || empty()}</div>`;
 }
-// own: a category's own page, {op, h1, crumbs, intro}; without it, /properties with its filter.
+// own: a category's own page, {op, h1, crumbs, intro, introOne}; without it, /properties with its filter. The two selects are for a kind
+// with more than a few, and stay in sight while something is chosen in them.
 function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
   const shows = op => own && op !== "international" ? p => inCategory(p, op) : p => matches(p, {...filter, ...kindFilter(op), max: 0});
-  const list = PUB.filter(own ? shows(own.op) : p => matches(p, filter));
+  const list = PUB.filter(own ? shows(own.op) : p => matches(p, filter)), op = own?.op || kindOf(filter), narrowed = !!(filter.beds || filter.max);
+  const mine = PUB.filter(p => matches(p, {...NO_FILTER, op: filter.op, region: filter.region}));
   const current = op => !opPressed(op, filter) ? "" : own ? ' aria-current="page"' : ' aria-current="true"';
   return `<div class="split catalog land" id="catalog">
     <div class="side sea"><div class="stay">
       <div>${own ? crumbs(own.crumbs) : ""}<h1 class="voice">${own ? own.h1 : "Property for sale and to rent in Jersey"}</h1></div>
       <div class="filters"><div class="kinds op-buttons" role="group" aria-label="Property categories">${KINDS.map(([op, word]) =>
         `<a href="${esc(kindPath(op, categories))}" data-op="${op}"${current(op)}><span>${word}</span><span class="num">${PUB.filter(shows(op)).length}</span></a>`).join("")}</div>
-        ${few(PUB) ? "" : `<div class="narrow"><label class="field"><span class="sr">Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
+        ${few(PUB) ? "" : `<div class="narrow"${few(mine) && !narrowed ? " hidden" : ""}><label class="field"${op === "business" ? " hidden" : ""}><span class="sr">Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
           <label class="field"${MAX[filter.op] ? "" : " hidden"}><span class="sr">Max price</span><select id="c-max">${maxOptions(PUB, filter)}</select></label></div>`}
-        <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span>${own ? '<a class="linkbtn" href="/properties">Show all</a>'
+        <p class="count" aria-live="polite"><span id="count" class="${own || isFiltered(filter) ? "num" : "sr"}">${countText(list)}</span>${own ? '<a class="linkbtn" href="/properties">Show all</a>'
           : `<button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all</button>`}</p></div>
       <div class="guide">${isla({on: [...new Set(list.map(groupOf))]})}${OSM}</div>
     </div></div>
-    <div class="body">${catalogGrid(list, () => emptyHtml(PUB, filter, categories))}
-      <div class="ask-us">${own && list.length ? `<p class="lead">${own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Tell us what you want and we will look for it.</p>
+    <div class="body">${catalogGrid(list, () => emptyHtml(PUB, filter, categories), op === "rent" ? noRegistered(PUB) : "")}
+      <div class="ask-us">${own && list.length ? `<p class="lead">${list.length === 1 && own.introOne || own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Tell us what you want and we will look for it.</p>
         <div class="btns"><a class="btn ghost" href="/register">Register your search</a>${savedSearchLink(savedSearches)}</div></div></div>
   </div>`;
 }
@@ -688,7 +696,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
 const tied = draw => (...args) => nbHtml(draw(...args));
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, fillsPage, crumbs, ledger, cardLine, statusOf,
-  card, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, sheetHtml, monthly, detailHtml: tied(detailHtml)};
+  card, titled, fitLine, homeHtml: tied(homeHtml), kindFilter, opPressed, maxOptions, inOrder, catalogHtml: tied(catalogHtml), notFoundHtml: tied(notFoundHtml), otherHomes: tied(otherHomes), photosOf, coverIndex, stageFrame, photoView, photoRows, sheetHtml, monthly, detailHtml: tied(detailHtml)};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the

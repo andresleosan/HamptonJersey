@@ -19,6 +19,7 @@ export const forSale = page({
   summary: "Homes for sale in Jersey with Hampton Estates now, and what a buyer needs to know first.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Homes for sale", "/properties/for-sale"]],
   intro: "Seen one you like? We show homes Monday to Saturday, in person or by live video.",
+  introOne: "Would you like to see it? We show homes Monday to Saturday, in person or by live video.",
   sections: [
     { id: "who", toc: "Who can buy", h2: "Who can buy property in Jersey?",
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
@@ -27,8 +28,6 @@ export const forSale = page({
       figures: [["£8,000", "in stamp duty on a £500,000 home that you will live in."], ["£1,500", "for a first-time buyer who qualifies."]],
       answer: "The largest cost after the price is stamp duty. On a £500,000 home that you will live in, it is £8,000, and a first-time buyer who qualifies pays £1,500. Add your lawyer's fee, the searches and a survey if you want one. A mortgage can add duty too, usually above £600,000 or if you will not live there.",
       body: `<p>Bands from the ${src("ltt", "Government of Jersey rates page")}; the examples are our own arithmetic and leave out fixed charges. The full table is in our ${link("/guides/buying-property-in-jersey", "guide to buying property in Jersey")}.</p>` },
-    { id: "register", toc: "Register", h2: "Tell us what you are looking for",
-      body: `<p>${link(REGISTER, "Register your search")} with your budget and the parishes you prefer. If you have a home to sell first, see ${link("/sell", "how selling works")}.</p>` },
   ],
   sources: ["housing", "ltt"], note: notAdvice,
   aside: [REGISTER, "Register your search"],
@@ -42,7 +41,7 @@ export const commercial = page({
   h1: "Businesses and commercial property for sale in Jersey",
   summary: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey now.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Businesses for sale", "/properties/commercial"]],
-  intro: "Something missing from a listing? Call us and ask.",
+  intro: "Some details are only given in confidence. Call us and ask.",
   sections: [
     { id: "tenure", toc: "Leasehold or freehold", h2: "Leasehold or freehold: what are you buying?",
       answer: "With a freehold you buy the building. With a lease you take over the right to use it for the years that are left, and you pay rent. You may also be buying the business: its goodwill, equipment and stock. Ask which of these the price includes before you compare two adverts.",
@@ -56,12 +55,10 @@ export const commercial = page({
       figures: [["28 days", "before you start trading, a food business must be registered."]],
       answer: "Usually, yes. Most people who run a business or employ staff in Jersey need a business licence, with a few exemptions. If you take over from a sole trader or a partnership, you have to apply. Owning a business does not give you a right to work in it, so check your own residential status as well.",
       body: `<p>Applications can be refused, and the ${src("businessLicence", "official guidance")} recommends applying before the change of ownership. A food business must also be registered 28 days before you start trading (${src("food", "Government of Jersey")}).</p>` },
-    { id: "ask", toc: "Something specific", h2: "If you want something specific",
-      body: `<p>Call <a class="num" href="${TEL}">${PHONE}</a> and tell us the type of business, the area and your budget. If you own one, read ${link("/sell-a-business", "how to sell a business in Jersey")}.</p>` },
   ],
   sources: ["leasesOgier", "housing", "businessLicence", "food"], note: notAdvice,
-  aside: [TEL, "Call the office"],
-  band: { h2: "Selling a business?", text: "Tell us about it before you advertise. Valuations are free.", links: [["/sell-a-business", "How it works"], ["/contact", "Contact the office"]] },
+  aside: [TEL, "Call us"],
+  band: { h2: "Selling a business?", text: "Tell us about it before you advertise. Valuations are free.", links: [["/sell-a-business", "How selling a business works"], ["/contact", "Contact us"]] },
 });
 
 export const toRent = page({
@@ -72,9 +69,10 @@ export const toRent = page({
   summary: "Homes to rent in Jersey with Hampton Estates now, and what a tenant needs to apply.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Homes to rent", "/properties/to-rent"]],
   intro: "Seen one you like? We show homes Monday to Saturday, in person or by live video.",
+  introOne: "Would you like to see it? We show homes Monday to Saturday, in person or by live video.",
   sections: [
     { id: "status", toc: "Your status", h2: "Which homes can you rent with your status?",
-      figures: [["90%", "of homes in Jersey, more or less, are Qualified."]],
+      figures: [["90%", "or so of homes in Jersey are Qualified."]],
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Most homes in Jersey, about 90%, are Qualified, so check the category before you book a viewing.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. If you have a partner with a different status, read ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications explained")}.</p>` },
     { id: "apply", toc: "How to apply", h2: "What will you need to apply for a rental in Jersey?",
@@ -86,10 +84,8 @@ export const toRent = page({
       body: `<p>Source: ${src("deposits", "Government of Jersey, deposit protection")}. The scheme covers self-contained homes.</p>${list(["Ask for a receipt when you pay.", "Read the condition report and mark anything you disagree with.", "Keep your own photographs of the home on the day you move in."])}` },
     { id: "adverts", toc: "Adverts", h2: "If you see one of our homes advertised elsewhere",
       body: `<p>If you see one of our homes advertised somewhere else and are not sure the advert is ours, call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
-    { id: "register", toc: "Register", h2: "Tell us what you are looking for",
-      body: `<p>${link(REGISTER, "Register your search")} with your status, budget and preferred parishes, and we will look for it. ${link("/landlords", "Letting your own property")} instead? We can help with that too.</p>` },
   ],
   sources: ["housing", "tenancyGuide", "arrange", "landlordCards", "deposits"], note: notAdvice,
   aside: [REGISTER, "Register your search"],
-  band: { h2: "Do you own a home to let?", text: "We will suggest a rent, free of charge.", links: [[OWNERS, "Tell us about it"], ["/landlords", "How letting works"]] },
+  band: { h2: "Do you own a home to let?", text: "We will suggest a rent for it.", links: [[OWNERS, "Ask for a free valuation"], ["/landlords", "How letting works"]] },
 });

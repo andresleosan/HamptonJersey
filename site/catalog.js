@@ -39,7 +39,7 @@ function redrawCatalog(next) {
   }
   $("#grid").replaceWith(to("#grid"));
   $(".guide").replaceWith(to(".guide"));
-  $("#count").textContent = to("#count").textContent;
+  $("#count").textContent = to("#count").textContent; $("#count").className = to("#count").className;
   if ($("#show-all")) $("#show-all").hidden = to("#show-all").hidden;
   document.querySelectorAll(".op-buttons a").forEach(a => {
     const now = to(`.op-buttons [data-op="${a.dataset.op}"]`), current = now.getAttribute("aria-current");
@@ -47,7 +47,10 @@ function redrawCatalog(next) {
     current ? a.setAttribute("aria-current", current) : a.removeAttribute("aria-current");
   });
   if ($("#c-max")) {
-    $("#c-beds").value = to("#c-beds").value;
+    // Not while the visitor is in them: the control would go from under the finger.
+    const narrow = $(".narrow"); narrow.hidden = to(".narrow").hidden && !narrow.contains(document.activeElement);
+    $("#c-beds").innerHTML = to("#c-beds").innerHTML;
+    $("#c-beds").closest("label").hidden = to("#c-beds").closest("label").hidden;
     $("#c-max").innerHTML = to("#c-max").innerHTML;
     $("#c-max").closest("label").hidden = to("#c-max").closest("label").hidden;
   }

@@ -3,10 +3,11 @@
 .catalog > .side { padding-top: clamp(10px, 1.2vw, 26px); }
 .catalog > .body { padding: 0 0 var(--s2); min-width: 0; }
 @media (min-height: 720px) and (min-width: 900px) {
-  /* all of it on one screen: the island is as tall as its width asks or as the words leave it, and goes when that is too little */
-  .catalog .stay { display: grid; grid-template-rows: auto auto minmax(0, calc(min(420px, 100vw / 3 - var(--m) - var(--s1)) * .64 + var(--hit))); align-content: space-between;
-    top: var(--s1); height: calc(100svh - var(--top) - clamp(20px, 2.4vw, 52px)); }
-  .guide { display: flex; flex-direction: column; container: guide / size; }
+  /* All of it on one screen: the island, at the foot, is as tall as its width asks or as the words leave it, and goes when that is too
+     little. The filters hang from the title: whatever comes or goes under the kinds, they stay under the pointer. */
+  .catalog .stay { display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 0; top: var(--s1); height: calc(100svh - var(--top) - clamp(20px, 2.4vw, 52px)); }
+  .catalog .filters { margin-top: clamp(14px, 25svh - 160px, 80px); }
+  .guide { display: flex; flex-direction: column; justify-content: flex-end; margin-top: 14px; container: guide / size; }
   .guide .island { flex: none; width: min(100%, 420px, (100cqh - var(--hit)) * 1.58); } /* from the margin, like everything over it */
   .guide .osm { flex: none; }
   @container guide (max-height: 150px) { .guide > * { display: none; } }
@@ -16,15 +17,15 @@
 .catalog h1.voice { font-size: clamp(2.25rem, 1rem + 2.1vw, 3.75rem); } /* it stays while the list goes by: smaller, and the island keeps its size */
 
 /* ---------- filters ---------- */
-.kinds { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 20px; }
+.kinds { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 0 20px; }
 .kinds a { display: flex; justify-content: space-between; align-items: center; gap: 8px; line-height: 1.15; min-height: 48px; border-top: 1px solid var(--rule); font-size: clamp(1rem, 1.3vw, var(--size-lead)); font-weight: 500; letter-spacing: -.015em; text-decoration: none; }
+@media (min-width: 900px) and (max-width: 1240px) { .kinds { grid-template-columns: minmax(0, 1fr); } .kinds a { min-height: var(--hit); } } /* two would break their names */
 @media (hover: hover) { .kinds a:hover span:first-child { text-decoration: underline 2px; text-underline-offset: .22em; } }
-.kinds [aria-current] { gap: 6px; background: var(--white); color: var(--blue); margin-inline: -10px; padding-inline: 10px; }
-.kinds [aria-current] .num { white-space: nowrap; }
-.kinds [aria-current] .num::before { content: ""; display: inline-block; width: 6px; height: 12px; margin-right: 6px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 42deg; } /* the tick of what is chosen in a form */
+.kinds [aria-current] { background: var(--white); color: var(--blue); padding-inline: 10px; } /* white says it is the chosen one */
 .narrow { display: flex; gap: 0 20px; border-top: 1px solid var(--rule); padding-top: 16px; } /* the price waits for a kind that has them; the bedrooms leave it half the line, and nothing under them moves */
 .narrow > * { flex: 1 1 0; min-width: 0; }
 @media (scripting: none) { .narrow { display: none; } } /* without JavaScript these two do nothing; the categories are links */
+.count:has(.sr) { min-height: 0; } /* every property: the kinds say how many, and one of them can be in two */
 .count { display: flex; flex-wrap: wrap; align-items: center; gap: 0 20px; min-height: var(--hit); font-weight: 500; }
 .guide .island { max-width: 420px; }
 :is(.guide, .strip) :is(.now ~ .on, .on:has(~ .now)), :is(.guide, .strip).elsewhere .on { fill: var(--chart-lit); }
@@ -34,7 +35,8 @@
 
 /* ---------- one parish after another ---------- */
 .group { padding-top: var(--s2); }
-.group:first-child, .strip + .group, .catalog .empty { padding-top: clamp(16px, 1.8vw, 34px); }
+.whose { max-width: calc(var(--column) + var(--start)); padding: clamp(14px, 1.8vw, 34px) var(--m) 0 var(--start); font-size: var(--size-data); line-height: 1.4; text-wrap: balance; } /* before the first home: who cannot rent any of them */
+.group:first-child, :is(.strip, .whose) + .group, .catalog .empty { padding-top: clamp(16px, 1.8vw, 34px); }
 /* --start: where the words begin after the cut, here as in the text under a category's list */
 .catalog { --start: var(--s2); }
 .group > h2 { padding: 0 var(--m) .2em var(--start); }
@@ -104,6 +106,10 @@
 }
 @media (max-width: 899px) and (scripting: none) { .strip, .strip ul { position: static; } .group { scroll-margin-top: 0; } } /* nothing would close it over what it leads to */
 @media (max-width: 599px) {
+  /* The first home comes before half the screen. A category is already named by its title and its white square, which has the count too;
+     the way to all of them is over the title. */
+  .catalog h1.voice { font-size: min(2.25rem, 8.6vw); }
+  .catalog .crumbs li:last-child, .catalog:has(.crumbs):not(:has(.narrow:not([hidden]))) .count { display: none; }
   .homes { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .group > .parish { font-size: min(22vw, calc((100vw - 2 * var(--m)) / var(--w))); }
   .homes > li.one .ph { aspect-ratio: 3 / 2; }
@@ -111,7 +117,8 @@
   .homes > li.one :is(.price, .keys) { margin-top: 5px; text-align: left; } /* as in the others */
   .group > h2, .homes .card > :not(.ph), .homes > li.one .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
   .three .card :is(h3, .price) { font-size: var(--size-title); }
-  .kinds a { font-size: 1.0625rem; }
+  .kinds { column-gap: 12px; }
+  .kinds a { font-size: min(1.0625rem, 4.36vw); }
   .many .homes { gap: 14px; }
   .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: 14px; padding-inline: var(--m); }
   .many .homes .card > :not(.ph) { padding: 0 !important; }

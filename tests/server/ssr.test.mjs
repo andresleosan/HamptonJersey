@@ -28,7 +28,7 @@ test("each page has one H1, its listings as links and its text, with no JavaScri
   for (const [name, html] of Object.entries(m)) assert.equal(count(html, /<h1\b/g), 1, name);
   for (const id of ["HE-R001", "HE-R002"]) { assert.ok(m.properties.includes(`<a class="card" href="/p/${id}">`)); assert.ok(m.home.includes(`<li><a href="/p/${id}"`)); }
   assert.match(m.home, /Gilberto Franco[\s\S]*Joshua Franco/);
-  assert.match(m.properties, /<span id="count" class="num">2 properties<\/span>/);
+  assert.match(m.properties, /<span id="count" class="sr">2 properties<\/span>/);
   for (const text of ["<h1>Le Bernage</h1>", "£779,000", "<li>Three bedrooms</li>", '<p class="lead">A &lt;quiet&gt; home.</p>', 'src="/media/A00001?web"', "St Saviour"])
     assert.ok(m.sale.replace(/\u00a0/g, " ").includes(text), text);
   assert.match(m.rent, /£1,900 pcm/);
