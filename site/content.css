@@ -250,6 +250,7 @@
 .closing > .voice { grid-column: 1 / -1; padding: 0 var(--m); font-size: clamp(2.5rem, 1rem + 4.4vw, 7rem); line-height: 1; }
 .closing:not(:has(.and-yours)) > .voice { font-size: clamp(2.75rem, 7.4vw, 10rem); line-height: .96; letter-spacing: -.02em; }
 .closing-say { grid-column: 1 / -1; display: grid; gap: 22px; max-width: 46em; padding: var(--s1) var(--m) 0; }
+.closing-say p { text-wrap: balance; }
 .closing.with-who > .voice, .closing.with-who > .closing-say { grid-column: 1; }
 .closing.with-who { grid-template: auto 1fr / minmax(0, 5fr) minmax(0, 4fr); padding-bottom: 0; }
 .closing.with-who .closing-say { padding-bottom: var(--s2); }
@@ -404,6 +405,9 @@
   .voiced.chapter .copy > .answer { margin: 0; }
   .shown p { padding-left: var(--m); }
   .closing { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); }
+}
+@media (min-width: 600px) and (max-width: 899px) { /* a table of words takes the whole width, back to where the question begins */
+  .chapter .more .table:has(.stack td:nth-child(3)) { margin-left: calc((100% * -.3 - 10px - var(--s1)) / .7); }
 }
 @media (max-width: 599px) {
   main { --size-heading: 1.625rem; }
