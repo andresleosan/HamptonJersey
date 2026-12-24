@@ -176,7 +176,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 
 ## La portada
 - Foto, fotos, mapa, fotos: una casa abre; dos más con las entradas de quien compra, alquila o busca un negocio; todas, por parroquias, junto a la isla; y otras dos. El dueño tiene su sitio en «And yours?», una vez.
-- Las dos fotos grandes las elige `bestFirst`: que llene el hueco, vivienda en venta, y con estrella del panel o un pie que diga que es el exterior. A igualdad, el orden del panel.
+- Las dos fotos grandes las elige `bestFirst`: que llene el hueco, vivienda en venta, y con estrella del panel o un pie que diga que es el exterior. A igualdad, primero las de la isla y luego el orden del panel.
 - En el teléfono, cada parroquia es una línea con foto, y las casas alternan una de lado a lado y otra con sus palabras al lado.
 
 ## Añadir una página

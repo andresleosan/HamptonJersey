@@ -125,6 +125,8 @@ test("home: the large places go to photos that can fill them, and it holds with 
   const big = (i, o, label = "Living room") => listing(i, {featured: null, publishedAt: `2026-12-1${i}`, ...o, image: "/media/M1", photos: [{...photo(1), alt: label, width: 1600, height: 1200}]});
   const chosen = home([lead, big(9, {operation: "rent", rent: 2000}), big(8, {use: "commercial"}), big(7), big(6, {}, "Front Exterior")]);
   assert.deepEqual(rows(chosen), ["words, large 6, small 9", "large 7, small 8, words"]);
+  const abroad = home([lead, big(9, {region: "international", parish: null}), big(8), big(7), big(6, {region: "international", parish: null}, "Front Exterior")]);
+  assert.deepEqual(rows(abroad), ["words, large 6, small 9", "large 8, small 7, words"], "equal, a home in Jersey goes before one abroad, though older");
 });
 
 test("home: every page it led to still has a link on it, and its H1 keeps its words", () => {
