@@ -28,8 +28,8 @@ const guide = ({ key, name, first, lead, ...entry }) => { const [path, h1] = GUI
 <div class="words"><p class="lead">${lead}</p>${byline(updated, "Sources checked")}</div></header></div>`,
     more: Object.values(GUIDES).filter(g => g[0] !== path).map(g => g.slice(0, 3)) }); };
 // A table of words to compare: on a phone its columns stay side by side, under the name of each row (site/content.css).
-// What the two guides for buyers say to someone who moves here with means. The words of the official page, and no figure: the sources differ.
-const WITH_MEANS = `<p>Moving to Jersey with substantial means? The Government may grant Entitled status where it brings a social or economic benefit to the island. Read its page on ${src("highValue", "high value residency")}, and speak to a Jersey lawyer before you make an offer.</p>`;
+// What the two guides for buyers say to someone who moves here with means. The words of the official pages, and no figure: the sources differ.
+const WITH_MEANS = `<p>Moving to Jersey with substantial means? You can apply to the Government for Entitled status, which it may grant if your application offers a social or economic benefit and serves the interests of the island community. Status granted this way always carries conditions that limit which homes you can buy. Read its page on ${src("highValue", "high value residency")}, and speak to a Jersey lawyer before you make an offer.</p>`;
 // An answer that is a figure, large, with what it means beside it.
 const figureRow = (figure, text) => `<div class="minute"><p><b class="num">${figure}</b> <span>${text}</span></p></div>`;
 // Where a home of ours goes, so that no guide runs for a screen and a half without a photo or a colour.
@@ -66,7 +66,7 @@ export const qualifications = withToday(guide({
         ["Licensed for Lease Only", mark("part", "One home to live in, not social housing. If Qualified, on a lease of under nine years"), mark("part", "One home to live in, and only jointly with a partner who is Permanent Entitled, Entitled or Licensed"), "A job for which the employer holds this permission"],
         ["Entitled for Work Only", mark("part", "One Registered home to live in"), mark("part", "One home to live in, and only jointly with a partner who is Permanent Entitled, Entitled or Licensed"), "5 years' residence without a break, or an eligible partner"],
         ["Standard", mark("part", "One Registered home to live in"), mark("no", "No"), "Newly resident, with no other status"]]))}
-<p>These are the usual routes (${src("statuses", "residential statuses")} and ${src("housing", "housing guidance")}). An Entitled status granted on economic, social or hardship grounds can carry its own conditions.</p>
+<p>These are the usual routes (${src("statuses", "residential statuses")} and ${src("housing", "housing guidance")}). Entitled status granted on economic or social grounds always carries conditions, and on hardship grounds it may.</p>
 <p>Standard replaced Registered as the name of a status on 14 September 2026. An older card that says Registered is still good (${src("chwNews", "announcement of the change")}).</p>` },
     { id: "change", h2: "How can your status change?", toc: "Changing status",
       answer: "Time is the usual reason. Five years of unbroken residence can lead to Entitled for Work Only, ten years to Entitled and 25 years to Permanent Entitled. A new job or a new partner can change it as well. Long absences count against you, so keep a record of when you leave and return.",
@@ -116,7 +116,7 @@ const buyingGuide = withToday(guide({
       ["stamp-duty", "£1,500", "of stamp duty on a £500,000 home for a first-time buyer who qualifies. £8,000 for others who will live in it, £18,000 if it is not your main home."],
       ["royal-court", "Friday", "is the day freehold and flying freehold homes change hands, before the Royal Court. Share transfers do not go through it."]]),
     { id: "who", h2: "Who can buy a home in Jersey?", toc: "Who can buy",
-      answer: "Anyone with Permanent Entitled or Entitled status, and anyone with Licensed status who will live in the home. With Entitled for Work Only or Licensed for Lease Only you need to buy jointly with a partner who holds one of those three. Standard status, which most newcomers have, does not let you buy.",
+      answer: "Anyone with Permanent Entitled or Entitled status can. Licensed status lets you buy one home, to live in. With Entitled for Work Only or Licensed for Lease Only you need to buy jointly with a partner who holds one of those three. Standard status, which most newcomers have, does not let you buy.",
       body: `${WITH_MEANS}
 <p><b>Only a Jersey mortgage can be used to buy property in the island</b> (${src("mortgages", "accommodation restrictions")}).</p>
 <p>Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply (${src("housing", "housing guidance")}).</p>
