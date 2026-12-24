@@ -13,7 +13,7 @@
 .money { position: relative; }
 .money::before { content: "£"; position: absolute; left: 14px; top: 0; line-height: var(--field); font-size: 1.0625rem; }
 .field .money input { padding-left: 30px; }
-.field select { padding-right: 46px; text-overflow: ellipsis; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%23323644' stroke-width='2'%3E%3Cpath d='M1 1.5l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center; }
+.field.field select { padding-right: 46px; text-overflow: ellipsis; background: var(--white) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='10' fill='none' stroke='%23323644' stroke-width='2'%3E%3Cpath d='M1 1.5l7 7 7-7'/%3E%3C/svg%3E") no-repeat right 16px center; } /* twice: the room for the arrow wins over the padding above */
 .field ::placeholder { color: var(--ink-soft); opacity: 1; }
 .field :is(input, select, textarea):hover { border-color: var(--blue); }
 .field :is(input, select, textarea):focus-visible { outline: 3px solid var(--blue); outline-offset: 0; }
