@@ -19,9 +19,10 @@ export const src = (key, text) => { const url = SOURCES[key][1]; return link(url
 
 // head: column names. rows: the first cell names the row. num: right-aligned columns, by index. A table of words stacks on a
 // phone, and one of figures only at 200 % zoom (site/content.css): each cell says its column, and the roles keep it a table.
-export const table = (id, caption, head, rows, num = []) => {
+// name: a class of its own, "pays" for who pays what.
+export const table = (id, caption, head, rows, num = [], name = "") => {
   const cls = i => num.includes(i) ? ' class="num"' : "", role = r => ` role="${r}"`;
-  return `<div class="table"><table${num.length ? "" : ' class="stack"'} role="table"><caption id="${id}">${caption}</caption>
+  return `<div class="table"><table${num.length ? "" : ` class="stack${name && " " + name}"`} role="table"><caption id="${id}">${caption}</caption>
 <thead${role("rowgroup")}><tr${role("row")}>${head.map((h, i) => `<th scope="col"${role("columnheader")}${cls(i)}>${h}</th>`).join("")}</tr></thead>
 <tbody${role("rowgroup")}>${rows.map(r => `<tr${role("row")}>${r.map((c, i) => !i ? `<th scope="row"${role("rowheader")}>${c}</th>`
     : `<td${role("cell")}${cls(i)} data-label="${head[i]}">${c}</td>`).join("")}</tr>`).join("\n")}</tbody></table></div>`;
@@ -65,9 +66,20 @@ export const contactBox = more => `<aside class="contact-box" aria-labelledby="a
 // What a guide comes down to: [the part that explains it, the figure, what it means].
 export const inOneMinute = rows => ({ id: "in-one-minute", h2: "In one minute", body: `<ul class="minute">${rows.map(([id, figure, text]) =>
   `<li><a href="#${id}"><b class="num">${figure}</b> <span>${text}</span></a></li>`).join("")}</ul>` });
-// What we are selling or letting today, each with its place, its name and its price. No photos: a business may not want to be seen.
-export const onOffer = homes => `<ul class="on-offer">${homes.map(p => `<li><a href="/p/${p.id}"><span class="where">${lib.esc(pages.placeOf(p))}</span>
-<b>${lib.esc(p.title)}</b><span class="num">${lib.esc(pages.priceText(p))}</span></a></li>`).join("")}</ul>`;
+// A page that shows something of today's listings, drawn in place of its marks when the page is served. Without any, or without
+// D1, the page says the same without it. draws: [[mark, PUB => HTML], …].
+export const withToday = (entry, ...draws) => ({ ...entry, today: PUB => draws.reduce((html, [mark, draw]) => html.replace(mark, () => draw(PUB)), entry.html) });
+export const offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !lib.isSold(p));
+// A home of ours beside what we say, with its name, its parish and its price. Not the one that opens the front page: that photo is its own.
+export const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
+// Its name as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line.
+export const nameOf = p => lib.esc(p.title).replace(/ - /g, "&nbsp;- ");
+export const homePhoto = p => !p ? "" : `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(pages.coverOf(p), "wide", { alt: "" })}</div>
+<p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
+export const showing = (label, homes) => !homes.length ? "" : `<section class="showing" aria-label="${label}">${homes.map(homePhoto).join("")}</section>`;
+// One of us, with a line of what we already say of them and one phone.
+export const face = (name, say) => { const t = team.find(x => x.name === name); return `<article class="face">${pages.portrait(t)}<div><h3>${name}</h3><p class="role">${t.role}</p><p>${say}</p>
+<p class="num"><a href="tel:+44${(t.phone || t.office).replace(/\D/g, "").slice(1)}">${t.phone || t.office}</a></p></div></article>`; };
 // The cut: what stays, on the sea, and what is read.
 export const grid = (side, body, cls = "copy") => `<div class="split page-grid land"><div class="side sea"><div class="stay">${side}</div></div>
 <div class="body ${cls}">
@@ -84,7 +96,7 @@ const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On t
 //   items      list    [[name, text], …] or [name, …]: in columns across the page, under the answer
 //   say        say     a sentence of ours in italics across the page, on the sea, and beside the answer a photo (its HTML)
 export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo = "" }) => {
-  const kind = figures ? " figure" : items ? " list" : say ? ` say sea${photo ? " with-photo" : ""}` : "";
+  const kind = figures ? " figure" : items ? " list" : say ? ` voiced sea${photo ? " with-photo" : ""}` : "";
   return `<section class="chapter${kind}" id="${id}">
 ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
 <div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
@@ -104,7 +116,7 @@ ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}<
 // signed          who publishes it and when the sources were checked: "end" after them, "top" under the H1 (the guides, which say
 //                 over the list when they first came out); without
 //                 it, only the date, over the list. A category of properties is always "end"
-// index: false    no list of contents, on a page too short for one; side: what stays beside its text instead
+// index: false    no list of contents, nor a bar, on a page too short for one; side: what stays beside its text instead
 // aside           [href, text] of the link in the contact box
 // more            other pages to read next: [path, title, text]
 // chapters: true  the page in chapters: the bar in place of the column beside the text, with aside as its button; each section in one of
@@ -121,13 +133,12 @@ export function page({ lead, actions, form, opening, feature = "", sections, sou
   if (chapters) {
     const toc = [...(first ? [first] : []), ...sections.filter(s => s.id).map(s => [s.id, s.toc || s.h2])];
     const html = `${top}
-<div class="chapters land">${partsBar(toc, aside)}
+<div class="chapters land">${index ? partsBar(toc, aside) : ""}
 ${feature}
 ${sections.map(s => s.full || chapter(s)).join("\n")}
 ${sources.length ? `<section class="chapter sources" id="sources"><h2 class="heading">Sources</h2>\n<div class="copy">${checked}</div></section>` : ""}
 ${more ? `<section class="chapter" aria-labelledby="more-h"><h2 class="heading" id="more-h">More guides</h2><div class="copy">${pages.ledger(more)}</div></section>` : ""}</div>
-${closing(band)}
-${CHAPTERS_SCRIPT}`;
+${closing(band)}${index ? "\n" + CHAPTERS_SCRIPT : ""}`;
     return { ...entry, html };
   }
   const cited = sources.length && `<section class="sources" id="sources">\n<h2>Sources</h2>\n${checked}\n</section>`;

@@ -10,6 +10,7 @@
 //   type: "Service" | "AboutPage" | "ContactPage" | "Article" | "CollectionPage" | "WebPage",
 //   summary,                    one plain sentence for /llms.txt and for links from other pages
 //   op, empty,                  only on property categories: "sale" | "rent" | "business", and what to say without listings
+//   trade: true,                a page about businesses: the darker blue
 //   service, parts,             JSON-LD only: the kind of service, and the pages a collection holds
 //   priced,                     only on the buying guide: its html for an address with ?price=
 //   html }                      what goes inside <main>, trusted markup written in this folder
