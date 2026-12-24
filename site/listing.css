@@ -142,7 +142,8 @@
 .listing .agent-mini { margin-bottom: 6px; }
 .reach-us { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
 .reach-us a { display: inline-flex; align-items: center; min-height: var(--hit); }
-.again { display: grid; gap: 10px; }
+.again { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.again [data-next-free] span { display: inline-block; } /* the day and its time go to the next line together */
 .again [data-next-free] { min-height: 1lh; } /* its room, before the times arrive */
 .paper { display: none; }
 /* a row of whole photos: one height, each as wide as its shape (--r). Its lines count only on a phone */
