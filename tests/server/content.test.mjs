@@ -114,8 +114,9 @@ test("a page in chapters: its bar leads to every part, in order, and no two part
   assert.ok(chaptered.length);
   for (const p of chaptered) {
     const d = doc(p), parts = [...d.querySelectorAll(".chapters > section[id]")];
-    assert.deepEqual([...d.querySelectorAll(".parts li a")].map(a => a.getAttribute("href")), parts.map(s => "#" + s.id), p.path);
-    const moulds = parts.map(s => s.className.match(/figure|list|say|friday/)?.[0]);
+    if (p.path === "/about") assert.equal(d.querySelector(".parts"), null, "too short for one");
+    else assert.deepEqual([...d.querySelectorAll(".parts li a")].map(a => a.getAttribute("href")), parts.map(s => "#" + s.id), p.path);
+    const moulds = parts.map(s => s.className.match(/figure|list|voiced|friday/)?.[0]);
     moulds.forEach((m, i) => assert.ok(!m || m !== moulds[i + 1], `${p.path}: ${parts[i].id}`));
   }
 });
@@ -299,19 +300,23 @@ test("the median at the end of /sell is the one of the table in /valuations", ()
   assert.ok(sell.querySelector(".closing").textContent.includes(row.querySelector("td").textContent));
 });
 
-test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {
+test("/sell-a-business lists what we sell today and /landlords shows what we let, and they say nothing without any or without D1", async t => {
   const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
-  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
+  const live = world(), rows = d => [...d.querySelectorAll(".board li a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
   live.DB.raw.prepare("UPDATE listings SET parish = 'St Helier', title = 'Café <b>Mar</b>' WHERE id = 'HE-C004'").run();
   live.DB.raw.prepare("UPDATE listings SET availability = 'sold' WHERE id = 'HE-R002'").run();
   const business = rows(await page(live, "/sell-a-business"));
   assert.deepEqual(business.map(r => r[0]).sort(), ["/p/HE-C004", "/p/HE-C005"], "not the one sold, nor the shop to let");
-  assert.deepEqual(business.find(r => r[0] === "/p/HE-C004").slice(1, 3), ["St Helier", "Café <b>Mar</b>"], "as text");
-  assert.deepEqual(rows(await page(live, "/landlords")), [["/p/HE-R003", "St Saviour", "Listing HE-R003", "£1,900 pcm"]]);
+  assert.deepEqual(business.find(r => r[0] === "/p/HE-C004").slice(1, 3), ["Café <b>Mar</b>", "St Helier"], "as text");
+  assert.deepEqual([...(await page(live, "/landlords")).querySelectorAll(".shown")].map(a => [a.getAttribute("href"), a.textContent.trim().replace(/\s+/g, " ")]), [["/p/HE-R003", "Listing HE-R003 St Saviour £1,900 pcm"]]);
   live.DB.raw.prepare("UPDATE listings SET published = 0").run();
   t.mock.method(console, "error", () => {});
-  for (const env of [live, { ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } }]) for (const path of ["/sell-a-business", "/landlords"])
-    assert.equal((await page(env, path)).querySelector("#now, .on-offer, .label"), null, path);
+  for (const env of [live, { ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } }]) for (const path of ["/sell-a-business", "/landlords", "/about"])
+    assert.equal((await page(env, path)).querySelector("#now, .board, .shown, .showing"), null, path);
+});
+
+test("the pages about businesses go in the darker blue", async () => {
+  for (const p of FIXED) assert.equal(!!(await contentPage(req(p.path), env, p)).trade, p.path === "/sell-a-business", p.path);
 });
 
 test("the privacy notice: every heading has its link beside it", () => {
@@ -349,6 +354,7 @@ test("/contact: the phone, the place of the viewing form and, without JavaScript
   assert.ok(box.querySelector('a[href="tel:+441534727582"]') && box.querySelector('a[href^="mailto:"]'));
   assert.equal(d.querySelector(".phone-name").textContent, "01534 727582");
   assert.ok(d.querySelector('.call-us .email-name a[href^="mailto:"]'), "and the email under it");
+  assert.equal(d.querySelector("main").textContent.split("42\u00a0Bath\u00a0Street").length + d.querySelector("main").textContent.split("42 Bath Street").length, 3, "the address, once: the footer has it in full");
   assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
 });
 
