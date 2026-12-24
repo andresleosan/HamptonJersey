@@ -39,7 +39,7 @@ test("each page has one H1, its listings as links and its text, with no JavaScri
 test("/properties is drawn with the choice of its address", async () => {
   const env = world(), { main } = await propertiesPage(req("/properties?op=rent"), env);
   assert.ok(main.includes('href="/p/HE-R002"') && !main.includes('href="/p/HE-R001"'));
-  assert.match(main, /data-op="rent" aria-pressed="true"/);
+  assert.match(main, /href="\/properties\/to-rent" data-op="rent" aria-current="true"/);
   assert.ok(!(await propertiesPage(req('/properties?op="><script>'), env)).main.includes("<script>"));
 });
 

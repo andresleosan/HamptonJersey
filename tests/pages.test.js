@@ -89,11 +89,23 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   await list.answer();
   assert.deepEqual([list.errors, list.scrolls], [[], []]);
   assert.equal(list.$("#grid .card"), card);
-  assert.equal(list.$('[data-op="rent"]').getAttribute("aria-pressed"), "true");
+  assert.equal(list.$('[data-op="rent"]').getAttribute("aria-current"), "true");
   assert.equal(list.w.location.search, "?op=rent");
   list.$("#show-all").click();
   assert.equal(list.$("#grid").children.length, 6);
   assert.equal(list.$("#count").textContent, "6 properties");
+  // The categories are links to their pages; a plain press filters here instead, and pressing again shows all.
+  const sale = list.$('[data-op="sale"]');
+  assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.getAttribute("href")),
+    ["/properties?op=rent", "/properties/for-sale", "/properties?op=business", "/properties?region=international"]);
+  sale.click();
+  assert.deepEqual([list.w.location.search, list.$("#count").textContent, sale.getAttribute("aria-current")], ["?op=sale", "5 properties", "true"]);
+  sale.click();
+  assert.deepEqual([list.w.location.search, sale.getAttribute("aria-current")], ["", null]);
+  const newTab = new list.w.MouseEvent("click", {bubbles: true, cancelable: true, ctrlKey: true});
+  list.w.addEventListener("click", e => { list.left = !e.defaultPrevented; e.preventDefault(); }, {once: true});
+  sale.dispatchEvent(newTab);
+  assert.deepEqual([list.left, list.w.location.search], [true, ""], "a new tab opens the category's page");
 
   const home = await open("/p/HE-R001"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
   assert.equal(home.$("#stage-note span").textContent, "Photo 2 of 3", "open on the chosen cover");

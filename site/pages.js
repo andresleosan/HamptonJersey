@@ -111,7 +111,7 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   const slides = heroSlides(PUB), picks = homePicks(PUB, 6); // 6 fills two rows of three and three of two
   const bios = ["Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting. Advice and valuations are always free.",
                 "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries."];
-  const sel = (id, obj, cur) => `<select id="${id}" name="${id.slice(2)}">${Object.entries(obj).map(([k, v]) => `<option value="${k}" ${k === cur ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+  const sel = (key, names) => `<select id="q-${key}" name="${key}">${labels(PUB, filter, key, names).map(([k, v]) => `<option value="${k}" ${k === filter[key] ? "selected" : ""}>${v}</option>`).join("")}</select>`;
   return `<section class="intro"><div class="wrap">
     <h1>Family-run estate agents in Jersey since 1982</h1>
     <div><p>We sell and let homes, and sell businesses, across the island from 42 Bath Street, St Helier. Valuations are free.</p>
@@ -119,13 +119,24 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   </div></section>
   ${slides.length ? `<section class="hero${slides.length > 1 ? " hero-with-nav" : ""}" aria-roledescription="carousel" aria-label="Featured properties">
     <div class="hero-track" tabindex="0" aria-label="Property gallery">
-      ${slides.map((p, i) => `<article class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
+      ${slides.map((p, i) => `<div class="slide" role="group" aria-roledescription="slide" aria-label="${i + 1} of ${slides.length}" data-id="${esc(p.id)}">
         <img ${webImg(p.image, coverOf(p))} alt="" ${i ? 'loading="lazy"' : 'fetchpriority="high"'}>
+// ---------- filters ----------
+const NO_FILTER = {region: "all", op: "all", beds: 0, max: 0};
+// The choices of one filter that have something to show today, and the one already chosen. A maximum price depends on the operation.
+const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER[key] || v === filter[key]
+  || PUB.some(p => matches(p, {...NO_FILTER, ...(key === "max" && {op: filter.op}), [key]: v})));
+const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
+const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
+  .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("");
+const maxOptions = (PUB, filter, none = "Choose Rent, Buy or Commercial") => `<option value="0">${MAX[filter.op] ? "No limit" : none}</option>` +
+  offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
+
         <div class="wrap"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
           <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
-          <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">Explore the property</a>
+          <div class="cta"><a class="btn light" href="/p/${esc(p.id)}">See ${esc(p.title)}</a>
             ${!canBook(p) ? `<a class="btn ghost" href="/#team" data-scroll="team" data-contact-team>Contact us</a>` : `<button class="btn ghost" type="button" data-book="${esc(p.id)}">Book a viewing</button>`}</div></div>
-      </article>`).join("")}</div>
+      </div>`).join("")}</div>
       ${slides.length > 1 ? `<div class="hero-nav"><button type="button" class="hero-arrow" data-dir="-1" aria-label="Previous property" disabled>‹</button>
         <div class="hero-bars" aria-hidden="true">${slides.map((_, i) => `<span${i ? "" : ' class="is-current"'}></span>`).join("")}</div>
         <span id="hero-count" class="sr" aria-live="polite">1 of ${slides.length}</span>
@@ -133,9 +144,9 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   </section>` : ""}
   ${few(PUB) ? "" : `<section class="quick-band"><div class="wrap">
     <form class="search" id="quick" action="/properties" aria-label="Search properties">
-      <label>Location${sel("q-region", {...REGIONS, all: "Anywhere"}, filter.region)}</label>
-      <label>Looking for${sel("q-op", {...OPS, all: "Any"}, filter.op)}</label>
-      <label>Bedrooms<select id="q-beds" name="beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}" ${n === filter.beds ? "selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
+      <label>Location${sel("region", {...REGIONS, all: "Anywhere"})}</label>
+      <label>Looking for${sel("op", {...OPS, all: "Any"})}</label>
+      <label>Bedrooms<select id="q-beds" name="beds">${bedOptions(PUB, filter)}</select></label>
       <label>Max price<select id="q-max" name="max"></select></label>
       <button class="btn" type="submit">Search</button>
     </form></div></section>`}
@@ -161,18 +172,18 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
     <div class="txt"><div class="place">${esc(p.place)}</div><h2>${esc(p.title)}</h2>
       <div class="meta num">${facts(p).map(f => `<span>${esc(f)}</span>`).join("")}</div>
       <div class="chips">${featChips(p).map(c => `<span>${c}</span>`).join("")}</div>
-      <div><a class="btn" href="/p/${p.id}">Explore the property</a></div></div>
+      <div><a class="btn" href="/p/${p.id}">See ${esc(p.title)}</a></div></div>
   </section>`).join("")}
 
   <section class="block team" id="team" tabindex="-1"><div class="wrap">
     <h2>A family firm on Bath Street</h2>
     <p class="team-intro">Established in St Helier in 1982. Free local and international valuations. Viewings Monday to Saturday, in person or by live video.</p>
-    ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<article class="agent">
+    ${TEAM.length ? `<div class="team-grid">${TEAM.map((t, i) => `<div class="agent">
       ${t.photo ? `<img src="${esc(t.photo)}" alt="${esc(t.name)}" loading="lazy">` : `<div aria-hidden="true"></div>`}
       <div class="info"><div><h3>${esc(t.name)}</h3><div class="role">${esc(t.role)}</div></div>
         <p>${bios[i] || ""}</p>
         <div class="contact num">${t.phone ? telLink(t.phone, "Mobile ") : ""}${t.office ? telLink(t.office, "Office ") : ""}<a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a></div>
-        <div><button class="btn" type="button" data-agent="${i}">Book with ${esc(t.name.split(" ")[0])}</button></div></div></article>`).join("")}</div>`
+        <div><button class="btn" type="button" data-agent="${i}">Book with ${esc(t.name.split(" ")[0])}</button></div></div></div>`).join("")}</div>`
       : `<p class="team-intro">Team details could not be loaded. Call the office on ${telLink(OFFICE)}.</p>`}
     <p class="team-more"><a class="btn" href="/about">About our family firm</a></p>
   </div></section>
@@ -198,31 +209,29 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
 // ---------- /properties ----------
 // The catalogue categories select an operation or the international region. Press again to show all; URLs are shareable.
 const OP_BUTTONS = [["rent", "Rent", "Homes to let"], ["sale", "Buy", "Homes for sale"], ["business", "Commercial", "Commercial properties"], ["international", "International", "Properties abroad"]];
-const NO_FILTER = {region: "all", op: "all", beds: 0, max: 0};
 const isFiltered = filter => Object.entries(NO_FILTER).some(([k, v]) => filter[k] !== v);
 const opPressed = (op, filter) => op === "international" ? filter.region === "international" : op === filter.op;
-const maxOptions = filter => `<option value="0">${MAX[filter.op] ? "No limit" : "Choose Rent, Buy or Commercial"}</option>` +
-  (MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 const countText = list => `${list.length} ${list.length === 1 ? "property" : "properties"}`;
 const catalogGrid = list => gridHtml(list, `<div class="empty"><p>No properties here yet.</p>
       <a class="btn ghost" href="/#/apply">Register your search</a></div>`);
-function catalogHtml({PUB, savedSearches, filter}) {
+function catalogHtml({PUB, savedSearches, filter, categories}) {
   const list = PUB.filter(p => matches(p, filter));
   return `<section class="block catalog" id="catalog"><div class="wrap">
     <h1>Property for sale and to rent in Jersey</h1>
     <p class="catalog-lead">Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.</p>
     <div class="op-buttons" role="group" aria-label="Property categories">${OP_BUTTONS.map(([op, word, sub]) =>
-      `<button type="button" data-op="${op}" aria-pressed="${opPressed(op, filter)}"><span class="op-ph" style="background-image:url('${esc(buttonPhoto(PUB, op) || "/og-image.jpg")}')"></span>
-        <span class="op-txt"><b>${word}</b><small>${sub}</small></span></button>`).join("")}</div>
+      `<a href="${esc(categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`)}" data-op="${op}"${opPressed(op, filter) ? ' aria-current="true"' : ""}><span class="op-ph" style="background-image:url('${esc(buttonPhoto(PUB, op) || "/og-image.jpg")}')"></span>
+        <span class="op-txt"><b>${word}</b><small>${sub}</small></span></a>`).join("")}</div>
     ${!few(PUB) ? `<div class="catalog-filters">
-      <div class="tabs" id="tabs-region" role="group" aria-label="Location">${Object.entries(REGIONS).map(([k, v]) => `<button type="button" data-region="${k}" aria-pressed="${k === filter.region}">${v}</button>`).join("")}</div>
-      <label class="field"><span>Bedrooms</span><select id="c-beds">${[0, ...UI_DIMENSIONS.bedrooms].map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("")}</select></label>
-      <label class="field"><span>Max price</span><select id="c-max"${MAX[filter.op] ? "" : " disabled"}>${maxOptions(filter)}</select></label></div>` : ""}
+      <div class="tabs" id="tabs-region" role="group" aria-label="Location">${labels(PUB, filter, "region", REGIONS).map(([k, v]) => `<button type="button" data-region="${k}" aria-pressed="${k === filter.region}">${v}</button>`).join("")}</div>
+      <label class="field"><span>Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
+      <label class="field"><span>Max price</span><select id="c-max"${MAX[filter.op] ? "" : " disabled"}>${maxOptions(PUB, filter)}</select></label></div>` : ""}
     <h2>Current properties</h2>
     <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span><button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button></p>
     ${catalogGrid(list)}
     <div class="reg-cta"><p>Not seeing the right home? Register your search and our team will be in touch.</p>
       <a class="btn ghost" href="/#/apply">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
+// Each is a link to its own page, or to this one with the choice made when it has none: the browser filters in place instead.
   </div></section>`;
 }
 

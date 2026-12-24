@@ -184,6 +184,7 @@ nav.main .nav-more{display:none}
 .search .btn{border-radius:0}
 /* Keyboard focus on the carousel: a thin inset ring on the photo, not an outline clipped along the bottom edge. */
 .hero-track:focus-visible{outline:2px solid var(--paper);outline-offset:-6px}
+.hero .btn{text-align:center}
 .hero .btn.ghost{color:#fff;border-color:#fff}
 .hero .btn.ghost:hover{background:#fff;color:var(--ink)}
 @media (max-width:760px){.search{grid-template-columns:repeat(2,minmax(0,1fr))}.search label{border-bottom:1px solid var(--line)}.search .btn{grid-column:span 2}}
@@ -483,19 +484,19 @@ body:has(dialog[open]){overflow:hidden}
 .catalog-lead{margin:16px 0 32px;max-width:62ch;font-size:16px}
 .catalog h2{margin:40px 0 8px}
 .op-buttons{display:flex;gap:12px;height:clamp(200px,26vw,320px);margin-bottom:28px}
-.op-buttons button{flex:1;min-width:0;position:relative;overflow:hidden;border:0;border-radius:var(--r-lg);padding:0;cursor:pointer;color:#fff;
-  background:#222;text-align:left;font:inherit;transition:flex .6s cubic-bezier(.2,.8,.2,1)}
+.op-buttons a{flex:1;min-width:0;position:relative;overflow:hidden;border:0;border-radius:var(--r-lg);padding:0;cursor:pointer;color:#fff;
+  background:#222;text-decoration:none;transition:flex .6s cubic-bezier(.2,.8,.2,1)}
 .op-ph{position:absolute;inset:0;background:#222 center/cover no-repeat;transition:transform 1.2s cubic-bezier(.2,.8,.2,1)}
 /* Ink gradient: white text keeps ≥ 4.5:1 even on a light photo (darker on phones, where the text fills more of the band). */
-.op-buttons button::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,21,21,.12),rgba(21,21,21,.78))}
+.op-buttons a::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(21,21,21,.12),rgba(21,21,21,.78))}
 .op-txt{position:absolute;left:clamp(18px,2.4vw,28px);right:12px;bottom:clamp(16px,2.2vw,24px);z-index:1;display:grid;gap:8px}
 .op-txt b{font:400 clamp(24px,2.2vw,32px)/1.1 var(--display);letter-spacing:.01em;text-shadow:0 1px 14px rgba(0,0,0,.45)}
 .op-txt small{font-size:13px;font-weight:400;opacity:.92}
-.op-buttons button:is(:hover,:focus-visible){flex:1.6}
-.op-buttons button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:4px}
-.op-buttons button:is(:hover,:focus-visible) .op-ph,.op-buttons button[aria-pressed=true] .op-ph{transform:scale(1.04)}
-.op-buttons button:focus-visible{outline:3px solid var(--bronze);outline-offset:3px}
-.op-buttons button[aria-pressed=true] .op-txt b{text-decoration:underline 2px var(--bronze-on-dark);text-underline-offset:10px}
+.op-buttons a:is(:hover,:focus-visible){flex:1.6}
+.op-buttons a[aria-current]{outline:2px solid var(--ink);outline-offset:4px}
+.op-buttons a:is(:hover,:focus-visible) .op-ph,.op-buttons a[aria-current] .op-ph{transform:scale(1.04)}
+.op-buttons a:focus-visible{outline:3px solid var(--bronze);outline-offset:3px}
+.op-buttons a[aria-current] .op-txt b{text-decoration:underline 2px var(--bronze-on-dark);text-underline-offset:10px}
 .catalog-filters{display:flex;flex-wrap:wrap;gap:16px;align-items:end;margin-bottom:24px}
 .catalog-filters .field{width:180px}
 .catalog-filters .field:last-child{width:300px}
@@ -503,13 +504,13 @@ body:has(dialog[open]){overflow:hidden}
 @media (max-width:640px){.catalog-filters .field{flex:1 1 140px;width:auto}.catalog-filters .field:last-child{flex-basis:240px;width:auto}}
 .catalog .count{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;margin:0 0 28px;color:var(--stone);font-size:13px}
 #show-all{min-height:44px;padding-inline:8px}
-@media (min-width:701px) and (max-width:1100px){.op-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.op-buttons button{height:200px}}
+@media (min-width:701px) and (max-width:1100px){.op-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));height:auto}.op-buttons a{height:200px}}
 @media (max-width:700px){.op-buttons{flex-direction:column;height:auto}
-  .op-buttons button::after{background:linear-gradient(180deg,rgba(21,21,21,.45),rgba(21,21,21,.82))}
-  .op-buttons button,.op-buttons button:is(:hover,:focus-visible),.op-buttons button[aria-pressed=true]{flex:none;height:140px}}
-@media (prefers-reduced-motion:reduce){.op-buttons button,.op-ph,.op-txt small::after{transition:none}
-  .op-buttons button:is(:hover,:focus-visible) .op-ph,.op-buttons button[aria-pressed=true] .op-ph{transform:none}}
-@media (prefers-reduced-motion:reduce) and (min-width:701px){.op-buttons button:is(:hover,:focus-visible),.op-buttons button[aria-pressed=true]{flex:1}}
+  .op-buttons a::after{background:linear-gradient(180deg,rgba(21,21,21,.45),rgba(21,21,21,.82))}
+  .op-buttons a,.op-buttons a:is(:hover,:focus-visible),.op-buttons a[aria-current]{flex:none;height:140px}}
+@media (prefers-reduced-motion:reduce){.op-buttons a,.op-ph,.op-txt small::after{transition:none}
+  .op-buttons a:is(:hover,:focus-visible) .op-ph,.op-buttons a[aria-current] .op-ph{transform:none}}
+@media (prefers-reduced-motion:reduce) and (min-width:701px){.op-buttons a:is(:hover,:focus-visible),.op-buttons a[aria-current]{flex:1}}
 .apply .wrap,.legal{max-width:720px}
 .apply [hidden]{display:none}
 .apply-h1{font:600 11px/1.4 var(--body);letter-spacing:.22em;color:var(--stone);margin-bottom:8px}
@@ -964,10 +965,9 @@ function home() {
   }
   if (!$("#quick")) return drew;
   const fillMax = () => {
-    const op = $("#q-op").value, list = MAX[op] || [];
-    $("#q-max").innerHTML = `<option value="0">${list.length ? "No limit" : "Pick a type first"}</option>` +
-      list.map(n => `<option value="${n}" ${n === filter.max && op === filter.op ? "selected" : ""}>${short(n, op)}</option>`).join("");
-    $("#q-max").disabled = !list.length;
+    const op = $("#q-op").value;
+    $("#q-max").innerHTML = maxOptions(PUB, {op, max: op === filter.op ? filter.max : 0}, "Pick a type first");
+    $("#q-max").disabled = !MAX[op];
   };
   $("#q-op").addEventListener("change", fillMax); fillMax();
   // PUB-22: the search goes to /properties, where its choices filter the whole catalogue.
@@ -991,11 +991,11 @@ function properties() {
     $("#grid").outerHTML = catalogGrid(list);
     $("#count").textContent = countText(list);
     $("#show-all").hidden = !isFiltered(filter);
-    document.querySelectorAll(".op-buttons button").forEach(b => b.setAttribute("aria-pressed", opPressed(b.dataset.op, filter)));
+    document.querySelectorAll(".op-buttons a").forEach(a => opPressed(a.dataset.op, filter) ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
     if (full) {
       document.querySelectorAll("#tabs-region button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === filter.region));
       $("#c-beds").value = filter.beds;
-      $("#c-max").innerHTML = maxOptions(filter); $("#c-max").disabled = !MAX[filter.op];
+      $("#c-max").innerHTML = maxOptions(PUB, filter); $("#c-max").disabled = !MAX[filter.op];
     }
     keepUrl();
     return list;
@@ -1006,7 +1006,9 @@ function properties() {
     const list = render();
     if (Object.keys(NO_FILTER).some(k => before[k] !== filter[k])) trackSearch(list);
   };
-  $(".op-buttons").addEventListener("click", e => { const op = e.target.closest("button")?.dataset.op; if (!op) return;
+  // A plain press filters here; a new tab or window opens the category's own page.
+  $(".op-buttons").addEventListener("click", e => { const op = e.target.closest("a")?.dataset.op; if (!op || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
     if (op === "international") set({region: filter.region === "international" ? "all" : "international", op: "all", beds: 0});
     else set({op: filter.op === op ? "all" : op, region: "all"}); });
   $("#show-all").addEventListener("click", () => set({...NO_FILTER}));

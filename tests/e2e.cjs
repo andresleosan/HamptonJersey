@@ -97,15 +97,17 @@ async function publicSite(browser) {
   assert.equal(await page.$("#portfolio"), null, "a page of its own, not the home page");
   const catalog = () => page.$$eval("#catalog #grid .card", cs => cs.map(c => c.getAttribute("href")).sort());
   assert.deepEqual(await catalog(), [...hrefs].sort(), "mixed at first: sales, rentals and businesses");
-  assert.deepEqual(await page.$$eval(".op-buttons button b", b => b.map(x => x.textContent)), ["Rent", "Buy", "Commercial", "International"]);
+  assert.deepEqual(await page.$$eval(".op-buttons a b", b => b.map(x => x.textContent)), ["Rent", "Buy", "Commercial", "International"]);
   await shot(page, "properties");
-  await page.click('.op-buttons button[data-op="rent"]');
+  await page.click('.op-buttons a[data-op="rent"]');
   assert.deepEqual(await catalog(), ["/p/HE-R002"]);
-  assert.equal(await page.getAttribute('.op-buttons button[data-op="rent"]', "aria-pressed"), "true");
+  assert.equal(await page.getAttribute('.op-buttons a[data-op="rent"]', "aria-current"), "true");
+  assert.deepEqual(await page.$$eval(".op-buttons a", as => as.map(a => a.getAttribute("href"))),
+    ["/properties/to-rent", "/properties/for-sale", "/properties/commercial", "/properties?region=international"], "real pages, for whoever has no JavaScript");
   assert.equal(new URL(page.url()).search, "?op=rent", "the choice is in the link");
-  await page.click('.op-buttons button[data-op="rent"]');
+  await page.click('.op-buttons a[data-op="rent"]');
   assert.equal((await catalog()).length, hrefs.length, "pressing it again brings the mix back");
-  await page.click('.op-buttons button[data-op="business"]');
+  await page.click('.op-buttons a[data-op="business"]');
   assert.deepEqual(await catalog(), ["/p/HE-C001"]);
   assert.ok((await page.$eval("#show-all", b => b.getBoundingClientRect().height)) >= 44, "Show all is a 44px target");
   await page.click("#show-all");
@@ -119,12 +121,12 @@ async function publicSite(browser) {
   assert.equal((await catalog()).length, hrefs.length, "an unknown choice shows everything");
   await page.goto(BASE + "properties?op=sale");
   await page.waitForSelector("#catalog #grid .card");
-  assert.equal(await page.getAttribute('.op-buttons button[data-op="sale"]', "aria-pressed"), "true", "a shared link opens on its choice");
+  assert.equal(await page.getAttribute('.op-buttons a[data-op="sale"]', "aria-current"), "true", "a shared link opens on its choice");
   const phone = await newPage(ctx, {width: 390, height: 844});
   await phone.goto(BASE + "properties");
   await phone.waitForSelector("#catalog #grid .card");
   assert.ok(await phone.evaluate(() => document.documentElement.scrollWidth <= innerWidth), "no sideways scroll at 390");
-  assert.ok((await phone.$$eval(".op-buttons button", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 120), "stacked bands");
+  assert.ok((await phone.$$eval(".op-buttons a", b => b.map(x => x.getBoundingClientRect().height))).every(h => h >= 120), "stacked bands");
   await shot(phone, "properties-mobile");
   assert.deepEqual(phone.errors, []);
   await phone.close();

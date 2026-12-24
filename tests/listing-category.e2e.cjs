@@ -101,9 +101,9 @@ const options = locator => locator.locator('option').evaluateAll(o => o.map(x =>
       // The website: the Commercial button lists the commercial property, Buy does not.
       await page.goto(BASE + 'properties');
       await page.waitForSelector('#app[data-ready]', {state: 'attached'});
-      await page.click('.op-buttons button[data-op="business"]');
+      await page.click('.op-buttons a[data-op="business"]');
       await page.locator('#grid a[href="/p/HE-C001"]').waitFor();
-      await page.click('.op-buttons button[data-op="sale"]');
+      await page.click('.op-buttons a[data-op="sale"]');
       await page.locator('#grid').waitFor();
       assert.equal(await page.locator('#grid a[href="/p/HE-C001"]').count(), 0);
       assert.deepEqual(errors, []);

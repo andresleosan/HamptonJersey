@@ -79,8 +79,8 @@ export async function propertiesPage(request, env) {
     publisher: { "@id": agencyId(siteUrl) }, mainEntity: itemListLd(siteUrl, PUB.filter(p => lib.matches(p, filter))) };
   const headers = seoHeaders(request, env);
   headers.set("cache-control", "no-store"); // it carries listings: a withdrawn one must go at once
-  return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter }),
-    head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`,
+  return { status: 200, headers, siteUrl, title: PROPERTIES.title, main: pages.catalogHtml({ PUB, savedSearches, filter, categories: categories() }),
+    head: headTags({ ...PROPERTIES, canonical, image: `${siteUrl}/og-image.jpg`, imageSize: [1200, 630],
       imageAlt: "A country house in Jersey with a courtyard garden and a conservatory", jsonLd: JSON.stringify(ld).replace(/</g, "\\u003c") }) };
 }
 
