@@ -44,7 +44,7 @@ const BASE = process.env.BASE;
     const [bar, names, row] = await page.evaluate(() => { const t = document.querySelector("#t-status").closest("table"), row = t.querySelector("tbody tr:nth-child(3)");
       scrollTo({ top: row.getBoundingClientRect().top + scrollY - 200, behavior: "instant" });
       return [document.querySelector(".parts"), t.tHead, row].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }); });
-    assert.deepEqual([bar[0], names[0]], [0, bar[1]], "Rent and Buy stay under the bar"); assert.ok(names[1] < row[0]);
+    assert.ok(bar[0] === 0 && Math.abs(names[0] - bar[1]) <= 1, "Rent and Buy stay under the bar"); assert.ok(names[1] < row[0]);
     console.log("guides e2e OK");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

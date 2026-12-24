@@ -106,7 +106,7 @@
 .answers .first { grid-column: 2; grid-row: 2; min-width: 0; padding: 0 var(--m) 0 var(--s2); }
 .answers .words { grid-column: 1; grid-row: 2; padding: 0 var(--s1) 0 var(--m); }
 .answers .words .lead { padding: 0; font-size: var(--size-text); line-height: 1.5; }
-.answers .words .byline { display: flex; flex-wrap: wrap; gap: 0 .4em; margin-top: 18px; padding: 0; }
+.answers .words .byline { display: flex; flex-wrap: wrap; gap: 0 .4em; margin-top: 18px; padding: 0; font-size: var(--size-small); }
 .answers .duty-sum .lead { padding: 0; }
 /* who can rent and who can buy: a line each */
 .at-a-glance { --here: var(--white); }
@@ -330,7 +330,7 @@
   .beside .lead { padding-left: var(--m); }
   .guides li { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 24px 0 26px; }
   .guides .figure { padding-right: var(--m); }
-  .guides .figure b { font-size: 22vw; }
+  .guides .figure b { font-size: 22vw; padding-bottom: .1em; }
   .guides .figure span { margin-top: 10px; }
   .guides div { padding-left: var(--m); }
   .try-duty { grid-template-columns: minmax(0, 1fr) auto; }
@@ -439,6 +439,9 @@
   .at-a-glance table.stack tbody { display: table-row-group; }
   .at-a-glance table.stack tr { display: table-row; }
   .at-a-glance table.stack :is(th, td) { display: table-cell; padding: 9px 10px 10px 0; border-top: 1px solid var(--rule); font-size: var(--size-hint); }
+  .at-a-glance table.stack :is(th, td):first-child { width: 30%; }
+  .at-a-glance table.stack :is(th, td):nth-child(2) { width: 38%; }
+  .at-a-glance table.stack .mark { margin-right: -8px; }
   .at-a-glance table.stack thead th { border: 0; }
   .at-a-glance table.stack td::before { content: none; }
 }
