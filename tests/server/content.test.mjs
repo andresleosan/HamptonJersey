@@ -297,6 +297,39 @@ test("/sell opens with the owner's home, no parish chosen for them; the homes we
   assert.deepEqual(shown(await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })), []);
 });
 
+test("no photo of ours is the face of every page: on two at most, apart from the lists; /about has a garden, and none of a business is on /sell-a-business", async () => {
+  const live = world(), seen = {}, wide = { width: 2000, height: 1300 };
+  ["HE-R011", "HE-R012", "HE-R013"].forEach((id, i) => {
+    seedListing(live, { id, title: `Home ${id}`, updated_at: `2026-11-0${i + 1}T09:00:00.000Z` });
+    ["Front", "Garden and terrace", "Bathroom"].forEach((label, n) => seedMedia(live, { ...wide, width: 2000 + i, id: `B${id.slice(-2)}00${n}`, listing_id: id, label, position: n }));
+  });
+  for (const path of ["/", "/sell", "/landlords", "/sell-a-business", "/about", "/contact"]) {
+    const page = path === "/" ? homePage(req(path), live) : await contentPage(req(path), live, PAGES.find(p => p.path === path));
+    const d = new JSDOM(`<main>${typeof page.main === "function" ? await page.main() : page.main}</main>`).window.document;
+    // The small ones beside a parish, on the front page, are a list.
+    const photos = new Set([...d.querySelectorAll(".ph img[src^='/media/']")].filter(i => !i.closest(".index, .rows, [data-p]")).map(i => i.getAttribute("src").replace(/\?.*/, "")));
+    seen[path] = [...photos];
+  }
+  const all = Object.values(seen).flat();
+  for (const photo of new Set(all)) assert.ok(all.filter(x => x === photo).length <= 2, `${photo}: ${Object.keys(seen).filter(p => seen[p].includes(photo))}`);
+  assert.deepEqual(seen["/about"], ["/media/B13001"], "the garden of the largest file, not a cover nor a bathroom");
+  assert.equal(seen["/sell"].length, 2);
+  assert.deepEqual(seen["/sell-a-business"], []);
+});
+
+test("a large figure is said once in its part, all of one size and measured by its own letters, with no full stop after its words", () => {
+  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".chapter.figure")) {
+    const most = parseFloat(s.querySelector(".figures").style.getPropertyValue("--most"));
+    for (const li of s.querySelectorAll(".figures li")) {
+      const figure = li.querySelector("b"), n = figure.textContent;
+      assert.ok(most >= parseFloat(figure.style.getPropertyValue("--w")), `${p.path} ${n}`);
+      assert.doesNotMatch(li.textContent, /\.$/, `${p.path} ${n}`);
+      for (const c of n.replace(/\s/g, "")) if (c !== "m") assert.notEqual(pages.fitLine(c), pages.fitLine("m"), `${c} is not in LETTERS`);
+      if (["/sell", "/landlords", "/sell-a-business"].includes(p.path)) assert.ok(!s.querySelector(".copy").textContent.includes(n), `${p.path} says ${n} again`);
+    }
+  }
+});
+
 test("the median at the end of /sell is the one of the table in /valuations", () => {
   const [sell, valuations] = ["/sell", "/valuations"].map(path => doc(PAGES.find(p => p.path === path)));
   const row = [...valuations.querySelectorAll("table:has(#t-median) tbody tr")].find(r => r.textContent.startsWith("3-bedroom house"));

@@ -57,6 +57,7 @@ Contraste AA medido en las dos paletas (mar y negocio) por la prueba. Dos letras
 |---|---|---|
 | `--size-parish`, `--size-group` | 204 / 66, 101 / 58 | Parroquia como titular; sobre sus casas en el listado |
 | `--size-voice` | 58 / 36 | La agencia hablando |
+| `--size-page`, `--size-side` | 78 / 36, 56 / 40 | El título de una página de texto (en `content.css`): cuando la cruza y cuando vive en una parte de ella |
 | `--size-heading`, `--size-title` | 42 / 30, 31 / 24 | Capítulo; nombre en una tarjeta |
 | `--size-lead`, `--size-text`, `--size-data` | 23 / 19, 18 / 17, 17 / 16 | Entradilla; texto; datos y tablas |
 | `--size-hint`, `--size-small` | 15, 14 | Ayudas; línea legal. Nada baja de 13 px |
@@ -93,7 +94,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |
 | Palabras que no se separan | `nb(texto)`, en `lib.js`: St y su santo, Le, La o Les y lo que sigue, 42 Bath Street, número y calle, cifra y unidad, día y mes, nombre y apellido. **Ya lo llevan** todo lo que dibujan `pages.js` y `server/content`. Los formularios que pinta el navegador lo escriben a mano | Títulos de búsqueda, descripciones, JSON-LD, direcciones y valores de un campo: ahí, espacio normal |
 | Icono | `icono("left")`; los 18 están en `index.html` (`#i-…`), 24 × 24, trazo de 1,7, sin cerrar del todo | Nada de «‹», «×» ni emoji |
-| Retrato | `portrait(t)`; `portrait(t, true)` pequeño, junto a su nombre | |
+| Retrato | `portrait(t)`; `portrait(t, true)` pequeño, junto a su nombre | A más de 400 px de ancho: es lo que mide el archivo |
 | Precio | `priceText(p)` | En títulos y descripciones, `titlePrice` |
 | Migas | `crumbs([[nombre, ruta], …])` | |
 | Lista con rayas | `ledger([[ruta, título, texto], …])` | |
@@ -104,7 +105,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Personas | `.people`, `.people-say`, `.person`; `.agent-mini` | |
 | Avisos | `.notice`, `.confirm`, `.empty` | |
 | Elegir una entre varias, en rayas | `.pick`: `input + span`. La calculadora | |
-| Una casa nuestra junto a lo que decimos | `homePhoto(p)`; una o dos a todo el ancho, `showing(etiqueta, casas)`. `homesNow(PUB, op)` da las que valen: ni negocios ni la que abre la portada | La foto de un negocio junto a «confidential» |
+| Una casa nuestra junto a lo que decimos | `homePhoto(p)`; una o dos a todo el ancho con su rótulo, `showing("selling" \| "letting", casas)`. `homesNow(PUB, op)` da las que valen: ni negocios ni la que abre la portada. `/about`, un jardín (`gardenNow`), por el nombre que el personal puso a la foto | La misma foto en más de dos páginas (hay prueba). La foto de un negocio en `/sell-a-business`: su dueño pide discreción |
 | Primera pantalla de una guía | `first` en `guide()` (`server/content/guides.js`): la tabla corta, la calculadora o las cuatro cifras. Su cifra en `/guides` sale de `GUIDES` | Una cifra que la guía no explique |
 | Tabla de palabras que se compara | `pairs(table(…))`: en el teléfono, el nombre de la fila y debajo sus dos respuestas, con los rótulos de las columnas siempre a la vista | Más de dos columnas que comparar |
 | Una guía en un minuto | `inOneMinute([[parte, cifra, qué significa], …])`, lo primero de cada guía | Cifras que la guía no explique |
@@ -127,8 +128,8 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Molde | Se pide con | Para |
 |---|---|---|
 | Pregunta y respuesta | nada; pasos y tablas, en `body` | Lo que se explica |
-| Cifra | `figures: [["3 months", "qué significa"], …]` | Una o dos cifras que son la respuesta |
-| Lista | `items: [[nombre, texto], …]` o `[nombre, …]` | Lo que se enumera o se compara, en columnas |
+| Cifra | `figures: [["3 months", "qué significa"], …]` | Una o dos cifras que son la respuesta, del mismo tamaño y dichas una sola vez: el texto de al lado no las repite. Un signo nuevo se añade a `LETTERS` |
+| Lista | `items: [[nombre, texto], …]` o `[nombre, …]` | Lo que se enumera o se compara, en columnas (cuatro, dos y dos). La respuesta dice lo que la lista no puede |
 | Voz | `say: "…"` y, si hay, `photo` | Una frase de la agencia, en el mar, con una casa al lado. Una o dos por página |
 
 - Bajo cada pregunta, `answer`: 40 a 60 palabras que se entienden solas (hay prueba).
