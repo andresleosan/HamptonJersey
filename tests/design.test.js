@@ -95,6 +95,7 @@ test("the photos that wait do so only with JavaScript: without it, WebKit goes d
   const waits = SHEETS.flatMap(f => read(f).split("\n").filter(line => line.includes("animation: wait")));
   assert.equal(waits.length, 2);
   for (const line of waits) assert.match(line, /^@media [^{]*\(scripting: enabled\)/);
+  assert.match(read("site/catalog.css"), /\(scripting: none\) \{[^\n]*\.strip \.icon \{ transition: none; \}/, "nor the arrow of the bar of parishes");
 });
 test("the spaces of the base, the home page and the catalogue come from the scale", () => {
   for (const f of ["site/base.css", "site/home.css", "site/catalog.css"]) {
