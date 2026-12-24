@@ -483,7 +483,8 @@ function photoStrip(track, photos, at, place, changed) {
   let cur = at, wait;
   const frames = photos.map((_, i) => track.querySelector(`[data-photo="${i}"]`) || Object.assign(document.createElement("div"), {className: "stage-frame"}));
   frames.forEach((frame, i) => { frame.dataset.photo = i; });
-  frames[at].isConnected ? (frames[at].before(...frames.slice(0, at)), frames[at].after(...frames.slice(at + 1))) : track.append(...frames);
+  if (!frames[at].isConnected) track.append(frames[at]);
+  frames[at].before(...frames.slice(0, at)); frames[at].after(...frames.slice(at + 1)); // around the one the page arrived with, which is not touched
   const fill = () => { for (const i of [cur, cur + 1, cur - 1]) if (frames[i] && !frames[i].firstChild) frames[i].innerHTML = foto(photos[i], place, {first: true}); };
   const mark = () => frames.forEach((frame, i) => frame.setAttribute("aria-current", i === cur));
   const slide = behavior => track.scrollTo({left: frames[cur].offsetLeft - frames[0].offsetLeft, behavior});

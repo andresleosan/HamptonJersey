@@ -278,6 +278,8 @@ test("the text: chapters only over a paragraph, broken lines joined, notes as a 
   const long = "The property offers fourteen bedrooms with flexibility, and its public rooms include a dining room and a conservatory.";
   const d = drawListing({summary: ["Listed house above the bay", "8 reception rooms"], description: [long, "Gardens", long, "Access", long]});
   assert.deepEqual([texts(d, ".body h2.heading"), texts(d, ".body h3"), texts(d, ".body li")], [["Listed house above the bay"], ["Gardens", "Access"], ["8 reception rooms"]]);
+  // A text that starts with a title has it as its heading, not an empty chapter over it.
+  assert.deepEqual(texts(drawListing({description: ["Outside", long, "Access", long]}), ".body :is(h2.heading, h3)").slice(0, 2), ["Outside", "Access"]);
   // The restaurant: short lines that are no chapter, and a sentence broken in two.
   const r = drawListing({summary: ["AVAILABLE NOW.", 'Home "1" <b>'], description: ["Licensed Restaurant", "Well established restaurant with seating capacity", "for 60 diners", "Excellent trading figures."]});
   assert.deepEqual([texts(r, ".body h3"), texts(r, ".body li"), texts(r, ".body .prose p")],

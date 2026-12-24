@@ -34,7 +34,7 @@ const BASE = process.env.BASE || 'http://localhost:8788/';
       await note('Photo 2 of 2');
       // At the last photo the button says so and keeps the focus: the keyboard goes on from there.
       assert.deepEqual(await page.evaluate(() => [document.activeElement?.getAttribute('aria-label'), document.activeElement?.getAttribute('aria-disabled')]), ['Next photo', 'true']);
-      await page.keyboard.press('Shift+Tab'); await page.keyboard.press('Enter');
+      await page.focus('.stage-nav.prev'); await page.keyboard.press('Enter');
       await page.locator('#stage [aria-current=true].noimg').waitFor(); await note('Photo 1 of 2');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}px: no horizontal overflow`);
       await page.close();

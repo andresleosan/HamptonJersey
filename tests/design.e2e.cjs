@@ -205,7 +205,7 @@ async function shot(page, name, width) {
         assert.equal(await page.$eval('#stage .stage-track', el => getComputedStyle(el).scrollBehavior), 'smooth');
         await page.emulateMedia({reducedMotion: 'reduce'});
         await page.$eval('#stage .stage-track', t => { t.scrollLeft = t.clientWidth * 2; }); await note('Photo 3 of 17');
-        if (width === 390 && engine === chromium) { // the very first gesture on a page just opened is already a swipe
+        if (width === 390 && browser.browserType().name() === 'chromium') { // the very first gesture on a page just opened is already a swipe
           await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'});
           const touch = await ctx.newCDPSession(page), send = (type, x) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: x == null ? [] : [{x, y: 250}]});
           await send('touchStart', 340); for (let x = 300; x >= 40; x -= 40) await send('touchMove', x); await send('touchEnd');

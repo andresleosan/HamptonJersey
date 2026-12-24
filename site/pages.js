@@ -395,14 +395,14 @@ function photoRows(photos) {
 const rowsHtml = (p, rows) => { const tall = rows.flat().filter(f => shape(f) < 1), alone = tall.length % 2 && tall.at(-1);
   return rows.length ? `<div class="rows">${rows.map(row => `<div class="row">${row.map(f =>
     `<figure${shape(f) < 1 ? ` class="tall${f === alone ? " alone" : ""}"` : ""} style="--r:${shape(f).toFixed(3)}"><a href="${esc(f.src)}" data-photo="${p.photos.indexOf(f)}">${foto(f, row.length > 1 ? "half" : "wide")}</a></figure>`).join("")}</div>`).join("\n")}</div>` : ""; };
-// A listing's text, typed by hand as lines, in chapters: [{title, lines}], the first without a title. A line that starts in lower
+// A listing's text, typed by hand as lines, in chapters: [{title, lines}], the first with one only if the text starts with it. A line that starts in lower
 // case carries on the one before. A chapter's title is a short line without a full stop over a whole paragraph.
 const ends = l => /[.!?:;…]["'”’)]*$/.test(l);
 function chapters(p) {
   const lines = [], out = [{title: "", lines: []}];
   for (const l of p.description) if (l.toLowerCase() === p.title.toLowerCase()) continue;
     else if (lines.length && /^\p{Ll}/u.test(l) && !ends(lines.at(-1))) lines.push(`${lines.pop()} ${l}`); else lines.push(l);
-  lines.forEach((l, i) => l.length <= 40 && !ends(l) && lines[i + 1]?.length >= 100 ? out.push({title: l, lines: []}) : out.at(-1).lines.push(l));
+  lines.forEach((l, i) => !(l.length <= 40 && !ends(l) && lines[i + 1]?.length >= 100) ? out.at(-1).lines.push(l) : i ? out.push({title: l, lines: []}) : out[0].title = l);
   return out;
 }
 const bullets = lines => lines.length ? `<ul class="bullets">${lines.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : "";
@@ -467,7 +467,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   // The text: its chapters, each with a row of photos after it, and the rest of the rows at the end.
   const text = chapters(p), points = p.summary.map(l => l.replace(/^[-•]\s*/, "")).filter(l => l.toLowerCase() !== p.title.toLowerCase())
     .map(l => l === l.toUpperCase() && /\p{L}{4}/u.test(l) ? l.charAt(0) + l.slice(1).toLowerCase() : l); // nobody is shouted at
-  const heading = text.length > 1 && points[0]?.length <= 90 ? points.shift() : "About this property";
+  const heading = text[0].title || (text.length > 1 && points[0]?.length <= 90 ? points.shift() : "About this property");
   const others = photos.filter((_, i) => i !== at), rows = photoRows(others.slice(0, 12));
   const noText = text.length === 1 && !text[0].lines.length;
   const about = `<h2 class="heading">${esc(heading)}</h2>`;

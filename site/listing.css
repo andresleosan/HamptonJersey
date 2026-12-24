@@ -4,7 +4,7 @@
 /* ---------- opening: the photo on two thirds, what stays on the first, the name across both ---------- */
 .opening { display: grid; grid-template: "crumbs media" auto "data media" 1fr "name name" auto / minmax(0, 1fr) minmax(0, 2fr); }
 .opening .crumbs { grid-area: crumbs; padding: 0 var(--s1) 0 var(--m); min-width: 0; }
-.listing-media { grid-area: media; position: relative; min-width: 0; }
+.listing-media { grid-area: media; position: relative; align-self: start; min-width: 0; }
 .opening .summary { display: contents; }
 .opening h1 { grid-area: name; padding: clamp(14px, 1.5vw, 30px) var(--m) clamp(22px, 2vw, 40px); margin-left: -.03em; }
 .summary-data { grid-area: data; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px var(--s1) 0 var(--m); }
@@ -45,7 +45,7 @@
 /* One upright photo: it stands the full height of the screen, and its parish fills the third it leaves. */
 .opening.upright { --name-h: calc(.9 * (66vw - var(--m)) / var(--w, 11.6) + 4.4vw); position: relative; grid-template: "crumbs . media" auto "data . media" 1fr "name name media" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr); }
 .upright .stage { aspect-ratio: var(--photo); }
-.upright .where .island { position: absolute; left: 33.333%; top: 0; width: 33.333%; height: calc(100% - var(--name-h)); overflow: hidden; }
+.upright .where .island { position: absolute; left: 33.333%; top: 0; width: max(33.333%, 66.667% - (100svh - var(--top)) * var(--photo)); height: calc(100% - var(--name-h)); overflow: hidden; } /* up to the photo, which is narrower on a low screen */
 .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((66vw - var(--m) - var(--s1)) / var(--w))); }
 
 /* ---------- what stays and what goes by ---------- */
@@ -193,11 +193,22 @@
   .stage-bar :is(.num, .linkbtn) { margin-left: 14px; }
   .specs:not(.groups) ul { columns: 1; }
 }
-@media print {
-  .opening, .opening.upright { display: block; }
-  .stage { width: auto; height: 95mm; max-height: none; aspect-ratio: auto; }
+@media print { /* two sheets at most: the photo, the name and what an agent is asked first on one, the text and the rest after it */
+  .opening, .opening.upright, .details { display: block; }
+  .stage, .upright .stage { width: auto; height: 74mm; max-height: none; margin: 0; aspect-ratio: auto; }
   .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .again, .rows, .all-photos, .fold, .only-here, .similar, .viewing { display: none; }
+  body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
   .stage-frame img { object-position: 0 0; }
-  .opening h1, .summary-data, .chapter, .details, .details > :is(h2, div) { padding: 3mm 0; }
-  .details { display: block; }
+  .opening:not(.long) h1, .opening.upright:not(.long) h1 { --size: 28pt; }
+  .opening h1 { padding: 5mm 0 2mm; }
+  .summary-data, .chapter, .details > :is(h2, div) { padding: 0 0 4mm; }
+  .details { padding: 3mm 0 0; }
+  .listing .facts, .specs.groups, .specs:not(.groups) :is(dl, ul) { columns: 2; column-gap: 8mm; }
+  .listing .facts { margin-top: 0; }
+  .detail .facts > div { padding: 1.2mm 0 1.4mm; }
+  .listing > .side { padding-bottom: 3mm; }
+  .listing .portrait { width: 16mm; }
+  .listing .prose { max-width: none; }
+  .chapter :is(p, li), .details li { font-size: var(--size-data); line-height: 1.38; }
+  .specs .bullets li { margin-bottom: .2em; }
 }
