@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { makeEnv, seedListing, seedMedia, call, adminCookie, ORIGIN } from './helpers.mjs';
 import { serveMedia } from '../../server/media.js';
+import { onRequestGet, onRequestHead } from '../../functions/media/[id].js';
 import { buildPublicAddressReview } from '../../server/public-address.js';
 import { PRIVATE_DOCS } from '../../server/listing-documents.js';
 import { inspectUploadImage } from '../../server/upload-image.js';
@@ -46,6 +47,17 @@ test('?web answers 404 exactly where the original does, without reading storage'
     }
     assert.deepEqual(reads, []);
   });
+});
+
+test('HEAD answers like GET, without the photo: public, light copy and private', async () => {
+  const env = world();
+  for (const [q, change, status] of [['', null, 200], ['?web', null, 200], ['?web', 'UPDATE media SET public = 0', 404]]) {
+    if (change) env.DB.raw.exec(change);
+    const ctx = method => ({ request: new Request(`${ORIGIN}/media/A00001${q}`, { method }), env, params: { id: 'A00001' } });
+    const [g, h] = [await onRequestGet(ctx('GET')), await onRequestHead(ctx('HEAD'))];
+    assert.deepEqual([h.status, [...h.headers], await h.text()], [status, [...g.headers], '']);
+    assert.equal(g.status, status);
+  }
 });
 
 test('?web: staff see a private photo uncached, and a photo withdrawn while it is read is not sent', async () => {
