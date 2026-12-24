@@ -105,7 +105,7 @@
   .strip a { display: flex; justify-content: space-between; align-items: center; min-height: 52px; border-top: 1px solid var(--rule); font-weight: 500; text-decoration: none; }
   .group { scroll-margin-top: 40px; } /* under the bar: its heading brings its own air */
 }
-@media (max-width: 899px) and (scripting: none) { .strip, .strip ul { position: static; } .group { scroll-margin-top: 0; } } /* nothing would close it over what it leads to */
+@media (max-width: 899px) and (scripting: none) { .strip, .strip ul { position: static; } .strip .icon { transition: none; } .group { scroll-margin-top: 0; } } /* nothing would close it over what it leads to; and the turn of the arrow brings WebKit down */
 @media (max-width: 599px) {
   /* The first home comes before half the screen. A category is already named by its title and its white square, which has the count too;
      the way to all of them is over the title. */

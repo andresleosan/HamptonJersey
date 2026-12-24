@@ -228,8 +228,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .crumbs { font-size: var(--size-hint); }
 .crumbs ol { display: flex; gap: 0 calc(var(--t0) + var(--t2)); min-width: 0; }
 .crumbs li { display: flex; align-items: center; min-height: var(--hit); white-space: nowrap; }
-.crumbs a { position: relative; display: inline-flex; align-items: center; min-height: var(--hit); }
-.crumbs a::before { content: ""; position: absolute; inset: 0 -6px; } /* a short word to press, and the same step between them all */
+.crumbs a { display: inline-flex; align-items: center; min-height: var(--hit); margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* a short word to press, and the same step between them all */
 .crumbs li:last-child { flex: 0 1 auto; display: block; min-width: 0; line-height: var(--hit); overflow: hidden; text-overflow: ellipsis; }
 
 /* ---------- the island: drawn once per page (#isle), used at most twice ---------- */
