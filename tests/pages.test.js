@@ -125,14 +125,18 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   assert.equal(list.$('[data-op="rent"]').getAttribute("aria-current"), "true");
   assert.equal(list.w.location.search, "?op=rent");
   list.$("#show-all").click();
-  assert.equal(list.$("#grid").children.length, 6);
+  assert.equal(list.$("#grid").querySelectorAll(".card").length, 6);
+  assert.equal(list.$("#grid .card[href='/p/HE-R006']"), card, "a home that stays is not drawn again");
   assert.equal(list.$("#count").textContent, "6 properties");
   // The categories are links to their pages; a plain press filters here instead, and pressing again shows all.
   const sale = list.$('[data-op="sale"]');
   assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.getAttribute("href")),
-    ["/properties?op=rent", "/properties/for-sale", "/properties?op=business", "/properties?region=international"]);
+    ["/properties/for-sale", "/properties?op=rent", "/properties?op=business", "/properties?region=international"]);
+  assert.deepEqual([...list.w.document.querySelectorAll(".op-buttons a")].map(a => a.textContent), ["Buy5", "Rent1", "Commercial0", "Outside Jersey0"], "how many each would show");
+  const max = list.$("#c-max").closest("label");
+  assert.equal(max.hidden, true, "a maximum price waits for a choice that has them");
   sale.click();
-  assert.deepEqual([list.w.location.search, list.$("#count").textContent, sale.getAttribute("aria-current")], ["?op=sale", "5 properties", "true"]);
+  assert.deepEqual([list.w.location.search, list.$("#count").textContent, sale.getAttribute("aria-current"), max.hidden], ["?op=sale", "5 properties", "true", false]);
   sale.click();
   assert.deepEqual([list.w.location.search, sale.getAttribute("aria-current")], ["", null]);
   const newTab = new list.w.MouseEvent("click", {bubbles: true, cancelable: true, ctrlKey: true});
@@ -253,7 +257,54 @@ test("filters offer only what has something to show today, and the choice alread
   assert.deepEqual(values(page.w.document, "#c-max"), ["0", "600000", "900000", "1500000"], "nothing for sale up to £400,000");
   const state = {PUB: pages.publicProps(RAW), savedSearches: false, categories, filter: {...pages.NO_FILTER, region: "uk"}};
   const list = new JSDOM(pages.catalogHtml(state)).window.document;
-  assert.deepEqual([...list.querySelectorAll("#tabs-region button")].map(b => [b.dataset.region, b.getAttribute("aria-pressed")]), [["all", "false"], ["jersey", "false"], ["uk", "true"]]);
+  assert.equal(list.querySelectorAll(".op-buttons [aria-current]").length, 0);
+  assert.equal(list.querySelector(".empty .title").textContent, "Nothing on the website matches this search today.");
+});
+
+test("the catalogue goes parish by parish, homes before businesses, and holds with any number of homes", async () => {
+  const draw = (raw, filter = {}) => new JSDOM(pages.catalogHtml({PUB: pages.publicProps(raw), savedSearches: false, categories, filter: {...pages.NO_FILTER, ...filter}})).window.document;
+  const shape = d => [...d.querySelectorAll(".group")].map(g => [g.id, g.querySelector("h2").textContent, ...[...g.querySelectorAll(".card")].map(a => a.getAttribute("href").slice(3))]);
+  const at = (i, parish, o) => listing(i, {parish, featured: null, ...o});
+  const d = draw([at(1, "Trinity"), at(2, "St Helier", {use: "commercial", publishedAt: "2026-12-01"}), at(3, "St Helier"), at(4, null), at(5, null, {region: "uk", place: "Bath"}), at(6, "St Ouen", {featured: 1})]);
+  assert.deepEqual(shape(d), [["st-ouen", "St Ouen", "HE-R006"], ["st-helier", "St Helier", "HE-R003", "HE-R002"], ["trinity", "Trinity", "HE-R001"],
+    ["elsewhere-in-jersey", "Elsewhere in Jersey", "HE-R004"], ["outside-jersey", "Outside Jersey", "HE-R005"]]);
+  assert.deepEqual([...d.querySelectorAll(".guide .on")].map(u => u.getAttribute("href")).sort(), ["#isle-st-helier", "#isle-st-ouen", "#isle-trinity"], "the island lights the parishes of the list");
+  assert.equal(d.querySelectorAll("#grid [fetchpriority]").length, 1);
+  assert.ok(d.querySelector("#grid .card img").hasAttribute("fetchpriority"), "only the first photo is hurried");
+  const many = n => draw(Array.from({length: n}, (_, i) => at(i + 1, "St John"))).querySelector("#grid").className;
+  assert.deepEqual([many(12), many(13)], ["", "many"]);
+  const none = draw([]);
+  assert.deepEqual([none.querySelector("#count").textContent, none.querySelector(".empty .title").textContent, none.querySelector(".empty a").getAttribute("href")],
+    ["0 properties", "We have no property on the website today.", "/register"]);
+  assert.equal(none.querySelector(".narrow"), null, "with few listings there is nothing to narrow");
+  assert.equal(draw(RAW, {op: "business"}).querySelector(".empty .title").textContent, "We have no businesses or commercial property for sale in Jersey on the website today.");
+  // An empty website keeps the server's page, which says so.
+  const empty = await open("/properties", {raw: []}), h1 = empty.$("h1");
+  await empty.answer();
+  assert.deepEqual([empty.errors, empty.$("h1"), empty.$("[role=alert]")], [[], h1, null]);
+});
+
+test("a parish of the home page's map opens the list on it, and stays in the address until a choice is made", async () => {
+  const raw = RAW.map((x, i) => ({...x, parish: i ? "St Helier" : "St Ouen"})), {w, $, scrolls, errors, answer} = await open("/properties#st-helier", {raw});
+  await answer();
+  assert.deepEqual([errors, w.location.hash, $("#st-helier h2").textContent, scrolls.includes("top")], [[], "#st-helier", "St Helier", false], "the browser goes to it");
+  $('[data-op="sale"]').click();
+  assert.equal(w.location.href, `${SITE}/properties?op=sale`);
+  const home = await open("/", {raw}); await home.answer();
+  const a = home.w.document.body.appendChild(home.w.document.createElement("a")); a.href = "/properties#st-helier"; a.click();
+  assert.deepEqual([home.w.location.hash, home.scrolls.at(-1)], ["#st-helier", "st-helier"]);
+});
+
+test("back from a home, the list is where the visitor left it", async () => {
+  const {w, $, scrolls, answer} = await open("/properties");
+  await answer();
+  Object.defineProperty(w, "scrollY", {value: 1200, configurable: true});
+  w.scrollTo = o => scrolls.push(o.top);
+  $("#grid .card").click();
+  assert.equal(scrolls.at(-1), 0);
+  w.history.back(); await new Promise(r => setTimeout(r, 50));
+  assert.equal($("h1").textContent, "Property for sale and to rent in Jersey");
+  assert.equal(scrolls.at(-1), 1200);
 });
 
 test("stamp duty: only on a home for sale in Jersey, in pounds, and true whatever the tenure", () => {

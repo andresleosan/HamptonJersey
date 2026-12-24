@@ -92,37 +92,42 @@ async function shot(page, name, width) {
       if (cases.includes('catalog')) {
         const {ctx, page} = await open(browser, width, [listing(), {...listing(1), operation:'business', use:'commercial'}, {...listing(2), region:'international'}, {...listing(3), region:'international', operation:'rent'}], 'properties');
         await page.waitForSelector('.op-buttons a');
-        assert.deepEqual(await page.locator('.op-buttons b').allTextContents(), ['Rent','Buy','Commercial','International']);
+        assert.deepEqual(await page.locator('.op-buttons a').allTextContents(), ['Buy1','Rent0','Commercial1','Outside Jersey2']);
+        // The first home shows on the first screen, under its parish; on a wide one the sea with the filters and the island stays.
+        assert.equal(await page.locator('.group h2').first().textContent(), 'St Saviour');
+        assert.ok((await page.locator('#grid .card .ph').first().boundingBox()).y < 844 - 200, 'the first home is on the first screen');
+        assert.equal(await page.locator('.guide').isVisible(), width === 1280);
+        const heights = () => page.$eval('.filters', el => el.getBoundingClientRect().height), before = await heights();
+        await page.evaluate(() => { window.photos = new Set(document.querySelectorAll('#grid img')); });
         await page.click('.op-buttons [data-op=international]');
         await page.waitForFunction(() => document.querySelector('#count').textContent === '2 properties');
+        assert.ok(await page.$$eval('#grid img', all => all.every(img => window.photos.has(img))), 'the homes that stay are not drawn again');
+        assert.equal(await heights(), before, 'a choice moves nothing in the filters');
         assert.ok(new URL(page.url()).searchParams.get('region') === 'international');
         await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'}); await page.waitForSelector('.op-buttons [data-op=international][aria-current]');
         assert.equal(await page.textContent('#count'), '2 properties');
         await page.click('.op-buttons [data-op=business]');
         assert.equal(await page.textContent('#count'), '1 property');
+        assert.equal(await page.locator('.op-buttons [aria-current]').count(), 1, 'one kind at a time');
         assert.equal(new URL(page.url()).searchParams.has('region'), false);
         await page.click('.op-buttons [data-op=international]');
         assert.equal(await page.textContent('#count'), '2 properties');
         await page.click('.op-buttons [data-op=international]');
         assert.equal(await page.textContent('#count'), '4 properties');
-        if (width === 1280) {
-          await page.emulateMedia({reducedMotion: 'no-preference'});
-          const button = page.locator('.op-buttons a').first();
-          const before = (await button.boundingBox()).width; await button.hover(); await page.waitForTimeout(750);
-          assert.ok((await button.boundingBox()).width > before + 20, 'hover widens the property type');
-          assert.equal(await page.$eval('#grid', el => getComputedStyle(el).gridTemplateColumns.split(' ').length), 2, 'four cards form two columns');
-        }
-        for (const category of await page.locator('.op-buttons a').all()) {
-          if (width > 1100) { await category.hover(); await page.waitForTimeout(650); }
-          assert.ok(await category.evaluate(el => { const text=el.querySelector('b'), r=text.getBoundingClientRect(), range=document.createRange(); range.selectNodeContents(text); return range.getBoundingClientRect().width <= r.width + 1; }), 'category label fits, including while neighbours expand');
-        }
-        await page.emulateMedia({reducedMotion:'reduce'});
-        if (width > 1100) {
-          await page.mouse.move(0,0); const first=page.locator('.op-buttons a').first(), before=(await first.boundingBox()).width;
-          await first.focus(); assert.ok(Math.abs((await first.boundingBox()).width-before)<1, 'reduced motion keeps card sizes stable');
-        }
-        assert.equal(await page.$eval('.op-txt small', el => getComputedStyle(el, '::after').content), 'none');
+        for (const target of await page.locator('.op-buttons a').all()) assert.ok((await target.boundingBox()).height >= 44);
+        // Back from a home, the list is where it was.
+        const last = page.locator('#grid .card').last(); await last.scrollIntoViewIfNeeded();
+        const y = await page.evaluate(() => scrollY); assert.ok(y > 0);
+        await last.click(); await page.waitForSelector('.summary h1'); assert.equal(await page.evaluate(() => scrollY), 0);
+        await page.goBack(); await page.waitForSelector('#catalog'); await page.waitForTimeout(300);
+        assert.ok(Math.abs(await page.evaluate(() => scrollY) - y) < 3, 'back to the home they were looking at');
         assert.ok(await noOverflow(page), `${width}px: catalogue overflow: ${JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('body *')].filter(e => e.getBoundingClientRect().right > innerWidth + 1 && getComputedStyle(e).position !== 'absolute').slice(0,8).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right}))))}`); assert.deepEqual(page.errors, []); await shot(page, 'properties', width); await ctx.close();
+        // Any number of homes closes its rows: alone, wide; the rest in threes after one or two pairs; from thirteen, smaller.
+        if (width === 1280) for (const [total, rows] of [[1,[1]],[2,[2]],[3,[3]],[4,[2,2]],[5,[2,3]],[7,[2,2,3]],[8,[2,3,3]],[13,[2,2,3,3,3]]]) {
+          const {ctx: c, page: p} = await open(browser, width, Array.from({length: total}, (_, i) => listing(i)), 'properties');
+          assert.deepEqual(await p.$$eval('.homes > li', all => Object.values(Object.groupBy(all, li => Math.round(li.getBoundingClientRect().top))).map(row => row.length)), rows, `${total} homes`);
+          assert.equal(await p.locator('#grid.many').count(), total > 12 ? 1 : 0); await c.close();
+        }
         for (const total of [4,6]) {
           const {ctx: emptyCtx,page: emptyPage}=await open(browser,width,Array.from({length:total},(_,i)=>listing(i)),'properties?region=international');
           await emptyPage.waitForSelector('.op-buttons [data-op=international][aria-current]');
