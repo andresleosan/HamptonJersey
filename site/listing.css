@@ -8,11 +8,35 @@
 .opening .summary { display: contents; }
 .opening h1 { grid-area: name; padding: clamp(14px, 1.5vw, 30px) var(--m) clamp(22px, 2vw, 40px); }
 .summary-data { grid-area: data; display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 8px var(--s1) 0 var(--m); }
+.tell { display: contents; }
 .summary-data .btns { margin-top: 12px; }
 .summary-data .place { max-width: 22em; margin-top: auto; padding-top: var(--s1); }
 .summary-data .price { font-size: var(--size-heading); font-weight: var(--weight-name); line-height: 1.1; letter-spacing: -.03em; }
 .summary-data .status { display: inline-block; }
-.where { order: -1; display: flex; flex-direction: column; gap: 10px; } /* after the price for whoever reads the page aloud */
+.where { order: -2; display: flex; flex-direction: column; gap: 10px; } /* after the price for whoever reads the page aloud */
+/* its own line, in our voice, over the price; the same words over the text (.told) are then only read aloud */
+.said { order: -1; margin-top: auto; padding-top: 18px; font-size: clamp(1.5rem, 2.1vw, 2.5rem); line-height: 1.08; }
+.whole { white-space: nowrap; }
+.told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.told + * { margin-top: 0; }
+@media (min-width: 900px) {
+  .summary-data:has(.said) .place { margin-top: 0; padding-top: 8px; }
+  .opening h1 .thin { display: none; }
+  body:has(.opening.in-sight) .btn.chat-btn { visibility: hidden; } /* index.html: it would cover the end of the name */
+}
+/* no room for it beside the photo (.full: with a restriction, tags or people interested, sooner): it is the heading of the text */
+@media (min-width: 900px) and (max-width: 1179px), (min-width: 900px) and (max-height: 759px) {
+  .said { display: none; }
+  .summary-data:has(.said) .place { margin-top: auto; padding-top: var(--s1); }
+  .told { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .prose > .told + * { margin-top: .7em; }
+}
+@media (min-width: 900px) and (max-height: 879px) {
+  .full .said { display: none; }
+  .full .summary-data:has(.said) .place { margin-top: auto; padding-top: var(--s1); }
+  .detail:has(.full) .told { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .detail:has(.full) .prose > .told + * { margin-top: .7em; }
+}
 .where .island { width: min(62%, 270px); }
 .where .parish { font-size: clamp(2.125rem, 1.2rem + 1.7vw, 3.75rem); }
 .where .street { margin-top: 8px; font-size: var(--size-data); }
@@ -70,7 +94,7 @@
 .opening.upright { position: relative; overflow: hidden; grid-template: "crumbs . media" auto "data . media" 1fr "name name media" auto / minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
   --high: min(100svh - var(--top), 33.333vw / var(--photo)); --wide: max(33.333vw, 66.667vw - var(--high) * var(--photo)); --name-h: calc(.9 * (66vw - var(--m)) / var(--w, 11.6) + 4.4vw); }
 .upright .where { --unit: min(var(--wide) / var(--bw), (var(--high) - var(--name-h)) / var(--bh)); }
-.opening.upright > *, .upright .summary > h1, .upright .summary-data > :not(.where), .upright .where > div { position: relative; z-index: 1; }
+.opening.upright > *, .upright .summary > h1, .upright .tell > *, .upright .where > div { position: relative; z-index: 1; }
 .upright .stage { aspect-ratio: var(--photo); }
 .upright .stage .stage-frame[style] img { margin-left: auto; }
 .upright:not(.long) h1 { --size: max(1.75rem, calc((66vw - var(--m) - var(--s1)) / var(--w))); }
@@ -95,6 +119,24 @@
   .listing .facts > div { padding-block: 6px 7px; font-size: var(--size-hint); }
   .listing .portrait { width: 64px; }
 }
+@media (min-width: 900px) and (min-height: 861px) and (max-height: 960px) { .listing .stay:has(.facts > :nth-child(8)) { top: 32px; } }
+@media (min-width: 900px) and (min-height: 720px) and (max-height: 767px), (min-width: 900px) and (max-width: 1179px) and (min-height: 720px) and (max-height: 860px) {
+  .listing .portrait { display: none; }
+  .listing .facts > div { padding-block: 3px 4px; }
+}
+@media (min-width: 900px) and (max-width: 1179px) and (max-height: 960px) { .listing .stay:has(.facts > :nth-child(8)) { position: static; } } /* too long to stay */
+/* a wide screen: the text on three fifths and its points on the other two, beside it; a chapter's title takes those two, and its text the rest */
+@media (min-width: 1600px) {
+  .listing .prose { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--s2); max-width: none; }
+  .listing .prose > * { grid-column: 1; }
+  .listing .prose > h2 { grid-column: 1 / -1; }
+  .listing .prose > .bullets { grid-area: 1 / 2 / span 9; align-self: start; margin-top: .3em; }
+  .listing .prose > h2:not(.told) ~ .bullets { grid-row: 2 / span 9; }
+  .listing .prose:has(> h3) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
+  .listing .prose:has(> h3) > * { grid-column: 2; }
+  .listing .prose > h3 { grid-area: 1 / 1 / span 9; }
+  .listing .prose > h3 + * { margin-top: 0; }
+}
 /* one thing large, to be read from afar, and the rest behind it */
 .first .price { font-size: var(--size-heading); font-weight: var(--weight-name); line-height: 1.1; letter-spacing: -.03em; }
 .first p + p { margin-top: 4px; }
@@ -102,8 +144,8 @@
 .listing .agent-mini { margin-bottom: 6px; }
 .reach-us { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
 .reach-us a { display: inline-flex; align-items: center; min-height: var(--hit); }
-.again.btns { margin-top: -10px; }
-.listing [data-next-free] { min-height: 1lh; } /* its room, before the times arrive */
+.again { display: grid; gap: 10px; }
+.again [data-next-free] { min-height: 1lh; } /* its room, before the times arrive */
 .paper { display: none; }
 /* a row of whole photos: one height, each as wide as its shape (--r). Its lines count only on a phone */
 .row { display: flex; gap: var(--gap); }
@@ -111,16 +153,24 @@
 .line { display: contents; }
 .row figure { position: relative; flex: var(--r) 1 0; aspect-ratio: var(--r); min-width: 0; background: var(--chart); }
 .row a { display: block; height: 100%; }
-.row a:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; box-shadow: inset 0 0 0 6px var(--ink); }
-.row a:focus-visible img { position: relative; z-index: -1; }
+:is(.row, .edge) a:focus-visible { outline: 3px solid var(--white); outline-offset: -6px; box-shadow: inset 0 0 0 6px var(--ink); }
+:is(.row, .edge) a:focus-visible img { position: relative; z-index: -1; }
 .row img { width: 100%; height: 100%; object-fit: cover; }
 /* the photo of the opening has the line to itself: those under it, out of sight, are asked for when the page is ready, or in two seconds if it never is */
 @media (scripting: enabled) { #app:not([data-ready]) .listing :is(.row, .portrait) img { animation: unasked 2s; } }
 @keyframes unasked { from, to { display: none; } }
 .row .noimg a { position: absolute; inset: 0; } /* a photo that fails still opens, and shows its focus */
 /* it opens, and which one it is: the same tab the opening has */
-@media (hover: hover) { .row a:is(:hover, :focus-visible)::after { content: attr(data-n); position: absolute; right: 0; bottom: 0; padding: 7px 14px 8px; background: var(--blue); color: var(--white); font-size: var(--size-hint); font-weight: 500; line-height: 1.3; } }
+@media (hover: hover) { :is(.row, .edge) a:is(:hover, :focus-visible)::after { content: attr(data-n); position: absolute; right: 0; bottom: 0; padding: 7px 14px 8px; background: var(--blue); color: var(--white); font-size: var(--size-hint); font-weight: 500; line-height: 1.3; } }
 @media (min-width: 600px) { .row:has(figure.tall:only-child) figure { flex: none; width: 50%; } }
+.rows.more { padding-top: var(--gap); }
+.chapter + .more { padding-top: 0; }
+/* once, a photo takes the whole width of the screen, and the sea beside the text ends in it */
+.edge a { display: block; position: relative; background: var(--chart); }
+.edge img { width: 100%; height: min(78svh, 56vw); object-fit: cover; object-position: 50% 42%; }
+@media (min-width: 900px) { .edge + .viewing { margin-top: var(--gap); } } /* the home again, in the booking: two photos never touch */
+@media (max-width: 899px) { .edge img { height: min(78svh, 75vw); } }
+@media (max-width: 599px) { .edge img { height: min(78svh, 100vw); } } /* square: larger than any other */
 .after { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 28px; padding: var(--s1) var(--m) var(--s2) var(--s2); }
 .after .share { display: flex; flex-wrap: wrap; align-items: center; gap: 0 24px; }
 .share .hint { flex-basis: 100%; }
@@ -179,9 +229,11 @@
 
 .own-home { display: flex; flex-wrap: wrap; gap: 0 48px; padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); }
 .similar + .own-home { padding-top: 0; }
-/* the only one of its kind: the agency says so */
+/* the only one of its kind: the agency says so, and asks for the visitor's own under it */
 .only-one { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: var(--s1) 0; padding: var(--s2) var(--m); }
 .only-one .btn { margin-top: 18px; }
+.only-one .owner { margin-top: 18px; font-size: var(--size-data); }
+.only-one .owner a { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 500; }
 /* the booking keeps the home beside whoever is writing */
 .viewing:has(.this-home) > .side { padding-top: 0; }
 .viewing .stay:has(.this-home) { top: 0; }
@@ -249,11 +301,13 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .opening, .opening.upright { display: flex; flex-direction: column; } .listing-media { align-self: stretch; }
   .opening .crumbs { padding-inline: var(--m); }
   .opening h1 { padding: 14px var(--m) 0; }
+  .opening.upright { --high: 58svh; --steps: 0px; } /* one photo: no arrows under it */
   .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s))); }
   /* the first screen: the photo gives way to the name (--l-s lines), what the home is (--h, its width in em: one line or two) and the price, whole over the bar */
   .opening { --name: max(1.75rem, (100vw - 2 * var(--m)) / var(--w-s, 9.7)); --place: clamp(26px, 26px + 99 * (var(--h) * var(--size-text) - 100vw + 2 * var(--m)), 52px);
-    --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 230px); }
-  .stage, .upright .stage { max-height: max(11rem, 100svh - var(--top) - var(--under)); }
+    --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 184px + var(--steps, 46px)); --most-high: max(11rem, 100svh - var(--top) - var(--under));
+    --high: calc(100vw / var(--photo)); --free: max(0px, 100svh - var(--top) - var(--under) - var(--high)); } /* what is left under the price */
+  .stage, .upright .stage { max-height: var(--most-high); }
   .stage-frame { --most: 1.8; }
   .stage > img, .stage-frame img { object-position: 50% 0; }
   .stage .stage-frame[style] img { margin-inline: auto; }
@@ -266,16 +320,23 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .summary-data { padding: 12px var(--m) 28px; }
   .summary-data .btns { margin-top: 10px; }
   .summary-data .place { max-width: none; margin-top: 0; padding-top: 0; }
-  .where { order: 9; margin-top: 20px; flex-direction: row; align-items: center; gap: 18px; }
+  /* what the bar would cut waits under it: the voice (--v lines) and the island are seen whole, or not yet */
+  .said { order: 0; padding-top: 14px; margin-top: clamp(0px, 999 * (50px + var(--v) * 1.65rem - var(--free)), max(14px, var(--free) - 20px)); }
+  .tell { display: flex; flex-direction: column; gap: 8px; min-height: calc(var(--place) + 30px + var(--free)); }
+  .tell:not(:has(.said)) { --isle: 122px; min-height: calc(var(--place) + 30px + clamp(0px, 999 * (var(--isle) - var(--free)), var(--free))); }
+  .tell:not(:has(.said)):has(.keys) { --isle: 157px; }
+  .where { order: 0; margin-top: 20px; flex-direction: row; align-items: center; gap: 18px; }
   .where .island { flex: none; width: 128px; height: auto; }
   .where .parish { font-size: 2rem; }
   .where .street { margin-top: 5px; line-height: 1.35; }
   .listing .first { display: none; } /* just above, and in the bar */
+  .listing .again { margin-top: -12px; }
   .chapter, .after { padding: 36px var(--m); }
   .after { padding-top: 22px; }
   .only-here, .details, .calc, .only-one { grid-template-columns: minmax(0, 1fr); }
   .only-here p { padding: 36px var(--m); }
   .details { row-gap: 24px; padding-block: 36px; }
+  .listing:has(.fold) + .details { border-top: 0; padding-top: 0; } /* the line that closes the calculator is enough */
   .details > :is(h2, div, dl) { padding-inline: var(--m); }
   .stage:has(.tour-gate) { display: flex; flex-direction: column; aspect-ratio: auto; max-height: none; }
   .stage:has(.tour-gate) > .ph { position: static; aspect-ratio: 3 / 2; }
@@ -291,15 +352,18 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .mbar.landed { border-color: transparent; }
   .mbar.landed * { visibility: hidden; }
   .mbar.landed > a.btn { position: absolute; } /* the chat, which stays, goes to the margin */
-  .detail:has(.mbar) :is(.summary-data .btn:not(.ghost), .again) { display: none; } /* the bar already has the button */
+  .detail:has(.mbar) :is(.summary-data, .again) .btn:not(.ghost) { display: none; } /* the bar already has the button */
   /* the booking opens with the home in one line; the bar, already empty, is the air over it */
   .viewing .this-home { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: 16px; align-items: center; }
   .viewing .this-home .ph { margin: 0; }
 }
 /* a tablet: the first cut stays inside the page, a third for what it is and two for what it says */
 @media (min-width: 600px) and (max-width: 899px) {
+  .opening { --under: calc(var(--l-s) * .92 * var(--name) + var(--place) + 366px); } /* the island goes beside the price, and the voice under it */
+  .tell > .said { grid-area: 10 / 1 / auto / -1; margin-top: 0; }
   .summary-data { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px var(--s2); align-content: start; }
-  .summary-data > * { grid-column: 1; }
+  .tell { display: contents; }
+  .tell > * { grid-column: 1; }
   .summary-data .place { grid-column: 1 / -1; }
   .summary-data .where { grid-area: 2 / 2 / span 8; align-self: start; margin: 8px 0 0; }
   .where .island { width: 180px; }
@@ -307,6 +371,14 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .where .street { max-width: 13em; }
   .listing .stay { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 0 var(--s2); align-items: start; }
   .listing > .side { padding-block: 44px; }
+  .listing .stay { grid-template-rows: auto 1fr; }
+  .listing .facts { grid-row: 1 / span 2; }
+  .listing .again { grid-column: 2; }
+  /* nothing to list: who shows it, and how to reach them, side by side */
+  .listing .stay:not(:has(.facts > :not(.beside))) { display: block; }
+  .stay:not(:has(.facts > :not(.beside))) .who { display: flex; align-items: flex-end; gap: 0 var(--s2); }
+  .listing .stay:not(:has(.facts > :not(.beside))) .agent-mini { flex-direction: row; align-items: flex-end; margin: 0; }
+  .listing .stay:not(:has(.facts > :not(.beside))) .again { margin-top: 14px; }
   .listing .agent-mini { flex-direction: column; align-items: flex-start; gap: 12px; }
   .listing .portrait { width: 148px; }
   .prose, .chapter:has(> h2) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: 28px; max-width: none; }
@@ -314,6 +386,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .prose > :is(h2, h3), .chapter > h2 { grid-area: 1 / 1 / span 12; }
   .prose > h2 { font-size: 1.75rem; }
   .prose > :is(h2, h3) + *, .chapter > h2 + * { margin-top: 0; }
+  .prose > .told + .lead { grid-column: 1 / -1; }
   .viewing .stay:has(.this-home) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px var(--s2); align-items: start; }
   .viewing .stay > * { grid-column: 2; }
   .viewing .stay > .this-home { display: block; grid-area: 1 / 1 / span 7; }
@@ -333,6 +406,9 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .specs.groups, .specs:not(.groups) :is(dl, ul) { columns: 1; }
   .specs .bullets { gap: 0; } .specs .bullets li { margin: 0; padding: 10px 0 11px; border-top: 1px solid var(--rule); } .specs .bullets li::before { content: none; }
   .facts > .short { grid-template-columns: 1fr auto; }
+  .floors > div:not(.sum) { padding: 10px 0 22px; } /* the bar under its figure, not through it */
+  .floors > div:not(.sum)::before { inset: auto auto 6px 0; height: 10px; }
+  .floors > div:not(.sum) dt { padding-left: 0; } .floors > div:not(.sum) dd { padding-right: 0; }
   .fold > summary { flex-wrap: wrap; row-gap: 4px; }
   .fold > summary h2 { flex: 1; }
   .fold > summary .icon { order: 1; }
@@ -365,8 +441,10 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 @media print { /* one sheet, two for the longest: the photo, the name, what an agent is asked first, and the text */
   .opening, .opening.upright, .details { display: block; }
   .stage, .upright .stage { width: auto; height: 54mm; max-height: none; margin: 0; aspect-ratio: auto; }
-  .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .again, .listing [data-next-free], .rows, .after, .fold, .only-here, .only-one, .similar, .viewing, .listing .first { display: none; }
+  .stage-frame:not([data-photo]:only-child, [aria-current=true]), .media-tabs, .where, .said, .again, .rows, .edge, .after, .fold, .only-here, .only-one, .similar, .viewing, .listing .first { display: none; }
   .paper { display: block; }
+  .told { position: static; width: auto; height: auto; overflow: visible; clip-path: none; }
+  .tell { min-height: 0 !important; }
   body:has(.detail) .foot { display: none; } /* the agent, the telephone and the address are already on the first sheet */
   .stage .stage-frame img, .stage .stage-frame[style] img { width: 100%; height: 100%; object-fit: cover; }
   .opening:not(.long) h1, .opening.upright:not(.long) h1 { --size: 28pt; }

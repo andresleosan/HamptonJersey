@@ -378,6 +378,15 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
 .similar-homes { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); margin-top: var(--s1); }
 .similar-homes .card > :not(.ph) { padding-inline: var(--s1) 14px; }
 .similar-homes .card:first-child > :not(.ph) { padding-left: var(--m); }
+@media (min-width: 900px) { /* the axes of the page: a third and two, and --s2, less what the gaps push each card */
+  .similar-homes .card:nth-child(2) > :not(.ph) { padding-left: calc(var(--s2) - var(--gap) / 3); }
+  .similar-homes .card:nth-child(3) > :not(.ph) { padding-left: calc(var(--s2) - var(--gap) * 2 / 3); }
+}
+@media (min-width: 600px) { /* their prices on one line, whatever their words take */
+  .similar-homes .card { display: flex; flex-direction: column; }
+  .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */
+  .similar-homes .price { margin-top: auto; padding-top: 5px; }
+}
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */
 .btn.chat-btn { position: fixed; right: var(--m); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 15; --btn: var(--ink); --btn-fg: var(--white); --btn-over: var(--blue-deep); width: auto; min-height: 48px; }

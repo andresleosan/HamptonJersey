@@ -218,6 +218,9 @@ test("availability rejects bad from/days and starts tomorrow by default", async 
   assert.equal(r.data.days.filter(d => sunday(d.date)).length, 0);
   assert.ok(r.data.days.every(d => Object.keys(d.slots).join() === "1,2"));
   assert.equal((await call(env, "GET", "/availability?days=14")).data.days.length, 14);
+  // A bank holiday is marked, also one that falls at a weekend, and keeps its times.
+  assert.deepEqual((await call(env, "GET", "/availability?from=2026-12-24&days=6")).data.days.map(d => [d.date.slice(8), d.holiday ?? null]),
+    [["24", null], ["25", true], ["26", true], ["28", true], ["29", null], ["30", null]]);
 });
 
 test("a booking takes a free slot once; the second gets 409 and writes nothing", async () => {

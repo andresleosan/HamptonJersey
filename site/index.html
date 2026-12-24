@@ -386,7 +386,7 @@ function detail(id) {
       $("#r-month").textContent = sum ? money0(m) : "Enter a price";
       put("#r-loan", loan); put("#r-int", tot - loan); put("#r-tot", tot); put("#r-duty", duty); put("#r-start", paid + duty);
       $("#r-fold").textContent = sum ? monthly(sum, {deposit: dep, rate, years}) : "";
-      $("#r-with").textContent = `With a ${dep}% deposit over ${years} years, at ${trim(rate)}% as an example`;
+      $("#r-with").textContent = loanWith({deposit: dep, rate: trim(rate), years});
     };
     // The exact rate is the one in its box: the slider and the two buttons write there, and what is typed there moves the slider.
     const setRate = n => { exact.value = n.toFixed(2); slide.value = n; };
@@ -402,6 +402,8 @@ function detail(id) {
   if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("landed", seen.at(-1).isIntersecting), {rootMargin: "99999px 0px 0px"}).observe($(".viewing"));
   // And it says the price once the one under the name has gone by.
   if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("past", !seen.at(-1).isIntersecting && seen.at(-1).boundingClientRect.top < 0)).observe($(".summary-data .price"));
+  // On a wide screen the chat's button waits until the name of the home, which reaches the margin, has gone by.
+  new IntersectionObserver(seen => $(".opening")?.classList.toggle("in-sight", seen.at(-1).isIntersecting)).observe($(".opening h1"));
   if (canBook(p)) mountBooking($("#detail-slot"), {prop: p.id, agent: agent?.name});
   return drew;
 }

@@ -385,7 +385,9 @@ const texts = (d, s) => [...d.querySelectorAll(s)].map(el => el.textContent.repl
 
 test("photos in rows: every one once, in order, in rows neither too thin nor too tall, whatever their shapes", () => {
   const wide = 4 / 3, tall = 9 / 16, rows = (...shapes) => pages.photoRows(shapes.map((r, i) => ({i, width: Math.round(r * 9000), height: 9000})));
-  assert.deepEqual(rows(...Array(12).fill(wide)).map(r => r.length), [2, 3, 1, 2, 3, 1], "the opening is the large one before them");
+  const many = n => Array(n).fill(wide), lengths = (n, large) => pages.photoRows(many(n).map(r => ({width: r * 9000, height: 9000})), large).map(r => r.length);
+  assert.deepEqual([12, 7, 6, 3, 1].map(n => lengths(n)), [[2, 3, 1, 2, 2, 2], [2, 3, 2], [2, 2, 2], [3], [1]], "one large, the third, and never the last");
+  assert.deepEqual([12, 11, 5].map(n => lengths(n, false)), [[2, 3, 2, 3, 2], [2, 3, 2, 2, 2], [2, 3]], "none, where another photo goes from edge to edge");
   assert.deepEqual(rows(...Array(5).fill(wide), wide, tall).map(r => r.length), [2, 3, 2], "a thin one left over joins the row before");
   assert.deepEqual(rows(wide, wide, wide, wide, wide, 4.2, tall).map(r => r.length), [2, 3, 2], "a panorama too: no row is left empty");
   assert.deepEqual(rows().map(r => r.length), []);
@@ -418,10 +420,43 @@ test("each home has a heading of its own: the first line of its summary when it 
 
 test("on a phone a row is cut in lines of two or three, and one of an odd row takes the whole width", () => {
   const sized = (...shapes) => shapes.map((r, i) => ({...photo(i), width: Math.round(r * 900), height: 900})), wide = 4 / 3, tall = 9 / 16;
-  const lines = photos => [...drawListing({photos: sized(1.5, ...photos), image: "/media/M0"}).querySelectorAll(".body .row, .listing > .rows .row")].map(row => [...row.children].map(l => l.children.length));
-  assert.deepEqual(lines(Array(6).fill(wide)), [[2], [1, 2], [1]]);
-  assert.deepEqual(lines(Array(5).fill(wide)), [[2], [2, 1]], "the last of them, when the row closes the photos");
+  const lines = photos => [...drawListing({photos: sized(1.1, ...photos), image: "/media/M0"}).querySelectorAll(".body .row, .listing > .rows .row")].map(row => [...row.children].map(l => l.children.length));
+  assert.deepEqual(lines(Array(5).fill(wide)), [[2], [1, 2]], "the first of them, when no text comes after");
   assert.deepEqual(lines([wide, wide, tall, wide, tall, tall, tall]), [[2], [2, 3]], "upright ones share a line");
+});
+
+test("one photo from edge to edge, only among six landscape ones, never the last nor a bathroom; and six of those left over the button", () => {
+  const home = (n, o = {}) => drawListing({photos: Array.from({length: n}, (_, i) => ({...photo(i), alt: "", width: 1200, height: 900, ...o[i]})), image: "/media/M0"});
+  const at = (d, s) => [...d.querySelectorAll(`${s} a[data-photo]`)].map(a => +a.dataset.photo);
+  assert.deepEqual([5, 6, 7, 11, 37].map(n => at(home(n), ".edge")), [[], [3], [4], [6], [6]]);
+  assert.deepEqual([at(home(12, {6: {alt: "Shower Room"}}), ".edge"), at(home(12, {6: {width: 900, height: 1200}}), ".edge"), at(home(12, Object.fromEntries(Array.from({length: 12}, (_, i) => [i, {width: 800, height: 600}]))), ".edge")], [[7], [7], []], "a bathroom, an upright one and small ones");
+  const d = home(37), rows = at(d, ".rows:not(.more)");
+  assert.deepEqual(rows, [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13]);
+  assert.deepEqual([at(d, ".more"), at(home(19), ".more"), at(home(20), ".more").length], [[14, 17, 21, 25, 29, 33], [], 6], "one from each sixth of those not seen yet");
+  assert.equal(d.querySelector(".more ~ .after [data-all]").textContent, "View all 37 photos");
+  assert.ok([...d.querySelectorAll(".edge img, .more img")].every(img => img.loading === "lazy" || img.getAttribute("loading") === "lazy"));
+});
+
+test("its own words open the page and are not seen twice; without any, the text keeps its heading", () => {
+  const said = o => { const d = drawListing(o); return [texts(d, ".opening .said"), texts(d, ".body h2.heading"), d.querySelector(".told") != null]; };
+  assert.deepEqual(said({summary: ["Newly built, single-storey bungalow near La Haye-du-Puits"]}), [["Newly built, single-storey bungalow near La Haye-du-Puits"], ["Newly built, single-storey bungalow near La Haye-du-Puits"], true]);
+  assert.deepEqual(said({summary: ["Retirement Sale"], parish: "Trinity"}), [[], ["3-bed house in Trinity"], false]);
+  assert.deepEqual(said({summary: ["A house of such a size, with so many rooms and gardens, that no line could hold all of it"]}).slice(0, 1), [[]], "too long for three lines");
+  strict.equal(drawListing({summary: ["House near La Haye-du-Puits, Normandy"]}).querySelector(".said").textContent.includes("\u2011"), false, "the letter of the voice has no such hyphen");
+});
+
+test("a point the facts beside the text already make is not made again, unless it says something more", () => {
+  const row = (label, value) => ({group: "Features", label, value});
+  const points = (summary, specs, description) => texts(drawListing({summary: ["Listed house above the bay", ...summary], specs, description}), ".body li");
+  const specs = [row("Reception rooms", "8"), row("Grounds", "Approximately 8.5 acres of gardens"), row("Lease", "Short- or long-term")];
+  assert.deepEqual(points(["8 reception rooms", "8.5 acres of terraced gardens", "Short- or long-term lease", "14 en-suite bedrooms"], specs, ["The gardens are terraced."]), ["14 en-suite bedrooms"]);
+  assert.deepEqual(points(["8.5 acres of terraced gardens", "Eight reception rooms with sea views"], specs, ["It is a home."]), ["8.5 acres of terraced gardens", "Eight reception rooms with sea views"], "what the text does not tell stays");
+});
+
+test("a home to rent that is Qualified says it before the form", () => {
+  const before = o => texts(drawListing({operation: "rent", salePrice: null, rent: 900, rentPeriod: "month", ...o}), ".viewing .hint.before");
+  assert.deepEqual(before({housingCategory: "qualified"}), ["This home is Qualified. Check that your status lets you rent it before you book."]);
+  assert.deepEqual([before({housingCategory: "registered"}), before({})], [[], []]);
 });
 
 test("the details: each fact in one place, and no list of them when little is left", () => {
@@ -481,6 +516,7 @@ test("the only one of its kind says so and offers the register, never homes of a
   for (const [o, say] of [[rent, "home to rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey"], [{use: "commercial"}, "business for sale"]]) {
     const d = drawListing(o, near);
     assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .voice")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today.`, "/register"]);
+    assert.deepEqual([d.querySelector(".own-home"), texts(d, ".only-one .owner a")], [null, ["Ask for a free valuation"]], "and the owner's line goes with it");
   }
   assert.equal(drawListing({status: "Sold"}).querySelector(".only-one"), null, "but not of one that is gone");
 });
@@ -506,6 +542,8 @@ test("a listing's name: never cut or measured, broken only where it reads, and s
   assert.deepEqual(fit("Château La Chaire"), ["named", "--w:7.23;--w-s:5.4;--l:1;--lsb:0.043", "Château La Chaire"], "one line ends on it: --w is what its letters take");
   assert.deepEqual(fit("St Clements 3 Bedroom House"), ["named", "--w:11.6;--w-s:6.4;--l:2;--lsb:0.035", "St Clements <br>3 Bedroom House"], "no number alone at the end of a line");
   strict.deepEqual(fit("Coffee Shop Opportunity - King Street").slice(1), ["--w:10.46;--w-s:6.4;--l:2;--lsb:0.043", 'Coffee Shop Opportunity\u00a0- <br><span style="--lsb:0.031">King Street</span>'], "the dash does not start a line, and both lines start on the margin");
+  assert.ok(pages.nameFit("27 Westpark Avenue").narrow > 4.95, "the space that does not part brings no letter closer: on a phone the name took a hair more than there was, and broke in a word");
+  assert.deepEqual([fit("France, Le Presbytere")[2], pages.nameFit("France, Le Presbytere").small], ['France, <br class="thin">Le Presbytere', 2], "cut where staff wrote the comma, on a phone only");
   strict.equal(pages.nameFit("61 St Saviour's Road").html, "61\u00a0St\u00a0Saviour&#39;s Road", "no St without its saint");
   assert.deepEqual(fit("Exceptional Four Bedroom Detached Family Home with Sea Views, La Route de la Haule").slice(0, 2), ["named long", "--l:2;--lsb:0.074"]);
   strict.equal(pages.fitLine("St Martin", true), "--w:3.51;--lsb:0.035");

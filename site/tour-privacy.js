@@ -33,7 +33,8 @@ function listingVideoUrl(value) {
 }
 // cover: the photo of the home, as HTML of our own (foto() in pages.js), behind the question.
 function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoaded = () => {}}) {
-  const source = privateEmbedUrl(url), provider = tourProvider(url), item = kind === 'video' ? 'video' : 'tour';
+  const source = privateEmbedUrl(url), provider = tourProvider(url), item = kind === 'video' ? 'video' : 'tour',
+    thing = item === 'video' ? 'the video' : 'the 3D tour', start = `${item === 'video' ? 'Play' : 'Start'} ${thing}`;
   let timer, disposed = false;
   const clear = () => { clearTimeout(timer); container.replaceChildren(); };
   const button = (label, fn) => { const b = document.createElement('button'); b.type = 'button';
@@ -53,7 +54,7 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
   const externalLink = () => {
     try { const u = new URL(url); if (u.protocol !== 'https:' || u.username || u.password) return null;
       const a = document.createElement('a'); a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
-      a.textContent = `Open ${item} on provider website`; return a;
+      a.textContent = `Open ${thing} ${provider ? `on ${provider}` : 'in a new tab'}`; return a;
     } catch { return null; }
   };
   const poster = (focus = false) => {
@@ -62,9 +63,9 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     const panel = document.createElement('div'); panel.className = 'tour-gate';
     const name = document.createElement('p'); name.className = 'heading'; name.textContent = item === 'video' ? `Watch ${title}` : `Walk round ${title} in 3D`;
     const message = document.createElement('p');
-    message.textContent = `The ${item} plays from ${provider || 'another website'}. When you open it, your browser connects to ${provider || 'that website'}, which receives your IP address and may store data in your browser.`;
+    message.textContent = `The ${item} plays from ${provider || 'another website'}. When you ${item === 'video' ? 'play' : 'start'} it, your browser connects to ${provider || 'that website'}, which receives your IP address and may store data in your browser.`;
     panel.append(name, message);
-    if (source) { const load = button(`Load ${provider} ${item}`, loadPlayer); panel.append(load); if (focus) requestAnimationFrame(() => load.focus()); }
+    if (source) { const load = button(start, loadPlayer); panel.append(load); if (focus) requestAnimationFrame(() => load.focus()); }
     else { const link = externalLink(); if (link) panel.append(link); }
     if (cover) { const photo = document.createElement('div'); photo.className = 'ph'; photo.innerHTML = cover; container.append(photo); }
     container.append(panel);
@@ -73,7 +74,7 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     const error = document.createElement('div'); error.className = 'tour-gate-error'; error.setAttribute('role', 'alert');
     const text = document.createElement('p'); text.textContent = message; error.append(text);
     error.append(button('Try again', () => { clear(); loadPlayer(); }));
-    const back = button(`Unload ${item}`, () => poster(true)); back.classList.add('ghost'); error.append(back);
+    const back = button(`Close ${thing}`, () => poster(true)); back.classList.add('ghost'); error.append(back);
     const link = externalLink(); if (link) error.append(link); container.append(error);
   }
   function loadPlayer() {
@@ -84,7 +85,7 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     }
     const frame = document.createElement('iframe'); frame.src = source; frame.title = `${item === 'video' ? 'Video' : '3D tour'}: ${title}`;
     frame.allow = 'fullscreen; xr-spatial-tracking'; frame.allowFullscreen = true;
-    const unload = button(`Unload ${item}`, () => poster(true)); unload.classList.add('tour-gate-unload');
+    const unload = button(`Close ${thing}`, () => poster(true)); unload.classList.add('tour-gate-unload');
     container.append(frame, unload); frame.focus(); onLoaded();
     frame.addEventListener('load', () => { clearTimeout(timer); container.querySelector('.tour-gate-error')?.remove(); }, {once:true});
     timer = setTimeout(() => {

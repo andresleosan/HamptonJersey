@@ -139,7 +139,7 @@ async function publicSite(browser) {
   await page.waitForFunction(() => location.pathname === "/p/HE-R001" && !location.hash);
   assert.equal((await counted).status(), 204);
   // VIS-03: two people are interested in Le Bernage (seed rows 1 and 4): the real count, right above the booking buttons.
-  assert.match(await page.textContent(".summary .interest"), /^2 people interested\s+Viewings to come, and those in the last 30 days where the visitor wanted to go ahead or know more$/);
+  assert.match(await page.textContent(".summary .interest"), /^2 people interested\s+With a viewing to come, or who viewed in the last 30 days and wanted to go ahead or know more$/);
   assert.ok(await page.$eval(".summary .interest", el => el.nextElementSibling.matches(".btns")), "right above Book a viewing");
   assert.deepEqual(await page.$$eval(".media-tabs button", bs => bs.map(b => b.textContent)), ["Photos", "3D tour", "Aerial"]);
   assert.equal(await page.locator("#stage .stage-frame").count(), 2, "two public photos; external one hidden");
@@ -158,7 +158,7 @@ async function publicSite(browser) {
   assert.match(await page.textContent("#stage-note"), /Photo 2 of 2/);
   await page.click("#tab-tour");
   assert.equal(await page.locator("#stage iframe").count(), 0);
-  await page.getByRole("button", {name: "Load Matterport tour"}).click();
+  await page.getByRole("button", {name: "Start the 3D tour"}).click();
   assert.match(await page.getAttribute("#stage iframe", "src"), /my\.matterport\.com\/show\/\?m=TEST/);
   await page.click("#tab-aerial");
   assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /A00003/);

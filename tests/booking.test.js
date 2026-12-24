@@ -90,13 +90,22 @@ test("without the anti-spam key nobody fills in a form that cannot be sent; the 
 
 test("the first free time is said before anything is asked, and pressing it chooses its day and time", async () => {
   const {$, press} = await open({prop: "HE-R001", agent: "Joshua Franco"});
-  assert.match($(".next-free").textContent, /^Next free: Monday 4 January, 10:00$/);
+  assert.match($(".next-free").textContent, /^Next free viewing: Monday 4 January, 10:00$/);
   assert.ok($(".next-free").compareDocumentPosition($(".agents")) & 4, "over the agents");
   press("[data-next]");
   assert.deepEqual([$("[name=date]:checked").value, $("[name=time]:checked").value], ["2027-01-04", "10:00"]);
   press("[name=negotiator][value='1']"); // nothing free with this one: it says with whom there is
-  assert.match($(".next-free").textContent, /^Next free: Monday 4 January, 10:00 with Joshua Franco$/);
+  assert.match($(".next-free").textContent, /^Next free viewing: Monday 4 January, 10:00 with Joshua Franco$/);
   press("[data-next]"); assert.equal($("[name=negotiator]:checked").value, "2");
+});
+
+test("a bank holiday is never offered as the next free time, and can still be chosen; a general enquiry has a time, not a viewing", async () => {
+  const free = () => ({negotiators: slots().negotiators, days: [{date: "2026-12-26", holiday: true, slots: {1: [{time: "10:00", booked: false}]}}, {date: "2026-12-29", slots: {1: [{time: "11:00", booked: false}]}}]});
+  const {w, $, press} = await open({prop: "HE-R001"}, {free});
+  w.document.body.insertAdjacentHTML("beforeend", "<p data-next-free></p>"); press("[name=negotiator][value='2']"); press("[name=negotiator][value='1']");
+  assert.deepEqual([$(".next-free").textContent, w.document.querySelector("[data-next-free]").textContent], Array(2).fill("Next free viewing: Tuesday 29 December, 11:00"));
+  assert.deepEqual([...w.document.querySelectorAll("[name=date]")].map(r => [r.value, r.disabled]), [["2026-12-26", false], ["2026-12-29", false]]);
+  assert.equal((await open({}, {free})).$(".next-free").textContent, "Next free time: Tuesday 29 December, 11:00");
 });
 
 test("another agent or another home keeps the day and the time while they are free, and says it when they are not", async () => {

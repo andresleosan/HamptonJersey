@@ -8,6 +8,7 @@ import { validateViewing, jerseyNow, jerseyToday, isFree, realDate, plusDays, SL
   interestSql, interestDates } from "../viewings.js";
 import { loadAvailability, bookStatement, policySnapshot, PUBLIC_BOOKING_BLOCKED_SQL } from "../viewing-store.js";
 import { verifyTurnstile } from "../turnstile.js";
+import { bankHoliday } from "../working-time.js";
 import { logEvent } from "../events.js";
 import { validateApplicant, OPTIONS } from "../applicants.js";
 import { afterSave } from "../match-store.js";
@@ -125,8 +126,10 @@ async function availability({ request, env }) {
   const count = visible?.row.confirmed_viewings;
   // VIS-10: times short of a tenanted house's notice are left out, without saying why.
   const house = await readHouseRules(env, listingId);
-  const days = !house ? a.days : a.days.map(d => ({ ...d, slots: Object.fromEntries(Object.entries(d.slots)
-    .map(([id, slots]) => [id, slots.filter(s => !noticeShort(house, { date: d.date, time: s.time }, clock))])) }));
+  const days = (!house ? a.days : a.days.map(d => ({ ...d, slots: Object.fromEntries(Object.entries(d.slots)
+    .map(([id, slots]) => [id, slots.filter(s => !noticeShort(house, { date: d.date, time: s.time }, clock))])) })))
+    // A bank holiday can still be chosen, if the agents' hours say so: the page only does not offer it first.
+    .map(d => bankHoliday(d.date) ? { ...d, holiday: true } : d);
   return json({ ...(listingId ? { confirmed_viewings_this_week: count >= 2 ? count : null } : {}), slot_minutes: SLOT_MINUTES, negotiators: a.negotiators.map(({ id, name, role }) => ({ id, name, role })),
     days, ...(listingId == null ? {} : { property_viewings_enabled: a.property_viewings_enabled }) }, 200, { "cache-control": "no-store" });
 }

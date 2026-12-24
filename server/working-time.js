@@ -7,6 +7,10 @@ const HOLIDAYS = {
   2026: ["01-01", "04-03", "04-06", "05-04", "05-25", "08-31", "12-25", "12-28"],
   2027: ["01-01", "03-26", "03-29", "05-03", "05-31", "08-30", "12-27", "12-28"],
 };
+// The four with a date of their own, which are kept on that day at a weekend too: Boxing Day 2026 is a Saturday.
+const FIXED = ["01-01", "05-09", "12-25", "12-26"];
+// Whether a YYYY-MM-DD is a bank holiday in Jersey, as far as the list above knows.
+export const bankHoliday = date => FIXED.includes(date.slice(5)) || !!HOLIDAYS[date.slice(0, 4)]?.includes(date.slice(5));
 const DAY = 864e5, HOUR = 36e5;
 // Jersey keeps UK time: BST from the last Sunday of March to the last Sunday of October. Clocks change on a Sunday,
 // so a working day has one offset all day.

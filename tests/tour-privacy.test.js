@@ -46,9 +46,12 @@ test('gate waits for a click, can unload, and offers retry or unload on timeout'
     [...stage.querySelectorAll('[role=alert] button')].find(b=>b.textContent === 'Try again').click();
     assert.equal(loads,1); assert.equal(new URL(stage.querySelector('iframe').src).searchParams.get('dnt'),'1');
     timeout(); assert.equal(stage.querySelector('[role=alert]') !== null,true);
-    [...stage.querySelectorAll('[role=alert] button')].find(b=>b.textContent === 'Unload tour').click();
-    assert.equal(stage.querySelector('iframe'),null); assert.match(stage.textContent,/Load Vimeo tour/);
+    [...stage.querySelectorAll('[role=alert] button')].find(b=>b.textContent === 'Close the 3D tour').click();
+    assert.equal(stage.querySelector('iframe'),null); assert.match(stage.textContent,/Start the 3D tour/);
     cleanup(); assert.equal(stage.children.length,0);
+    // A provider we do not know is only linked to, and it says so.
+    mountTourGate(stage,{url:'https://tours.example/1',title:'Fixture'});
+    assert.deepEqual([stage.querySelector('button'),stage.querySelector('a').textContent],[null,'Open the 3D tour in a new tab']);
   } finally { Object.assign(global,old); dom.window.close(); }
 });
 
@@ -64,10 +67,10 @@ test('independent video waits for a deliberate click and uses video-specific con
     const stage=dom.window.document.querySelector('#stage');
     const dispose=mountTourGate(stage,{url:'https://player.vimeo.com/video/123',title:'Fixture',kind:'video'});
     assert.equal(stage.querySelector('iframe'),null);
-    assert.match(stage.textContent,/Load Vimeo video/);
+    assert.match(stage.textContent,/connects to Vimeo, which receives your IP address.*Play the video/);
     stage.querySelector('button').click();
     assert.equal(stage.querySelector('iframe').title,'Video: Fixture');
-    assert.match(stage.textContent,/Unload video/);
+    assert.match(stage.textContent,/Close the video/);
     dispose();assert.equal(stage.querySelector('iframe'),null);
   } finally {Object.assign(global,old);dom.window.close();}
 });

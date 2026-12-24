@@ -83,11 +83,11 @@
 
     const negotiator = () => A.negotiators.find(n => n.id === +v("negotiator"));
     const chosen = () => A ? {id: +v("negotiator"), date: v("date"), time: v("time")} : kept;
-    // The first free time with the agent chosen or, when there is none, with another one.
-    const nextFree = n => { for (const x of [n, ...A.negotiators.filter(o => o !== n)]) for (const d of A.days) { const [time] = freeTimes(d, x.id); if (time) return {x, date: d.date, time}; } };
+    // The first free time with the agent chosen or, when there is none, with another one. Never a bank holiday, which can still be chosen below.
+    const nextFree = n => { for (const x of [n, ...A.negotiators.filter(o => o !== n)]) for (const d of A.days.filter(d => !d.holiday)) { const [time] = freeTimes(d, x.id); if (time) return {x, date: d.date, time}; } };
     const paintNext = n => { const f = nextFree(n);
-      first.innerHTML = f ? `Next free: <button class="linkbtn num" type="button" data-next="${f.x.id}" data-date="${f.date}" data-time="${f.time}">${longDay(f.date)}, ${f.time}</button>${f.x === n ? "" : ` with ${esc(f.x.name)}`}` : "";
-      document.querySelectorAll("[data-next-free]").forEach(e => { e.textContent = f ? `Next free: ${longDay(f.date)}, ${f.time}` : ""; }); };
+      first.innerHTML = f ? `Next free ${el.prop.value ? "viewing" : "time"}: <button class="linkbtn num" type="button" data-next="${f.x.id}" data-date="${f.date}" data-time="${f.time}">${longDay(f.date)}, ${f.time}</button>${f.x === n ? "" : ` with ${esc(f.x.name)}`}` : "";
+      document.querySelectorAll("[data-next-free]").forEach(e => { e.textContent = f ? `Next free viewing: ${`${longDay(f.date)}, ${f.time}`.replace(/ /g, "\u00a0")}` : ""; }); };
     // Days stay; a day with no free time for the chosen agent is disabled. Times are that agent's on the chosen day. want: the day and
     // the time to keep; why: with whom or for what they are not free, when they are not.
     const paint = (want, why) => {
