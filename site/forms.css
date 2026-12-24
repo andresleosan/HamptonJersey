@@ -265,6 +265,8 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .pick-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; }
   .pick-map .pick-isle { display: grid; align-items: center; }
   .opts.n12 { --n: 2; }
+  /* three side by side leave no room at the right of the words: the tick goes to the corner */
+  .opts.n3 input:checked + span::after { top: 4px; right: 6px; width: 5px; height: 9px; translate: none; }
 }
 @media (max-width: 599px) {
   .form .row-2:not(.short), .opts.cards, .pick-map, .needs { grid-template-columns: minmax(0, 1fr); }
@@ -272,8 +274,6 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .opts.n4 { --n: 2; } .opts.n7 { --n: 2; }
   .opts.n6 { --n: 3; } .opts.big.n2 { --n: 1; }
   .step .opts.big input + span { min-height: 64px; }
-  /* three side by side leave no room at the right of the words: the tick goes to the corner */
-  .opts.n3 input:checked + span::after { top: 4px; right: 6px; width: 5px; height: 9px; translate: none; }
 
   .slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slot > :is(:first-child, :last-child) { grid-column: 1 / -1; }
