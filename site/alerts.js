@@ -57,7 +57,7 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
       done(); check.reset();
       if (r.ok) { sent(d.get("email").trim()); return; }
       if (r.status === 409) { // the privacy notice changed: the next try carries the new one
-        a = await ask();
+        a = await ask().catch(() => a);
         status.innerHTML = 'Our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> has just changed. Please read it and send your answers again: they are still here.';
         return;
       }
