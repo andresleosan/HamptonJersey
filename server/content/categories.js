@@ -8,7 +8,7 @@ const draw = (p, PUB) => `<script src="/catalog.js" defer></script>\n${pages.cat
 const page = p => contentPage({ ...p, opening: draw(p, []) });
 // PUB: every listing the website shows, for the counts of the other kinds too.
 export const withListings = (p, PUB) => p.html.replace(draw(p, []), () => draw(p, PUB));
-const updated = "2026-12-23";
+const updated = "2026-12-24";
 const notAdvice = "This page is general information, not legal or tax advice.";
 
 export const forSale = page({
@@ -24,7 +24,7 @@ export const forSale = page({
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. ${link("/guides/jersey-housing-qualifications", "Check your housing status")} before you book a viewing.</p>` },
     { id: "costs", h2: "What costs should buyers plan for?",
-      answer: "The largest cost after the price is stamp duty. On a £500,000 home that you will live in, it is £8,000, and a first-time buyer who qualifies pays £1,500. Add your lawyer's fee, the property searches, a survey if you want one, and the charge for registering a mortgage.",
+      answer: "The largest cost after the price is stamp duty. On a £500,000 home that you will live in, it is £8,000, and a first-time buyer who qualifies pays £1,500. Add your lawyer's fee, the searches and a survey if you want one. A mortgage can add duty too, usually above £600,000 or if you will not live there.",
       body: `<p>Bands from the ${src("ltt", "Government of Jersey rates page")}; the examples are our own arithmetic and leave out fixed charges. The full table is in our ${link("/guides/buying-property-in-jersey", "guide to buying property in Jersey")}.</p>` },
     { id: "register", h2: "Tell us what you are looking for",
       body: `<p>${link(REGISTER, "Register your search")} with your budget and the parishes you prefer. If you have a home to sell first, read about ${link("/sell", "selling before you buy")}.</p>` },
