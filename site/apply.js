@@ -138,8 +138,8 @@ function checkStep(i, a) {
   }
   if (has("budget_max") && a.search_category !== "commercial" && a.operation !== "both" && !e.budget_max) {
     const [min, max, stretch] = [a.budget_min, a.budget_max, a.budget_stretch].map(number);
-    if (!e.budget_min && min != null && min > max) e.budget_min = "This cannot be more than the most you would pay";
-    if (!e.budget_stretch && stretch != null && stretch < max) e.budget_stretch = "This has to be the same as the most you would pay, or more";
+    if (!e.budget_min && min != null && min > max) e.budget_min = "The least cannot be more than the most you would pay";
+    if (!e.budget_stretch && stretch != null && stretch < max) e.budget_stretch = "At a stretch, enter the same as the most you would pay, or more";
   }
   if (has("bedrooms_max") && a.search_category !== "commercial") {
     for (const k of ["bedrooms_min", "bedrooms_max"]) {
@@ -148,7 +148,7 @@ function checkStep(i, a) {
     }
     const min = number(a.bedrooms_min), max = number(a.bedrooms_max);
     if (!e.bedrooms_min && !e.bedrooms_max && min != null && max != null && min > max)
-      e.bedrooms_max = "This cannot be fewer than your minimum";
+      e.bedrooms_max = "Your maximum cannot be fewer than your minimum";
   }
   if (has("area_min") && a.search_category === "commercial") {
     for (const k of ["area_min", "area_max"]) {
@@ -310,7 +310,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       + group("bedrooms_ideal", "Bedrooms, ideally (optional)", pills("bedrooms_ideal", [[1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]]))}</details>`
       + group("bathrooms_min", "How many bathrooms, at least? (optional)", pills("bathrooms_min", [[1, "1"], [2, "2"], [3, "3+"]]))}</div>`
       + `<div data-category="commercial">${input("commercial_use", "What would you use it for? (optional)", 'maxlength="200"')
-      + `<div class="row-2 short">${input("area_min", "Smallest size (optional)", count)}${input("area_max", "Largest size (optional)", count)}</div>`
+      + `<div class="row-2">${input("area_min", "Smallest size (optional)", count)}${input("area_max", "Largest size (optional)", count)}</div>`
       + group("area_unit", "Measured in (optional)", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
     group("parking_spaces", "How many parking spaces? (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio", true))
       + group("outdoor", "Any outdoor space? (optional)", pills("outdoor", list("outdoor"), "checkbox"))

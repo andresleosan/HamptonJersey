@@ -151,10 +151,10 @@ export function validateApplicant(body, { publicForm, savedMoveInDate = null }, 
     msg: blank(b[k]) ? "Enter your maximum budget" : budgetMsg });
   const budget_min = budget("budget_min"), budget_max = budget("budget_max"), budget_stretch = budget("budget_stretch");
   if (budget_min !== null && budget_max !== null && budget_min > budget_max)
-    err("budget_min", publicForm ? "This cannot be more than the most you would pay" : "The minimum cannot be above the maximum");
+    err("budget_min", publicForm ? "The least cannot be more than the most you would pay" : "The minimum cannot be above the maximum");
   const below = budget_max ?? budget_min;
   if (budget_stretch !== null && below !== null && budget_stretch < below)
-    err("budget_stretch", publicForm ? "This has to be the same as the most you would pay, or more" : "The stretch cannot be below the maximum");
+    err("budget_stretch", publicForm ? "At a stretch, enter the same as the most you would pay, or more" : "The stretch cannot be below the maximum");
 
   const parishes_wanted = many("parishes_wanted", "parishes"), parishes_excluded = many("parishes_excluded", "parishes");
   if (parishes_wanted && parishes_excluded?.some(p => parishes_wanted.includes(p)))
