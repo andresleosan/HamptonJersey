@@ -106,13 +106,20 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, who, next})`: gracias, qué sigue, lo que se pidió y quién contesta. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
-| Tres casas al final de una página | `otherHomes(título, casas)` | |
+| Tres casas al final de una página | `otherHomes(título, casas)`. En la ficha, si es la única de su clase, `.only-one` | |
 
 `titlePrice`, `headline`, `listingTitle`, `photoAlt` y `copySize` no se cambian: entran en la huella que autoriza una dirección exacta.
 
 ## La ficha
-- **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un cuarto de su alto; las verticales y las de tamaño desconocido no se recortan nunca, y en el visor están todas enteras.
-- La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones.
+- **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un tercio de su alto; las verticales y las de tamaño desconocido no se recortan en pantalla ancha, y en el visor están todas enteras. Su borde izquierdo es siempre el corte. En el teléfono, la cuenta deja además el precio entero encima de la barra (`--under`).
+- **Una vertical sola** llena el alto y deja un tercio a su parroquia: la isla se dibuja entera y a la escala que pide esa parroquia (`CLOSE`), y la costa sigue por debajo de los datos.
+- **Fotos por compases**: la grande de la apertura, dos, tres, una y vuelta (`photoRows`). La primera fila va antes de los datos. En el teléfono cada fila se parte en líneas (`phoneLines`): parejas, y una a todo el ancho.
+- **Cada dato, en un sitio.** Lo primero que se pregunta (`KEY_FACTS`, superficie, quién puede comprar o alquilar, impuesto) va en la columna; lo que el texto ya cuenta no se repite; y si quedan menos de cuatro datos se suman a la columna o al texto y no hay «Property details».
+- **Titular propio**: la primera línea del resumen si se lee como un titular; si no, qué es y dónde.
+- **Superficie** (`floorArea`): la fila «Floor area», la suma de las plantas (desde la baja) o la que dice el resumen. Sin cifra, nada.
+- **Las otras**: solo las de su clase, la más cercana en precio primero. Si no hay ninguna, se dice y se ofrece el registro.
+- La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones. Plegada, ya contesta (`monthly`).
+- **El visor** es la única agua casi negra (`#0e1b27`): no tiñe la foto. «View all» abre la hoja de contactos (`sheetHtml`); en las dos vistas, precio y reserva a mano.
 
 ## Los formularios
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
