@@ -14,7 +14,7 @@ export const FOR_SALE = "/properties/for-sale", TO_RENT = "/properties/to-rent",
 export const longDate = iso => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const link = (href, text) => `<a href="${href}">${text}</a>`;
 // A source, where the text leans on it: straight to the document, by its short name. The whole list closes the page.
-export const src = (key, text) => { const url = SOURCES[key][1]; return link(url, text + (url.endsWith(".pdf") ? " <small>PDF</small>" : "")); };
+export const src = (key, text) => { const url = SOURCES[key][1]; return link(url, text + (url.endsWith(".pdf") ? "&nbsp;<small>PDF</small>" : "")); };
 
 // head: column names. rows: the first cell names the row. num: right-aligned columns, by index. A table of words stacks on a
 // phone, and one of figures only at 200 % zoom (site/content.css): each cell says its column, and the roles keep it a table.
@@ -26,8 +26,8 @@ export const table = (id, caption, head, rows, num = []) => {
     : `<td${role("cell")}${cls(i)} data-label="${head[i]}">${c}</td>`).join("")}</tr>`).join("\n")}</tbody></table></div>`;
 };
 export const steps = items => `<ol class="steps">${items.map(x => `<li><span>${x}</span></li>`).join("")}</ol>`;
-// "2%" under "0.5%": it leaves the room of the decimal it does not have, so that units stand under units. The text stays "2%".
-export const percent = n => Number.isInteger(n) ? `<span class="whole">${n}%</span>` : `${n}%`;
+// A rate in a column of rates: always with its decimal, so that points stand under points.
+export const percent = n => `${n.toFixed(1)}%`;
 // An amount as a bar with its figure at the end. most: the largest of its table.
 export const bar = (n, most, text) => `<div class="bar" style="--w:${(n / most).toFixed(3)}">${text}</div>`;
 // yes, part or no: a square before the words that say it.
@@ -36,8 +36,7 @@ export const list = items => `<ul>${items.map(x => `<li>${x}</li>`).join("")}</u
 
 export const crumbsNav = pages.crumbs;
 const day = iso => `<time datetime="${iso}">${longDate(iso)}</time>`;
-export const byline = (date, text = "Last reviewed", published) => `<p class="byline"><span>Published by Hampton Estates.</span><span>${text} ${day(date)}.</span>${
-  published && published !== date ? `<span>First published ${day(published)}.</span>` : ""}</p>`;
+export const byline = (date, text = "Last reviewed") => `<p class="byline"><span>Hampton Estates.</span> <span>${text} ${day(date)}.</span></p>`;
 export const buttons = (links, more = "") => `<div class="btns">${links.map(([href, text], i) => `<a class="btn${i ? " ghost" : ""}" href="${href}">${text}</a>`).join("")}${more}</div>`;
 // "Buying property in Jersey: the steps and the costs": a title breaks first after its colon, and never inside our name.
 export const phrases = title => (title.includes(": ") ? title.split(/(?<=:) /).map(t => `<span class="phrase">${t}</span>`).join(" ") : title)
@@ -81,7 +80,8 @@ ${body}
 // sections        { id, h2, toc (short name), answer (what to read if you read one paragraph), body }
 //                 or { id, h2, full }: its own markup, the whole width of the page
 // sources         keys of SOURCES; note: the line that closes them
-// signed          who publishes it and when the sources were checked: "end" after them, "top" under the H1 (the guides); without
+// signed          who publishes it and when the sources were checked: "end" after them, "top" under the H1 (the guides, which say
+//                 over the list when they first came out); without
 //                 it, only the date, over the list. A category of properties is always "end"
 // index: false    no list of contents, on a page too short for one; side: what stays beside its text instead
 // aside           [href, text] of the link in the contact box
@@ -90,12 +90,12 @@ ${body}
 export function page({ lead, actions, form, opening, feature = "", sections, sources = [], note, signed, index = true, side = "", aside, more, band, ...entry }) {
   const { crumbs, h1, updated, published } = entry;
   signed ??= entry.op && "end";
-  const heading = `<h1>${phrases(h1)}</h1>\n<p class="lead">${lead}</p>${signed === "top" ? "\n" + byline(updated, "Sources checked", published) : ""}${actions ? "\n" + buttons(actions) : ""}`;
+  const heading = `<h1>${phrases(h1)}</h1>\n<p class="lead">${lead}</p>${signed === "top" ? "\n" + byline(updated, "Sources checked") : ""}${actions ? "\n" + buttons(actions) : ""}`;
   const top = opening || (form ? `<div class="with-form sea"><header class="page-head">${crumbsNav(crumbs)}\n${heading}</header>\n${form}</div>`
     : `<div class="sea">${crumbsNav(crumbs)}\n<header class="page-head">${heading}</header></div>`);
   const cited = sources.length && `<section class="sources" id="sources">
 <h2>Sources</h2>
-${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0]}</a></li>`).join("\n")}</ol>
+${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.${published && published !== updated ? ` <span>First published ${day(published)}.</span>` : ""}</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0].replace(" (PDF)", "&nbsp;(PDF)")}</a></li>`).join("\n")}</ol>
 <p>${note}</p>${signed === "end" ? "\n" + byline(updated, "Sources checked") : ""}
 </section>`;
   // The text in one piece, or in several with a full-width part between two of them.
@@ -105,7 +105,7 @@ ${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.</p>\n`}<o
 ${s.answer ? `<p class="answer">${s.answer}</p>\n` : ""}${s.body || ""}
 </section>`);
   if (cited) runs.at(-1).push(cited);
-  const beside = !index ? side : contents([...sections.map(s => [s.id, s.toc || s.h2]), ...(cited ? [["sources", "Sources"]] : [])]);
+  const beside = !index ? side : contents(sections.map(s => [s.id, s.toc || s.h2]));
   const html = `${top}
 ${feature}
 ${runs.map((run, i) => typeof run === "string" ? run : grid((i ? "" : beside) + (i < runs.length - 1 ? "" : contactBox(aside)), run.join("\n"))).join("\n")}

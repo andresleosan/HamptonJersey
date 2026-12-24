@@ -40,23 +40,26 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
     for (const [price, ...sums] of examples) for (const [i, label] of ["I will live in it", "first home", "not be my main home"].entries()) {
       await page.fill("#duty-price", price.replace(/\D/g, "")); await page.locator(".duty .pick label", { hasText: label }).click();
       const sum = sums[i] === "No relief" ? sums[0] : sums[i];
-      await page.waitForFunction(s => document.querySelector(".duty-sum b").textContent === s, sum);
+      await page.waitForFunction(s => document.querySelector(".duty-sum b")?.textContent === s, sum);
       assert.equal(await page.inputValue("#duty-price"), price.slice(1), "with its commas");
       assert.ok((await page.locator(".duty-sum").innerText()).includes(price));
     }
     await page.locator(".duty .pick label").first().click(); await page.fill("#duty-price", ""); await page.locator("#duty-price").pressSequentially("500000.00");
-    await page.waitForFunction(() => /£500,000 /.test(document.querySelector(".duty-sum").textContent)); await page.keyboard.press("Tab");
+    await page.waitForFunction(() => /£500,000 /.test(document.querySelector(".duty-sum")?.textContent)); await page.keyboard.press("Tab");
     assert.equal(await page.inputValue("#duty-price"), "500,000", "pence are not more pounds");
-    await page.fill("#duty-price", ""); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent === "£0");
+    await page.fill("#duty-price", ""); await page.waitForFunction(() => /^Type the price/.test(document.querySelector(".duty-answer").textContent)); assert.equal(await page.locator(".duty-sum").count(), 0, "no price, no sum");
+    await page.waitForFunction(() => /^Type the price/.test(document.querySelector(".duty [role=status]").textContent));
     assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
-    await page.setViewportSize({ width: 1920, height: 1080 }); await page.fill("#duty-price", "99999999"); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent.length > 10);
+    await page.setViewportSize({ width: 1920, height: 1080 }); await page.fill("#duty-price", "99999999"); await page.waitForFunction(() => document.querySelector(".duty-sum b")?.textContent.length > 10);
     assert.ok(await page.locator(".duty-sum b").evaluate(b => b.offsetHeight < 1.5 * parseFloat(getComputedStyle(b).fontSize) && b.scrollWidth <= b.clientWidth), "the sum, on one line");
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide);
     assert.equal(await listShown(), false);
     await page.locator(".toc summary").click(); await page.locator(".toc a", { hasText: "Stamp duty" }).click();
     assert.equal(new URL(page.url()).hash, "#stamp-duty");
+    await page.goto(BASE + "guides"); await page.fill(".try-duty input", "675,000"); await page.click(".try-duty button"); await page.waitForURL(/\?price=675%2C000#calculator$/);
+    assert.match(await page.locator(".duty-sum").innerText(), /^£13,250\s+on a £675,000 home/, "the price typed in the list of guides");
     const plain = await (await browser.newContext({ javaScriptEnabled: false })).newPage(); await plain.goto(guide);
-    assert.deepEqual([await plain.locator(".duty").isVisible(), await plain.locator("#t-examples").isVisible()], [false, true], "without JavaScript, the tables");
+    assert.deepEqual([await plain.locator(".duty-ask").isVisible(), await plain.locator("#t-examples").isVisible()], [false, true], "without JavaScript, the example and the tables");
     console.log("content pages e2e OK");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });
