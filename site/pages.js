@@ -441,7 +441,8 @@ const RULES = "/guides/jersey-housing-qualifications", homeForSale = p => p.regi
 // (Château La Chaire, 14 bedrooms, is typed as a country house).
 const hasDuty = p => homeForSale(p) && p.use === "residential" && p.salePrice != null && p.currency === "GBP" && p.beds > 0 && p.beds <= 9
   && p.restriction !== "first_time_buyer" && !/lease/i.test(p.tenureType || p.tenure || "") && !/lodging|guest ?house|hotel|block/i.test(p.type || "");
-const dutyFact = p => { const how = '<a href="/guides/buying-property-in-jersey#stamp-duty">How stamp duty works in Jersey</a>';
+const dutyFact = p => { // the guide's calculator, with this price already in it
+  const how = `<a href="/guides/buying-property-in-jersey${p.salePrice != null && p.currency === "GBP" ? `?price=${Math.round(p.salePrice)}#calculator` : "#stamp-duty"}">See how stamp duty is worked out</a>`;
   if (!hasDuty(p)) return homeForSale(p) && p.beds > 9 ? [["Stamp duty", `It depends on how the property will be used. ${how}`]] : [];
   return [[p.tenureType === "share_transfer" ? "Land transaction tax" : "Stamp duty", `${esc(money(homeDuty(p.salePrice), "GBP"))}</dd><dd class="note">At 2026 rates, if this will be your main home. ${
     /freehold|share_transfer/.test(p.tenureType) ? "" : "If the sale is a share transfer, you pay the same sum as land transaction tax. "}Fixed charges, and any duty on a mortgage, are extra. ${how}`]]; };
@@ -472,8 +473,8 @@ const isYes = s => /^yes$/i.test(s.value.trim());
 const NUMBERS = new Map(["zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"].map((w, i) => [String(i), w])), SMALL = /^(and|with|of|to|the|a|in|for|or|at)$/;
 const wordsOf = t => (String(t).normalize("NFD").replace(/\p{M}/gu, "").toLowerCase().match(/\d[\d,.]*\d|\d|\p{L}+/gu) || []).map(w => (NUMBERS.get(w) || w).replace(/(?<=\p{L}{2})s$/u, ""));
 const toldIn = p => { const told = new Set(wordsOf([p.title, ...p.summary, ...p.description].join(" "))); return s => wordsOf(isYes(s) ? s.label : `${s.label} ${s.value}`).every(w => SMALL.test(w) || told.has(w)); };
-// rows: [name, value as HTML, class]. A value of a few letters goes to the end of its line on a phone.
-const factsHtml = (rows, cls = "facts") => rows.length ? `<dl class="${cls}">${rows.map(([k, v, cls1]) => `<div${cls1 || v.length < 5 ? ` class="${cls1 || "short"}"` : ""}><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
+// rows: [name, value as HTML, class]. On a phone a long name with a value of a few letters does not break: the value goes to the end.
+const factsHtml = rows => rows.length ? `<dl class="facts">${rows.map(([k, v, cls = v.length < 5 && k.length > 15 ? "short" : ""]) => `<div${cls && ` class="${cls}"`}><dt>${esc(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>` : "";
 
 // Where each parish is in the island's drawing (index.html): x, y, width and height, for the opening that shows it close.
 const CLOSE = {"Grouville": [725, 371, 202, 244], "St Brelade": [36, 361, 352, 244], "St Clement": [646, 511, 244, 110], "St Helier": [482, 271, 213, 320], "St John": [345, -3, 255, 278], "St Lawrence": [378, 161, 175, 253],

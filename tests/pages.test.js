@@ -328,6 +328,7 @@ test("stamp duty: only on a home for sale in Jersey, in pounds, and true whateve
   assert.match(duty({}), /^Stamp duty£13,250At 2026 rates, if this will be your main home\. If the sale is a share transfer, you pay the same sum as land transaction tax\. Fixed charges, and any duty on a mortgage, are extra\./);
   assert.match(duty({tenureType: "freehold"}), /^Stamp duty£13,250At 2026 rates, if this will be your main home\. Fixed charges, /);
   assert.match(duty({tenureType: "share_transfer"}), /^Land transaction tax£13,250At 2026 rates, if this will be your main home\. Fixed charges, /);
+  assert.equal(drawListing({salePrice: 675000}).querySelector(".stay .note a").getAttribute("href"), "/guides/buying-property-in-jersey?price=675000#calculator", "worked out in the guide with the same price");
   for (const o of [{region: "international"}, {region: "uk"}, {use: "commercial"}, {operation: "rent"}, {operation: "business"}, {currency: "EUR"}, {salePrice: null}, {status: "Sold"},
     {type: "Registered Lodging House"}, {type: "Block of flats"}, {beds: 14}, {beds: null}, {tenureType: "leasehold"}, {tenure: "Leasehold, 99 years"}, {restriction: "first_time_buyer"}])
     assert.equal(duty(o), null, JSON.stringify(o));
