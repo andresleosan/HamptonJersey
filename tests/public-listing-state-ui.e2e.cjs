@@ -50,7 +50,7 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
       await page.waitForSelector('#app[data-ready]', {state: 'attached'});
       await page.waitForSelector('.summary');
       assert.equal(await page.locator('#detail-book').count(),0,'viewings disabled detail');
-      assert.equal(await page.locator('.summary').getByRole('link',{name:/^Ask about this\shome$/}).count(),1);
+      assert.equal(await page.locator('.detail :is(.summary,.mbar)').getByRole('link',{name:/^Ask about (?:this\shome|it)$/}).count(),1,'one way to ask in sight: on a phone, in the bar');
       // A cached card may still show a listing that closed after slots loaded.
       let sent=false;
       visibleFixtures=[listing(4,'Under Offer')];
