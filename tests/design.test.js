@@ -91,6 +91,11 @@ test("the fonts are the website's own and their licences travel with them", () =
 test("no decorative arrows in CSS content", () => {
   assert.doesNotMatch(SHEETS.map(read).join(""), /content:\s*"[^"]*[→↗]/);
 });
+test("the photos that wait do so only with JavaScript: without it, WebKit goes down", () => {
+  const waits = SHEETS.flatMap(f => read(f).split("\n").filter(line => line.includes("animation: wait")));
+  assert.equal(waits.length, 2);
+  for (const line of waits) assert.match(line, /^@media [^{]*\(scripting: enabled\)/);
+});
 test("no title has a small label over it", () => {
   for (const f of ["site/pages.js", "site/index.html", ...SHEETS]) assert.doesNotMatch(read(f), /eyebrow/, f);
 });
