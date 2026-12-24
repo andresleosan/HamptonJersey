@@ -1,5 +1,5 @@
-/* Content pages (services, about, contact, guides): linked only by server/content-page.js. It loads before index.html's
-   own <style>, so a rule here that has to win over a base rule needs a more specific selector. Tokens come from there. */
+/* Content pages (services, about, contact, guides): added only by server/seo.js, at the end of <head>: after index.html's
+   own <style>, where the tokens come from, and forms.css. A rule here wins a tie with those. */
 /* index.html hides <main> while the browser draws /#/owners; here nothing draws it. */
 html[data-side] main{visibility:visible}
 .page-head{padding-block:clamp(16px,3vw,40px) clamp(24px,4vw,48px)}
@@ -39,7 +39,7 @@ section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 .contact-box address{margin-top:8px;font-style:normal;font-size:14px}
 .contact-box p{margin:0 0 8px}
 .contact-box .btn{width:100%;margin-top:8px}
-.phone-lg{display:inline-block;padding-block:8px;font:400 24px/1.2 var(--display);text-decoration:none}
+.phone-lg{display:inline-block;padding-block:8px;font:400 24px/1.2 var(--display);font-variant-numeric:tabular-nums;text-decoration:none}
 .phone-lg:hover{color:var(--bronze-dk)}
 @media (min-width:980px){
   .page-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:32px clamp(48px,6vw,96px)}
@@ -79,16 +79,20 @@ section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 .cta-band .wrap{display:grid;gap:24px}
 .cta-band p{margin:8px 0 0;max-width:52ch}
 @media (min-width:980px){.cta-band .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
+/* The privacy notice. */
+.legal{max-width:720px}
+.legal h1{font-size:clamp(28px,4vw,40px);margin-bottom:16px}
+.legal h2{font-size:18px;margin:32px 0 8px}
+.legal ul{padding-left:18px}
 @media print{
   @page{margin:18mm}
   .toc,.cta,.cta-band,.contact-box .btn,.ask{display:none!important}
-  body{font-size:11pt}
   .page-grid{display:block}
   .copy{max-width:none;font-size:11pt}
   .copy :is(h2,h3){break-after:avoid}
   tr,.steps li,.contact-box{break-inside:avoid}
   .table-scroll{overflow:visible}
   .table-scroll table{min-width:0;font-size:10pt}
-  .contact-box,footer{position:static;background:none;padding:12pt 0}
+  .contact-box{position:static;background:none;padding:12pt 0}
   .sources a::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}
 }

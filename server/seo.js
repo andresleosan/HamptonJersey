@@ -89,21 +89,24 @@ export async function propertiesPage(request, env) {
 // the pages that use this are tested by the e2e against `wrangler pages dev`.
 const HOME_TAGS = 'meta[name="description"], meta[name="robots"], meta[property^="og:"], meta[name^="twitter:"], link[rel="canonical"]';
 // html: the Response of index.html (HTMLRewriter transforms a Response).
-// page: { status, headers, siteUrl, title, head, main, shell }
+// page: { status, headers, siteUrl, title, head, headEnd, main, shell }
 //   head   absent: the page keeps the home page's own tags.
+//   headEnd  goes last in <head>, after index.html's own style sheets: a sheet here wins their ties.
 //   main   what goes inside <main id="app">: a string, or a function returning one (or its promise), so HEAD reads nothing.
-//   shell  true: a content page. The website's app and its scripts are left out, except those marked data-shell.
+//   shell  true: a content page. The website's app is left out: its scripts, except those marked data-shell, and the sheets
+//          only it uses, marked data-app.
 export function withPageHead(html, page) {
   const rw = new HTMLRewriter();
   if (page.head) rw.on(HOME_TAGS, { element: e => e.remove() });
-  if (page.shell) rw.on("body script:not([data-shell]), .chat-btn", { element: e => e.remove() });
+  if (page.shell) rw.on("body script:not([data-shell]), .chat-btn, link[data-app]", { element: e => e.remove() });
+  if (page.headEnd) rw.on("head", { element: e => e.append(page.headEnd, { html: true }) });
   // Any page that answers 200 lets a search result show its photos large.
   const head = [page.status === 200 && '<meta name="robots" content="max-image-preview:large">', page.head].filter(Boolean).join("\n");
   if (page.main) rw.on("main#app", { element: e => e.setInnerContent(streamed(page.main), { html: true }) });
   const body = rw
     .on("title", { element: e => { if (page.title) e.setInnerContent(page.title); } })
     // S7: the base of the links the page shares, from this deployment's SITE_URL. The page's tags go right after it,
-    // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~28 KB.
+    // near the top of <head>: some preview robots read only the first bytes, and the inline CSS below is ~12 KB.
     .on('meta[name="site-url"]', { element: e => { e.setAttribute("content", page.siteUrl); e.setAttribute("data-categories", JSON.stringify(categories())); if (head) e.after(head, { html: true }); } })
     .transform(html).body;
   page.headers.set("content-type", "text/html; charset=utf-8");

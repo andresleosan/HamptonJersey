@@ -1,0 +1,160 @@
+/* Fields, booking, registration and chat: on every page. Linked by index.html after the zone sheets. */
+section#book,section#detail-book{padding-top:clamp(40px,5vw,64px);background:var(--mist)}
+/* booking */
+.book{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:clamp(28px,5vw,72px)}
+@media (max-width:900px){.book{grid-template-columns:minmax(0,1fr)}}
+form.tour{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:22px;background:var(--paper);border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(20px,3vw,36px);box-shadow:var(--shadow)}
+form.tour .btn[type=submit]{width:100%;padding-block:16px}
+.field>legend i{font-style:normal;font-weight:500;margin-left:6px}
+.field{display:grid;gap:6px;min-width:0}
+fieldset.field{border:0;margin:0;padding:0}
+label.field:has(select){overflow:clip;overflow-clip-margin:4px}
+.field>span,.field>legend,.field>label{padding:0;font-size:13px;font-weight:600;color:var(--stone)}
+.field>legend{padding-bottom:8px}
+.field input,.field select{min-width:0;border:1px solid var(--field-line);border-radius:12px;background:#fbfaf8;padding:13px 14px;width:100%;transition:border-color .2s,box-shadow .2s,background .2s}
+.field input:hover,.field select:hover{border-color:var(--stone)}
+.field input:focus,.field select:focus{outline:none;border-color:var(--bronze);background:#fff;box-shadow:0 0 0 3px rgba(165,107,61,.15)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:14px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts label{cursor:pointer;position:relative}
+.opts input{position:absolute;opacity:0;pointer-events:none}
+.opts span{display:inline-flex;align-items:center;gap:10px;border:1px solid var(--field-line);border-radius:999px;padding:9px 18px;font-size:13px;background:#fff;transition:border-color .2s,background .2s,color .2s,box-shadow .2s,transform .15s}
+.opts label:hover span{border-color:var(--stone)}
+.opts label:active span{transform:scale(.97)}
+.opts.cards{min-width:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:10px}
+.opts .opt{position:relative;min-width:0;overflow-wrap:anywhere;display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:12px;row-gap:2px;align-items:center;align-content:center;border-radius:var(--r);padding:12px 40px 12px 12px;width:100%;height:100%}
+.opt img,.opt svg{grid-row:span 2;width:46px;height:46px;border-radius:50%;object-fit:cover}
+.opt svg{padding:11px;background:var(--mist);color:var(--ink);overflow:visible}
+.opt b{font-weight:600;font-size:14px;line-height:1.3}
+.opt small{font-size:13px;line-height:1.35;color:var(--stone)}
+@media (max-width:300px){.opts .opt{grid-template-columns:minmax(0,1fr);padding:12px 32px 12px 12px}.opt img,.opt svg{grid-row:auto}}
+form.tour .form-status{margin:10px 0 0}
+form.tour .form-status:empty{margin:0}
+.opts input:checked+.opt{background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opts input:checked+.opt::after{content:"";position:absolute;top:12px;right:12px;width:18px;height:18px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/12px no-repeat}
+.opts.days{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x proximity;padding:2px 2px 8px;margin:-2px -2px 0;scrollbar-width:thin}
+.opts.days label{scroll-snap-align:start;flex:0 0 auto}
+.opts .day{flex-direction:column;gap:0;min-width:64px;padding:10px 8px;border-radius:14px;line-height:1.25}
+.day b{font-size:19px;font-weight:600}
+.day small{font-size:13px;letter-spacing:.04em;text-transform:uppercase;opacity:.75}
+.opts span img{width:30px;height:30px;border-radius:50%;object-fit:cover}
+.opts input:checked+span{border-color:var(--ink);background:var(--ink);color:var(--paper)}
+.opts input:focus-visible+span{outline:2px solid var(--bronze);outline-offset:2px}
+/* booking: a booked time or a day with no free time stays visible but can't be chosen */
+.opts label:has(input:disabled){cursor:default}
+.opts input:disabled+span,.opts label:hover input:disabled+span{border-color:var(--line);border-style:dashed;background:var(--mist);color:var(--stone);transform:none}
+.times small{font-size:13px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+form.tour .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-color:var(--ink)}
+.cancelled{margin:0 0 18px;padding:12px 16px;border-left:3px solid var(--stone);background:var(--mist);font-size:14px}
+.form-status{min-height:1.4em}
+.booking-hint{font-size:14px;margin-top:16px}
+.apply .wrap{max-width:720px}
+.apply [hidden]{display:none}
+.apply-h1{font:600 13px/1.4 var(--body);letter-spacing:.22em;color:var(--stone);margin-bottom:8px}
+.apply-body>.hint{margin:0}
+.apply-body>.confirm{margin-top:24px}
+.apply-progress{display:grid;gap:8px;margin:24px 0 32px}
+.apply-progress p{margin:0;font-size:13px;color:var(--stone)}
+.pbar{height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.pbar i{display:block;height:100%;width:calc(var(--step,1) / var(--total,6) * 100%);background:var(--bronze);border-radius:2px;transition:width .25s ease-out}
+fieldset.step{border:0;margin:0;padding:0;min-width:0;display:grid;gap:24px}
+/* Register your search (references: Redfin/Zillow segmented counts, Realtor/Redfin equal tiles, Airbnb section rules).
+   Questions in sentence case at a readable size; "(optional)" quieter; a hairline between option groups.
+   One choice from a short scale = segmented bar of equal cells; several choices or long labels = equal-width tiles. */
+.apply .field{gap:12px}
+.apply .field>legend,.apply .field>label{font-size:16px;font-weight:600;letter-spacing:0;text-transform:none;color:var(--ink);line-height:1.35}
+.apply fieldset.field>legend{padding-bottom:12px}
+.apply .field>legend i,.apply .field>label i{font-style:normal;font-size:14px;font-weight:400;letter-spacing:0;color:var(--stone);margin-left:4px}
+/* The line sits on the legend itself: a fieldset's own top border would run through its legend. */
+fieldset.step>fieldset.field+fieldset.field>legend{width:100%;border-top:1px solid var(--line);padding-top:24px}
+.apply .opts label:active span{transform:none}
+/* Examples inside the boxes: grey, but 5.5:1 on the field so they stay readable (browsers default lighter). */
+.apply .field :is(input,textarea)::placeholder{color:var(--stone);opacity:1}
+.apply details.more{border-top:1px solid var(--line);padding-top:8px}
+.apply details.more summary{display:flex;align-items:center;gap:8px;min-height:44px;width:max-content;cursor:pointer;font-size:15px;font-weight:600;text-decoration:underline;text-underline-offset:3px;list-style:none}
+.apply details.more summary::-webkit-details-marker{display:none}
+.apply details.more summary::before{content:"+";font-size:18px;font-weight:400;text-decoration:none}
+.apply details.more[open] summary{display:none}
+.apply details.more>fieldset{padding-top:16px}
+.apply .opts.seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:0;border:1px solid var(--field-line);border-radius:12px;overflow:hidden;background:#fff}
+.apply .opts.seg label{display:flex;min-width:0}
+.apply .opts.seg label+label{border-left:1px solid var(--field-line)}
+.apply .opts.seg span{flex:1;justify-content:center;min-height:48px;padding:0 6px;border:0;border-radius:0;font-size:15px;text-align:center;line-height:1.2}
+.apply .opts.seg label:hover span{background:var(--mist)}
+.apply .opts.seg input:checked+span{background:var(--ink);color:var(--paper)}
+.apply .opts.seg input:focus-visible+span{outline:2px solid var(--bronze);outline-offset:-4px}
+.apply .opts.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,150px),1fr));gap:10px}
+.apply .opts.tiles label{display:flex}
+.apply .opts.tiles span{position:relative;flex:1;justify-content:flex-start;min-height:52px;padding:12px 40px 12px 16px;border-radius:12px;font-size:15px;line-height:1.3}
+.apply .opts.tiles input:checked+span{background:#fff;color:var(--ink);border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.apply .opts.tiles input:checked+span::after{content:"";position:absolute;top:50%;right:14px;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m6 12 4 4 8-8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E") center/12px no-repeat}
+@media (max-width:480px){.apply .row{grid-template-columns:1fr}.apply .opts.seg span{font-size:14px;padding:0 4px}}
+fieldset.step>legend{padding:0;margin-bottom:24px}
+.step h2{scroll-margin-top:96px}
+.step .hint{margin:0}
+.apply .opts span{min-height:44px}
+.apply .field input{font-size:16px}
+.apply .field textarea{border:1px solid var(--field-line);border-radius:12px;background:#fbfaf8;padding:13px 14px;width:100%;font:inherit;font-size:16px;resize:vertical;transition:border-color .2s,box-shadow .2s,background .2s}
+.apply .field textarea:focus{outline:none;border-color:var(--bronze);background:#fff;box-shadow:0 0 0 3px rgba(165,107,61,.15)}
+.apply .field [aria-invalid=true]{border-color:var(--err)}
+.apply input,.apply textarea{scroll-margin:96px 0 120px}
+.field-err{font-size:13px;color:var(--err)}
+.consent{display:grid;gap:12px}
+.consent label{display:flex;gap:12px;align-items:flex-start;font-size:14px;cursor:pointer}
+.consent input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink)}
+.apply .form-status:empty{display:none}
+.apply .form-status{margin:24px 0 0;color:var(--err);font-size:14px}
+.apply-actions{position:sticky;bottom:0;z-index:15;display:flex;align-items:center;gap:12px;margin-top:24px;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));background:var(--paper);border-top:1px solid var(--line)}
+.apply-actions .btn{flex:1}
+.apply-actions .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-color:var(--ink)}
+.apply-back{min-height:44px;border:0;background:none;padding:0 8px;font-size:13px;text-decoration:underline;cursor:pointer}
+@media (min-width:760px){.apply-actions{position:static;border-top:0;padding-bottom:0}.apply-actions .btn{flex:none;min-width:240px;margin-left:auto}}
+@media (max-width:260px){
+  .apply .opts.seg{grid-auto-flow:row;grid-template-columns:1fr}
+  .apply .opts.seg label+label{border-left:0;border-top:1px solid var(--field-line)}
+  .apply-actions{position:static;flex-wrap:wrap}.apply-actions .btn{flex-basis:100%;min-width:0;padding-inline:12px}
+}
+@media (prefers-reduced-motion:reduce){.pbar i,.apply .field textarea{transition:none}}
+/* web chat (MSG-02; the box is rendered by chat.js). Full screen on phones, a box at the bottom right from 760px. */
+.chat-btn{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:15;min-height:44px;box-shadow:var(--shadow)}
+.chat-btn[hidden]{display:none}
+.chat-btn[aria-expanded=true]{visibility:hidden}
+/* Room under the page for the button, so it never hides the last links or a focused control. */
+html:has(.chat-btn:not([hidden])){scroll-padding-bottom:80px}
+body:has(.chat-btn:not([hidden])) footer{padding-bottom:80px}
+@media (max-width:980px){body:has(.mbar) .chat-btn{bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+.chat{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:var(--paper);color:var(--ink)}
+.chat[open]{display:grid;grid-template-rows:auto minmax(0,1fr)}
+.chat::backdrop{background:rgba(21,21,21,.24)}
+.chat-top{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:4px 16px;border-bottom:1px solid var(--line)}
+.chat-top h2{font-size:17px}
+.chat .linkbtn{min-height:44px;margin:0}
+.chat-body{overflow:auto;padding:16px;display:grid;align-content:start;gap:16px}
+.chat-body form{display:grid;gap:12px}
+.chat-body p{margin:0}
+.chat .hint{font-size:13px;color:var(--stone)}
+.chat .field input{font-size:16px}
+.chat .field textarea{border:1px solid var(--field-line);border-radius:12px;background:#fbfaf8;padding:13px 14px;width:100%;font:inherit;font-size:16px;resize:vertical}
+.chat .field textarea:focus{outline:none;border-color:var(--bronze);background:#fff;box-shadow:0 0 0 3px rgba(165,107,61,.15)}
+.chat .field [aria-invalid=true]{border-color:var(--err)}
+.chat .check{display:flex;gap:12px;align-items:flex-start;font-size:14px;cursor:pointer}
+.chat .check input{flex:none;width:20px;height:20px;margin:2px 0 0;accent-color:var(--ink)}
+.chat .form-status{color:var(--err);font-size:14px}
+.chat .form-status:empty{height:0;overflow:hidden}
+.chat .chat-load:empty{height:0;overflow:hidden;margin-bottom:-16px} /* no gap while empty */
+.chat .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-color:var(--ink)}
+.chat-log{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chat-log li{max-width:85%;padding:8px 12px;border-radius:12px;background:var(--mist)}
+.chat-log li.from-visitor{justify-self:end}
+.chat-log li.from-team{border:1px solid var(--line);border-left:3px solid var(--bronze);background:var(--paper)}
+.chat-log .who{font-size:13px;color:var(--stone)}
+.chat-log .text{white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+/* The reply box stays at the foot of the chat while the conversation scrolls above it. */
+.chat-say{position:sticky;bottom:-16px;margin-bottom:-16px;padding:8px 0 16px;background:var(--paper);border-top:1px solid var(--line)}
+@media (min-width:760px){
+  .chat{width:min(400px,calc(100vw - 32px));height:min(640px,calc(100dvh - 120px));margin:auto 24px 24px auto;border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow)}
+  .chat::backdrop{background:transparent}
+}
+@media (prefers-reduced-motion:reduce){.opts span{transition:none}}
+@media print{.chat-btn{display:none!important}}

@@ -263,7 +263,12 @@ test("home page (S4): its static tags use wrangler.toml's SITE_URL and are the o
   // Every metadata tag in the head is one server/seo.js withPageHead removes on a listing or /properties (HOME_TAGS), so none is doubled.
   const tags = head.match(/<(meta|link)\b[^>]*>/g).filter(t => !/charset|viewport|name="site-url"|rel="(icon|apple-touch-icon|preload)"/.test(t));
   const removed = /<meta name="(description|robots)"|<meta property="og:|<meta name="twitter:|<link rel="canonical"/;
-  assert.deepEqual(tags.filter(t => !removed.test(t)), []);
+  const sheets = tags.filter(t => /rel="stylesheet"/.test(t));
+  assert.deepEqual(tags.filter(t => !removed.test(t)), sheets);
+  // The sheets of the app's three views; a content page leaves these out (withPageHead). The one of the forms is everywhere.
+  assert.deepEqual(sheets, [...["home", "catalog", "listing"].map(f => `<link rel="stylesheet" href="/${f}.css" data-app>`), '<link rel="stylesheet" href="/forms.css">']);
+  assert.ok(head.indexOf("</style>") < head.indexOf(sheets[0]), "after the shared pieces, to win over them");
+  assert.match(read("server/seo.js"), /page\.shell\) rw\.on\("[^"]*link\[data-app\]/);
   assert.match(read("server/seo.js"), /meta\[name="description"\], meta\[name="robots"\], meta\[property\^="og:"\], meta\[name\^="twitter:"\], link\[rel="canonical"\]/);
 });
 

@@ -4,7 +4,7 @@ const {permitsRequest} = require('./production-readonly-e2e.cjs');
 const base = 'https://www.hamptonestatesjersey.com';
 
 test('production browser policy permits only the exact anonymous smoke routes', () => {
-  for (const path of ['/', '/apply.js', '/register', '/form-page.js', '/content.css', '/requirements.js', '/requirements.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js',
+  for (const path of ['/', '/apply.js', '/register', '/form-page.js', '/content.css', '/requirements.js', '/requirements.css', '/home.css', '/catalog.css', '/listing.css', '/forms.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js',
     '/assets/fonts/tenor-sans.woff2', '/assets/fonts/montserrat.woff2',
     '/data/team.json', '/api/listings', '/api/config', '/api/tours', '/api/applicants/options']) {
     assert.equal(permitsRequest('GET', base + path), true, path);

@@ -164,7 +164,8 @@ test("head: canonical, unique description, content.css and JSON-LD by the organi
     assert.equal(page.headers.get("cache-control"), "public, max-age=300");
     assert.equal(page.headers.get("x-robots-tag"), null);
     assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
-    assert.ok(d.querySelector('link[rel=stylesheet][href="/content.css"]'));
+    // Last in <head>, so it wins a tie with index.html's own sheets.
+    assert.equal(page.headEnd, '<link rel="stylesheet" href="/content.css">\n');
     const graph = JSON.parse(d.querySelector("script").textContent)["@graph"], agency = { "@id": `${SITE}/#agency` };
     assert.deepEqual(graph[0].publisher, agency);
     if (p.type === "Article") {

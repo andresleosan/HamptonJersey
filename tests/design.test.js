@@ -5,7 +5,10 @@ const fs = require("node:fs");
 const path = require("node:path");
 
 const read = f => fs.readFileSync(path.join(__dirname, "..", f), "utf8");
-const FILES = { site: read("site/index.html"), panel: read("admin/src/styles.css") };
+// The website's CSS: index.html's own <style>, then the sheets it links, in that order, and the content pages' one.
+const index = read("site/index.html");
+const SHEETS = [...index.matchAll(/<link rel="stylesheet" href="(\/[\w-]+\.css)"/g)].map(m => "site" + m[1]);
+const FILES = { site: [index, ...[...SHEETS, "site/content.css"].map(read)].join("\n"), panel: read("admin/src/styles.css") };
 
 const PALETTE = {
   "--ink": "#151515", "--paper": "#ffffff", "--mist": "#f4f3f0", "--line": "#e3e0da", "--stone": "#6b665e",
@@ -65,10 +68,10 @@ test("bronze is never used as text colour", () => {
 // Guard the site's editorial copy; comments are not visible UI.
 const code = src => src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:"'`])\/\/.*$/gm, "$1");
 test("visible copy has no en or em dash", () => {
-  for (const f of ["site/index.html", "site/pages.js", "site/apply.js"]) assert.doesNotMatch(code(read(f)), /[–—]/, f);
+  for (const f of ["site/index.html", ...SHEETS, "site/pages.js", "site/apply.js"]) assert.doesNotMatch(code(read(f)), /[–—]/, f);
 });
 test("the script closes the menu at the width where the CSS unfolds it", () => {
-  const folded = +FILES.site.match(/@media \(max-width:(\d+)px\)\{\s*\.menu-btn\{display:inline-flex\}/)[1];
+  const folded = +index.match(/@media \(max-width:(\d+)px\)\{\s*\.menu-btn\{display:inline-flex\}/)[1];
   assert.ok(read("site/nav.js").includes(`(min-width:${folded + 1}px)`));
 });
 test("no decorative arrows in CSS content", () => {
