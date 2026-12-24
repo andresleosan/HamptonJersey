@@ -205,7 +205,7 @@
         if (!here()) return;
         done(); check().reset();
         const day = now?.days.find(d => d.date === date), free = freeTimes(day, n.id).includes(time);
-        if (day && A) { A = now; show({...chosen(), ...(!free && {time: null})}); }
+        if (day && A && sent.listing_id === (el.prop.value || null)) { A = now; show({...chosen(), ...(!free && {time: null})}); }
         status.innerHTML = !day ? `We could not confirm that your request arrived. ${KEPT}: try again, or call ${CALL}.`
           : free ? `Your request did not reach us. ${KEPT}: try again, or call ${CALL}.` : maybeYours;
         return;

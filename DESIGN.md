@@ -112,6 +112,8 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 
 ## La ficha
 - **El nombre entero se lee en la primera pantalla**, también en dos líneas y a 1366 × 768: `nameFit` dice cuántas (`--l`) y la foto se queda con el alto que sobra. Antes de dejar mar al lado, una foto apaisada cede hasta un cuarto de su alto; las verticales y las de tamaño desconocido no se recortan nunca, y en el visor están todas enteras.
+- En el teléfono, el chat es un icono dentro de la barra (`placeChat`, en `index.html`): nada flota sobre la página. Desde 600 px se abre al lado y no la bloquea.
+- Un elemento con `data-next-free` recibe la primera hora libre («Next free: …») cuando llega la disponibilidad.
 - La calculadora, solo en viviendas en venta en Jersey: un negocio o una casa fuera tienen otras condiciones.
 
 ## Los formularios
