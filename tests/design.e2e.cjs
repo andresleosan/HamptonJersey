@@ -185,33 +185,56 @@ async function shot(page, name, width) {
       if (cases.includes('detail')) {
         const {ctx, page} = await open(browser, width, fixture, 'p/HE-R001');
         await page.waitForSelector('.summary h1');
-        assert.equal(await page.locator('.summary .eyebrow').count(), 0);
+        const asked = new Set(); page.on('request', r => { const m = r.url().match(/DESIGN\d+/); if (m) asked.add(m[0]); });
+        const note = text => page.waitForFunction(t => document.querySelector('#stage-note').textContent === t, text);
+        const settled = (box, n) => page.waitForFunction(([box, n]) => { const t = document.querySelector(box + ' .stage-track'); return Math.abs(t.scrollLeft / t.clientWidth - n) < .02; }, [box, n]);
         assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour, Jersey');
-        assert.ok(!(await page.locator('.facts-list dt').allTextContents()).includes('Operation'));
-        assert.equal(await page.locator('.stage-track > *').count(), 17);
-        await page.waitForFunction(() => document.querySelector('.stage-frame img').naturalWidth > 0);
-        const landscapeHeight = await page.$eval('#stage', el => el.getBoundingClientRect().height);
-        await page.evaluate(() => document.querySelector('#stage').scrollIntoView({block: 'center', behavior: 'instant'}));
-        await page.click('.stage-nav.next');
-        await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 2 of 17') && document.querySelectorAll('.stage-frame img')[1].naturalWidth > 0);
-        assert.equal(await page.$eval('.stage-frame img', el => getComputedStyle(el).objectFit), 'contain', 'photos are not cropped');
-        assert.ok(await page.$eval('#stage', (el, h) => el.getBoundingClientRect().height > h, landscapeHeight), 'portrait expands the viewer');
-        await page.click('.stage-nav.prev');
-        await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 1 of 17'));
-        assert.ok(await page.$eval('#stage', (el, h) => Math.abs(el.getBoundingClientRect().height - h) < 2, landscapeHeight), 'viewer returns to landscape height');
-        assert.equal(await page.$eval('#stage', el => getComputedStyle(el).transitionDuration), '0s', 'reduced motion disables height transition');
+        assert.ok(!(await page.locator('.detail dt').allTextContents()).some(t => /Operation|Market/.test(t)), 'fields of the panel are not published as facts');
+        // A frame for each photo, and in the opening only the photos that have been on screen or are next to it.
+        assert.equal(await page.locator('#stage .stage-frame').count(), 17);
+        const box = () => page.$eval('#stage', el => { const r = el.getBoundingClientRect(); return [r.width, r.height].map(Math.round); }), first = await box();
+        await page.click('.stage-nav.next'); await note('Photo 2 of 17'); await settled('#stage', 1);
+        assert.ok(await page.locator('#stage img').count() <= 3, 'the seventeen are not drawn at once');
+        await page.waitForFunction(() => document.querySelectorAll('#stage .stage-frame')[1].querySelector('img').naturalWidth > 0);
+        assert.equal(await page.$eval('#stage img', el => getComputedStyle(el).objectFit), 'contain', 'photos are not cropped');
+        assert.deepEqual(await box(), first, 'an upright photo does not move the page');
+        await page.click('.stage-nav.prev'); await note('Photo 1 of 17');
+        assert.equal(await page.getAttribute('.stage-nav.prev', 'aria-disabled'), 'true');
+        assert.equal(await page.$eval('#stage .stage-track', el => getComputedStyle(el).scrollBehavior), 'auto', 'reduced motion: the photos change without sliding');
         await page.emulateMedia({reducedMotion: 'no-preference'});
-        assert.equal(await page.$eval('#stage', el => getComputedStyle(el).transitionDuration), '0.35s', 'height change is animated');
+        assert.equal(await page.$eval('#stage .stage-track', el => getComputedStyle(el).scrollBehavior), 'smooth');
         await page.emulateMedia({reducedMotion: 'reduce'});
-        await page.$eval('.stage-track', t => { t.scrollLeft = t.clientWidth * 2; });
-        await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 3 of 17'));
-        await page.click('#thumbs [data-i="4"]');
-        await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 5 of 17'));
-        await page.click('[data-all]'); assert.equal(await page.textContent('#lb-count'), '5 / 17');
-        assert.equal(await page.$eval('#lb-img', el => getComputedStyle(el).objectFit), 'contain');
-        await shot(page, 'lightbox', width);
-        await page.evaluate(() => { window.galleryClosed = new Promise(done => document.querySelector('#lightbox').addEventListener('close', () => done(true), {once: true})); });
-        await page.keyboard.press('Escape'); await page.evaluate(() => window.galleryClosed);
+        await page.$eval('#stage .stage-track', t => { t.scrollLeft = t.clientWidth * 2; }); await note('Photo 3 of 17');
+        if (width === 390 && engine === chromium) { // the very first gesture on a page just opened is already a swipe
+          await page.reload(); await page.waitForSelector('#app[data-ready]', {state: 'attached'});
+          const touch = await ctx.newCDPSession(page), send = (type, x) => touch.send('Input.dispatchTouchEvent', {type, touchPoints: x == null ? [] : [{x, y: 250}]});
+          await send('touchStart', 340); for (let x = 300; x >= 40; x -= 40) await send('touchMove', x); await send('touchEnd');
+          await note('Photo 2 of 17');
+        }
+        // Among the text: the shape of each photo, twelve at most, and the rest in the viewer.
+        assert.equal(await page.locator('.body figure').count(), 12);
+        assert.ok(await page.locator('.body figure').evaluateAll(els => els.every(el => { const r = el.getBoundingClientRect(); return Math.abs(r.width / r.height - getComputedStyle(el).getPropertyValue('--r')) < .02; })), 'whole photos');
+        // The viewer: all of them, or one; keys, a far jump, and back to the photo it was opened from.
+        await page.click('.all-photos [data-all]');
+        assert.equal(await page.textContent('#lb-count'), '17 photos'); assert.equal(await page.locator('.lb-all img').count(), 17);
+        await shot(page, 'viewer-all', width);
+        await page.click('.lb-all [data-photo="8"]'); assert.equal(await page.textContent('#lb-count'), '9 of 17'); await settled('.lb-stage', 8);
+        assert.ok(await page.locator('.lb-stage img').count() <= 3, 'nor in the viewer');
+        assert.equal(await page.$eval('.lb-stage [aria-current=true] img', el => getComputedStyle(el).objectFit), 'contain');
+        assert.ok(await page.evaluate(() => document.querySelector('#lightbox').scrollWidth <= innerWidth));
+        await shot(page, 'viewer-one', width);
+        const close = async () => { await page.evaluate(() => { window.closed = new Promise(done => document.querySelector('#lightbox').addEventListener('close', () => done(true), {once: true})); });
+          await page.keyboard.press('Escape'); await page.evaluate(() => window.closed); };
+        await close();
+        assert.ok(await page.evaluate(() => document.activeElement.matches('.all-photos [data-all]')), 'the focus goes back to what opened it');
+        await note('Photo 9 of 17'); await settled('#stage', 8);
+        await page.focus('.body [data-photo="5"]'); await page.keyboard.press('Enter');
+        assert.equal(await page.textContent('#lb-count'), '6 of 17');
+        await page.keyboard.press('ArrowRight'); assert.equal(await page.textContent('#lb-count'), '7 of 17');
+        await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); assert.equal(await page.textContent('#lb-count'), '5 of 17');
+        await close();
+        assert.equal(await page.evaluate(() => document.activeElement.dataset.photo), '5');
+        assert.ok(asked.size <= 17);
         // Without and with focus: the ring changes the pixels just inside the edge of the photo.
         const edge = async () => page.evaluate(async src => {
           const photo = new Image(); photo.src = src; await photo.decode();
@@ -220,19 +243,30 @@ async function shot(page, name, width) {
           return [...ctx.getImageData(40, 2, 1, 8).data];
         }, `data:image/png;base64,${(await page.locator('#stage').screenshot()).toString('base64')}`);
         await page.evaluate(() => document.activeElement.blur()); const bare = await edge();
-        await page.focus('.stage-track'); const ringed = await edge();
+        await page.focus('#stage .stage-track'); const ringed = await edge();
         assert.ok(ringed.some((v, i) => Math.abs(v - bare[i]) > 60), 'keyboard focus is painted above the photo');
-        await page.keyboard.press('ArrowLeft');
-        await page.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 4 of 17'));
+        await page.keyboard.press('ArrowLeft'); await note('Photo 4 of 17');
+        // The calculator: folded, opened by its address too; the price keeps its commas and the repayment is said once.
+        assert.equal(await page.$eval('#mortgage', d => d.open), false);
+        await page.evaluate(() => { location.hash = 'mortgage'; }); await page.waitForFunction(() => document.querySelector('#mortgage').open);
+        await page.fill('#c-price', '500000'); await page.keyboard.press('Tab');
+        assert.deepEqual([await page.inputValue('#c-price'), await page.textContent('#r-month'), await page.textContent('#r-say')], ['£500,000', '£2,106', '£2,106 a month']);
+        // On a phone the price and the button stay at hand until the booking comes up, and come back after it.
+        if (width === 390) {
+          const bar = () => page.$eval('.mbar .btn', el => getComputedStyle(el).visibility);
+          for (const [to, want] of [['0', 'visible'], ["document.querySelector('#detail-book').getBoundingClientRect().top + scrollY", 'hidden'], ['document.documentElement.scrollHeight', 'hidden'], ['0', 'visible']]) {
+            await page.evaluate(to => scrollTo(0, eval(to)), to);
+            await page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .btn')).visibility === want, want, {timeout: 3000}).catch(async () => assert.fail(`at ${to} the bar is ${await bar()}`));
+          }
+        }
         assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, 'listing', width); await ctx.close();
         const broken = {...listing(), photos: [{src: '/media/BROKEN', thumb: '/media/BROKEN?thumb', alt: 'Front'}, photos[1]], image: '/media/BROKEN'};
         const {ctx: brokenCtx, page: brokenPage} = await open(browser, width, [broken], 'p/HE-R001');
         await brokenPage.waitForSelector('.stage-frame.noimg');
         assert.ok(await brokenPage.$eval('.stage', el => el.getBoundingClientRect().height >= 240));
         await brokenPage.click('.stage-nav.next');
-        await brokenPage.waitForFunction(() => document.querySelector('#stage-note').textContent.includes('Photo 2 of 2'));
+        await brokenPage.waitForFunction(() => document.querySelector('#stage-note').textContent === 'Photo 2 of 2');
         assert.deepEqual(brokenPage.errors, []); await brokenCtx.close();
-
       }
       if (cases.includes('aux')) {
         const {ctx: regCtx, page: reg} = await open(browser, width, fixture, 'register');

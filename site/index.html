@@ -186,10 +186,9 @@ const paint = html => {
   return !same;
 };
 const pageState = () => ({PUB, TEAM, TOURS, filter, savedSearches: SAVED_SEARCHES, site: SITE, categories: CATEGORIES});
-let galleryObserver, galleryResize, galleryResizeWindow;
+let galleryObserver;
 let clearTourGate = () => {};
-const clearGallery = () => { galleryObserver?.disconnect(); galleryObserver = null; galleryResize?.disconnect(); galleryResize = null;
-  if (galleryResizeWindow) removeEventListener("resize", galleryResizeWindow); galleryResizeWindow = null; };
+const clearGallery = () => { galleryObserver?.disconnect(); galleryObserver = null; };
 function snapTrack(track, changed, initial = 0) {
   clearGallery();
   const slides = [...track.children];
@@ -478,13 +477,36 @@ function properties() {
   return drew;
 }
 
+// A track of frames as wide as itself, one for each photo, that a finger, a wheel or the arrow keys slide. at: the photo it opens on.
+// A photo is asked for when its frame or the next one comes up, never the forty at once. changed(i): another photo is showing.
+function photoStrip(track, photos, at, place, changed) {
+  let cur = at, wait;
+  const frames = photos.map((_, i) => track.querySelector(`[data-photo="${i}"]`) || Object.assign(document.createElement("div"), {className: "stage-frame"}));
+  frames.forEach((frame, i) => { frame.dataset.photo = i; });
+  frames[at].isConnected ? (frames[at].before(...frames.slice(0, at)), frames[at].after(...frames.slice(at + 1))) : track.append(...frames);
+  const fill = () => { for (const i of [cur, cur + 1, cur - 1]) if (frames[i] && !frames[i].firstChild) frames[i].innerHTML = foto(photos[i], place, {first: true}); };
+  const mark = () => frames.forEach((frame, i) => frame.setAttribute("aria-current", i === cur));
+  const slide = behavior => track.scrollTo({left: frames[cur].offsetLeft - frames[0].offsetLeft, behavior});
+  const set = i => { cur = i; fill(); mark(); changed(i); };
+  const go = (i, jump = Math.abs(i - cur) !== 1) => { if (frames[i]) { set(i); slide(jump ? "instant" : "auto"); } }; // to a far one, without running past the others
+  track.addEventListener("scroll", () => { clearTimeout(wait); wait = setTimeout(() => {
+    const i = Math.round(track.scrollLeft / track.clientWidth);
+    if (i !== cur && frames[i]) set(i);
+  }, 80); }, {passive: true});
+  mark(); if (at) slide("instant");
+  return {go, step: d => go(cur + d), fill, frame: () => frames[cur]};
+}
+// The browser goes to /p/<id>#mortgage but does not open what is folded there.
+const unfold = () => { if (location.hash === "#mortgage" && $("#mortgage")) $("#mortgage").open = true; };
+addEventListener("hashchange", unfold);
+
 function detail(id) {
   clearTourGate(); clearTourGate = () => {};
   clearGallery();
   const p = PUB.find(x => x.id === id);
   if (!p) { // not published (any more), or a mistyped link: the server answered 404 too
     document.title = TITLES.notFound;
-    return paint(notFoundHtml());
+    return paint(notFoundHtml(PUB));
   }
   // S8: as the server titles the page (server/seo.js), so a listing opened inside the site reads the same.
   document.title = listingTitle(p);
@@ -492,78 +514,78 @@ function detail(id) {
   const shareUrl = `${SITE}/p/${p.id}`;
   const agent = agentFor(p, TEAM);
   const canCalc = p.operation === "sale" && p.salePrice != null;
-  const cur = p.currency || "GBP", money0 = n => money(n, cur);
-  const stage = $("#stage"), note = $("#stage-note");
-  let gallery, idx = coverIndex(p);
+  const page = $(".detail"), stage = $("#stage"), bar = $("#stage-bar"), lb = $("#lightbox"), photos = photosOf(p);
+  let idx = coverIndex(p), strip = null, viewer = null;
+  const ends = box => box.querySelectorAll("[data-step]").forEach(b => b.setAttribute("aria-disabled", !photos[idx + +b.dataset.step])); // still focusable
   const show = (v, drawn) => { // drawn: detailHtml already put this view on the page
-    clearTourGate(); clearTourGate = () => {}; clearGallery(); gallery = null; stage.classList.remove("noimg"); stage.style.height = "";
+    clearTourGate(); clearTourGate = () => {}; strip = null; stage.classList.remove("noimg");
     document.querySelectorAll(".media-tabs button").forEach(b => { const on = b.dataset.v === v; b.setAttribute("aria-selected", on); b.tabIndex = on ? 0 : -1; });
     if ($(".media-tabs")) stage.setAttribute("aria-labelledby", `tab-${v}`);
-    if (v !== "photo") $("#thumbs").innerHTML = "";
+    if (bar) bar.hidden = v !== "photo";
     if (v === "photo") {
-      if (!drawn) { const view = photoView(p, idx); stage.innerHTML = view.stage; note.innerHTML = view.note; $("#thumbs").innerHTML = view.thumbs; }
-      const frames = [...stage.querySelectorAll(".stage-frame")];
-      const resizePhoto = () => {
-        const img = frames[idx]?.querySelector("img");
-        if (!img?.naturalWidth || !img.naturalHeight) return;
-        stage.style.height = `${Math.max(240, Math.min(stage.clientWidth * img.naturalHeight / img.naturalWidth, innerHeight * .75))}px`;
-      };
-      frames.forEach(frame => frame.querySelector("img").addEventListener("load", () => {
-        if (+frame.dataset.photo === idx) resizePhoto();
-      }));
-      let lastWidth = 0;
-      gallery = snapTrack($(".stage-track", stage), i => {
-        idx = i; resizePhoto();
-        stage.querySelectorAll(".stage-frame").forEach((f, j) => f.setAttribute("aria-current", j === i));
-        $("#thumbs").querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-        if (p.photos.length > 1) $("span", note).textContent = photoNote(p, i);
-      }, idx);
-      galleryResize = new ResizeObserver(() => {
-        if (stage.clientWidth !== lastWidth) { lastWidth = stage.clientWidth; resizePhoto(); }
-      });
-      galleryResize.observe(stage);
-      galleryResizeWindow = resizePhoto; addEventListener("resize", galleryResizeWindow);
+      if (!drawn) stage.innerHTML = photoView(p, idx).stage;
+      strip = photoStrip($(".stage-track", stage), photos, idx, "wide", i => { idx = i; if (bar) { ends(bar); $("#stage-note").innerHTML = photoNote(p, i); } });
     }
+    if (v === "tour") clearTourGate = mountTourGate(stage, {url: p.tourUrl, title: p.title, onLoaded: () => track(p.id, "tour")});
+    if (v === "video") clearTourGate = mountTourGate(stage, {url: p.videoUrl, title: p.title, kind: "video"});
+    if (v === "aerial") stage.innerHTML = `<img src="${esc(p.aerial.src)}?web" alt="${esc(p.aerial.alt)}">`;
+  };
 
-    if (v === "tour") {
-      note.innerHTML = "";
-      clearTourGate = mountTourGate(stage, {url: p.tourUrl, title: p.title, onLoaded: () => track(p.id, "tour")});
-    }
-    if (v === "video") {
-      note.innerHTML = "";
-      clearTourGate = mountTourGate(stage, {url: p.videoUrl, title: p.title, kind: "video"});
-    }
-    if (v === "aerial") {
-      stage.innerHTML = `<img src="${esc(p.aerial.src)}" alt="${esc(p.aerial.alt)}">`;
-      note.innerHTML = `<span>Aerial view</span>`;
+  // The viewer: one photo to slide and enlarge, or all of them in rows. i: the photo to open on; none, all.
+  // How wide the photo on screen is and how wide its original goes: enlarging is offered only when there is more to see.
+  const drawnWidth = (frame, img) => Math.min(frame.clientWidth, frame.clientHeight * img.naturalWidth / img.naturalHeight);
+  const larger = frame => { const img = $("img", frame), w = img?.naturalWidth && drawnWidth(frame, img), full = photos[idx].width || img?.naturalWidth;
+    return w && full > w * 1.2 ? Math.min(full, w * 3) : 0; };
+  const shrink = () => lb.querySelectorAll(".zoom").forEach(frame => frame.classList.remove("zoom"));
+  const enlarge = (x, y) => { // x, y: the point pressed, which stays under the finger
+    const frame = viewer.frame(), img = $("img", frame), to = larger(frame);
+    if (frame.classList.contains("zoom")) return shrink();
+    if (!to) return;
+    const box = frame.getBoundingClientRect(), w = drawnWidth(frame, img), h = w * img.naturalHeight / img.naturalWidth, by = to / w;
+    const px = x - box.left - (box.width - w) / 2, py = y - box.top - (box.height - h) / 2;
+    img.removeAttribute("srcset"); img.src = photos[idx].src; // the original, only now
+    frame.style.setProperty("--zoom", `${Math.round(to)}px`); frame.classList.add("zoom");
+    frame.scrollTo({left: px * by - (x - box.left), top: py * by - (y - box.top), behavior: "instant"});
+  };
+  const seen = () => { ends(lb); shrink(); $("#lb-count").textContent = photos.length > 1 ? `${idx + 1} of ${photos.length}` : "";
+    const frame = viewer.frame(), img = $("img", frame), can = () => frame.classList.toggle("can-zoom", !!larger(frame));
+    can(); img.addEventListener("load", can, {once: true}); };
+  const openViewer = i => {
+    if (!lb.open) { lb.showModal(); track(p.id, "photos"); }
+    const all = i == null, sheet = $(".lb-all", lb);
+    $(".lb-stage", lb).hidden = all; sheet.hidden = !all;
+    if (photos.length > 1) $("[data-lb=all]", lb).hidden = all;
+    if (all) {
+      if (!sheet.firstChild) sheet.innerHTML = rowsHtml(p, photoRows(photos));
+      $("#lb-count").textContent = `${photos.length} photos`;
+      const at = $(`[data-photo="${idx}"]`, sheet); at.focus({preventScroll: true}); at.scrollIntoView({block: "center"});
+    } else {
+      viewer ??= photoStrip($(".stage-track", lb), photos, i, "100vw", n => { idx = n; seen(); });
+      viewer.go(i, true); $(".stage-track", lb).focus();
     }
   };
-  const lb = $("#lightbox");
-  const step = d => { idx = (idx + d + p.photos.length) % p.photos.length; };
-  const lbShow = () => {
-    const f = p.photos[idx], img = $("#lb-img");
-    img.src = f.src; img.alt = f.alt; $("#lb-count").textContent = `${idx + 1} / ${p.photos.length}`;
-    img.getAnimations().forEach(a => a.cancel());
-  };
-  const openLb = () => { if (lb) { lbShow(); lb.showModal(); track(p.id, "photos"); } };
-  if (lb) {
-    $("#lb-img").addEventListener("load", e => {
-      if (lb.open && !matchMedia("(prefers-reduced-motion: reduce)").matches)
-        e.target.animate([{opacity: .4}, {opacity: 1}], {duration: 260, easing: "ease-out"});
-    });
-    lb.addEventListener("click", e => { const a = e.target.closest("[data-lb]")?.dataset.lb; if (a === "close") lb.close(); else if (a) { step(+a); lbShow(); } });
-    lb.addEventListener("keydown", e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key]; if (d) { e.preventDefault(); step(d); lbShow(); } });
-    lb.addEventListener("close", () => { show("photo"); $("[data-all]", note)?.focus(); }); // the gallery follows the last photo seen
-  }
-  note.addEventListener("click", e => { if (e.target.closest("[data-all]")) openLb(); });
-  stage.addEventListener("click", e => {
-    const s = e.target.closest("[data-step]"); if (s) { step(+s.dataset.step); return gallery?.go(idx); }
-    if (e.target.matches(".stage-frame img")) { idx = +e.target.closest("[data-photo]").dataset.photo; openLb(); }
+  lb.addEventListener("click", e => {
+    const to = e.target.closest("[data-lb]")?.dataset.lb, step = e.target.closest("[data-step]");
+    if (to === "close") lb.close(); else if (to) openViewer(); else if (step) viewer.step(+step.dataset.step);
+    else if (e.target.matches(".stage-frame img")) enlarge(e.clientX, e.clientY);
   });
-  $("#thumbs").addEventListener("click", e => {
-    const b = e.target.closest("[data-i]"); if (!b) return;
-    gallery?.go(+b.dataset.i);
+  lb.addEventListener("keydown", e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (d && !$(".lb-stage", lb).hidden) { e.preventDefault(); viewer.step(d); } });
+  lb.addEventListener("close", () => { shrink(); strip?.go(idx, true); }); // the opening follows the last photo seen; the browser gives the focus back
+  page.addEventListener("click", e => {
+    if (e.target.closest("[data-all]")) return openViewer();
+    const photo = e.target.closest("a[data-photo]"); // with a key held, the browser opens the original in a tab
+    if (photo && !(e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)) { e.preventDefault(); return openViewer(+photo.dataset.photo); }
+    const step = e.target.closest("#stage-bar [data-step]"); if (step) return strip.step(+step.dataset.step);
+    if (e.target.matches("#stage .stage-frame img")) openViewer(+e.target.closest("[data-photo]").dataset.photo);
   });
+  stage.addEventListener("keydown", e => {
+    if (!e.target.matches(".stage-track")) return;
+    const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
+    if (d) { e.preventDefault(); strip.step(d); } else if (e.key === "Enter") openViewer(idx);
+  });
+  // The photos beside the first one are asked for when the visitor comes to them, not before.
+  for (const near of ["pointerover", "touchstart", "focusin"]) $(".listing-media").addEventListener(near, () => strip?.fill(), {passive: true});
 
   const mt = $(".media-tabs");
   if (mt) {
@@ -595,18 +617,23 @@ function detail(id) {
   if (new URLSearchParams(location.search).get("src") === "qr") { track(p.id, "qr"); history.replaceState(null, "", `/p/${p.id}${location.hash}`); }
 
   if (canCalc) {
+    const price = $("#c-price"), cur = p.currency || "GBP", money0 = n => money(n, cur), typed = () => +price.value.replace(/\D/g, "");
     const calc = () => {
-      const price = +$("#c-price").value || 0, dep = +$("#c-dep").value / 100, rate = +$("#c-rate").value / 100, yrs = +$("#c-term").value;
-      const loan = price * (1 - dep), m = pmt(loan, rate, yrs), tot = m * yrs * 12, int = tot - loan;
-      $("#o-dep").textContent = `${Math.round(dep * 100)}% · ${money0(price * dep)}`;
-      $("#o-rate").textContent = `${rate * 100 % 1 ? (rate * 100).toFixed(2) : rate * 100}%`;
+      const dep = +$("#c-dep").value / 100, rate = +$("#c-rate").value / 100, yrs = +$("#c-term").value;
+      const loan = typed() * (1 - dep), m = pmt(loan, rate, yrs), tot = m * yrs * 12;
+      $("#o-dep").textContent = `${Math.round(dep * 100)}% · ${money0(typed() * dep)}`;
+      $("#o-rate").textContent = `${(rate * 100).toFixed(2)}%`;
       $("#o-term").textContent = `${yrs} years`;
-      $("#r-month").textContent = money0(m); $("#r-loan").textContent = money0(loan); $("#r-int").textContent = money0(int);
-      $("#r-dep").textContent = money0(price * dep); $("#r-tot").textContent = money0(tot);
-      $("#b-p").style.width = `${tot ? loan / tot * 100 : 0}%`; $("#b-i").style.width = `${tot ? int / tot * 100 : 0}%`;
+      $("#r-month").textContent = money0(m); $("#r-loan").textContent = money0(loan); $("#r-int").textContent = money0(tot - loan); $("#r-tot").textContent = money0(tot);
     };
     $("#calc").addEventListener("input", calc); calc();
+    // Once the hand lets go: the price gets its commas back and a screen reader hears the result.
+    $("#calc").addEventListener("change", () => { price.value = money0(typed()); $("#r-say").textContent = `${$("#r-month").textContent} a month`; });
+    unfold();
   }
+  // The phone's bar ends where the booking starts: there it is only blue, not a second button over the form.
+  const mbar = $(".mbar");
+  if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("landed", seen.at(-1).isIntersecting), {rootMargin: "99999px 0px 0px"}).observe($("#detail-book"));
   if (canBook(p)) mountBooking($("#detail-slot"), {prop: p.id, agent: agent?.name});
   return drew;
 }

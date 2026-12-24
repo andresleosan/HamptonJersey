@@ -59,9 +59,10 @@ function mountTourGate(container, {url, title, kind = 'tour', onLoaded = () => {
     if (disposed) return;
     clear();
     const panel = document.createElement('div'); panel.className = 'tour-gate';
+    const name = document.createElement('p'); name.className = 'heading'; name.textContent = item === 'video' ? 'Video' : '3D tour';
     const message = document.createElement('p');
     message.textContent = `Loading this ${item} connects to ${provider || 'the provider'}, which receives your IP address and may use its own storage.`;
-    panel.append(message);
+    panel.append(name, message);
     if (source) { const load = button(`Load ${provider} ${item}`, loadPlayer); panel.append(load); if (focus) requestAnimationFrame(() => load.focus()); }
     else { const link = externalLink(); if (link) panel.append(link); }
     container.append(panel);
@@ -70,7 +71,7 @@ function mountTourGate(container, {url, title, kind = 'tour', onLoaded = () => {
     const error = document.createElement('div'); error.className = 'tour-gate-error'; error.setAttribute('role', 'alert');
     const text = document.createElement('p'); text.textContent = message; error.append(text);
     error.append(button('Try again', () => { clear(); loadPlayer(); }));
-    error.append(button(`Unload ${item}`, () => poster(true)));
+    const back = button(`Unload ${item}`, () => poster(true)); back.classList.add('ghost'); error.append(back);
     const link = externalLink(); if (link) error.append(link); container.append(error);
   }
   function loadPlayer() {

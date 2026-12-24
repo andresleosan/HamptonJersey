@@ -27,7 +27,7 @@ function drawn(path, raw = RAW) {
     filter: {...pages.NO_FILTER, ...(path.includes("op=rent") && {op: "rent"})}};
   const id = path.match(/^\/p\/([^#]+)/)?.[1];
   return !id ? path.startsWith("/properties") ? pages.catalogHtml(state) : pages.homeHtml(state)
-    : id === "HE-R999" ? pages.notFoundHtml() : pages.detailHtml(state, state.PUB.find(p => p.id === id));
+    : id === "HE-R999" ? pages.notFoundHtml(state.PUB) : pages.detailHtml(state, state.PUB.find(p => p.id === id));
 }
 
 const windows = [];
@@ -107,12 +107,20 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   sale.dispatchEvent(newTab);
   assert.deepEqual([list.left, list.w.location.search], [true, ""], "a new tab opens the category's page");
 
-  const home = await open("/p/HE-R001"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
-  assert.equal(home.$("#stage-note span").textContent, 'Photo 2 of 3', "open on the chosen cover");
+  const home = await open("/p/HE-R001"), photo = home.$("#stage img"), h1 = home.$("h1");
+  assert.equal(home.$("#stage-note").textContent, "Photo 2 of 3", "open on the chosen cover");
+  assert.equal(home.w.document.querySelectorAll("#stage img").length, 1, "the page arrives with one photo in its opening");
   await home.answer();
   assert.deepEqual(home.errors, []);
   assert.ok(photo === home.$(".stage-frame:nth-child(2) img") && h1 === home.$("h1"));
   assert.equal(home.$(".stage-frame:nth-child(2)").getAttribute("aria-current"), "true", "the gallery is wired");
+  // The others have their frames and wait for the visitor; the last one has nothing after it, and its button keeps the focus.
+  const drawn = () => [...home.w.document.querySelectorAll("#stage .stage-frame")].map(f => f.querySelectorAll("img").length), next = home.$(".stage-nav.next");
+  assert.deepEqual(drawn(), [0, 1, 0]);
+  next.focus(); next.click();
+  assert.deepEqual([home.$("#stage-note").textContent, drawn(), next.getAttribute("aria-disabled"), home.w.document.activeElement === next], ["Photo 3 of 3", [1, 1, 1], "true", true]);
+  next.click();
+  assert.equal(home.$("#stage-note").textContent, "Photo 3 of 3", "it stops there");
   assert.equal(home.$('.crumbs a[href="/properties/for-sale"]').textContent, "Homes for sale", "the category's page, which exists");
   assert.ok(home.$("#detail-slot form"), "booking mounted");
   assert.match(home.$("#r-month").textContent, /^£/, "calculator running");
@@ -182,19 +190,19 @@ test("large photos: the light copy, with the size when it is known; the stage op
   const state = {PUB: [known, unknown], TEAM: [], TOURS: [], savedSearches: false, site: SITE, categories, filter: pages.NO_FILTER};
   assert.match(pages.homeHtml(state), /<img src="\/media\/M1\?web" width="640" height="480" alt=""/, "no choice of copies without a size, but a place kept for it");
   const html = pages.detailHtml(state, known);
-  assert.match(html, /id="stage" style="--photo:4032\/3024"/);
+  assert.match(html, /class="opening [^"]*" style="[^"]*--photo:1\.333"/);
   assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" srcset="\/media\/M1\?thumb 640w, \/media\/M1\?web 1600w" sizes="[^"]*" width="4032" height="3024" alt="[^"]*" fetchpriority="high"/);
-  assert.match(html, /data-photo="0"><img src="\/media\/M0\?web" width="640" height="480" alt=/);
+  assert.equal(html.match(/fetchpriority/g).length, 1, "the only one the first screen waits for");
+  assert.match(html, /<a href="\/media\/M0" data-photo="0"><img src="\/media\/M0\?web" width="640" height="480" alt="[^"]*" loading="lazy"/, "the others, among the text, and each opens on its own without JavaScript");
   assert.deepEqual([[4618, 3464], [957, 1644], [800, 600]].map(s => pages.copySize(s, 640)), [[640, 480], [373, 640], [640, 480]], "as the panel makes them");
-  assert.match(html, /<button type="button" data-i="1"[^>]*><img src="\/media\/M1\?thumb"/);
-  assert.doesNotMatch(pages.detailHtml(state, unknown), /--photo|M2\?web" srcset/, "a size that is not a number is no size");
+  assert.doesNotMatch(pages.detailHtml(state, unknown), /M2\?web" srcset/, "a size that is not a number is no size");
 });
 
 test("alt text: a file name, a default or the bare title gives way to the title and the photo's number", () => {
   const alts = [ "Cover image", "Property photograph", "Foto 01", "IMG 5086 Edited-cleaned", "Home", "", "Kitchen", "Garden and Terrace-cleaned", "Image of the harbour"];
   const [p] = pages.publicProps([listing(1, {title: "Home", photos: alts.map((alt, i) => ({...photo(i), alt}))})]);
   assert.deepEqual(p.photos.map(f => f.alt), [1, 2, 3, 4, 5, 6].map(n => `Home, photo ${n}`).concat("Kitchen", "Garden and Terrace", "Image of the harbour"));
-  assert.deepEqual([pages.photoNote(p, 0), pages.photoNote(p, 6)], ["Photo 1 of 9", "Photo 7 of 9"]);
+  assert.deepEqual([pages.photoNote(p, 0), pages.photoNote(p, 6)], [1, 7].map(n => `<span class="sr">Photo </span>${n} of 9`));
 });
 
 test("a section of a listing stays on it; a home page section or a form asked for there still goes home", async () => {
@@ -247,6 +255,59 @@ test("what it is, where, the price and the text survive a reader that keeps only
   for (const el of main.querySelectorAll("aside,nav,footer,header,form,button,dialog,input,select")) el.remove();
   for (const el of main.querySelectorAll("[class],[id]")) if (/banner|breadcrumb|combx|comment|community|disqus|extra|footer|header|legends|menu|related|remark|replies|rss|share|shoutbox|sidebar|social|sponsor|supplemental|pagination|pager|popup/i.test(`${el.className} ${el.id}`)) el.remove();
   for (const fact of facts) { assert.ok(blocks.includes(fact), `Leo: ${fact}`); assert.ok(text(main).includes(fact), `main text: ${fact}`); }
+});
+
+// ---------- a listing: whatever the panel holds ----------
+const drawListing = (o, more = []) => { const PUB = pages.publicProps([listing(1, o), ...more]), p = PUB.find(x => x.id === "HE-R001");
+  return new JSDOM(pages.detailHtml({PUB, TEAM: pages.publicTeam(team), site: SITE, categories}, p)).window.document; };
+const texts = (d, s) => [...d.querySelectorAll(s)].map(el => el.textContent.replace(/\s+/g, " ").trim());
+
+test("photos in rows: every one once, in order, in rows neither too thin nor too tall, whatever their shapes", () => {
+  const wide = 4 / 3, tall = 9 / 16, rows = (...shapes) => pages.photoRows(shapes.map((r, i) => ({i, width: Math.round(r * 9000), height: 9000})));
+  assert.deepEqual(rows(...Array(12).fill(wide)).map(r => r.length), [1, 2, 3, 1, 2, 3]);
+  assert.deepEqual(rows(...Array(10).fill(wide)).map(r => r.length), [1, 2, 3, 1, 3], "one left over joins the row before");
+  assert.deepEqual(rows().map(r => r.length), []);
+  for (let n = 1; n <= 40; n++) for (let k = 0; k < 20; k++) {
+    const out = rows(...Array.from({length: n}, (_, i) => (i * 7 + k * k) % 5 < 2 ? tall : wide)), sums = out.map(r => r.reduce((s, f) => s + f.width / f.height, 0));
+    assert.deepEqual(out.flat().map(f => f.i), Array.from({length: n}, (_, i) => i));
+    assert.ok(sums.every(s => s <= 5.1 && (s >= 1.19 || out.length === 1)), `${n} photos, mix ${k}: ${sums}`);
+  }
+});
+
+test("the text: chapters only over a paragraph, broken lines joined, notes as a list, and nothing left out", () => {
+  const long = "The property offers fourteen bedrooms with flexibility, and its public rooms include a dining room and a conservatory.";
+  const d = drawListing({summary: ["Listed house above the bay", "8 reception rooms"], description: [long, "Gardens", long, "Access", long]});
+  assert.deepEqual([texts(d, ".body h2.heading"), texts(d, ".body h3"), texts(d, ".body li")], [["Listed house above the bay"], ["Gardens", "Access"], ["8 reception rooms"]]);
+  // The restaurant: short lines that are no chapter, and a sentence broken in two.
+  const r = drawListing({summary: ["AVAILABLE NOW.", 'Home "1" <b>'], description: ["Licensed Restaurant", "Well established restaurant with seating capacity", "for 60 diners", "Excellent trading figures."]});
+  assert.deepEqual([texts(r, ".body h3"), texts(r, ".body li"), texts(r, ".body .prose p")],
+    [[], ["Licensed Restaurant", "Well established restaurant with seating capacity for 60 diners", "Available now."], ["Excellent trading figures."]]);
+  assert.deepEqual(texts(drawListing({summary: ["Lease or buy"], description: []}), ".ways li"), ["Lease or buy"]);
+  assert.match(texts(drawListing({summary: [], description: []}), ".body p")[0], /^Full particulars available/);
+});
+
+test("the details: said once, and what is only «Yes» is a list of names", () => {
+  const row = (label, value) => ({group: "Features", label, value});
+  const d = drawListing({place: "Jersey", parish: "Trinity", tenure: "Freehold", specs: [row("Tenure", "Freehold"), row("Parking", "Forecourt"), row("Terrace", "Yes"), row("Heating", "Oil"), {group: "Highlight", label: "Garden", value: "A sunken garden."}]});
+  assert.deepEqual(texts(d, ".stay .facts > div"), ["PriceAsk", "LocationTrinity", "TypeHouse", "ParkingForecourt", "TenureFreehold"].map(t => t.replace("Ask", "£600,000")));
+  assert.deepEqual([texts(d, ".specs .facts > div"), texts(d, ".specs li"), texts(d, ".only-here p")], [["HeatingOil"], ["Terrace"], ["A sunken garden."]]);
+});
+
+test("a listing that takes no viewings ends with who to ask, not with a form or a bar", () => {
+  for (const [o, title] of [[{viewingsEnabled: false}, "Ask about this property"], [{status: "Sold"}, "Looking for something like it?"], [{status: "Let agreed"}, "Looking for something like it?"]]) {
+    const d = drawListing(o);
+    assert.deepEqual([d.querySelector(".mbar"), d.querySelector("#detail-book"), d.querySelector(".summary .btns a").getAttribute("href"), ...texts(d, "#detail-ask h2")], [null, null, "#detail-ask", title]);
+    assert.ok(d.querySelector('#detail-ask a[href^="tel:"]') && d.querySelector('#detail-ask a[href^="mailto:"]').getAttribute("href").includes("HE-R001"));
+  }
+});
+
+test("three other homes close every listing: around its price or, short of three, others of its kind", () => {
+  const near = [2, 3, 4].map(i => listing(i)), title = d => texts(d, ".similar h2")[0];
+  assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .compare")], ["Around £600,000 in Jersey", ["17% more", "33% more", "50% more"]]);
+  const far = drawListing({}, [listing(2), listing(3, {salePrice: 9e6}), listing(4, {status: "Sold"})]);
+  assert.deepEqual([title(far), texts(far, ".similar .card h3").length, texts(far, ".similar .compare")], ["Other homes for sale", 2, ["17% more"]]);
+  assert.equal(title(drawListing({operation: "rent", rent: 900, rentPeriod: "month"}, near)), "Current properties");
+  assert.equal(drawListing({}).querySelector(".similar"), null);
 });
 
 // ---------- the common pieces ----------

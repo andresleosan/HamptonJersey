@@ -58,7 +58,7 @@ export async function listingPage(request, env, id) {
   const noStore = env.ANA10_QR_NO_STORE === '1' || rentalClosureEnabled(env);
   const siteUrl = base(env.SITE_URL);
   if (!p) { headers.set("cache-control", noStore ? "no-store" : "public, max-age=60");
-    return { status: 404, headers, siteUrl, title: pages.TITLES.notFound, head: '<meta name="robots" content="noindex">', main: pages.notFoundHtml() }; }
+    return { status: 404, headers, siteUrl, title: pages.TITLES.notFound, head: '<meta name="robots" content="noindex">', main: pages.notFoundHtml(PUB) }; }
   if (noStore || p.exactAddress) headers.set("cache-control", "no-store");
   const m = listingMeta(live.find(x => x.id === id), env.SITE_URL);
   return { status: 200, headers, siteUrl, title: m.title,
