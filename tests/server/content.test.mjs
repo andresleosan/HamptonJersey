@@ -278,6 +278,12 @@ test("/sell opens with the photo of a home for sale; without one, or without D1,
   assert.equal((await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })).querySelector(".ph"), null);
 });
 
+test("the pages of businesses are in the darker blue, and no other", async () => {
+  const live = world(), dark = [];
+  for (const p of PAGES) if ((await contentPage(req(p.path), live, p)).trade) dark.push(p.path);
+  assert.deepEqual(dark.sort(), ["/properties/commercial", "/sell-a-business"]);
+});
+
 test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {
   const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
   const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent.replace(/\u00a0/g, " "))]);
