@@ -139,7 +139,7 @@
 .tour-gate-error:only-child { position: static; min-height: min(560px, 62svh); }
 
 @media (max-width: 899px) {
-  .opening, .opening.upright { display: flex; flex-direction: column; }
+  .opening, .opening.upright { display: flex; flex-direction: column; } .listing-media { align-self: stretch; }
   .opening .crumbs { padding-inline: var(--m); }
   .opening h1 { padding: 14px var(--m) 0; }
   .opening.upright:not(.long) h1 { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w-s))); }
