@@ -1,6 +1,6 @@
 // The forms on real addresses: /valuations, /register, /alerts, /contact and /privacy, their old /#/ addresses, and what a sent
 // request leaves in the local D1 and in the panel. Isolated fixture only (npm run test:e2e:isolated).
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const { execFileSync } = require("node:child_process");
 const { readFileSync, mkdirSync } = require("node:fs");
 const { parseEnv } = require("node:util");

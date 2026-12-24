@@ -5,6 +5,7 @@ import { withListings } from "./content/categories.js";
 import { headTags, publicListings, seoHeaders } from "./seo.js";
 import { publicPage } from "./public-page.js";
 import { agencyId, crumbsLd, itemListLd } from "./ld.js";
+import lib from "../site/lib.js";
 import pages from "../site/pages.js";
 
 export function contentLd(p, siteUrl, listings = []) {
@@ -32,9 +33,11 @@ export async function contentPage(request, env, p) {
   // A listing can be withdrawn at any moment; the words can wait five minutes.
   headers.set("cache-control", p.op || p.today ? "no-store" : "public, max-age=300");
   const PUB = p.op ? await publicListings(env) : [], listings = pages.inOrder(PUB.filter(x => pages.inCategory(x, p.op)));
-  return { status: 200, headers, siteUrl, title: p.title, shell: true, sheets: p.op ? ["/catalog.css"] : [], main: p.op ? withListings(p, PUB) : !p.today ? p.html
+  // The two pages of businesses are in their darker blue, as each of their listings is.
+  return { status: 200, headers, siteUrl, title: p.title, shell: true, trade: p.op === "business" || p.path === "/sell-a-business", sheets: p.op ? ["/catalog.css"] : [],
+    main: !p.today ? lib.nbHtml(p.op ? withListings(p, PUB) : p.html)
     // Without D1 it says the same, without them.
-    : async () => p.today(await publicListings(env).catch(err => { console.error(p.path, err); return []; })),
+    : async () => lib.nbHtml(p.today(await publicListings(env).catch(err => { console.error(p.path, err); return []; }))),
     // An empty category still answers, but a search result should not lead to it.
     head: (p.op && !listings.length ? '<meta name="robots" content="noindex">\n' : "") + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
       image: `${siteUrl}/og-image.jpg`, imageAlt: "The Hampton Estates logo on a map of Jersey",

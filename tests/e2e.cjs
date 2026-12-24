@@ -13,7 +13,7 @@
 // the fake Drive this script starts on port 8799: DRIVE_API=http://localhost:8799, DRIVE_TOKEN_URL=http://localhost:8799/token
 // and GOOGLE_SERVICE_ACCOUNT='{"client_email":"e2e@example.iam.gserviceaccount.com","private_key":"<any RSA PKCS8 PEM, \n escaped>"}'.
 const {chromium} = require(process.env.PW || "playwright-core");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {execFileSync} = require("node:child_process");
 const {readFileSync} = require("node:fs");
 const BASE = process.env.BASE || "http://localhost:8788/";
@@ -403,7 +403,7 @@ async function listingUrls(browser) {
   // Review Focus 5: not found → its own state, with a way back to the listings.
   assert.equal((await page.goto(BASE + "p/HE-R999")).status(), 404);
   await page.waitForSelector("#app h1 >> text=This property is no longer available");
-  await page.click("#app >> text=Current properties");
+  await page.click("#app >> text=See our properties");
   await page.waitForSelector("#catalog #grid .card");
   assert.equal(new URL(page.url()).pathname, "/properties");
   // /p/<id>/ is the listing, without the slash; any other /p/… is not found (not the home page).

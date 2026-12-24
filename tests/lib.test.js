@@ -210,3 +210,13 @@ test("the Commercial button shows commercial properties, which never appear unde
   assert.ok(!L.matches(shop, { region: "all", op: "sale", beds: 0, max: 0 }));
   assert.ok(L.matches(sale, { region: "all", op: "sale", beds: 0, max: 0 }));
 });
+
+test("words that do not part at the end of a line, in what is read and never in an attribute", () => {
+  const shown = t => L.nb(t).replace(/\u00a0/g, "~").replace(/\u2011/g, "=");
+  for (const [text, tied] of [["42 Bath Street, St Helier, JE2 4ST", "42~Bath~Street, St~Helier, JE2~4ST"], ["61 St Saviour's Road", "61~St~Saviour's Road"], ["12 Le Clos Road", "12~Le Clos Road"],
+    ["3 bedrooms, £1,900 pcm, residents over 45", "3~bedrooms, £1,900~pcm, residents over~45"], ["Ask for Gilberto Franco, near La Haye-du-Puits", "Ask for Gilberto~Franco, near La Haye=du=Puits"],
+    ["Since 1982 we work on Bath Street, west of town. First St", "Since 1982 we work on Bath Street, west of town. First St"], ["A well-known three-bedroom home", "A well-known three-bedroom home"]]) assert.equal(shown(text), tied);
+  assert.equal(L.nb(L.nb("St Helier")), "St\u00a0Helier");
+  const html = '<a href="/x?q=St Helier" title="St Helier">St Helier</a><option>St Helier</option><script>"St Helier"</script>';
+  assert.equal(L.nbHtml(html), html.replace(">St Helier</a>", ">St\u00a0Helier</a>"));
+});
