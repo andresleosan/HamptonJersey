@@ -3,7 +3,7 @@
 const bar = document.querySelector(".parts"), page = bar.parentElement, list = bar.querySelector("details"), says = bar.querySelector(".reading"), title = says.textContent;
 const links = new Map([...list.querySelectorAll("a")].map(a => [a.hash.slice(1), a]));
 // The parts of the list and, after them, the sources and the other guides.
-const parts = [...page.querySelectorAll("section")].filter(s => links.has(s.id) || s.parentElement === page && s.querySelector(":scope > h2"));
+const parts = [...page.querySelectorAll("section")].filter(s => links.has(s.id) || s.parentElement === page && s.matches(".chapter"));
 let stuck = false;
 const read = () => {
   // The last one that has reached a quarter of the way down the screen; before the bar holds on to the top, none.

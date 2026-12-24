@@ -34,7 +34,8 @@ const WITH_MEANS = `<p>Moving to Jersey with substantial means? The Government m
 const figureRow = (figure, text) => `<div class="minute"><p><b class="num">${figure}</b> <span>${text}</span></p></div>`;
 // Where a home of ours goes, so that no guide runs for a screen and a half without a photo or a colour.
 const HOME = "<!--home-->", HOME_2 = "<!--home-2-->", homeHere = mark => ({ h2: "", full: mark });
-const homeForSale = i => PUB => showing("A home we are selling now", homesNow(PUB, "sale").slice(i, i + 1));
+// The third of the list first: /sell shows the first two.
+const homeForSale = i => PUB => { const homes = homesNow(PUB, "sale"); return showing("selling", [...homes.slice(2), ...homes.slice(0, 2)].slice(i, i + 1)); };
 const pairs = table => `<div class="pairs">${table}</div>`;
 const notAdvice = "This guide is general information, not legal or tax advice. Rules change, so check the official page before you act.";
 
@@ -94,7 +95,7 @@ ${list(["If you lose Licensed status, a home you bought with it has to be sold o
   ],
   sources: ["statuses", "housing", "housingNeeds", "chwNews", "individuals", "highValue", "arrange"],
   aside: [REGISTER, "Register your search"],
-  band: { h2: "Tell us your status and what you need", text: "Register your search and we will be in touch.",
+  band: { h2: "Tell us your status and what you need", text: "Register your search and we will look for it.",
     who: ["Joshua Franco"], links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(2)]);
 
@@ -119,7 +120,7 @@ const buyingGuide = withToday(guide({
       body: `${WITH_MEANS}
 <p><b>Only a Jersey mortgage can be used to buy property in the island</b> (${src("mortgages", "accommodation restrictions")}).</p>
 <p>Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply (${src("housing", "housing guidance")}).</p>
-<p>If you are not sure where you stand, ${link("/guides/jersey-housing-qualifications", "check your housing status")} before you make an offer.</p>` },
+<p>If you are not sure where you stand, ${link("/guides/jersey-housing-qualifications", "check your residential status")} before you make an offer.</p>` },
     homeHere(HOME),
     { id: "steps", h2: "What are the steps from offer to keys?", toc: "The steps",
       answer: "There are seven. Unless you sign a pre-sale agreement, nothing binds you or the seller until the last one: either side can still withdraw after an offer is accepted. Expect weeks or months in all, depending on finance, chains and searches. A share transfer follows the same steps, except that the papers are signed without the Royal Court.",
@@ -143,7 +144,7 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First home", "A
 <p>A mortgage usually adds 0.5% of the loan. That charge falls away on a home worth up to £600,000 that you will live in, and is reduced between £600,000 and £700,000 (${src("ltt", "rates page")}). On a share transfer, the tax is due within 28 days, and paying late adds 10% (${src("lttFacts", "land transaction tax fact sheet")}).</p>` },
     { id: "royal-court", h2: "Why do sales pass through the Royal Court?", toc: "Royal Court", full: friday },
     { id: "first-time", h2: "What help do first-time buyers get in Jersey?", toc: "First-time buyers",
-      figures: [["£350,000", "with no stamp duty, for a first-time buyer who qualifies."]],
+      figures: [["£1,500", "of stamp duty on a £500,000 home, instead of £8,000, for a first-time buyer who qualifies"]],
       answer: "First-time buyers pay no stamp duty on the first £350,000 and 1% from there to £600,000. The relief shrinks between £600,000 and £700,000 and stops above that. You must live in the home, and neither you nor your spouse or civil partner can ever have owned one, in Jersey or anywhere else.",
       body: `${table("t-ftb", "Who can claim the first-time buyer rate", ["When", "Status needed"], [["Until 31 December 2026", "“Entitled” in the words of the law, unless granted on grounds of wealth, or buying jointly with a spouse or civil partner who has that status"], ["From 1 January 2027", "Permanent Entitled, Entitled (unless granted on economic or social grounds) or Licensed, or buying jointly with a spouse or civil partner who has one of them"]])}
 <p>The 2027 rule is in the ${src("finance2027", "Finance (2027 Budget) Law")}, which the States Assembly has adopted. The official ${src("ltt", "rates page")} still showed the 2026 rule when we checked it, so ask your lawyer to confirm the position on the day you buy.</p>
@@ -173,8 +174,8 @@ export const landlordRules = withToday(guide({
       answer: "Yes, in almost every case. Since 1 May 2024 each rented home has needed its own Rented Dwellings Licence, and since 1 August 2024 it has been an offence to let without one. A licence costs £61.50 and lasts two years. It stays with the property if you sell.",
       body: `<p>The scheme covers homes occupied for more than 30 days a year in return for any reward, including staff housing and lets to relatives who pay rent. You do not need this licence for a lodging house, for registered tourist accommodation, or if you live in the home and have up to two lodgers. A holiday let that is not registered as tourist accommodation does need one. Tell the department within 28 days if the owner, your contact details or your agent's details change (${src("licence", "Rented Dwellings Licence")}).</p>` },
     { id: "april-2026", h2: "What changed on 15 April 2026?", toc: "The 2026 law",
-      figures: [["3 years", "at most, for a first fixed term. Then it becomes periodic."]],
-      answer: "The amended Residential Tenancy Law came into force. A first fixed term can last up to three years and then becomes periodic, which means it runs on until someone gives notice. Rent rises are limited in timing and amount. To end a periodic tenancy, a landlord needs to give a year's notice or have a reason listed in the law.",
+      figures: [["3 years", "at most, for a first fixed term agreed since that day"]],
+      answer: "The amended Residential Tenancy Law came into force. A first fixed term has a limit and then becomes periodic, which means it runs on until someone gives notice. Rent rises are limited in timing and amount. To end a periodic tenancy, a landlord needs to give a year's notice or have a reason listed in the law.",
       body: `<p>It applies to agreements signed on or after that date and to periodic tenancies that were already running. Rooms let separately, with a kitchen or bathroom shared with other occupiers, are not covered.</p>
 <p><b>Can you extend a fixed term?</b> A new one, yes, if you both agree before it ends and the total is no more than three years. One signed before 15 April 2026 cannot be renewed or varied. It stays under the old law until it ends. After that you sign a new agreement, or it becomes periodic if the tenant stays and you go on accepting the rent (${src("tenancyGuide", "official guide, December 2026")}).</p>` },
     { id: "notice", h2: "What notice must you give in Jersey?", toc: "Notice", say: "The notice must be in writing.",
@@ -191,30 +192,30 @@ export const landlordRules = withToday(guide({
 <p>These are the common cases; the law lists a few more (${src("tenancyLaw", "Residential Tenancy Law, Articles 6C to 6F")} and ${src("tenancyGuide", "official guide, section 13")}). The agreement must also say how either side can end the first term early, again with at least three months' notice from the landlord or one from the tenant.</p>
 <p>The notice must be in writing, say that the tenancy is to end, name the Article of the law you are using, give the last day of the tenancy and state the reason if one is needed. A paper notice must be signed and dated (Article 6B). If the tenant does not leave, you have to go to the Petty Debts Court. Changing the locks or cutting off services is not allowed.</p>` },
     { id: "rent", h2: "How can you increase the rent?", toc: "Rent increases",
-      figures: [["2 months", "of written notice, at least, before the rent goes up."]],
-      answer: "Rent can go up no more than once in any 12 months, with at least two months' written notice. The rise cannot be more than the latest annual increase in the Jersey Retail Prices Index published before you give notice. These limits do not apply to the rent you agree at the start of a new tenancy.",
+      figures: [["2 months", "of written notice, at least, before the rent goes up"]],
+      answer: "Rent can go up no more than once in any 12 months, and only after written notice. The rise cannot be more than the latest annual increase in the Jersey Retail Prices Index published before you give notice. These limits do not apply to the rent you agree at the start of a new tenancy.",
       body: `<p>If the index has fallen, the limit is zero. In most private lets, you can go above the limit only if you have improved the home to the tenant's benefit or the rent has fallen well below the market. The notice must then say so and show how you reached the figure.</p>
 <p>The index changes through the year, so look it up at ${src("rpi", "Statistics Jersey")} on the day you write the notice. A tenant who disagrees has two months and two weeks from receiving it to apply to the Rent Tribunal (${src("tenancyGuide", "official guide")}).</p>` },
     homeHere(HOME),
     { id: "before", h2: "What must be in place before a tenant moves in?", toc: "Before they move in",
-      answer: "You need the licence, an electrical report, a gas inspection if there is a supply, smoke alarms and a condition report. The agreement must be in writing, and the tenant must have at least one working day to read it before signing. Check the tenant's registration card before they move in.",
+      answer: "You need your licence and the six things below. The agreement must be in writing, and the tenant must have at least one working day to read it before signing. The Government publishes a model agreement you can use. Check the tenant's registration card before they move in.",
       items: [["An electrical report (EICR)", "Valid for five years, with a copy for a new tenant when they move in."],
-        ["An annual gas inspection", "By a Gas Safe registered engineer."],
+        ["An annual gas inspection", "If there is a gas supply. By a Gas Safe registered engineer."],
         ["Alarms", "A smoke alarm on every storey, and a carbon monoxide alarm in each habitable room where fuel is burned."],
         ["A condition report", "Completed at or before the start of the tenancy, with two signed copies for the tenant."],
         ["A copy of the licence", "And written details of how to raise a complaint, given within 28 days of signing."],
         ["The tenancy agreement", "A signed copy for the tenant. Fees that are not in it cannot be charged."]],
-      body: `<p>The Government publishes a model tenancy agreement you can use. Sources: ${src("licence", "Rented Dwellings Licence")}, ${src("tenancyGuide", "official guide")} and ${src("landlordCards", "landlords and registration cards")}. See also ${link("/guides/jersey-housing-qualifications", "who can rent Qualified or Registered housing")}.</p>` },
+      body: `<p>Sources: ${src("licence", "Rented Dwellings Licence")}, ${src("tenancyGuide", "official guide")} and ${src("landlordCards", "landlords and registration cards")}. See also ${link("/guides/jersey-housing-qualifications", "who can rent Qualified or Registered housing")}.</p>` },
     { id: "deposits", h2: "How are tenancy deposits protected in Jersey?", toc: "Deposits",
-      figures: [["30 days", "to place the deposit with MyDeposits Jersey."]],
-      answer: "A deposit for a self-contained home must be placed with MyDeposits Jersey, the only approved scheme, within 30 days of the tenant paying it. A landlord who does not do so can be fined up to £10,000. The deposit is typically one month's rent. You must also give the tenant a receipt.",
+      figures: [["30 days", "to place the deposit, from the day the tenant pays it"]],
+      answer: "A deposit for a self-contained home must be placed with MyDeposits Jersey, the only approved scheme. A landlord who does not do so in time can be fined up to £10,000. The deposit is typically one month's rent. You must also give the tenant a receipt.",
       body: `<p>At the end, either side can apply for the money. If both agree, the scheme pays out within five working days, and it has a free service for disputes. You cannot deduct anything for fair wear and tear. Sources: ${src("deposits", "deposit protection")}, ${src("arrange", "arranging accommodation")} for the usual amount and ${src("tenantRights", "tenant and landlord rights")} for the receipt.</p>` },
   ],
   sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
   band: { id: "help", h2: "Letting a home in Jersey?", text: `As ${link("/landlords", "letting agents in Jersey")}, we can suggest a rent for yours, free of charge.`,
     who: ["Joshua Franco"], links: [[OWNERS, "Ask for a free valuation"]] },
-}), [HOME, PUB => showing("A home we are letting now", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 1))]);
+}), [HOME, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 1))]);
 
 const guides = [qualifications, buying, landlordRules];
 const index = {

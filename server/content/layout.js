@@ -63,9 +63,14 @@ export const offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !
 export const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
 // Its name as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line.
 export const nameOf = p => lib.esc(p.title).replace(/ - /g, "&nbsp;- ");
-export const homePhoto = p => !p ? "" : `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(pages.coverOf(p), "wide", { alt: "" })}</div>
+export const homePhoto = (p, f = pages.coverOf(p)) => `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(f, "wide", { alt: "" })}</div>
 <p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
-export const showing = (label, homes) => !homes.length ? "" : `<section class="showing" aria-label="${label}">${homes.map(homePhoto).join("")}</section>`;
+// Over them, why they are here. kind: "selling" or "letting".
+export const showing = (kind, homes) => !homes.length ? "" : `<section class="showing" aria-labelledby="showing-${homes[0].id}"><h2 id="showing-${homes[0].id}">${homes.length > 1 ? "Homes" : "A home"} we are ${kind} now</h2>${homes.map(p => homePhoto(p)).join("")}</section>`;
+// A garden of one of the homes we sell, by the name staff gave the photo; of several, the largest file. Nothing without one: a cover is
+// already on the front page and on /sell, and one photo is not the face of the agency on every page (there is a test).
+export const gardenNow = PUB => { const gardens = homesNow(PUB, "sale").flatMap(p => p.photos.filter(f => /garden|jard[ií]n/i.test(f.caption || "") && f.width > f.height && f.width >= 1000).map(f => [p, f]));
+  return gardens.length ? homePhoto(...gardens.reduce((best, g) => g[1].width > best[1].width ? g : best)) : ""; };
 // One of us where the page opens: the first screen waits for it.
 export const portraitFirst = t => pages.portrait(t).replace('loading="lazy"', 'fetchpriority="high"');
 // One of us, with a line of what we already say of them and one phone.
@@ -85,7 +90,7 @@ const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On t
 <a class="btn" href="${href}"><span>${text.replace(" your search", '<span class="rest">$&</span>')}</span></a></nav>`;
 // The four moulds. Two parts in a row do not use the same one; what each section brings says which it is:
 //   (nothing)  ask     the question in the first third, the answer in the other two; steps, tables and lists go in its body
-//   figures    figure  [["3 months", "what it means"], …]: large, under the question
+//   figures    figure  [["3 months", "what it means"], …]: large, under the question, all of one size. The answer does not say them again
 //   items      list    [[name, text], …] or [name, …]: in columns across the page, under the answer
 //   say        say     a sentence of ours in italics across the page, on the sea, and beside the answer a photo (its HTML)
 export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo = "" }) => {
@@ -93,8 +98,8 @@ export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo 
   return `<section class="chapter${kind}" id="${id}">
 ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
 <div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
-  figures ? `\n<ul class="figures">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${text}</span></li>`).join("")}</ul>` : ""}${
-  items ? `\n<ul class="columns" style="--n:${items.length % 3 ? Math.min(items.length, 4) : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
+  figures ? `\n<ul class="figures" style="--most:${Math.max(...figures.map(([n]) => parseFloat(pages.fitLine(n).slice(4))))}">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${text.replace(/\.$/, "")}</span></li>`).join("")}</ul>` : ""}${
+  items ? `\n<ul class="columns" style="--n:${items.length % 3 ? 2 : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
   photo && `\n${photo}`}
 </section>`;
 };
