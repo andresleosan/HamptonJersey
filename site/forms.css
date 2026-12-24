@@ -6,6 +6,7 @@
 .field > label, .field > span:first-child, .field > legend, .field .lbl { display: block; margin-bottom: 8px; font-weight: 500; font-size: 1.0625rem; line-height: 1.3; }
 .field i { font-style: normal; font-weight: 400; color: var(--soft); }
 .field > .hint { display: block; margin-top: 8px; }
+.field > legend + .hint { margin: -2px 0 12px; }
 .field :is(input:not([type=radio], [type=checkbox], [type=range]), select, textarea) { width: 100%; min-height: var(--field); margin: 0; padding: 12px 14px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background-color: var(--white); color: var(--ink); font: 400 1.0625rem/1.4 var(--land); appearance: none; }
 .field textarea { display: block; resize: vertical; }
 @supports (field-sizing: content) { .field textarea[rows] { field-sizing: content; min-height: calc(2.8em + 26px); resize: none; } .field textarea[rows="4"] { min-height: calc(5.6em + 26px); } } /* it grows with what is written */
@@ -166,12 +167,12 @@
 .step > .hint:first-of-type { margin-top: -14px; }
 .step { transition: opacity var(--quick) var(--ease); }
 @starting-style { .step:not([hidden]) { opacity: 0; } }
-.step legend + .hint { margin: -2px 0 12px; }
 /* the answers of a question are one block, with as many columns as answers: none is left alone, and choosing one moves nothing */
 .step .opts { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }
 .step .opts input + span { min-width: 0; padding-inline: 8px; }
 .opts.n2 { --n: 2; } .opts.n3, .opts.n7 { --n: 3; } .opts.n4, .opts.n12 { --n: 4; } .opts.n5 { --n: 5; } .opts.n6 { --n: 6; }
 .opts.n7 > :last-child { grid-column: 1 / -1; }
+@media (max-width: 1099px) { .opts.n12 { --n: 3; } .opts.n5 { --n: 6; } .opts.n5 > * { grid-column: span 2; } .opts.n5 > :nth-child(n+4) { grid-column: span 3; } } /* room for the square and the name */
 .step .opts.big input + span { min-height: 84px; font-size: var(--size-lead); letter-spacing: -.012em; }
 @media (min-width: 600px) { .step .field:not(.row-2 > *) > input:is([inputmode=numeric], [type=date]) { max-width: 15rem; } }
 .pet-count { margin-top: 18px; }
@@ -259,14 +260,16 @@ summary.linkbtn::-webkit-details-marker { display: none; }
 @media (max-width: 599px) {
   .form .row-2:not(.short), .opts.cards, .pick-map, .needs { grid-template-columns: minmax(0, 1fr); }
   .pick-map .pick-isle { margin-inline: calc(-1 * var(--m)); padding: 18px var(--m); }
-  .opts.n12 { --n: 3; } .opts.n4 { --n: 2; } .opts.n7 { --n: 2; }
-  .opts.n5 { --n: 6; } .opts.n5 > * { grid-column: span 2; } .opts.n5 > :nth-child(n+4) { grid-column: span 3; }
+  .opts.n4 { --n: 2; } .opts.n7 { --n: 2; }
   .opts.n6 { --n: 3; } .opts.big.n2 { --n: 1; }
   .step .opts.big input + span { min-height: 64px; }
 
   .slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slot > :is(:first-child, :last-child) { grid-column: 1 / -1; }
   .slot .linkbtn { min-height: var(--hit); }
+  .faces { grid-template-columns: auto auto; justify-content: space-between; gap: 10px; }
+  .faces .agent-mini { gap: 10px; }
+  .faces .portrait.small { width: 48px; }
   .form-errors ul { display: block; }
   .tour > .agents:has(> .hint) { min-height: 172px; }
   .opts.tiles { display: grid; grid-template-columns: 1fr 1fr; }
@@ -280,8 +283,8 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .registering[data-step="1"] .page-head > div { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .registering .page-head .lead, .apply-said { grid-area: 2 / 2; padding-left: 0; }
 }
-@media (max-width: 349px) { .opts.n3:not(.big) { --n: 1; } .opts.n12 { --n: 2; } }
-@media (max-width: 374px) { .opts input[type=checkbox] + span { gap: 8px; padding-inline: 8px; } .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 352px; background-size: calc(100% / 4 - 6px) 76px; } }
+@media (max-width: 349px) { .opts.n3:not(.big) { --n: 1; } }
+@media (max-width: 374px) { .faces { grid-template-columns: 1fr 1fr; } .faces .agent-mini { flex-direction: column; align-items: flex-start; } .opts input[type=checkbox] + span { gap: 8px; padding-inline: 8px; } .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 352px; background-size: calc(100% / 4 - 6px) 76px; } }
 @media (max-width: 259px) { .slot, .step .opts:not(.n6) { grid-template-columns: minmax(0, 1fr); } .step .opts > label { grid-column: auto; } .opts.n6 { --n: 2; } .apply-actions .btn { padding-inline: 10px; } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- chat (chat.js draws it): the whole screen on a phone; from 600 px, a box in the corner of a page that goes on ---------- */
