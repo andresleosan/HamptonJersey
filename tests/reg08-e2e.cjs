@@ -34,10 +34,10 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       await page.screenshot({path:`${shots}/public-parking-${width}.png`,fullPage:true});
       await next.click();await form.locator('[name=budget_max]').fill('2000');await form.locator('[name=budget_stretch]').fill('2200');await next.click();
       // What is essential is asked once, of what was answered.
-      assert.deepEqual(await form.locator('.needs label:visible').allInnerTexts(),['St\u00a0Helier','Two bedrooms or more','Parking for two','Up to £2,200 a month']);
+      assert.deepEqual(await form.locator('.needs label:visible').allInnerTexts(),['St\u00a0Helier','Two bedrooms or more','Parking for two','Up to £2,200 a month, stretch included']);
       await need('St\u00a0Helier').check();await beds.focus();await page.keyboard.press('Space');assert.equal(await beds.isChecked(),true);
       await park.check();await park.uncheck();await park.check();
-      await need('Up to £2,200 a month').check();assert.match(await form.locator('#budget-limit').textContent(),/including your stretch: £2,200 per month/);
+      await need('Up to £2,200 a month, stretch included').check();
       const back=form.getByRole('button',{name:'Back',exact:true});await back.click();await back.click();
       assert.equal(await form.locator('[name=parking_spaces]:checked').inputValue(),'2');await next.click();await next.click();assert.equal(await park.isChecked(),true);assert.equal(await beds.isChecked(),true);
       await choice('household_children_status','known');await form.locator('[name=household_children]').fill('2');

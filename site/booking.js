@@ -18,8 +18,8 @@
 
   // What changes with a home chosen and without one: a general enquiry is not a viewing.
   const SAY = {
-    kind: ["Viewing type", "How would you like to talk?"], where: ["At the property with your agent", "We will agree where with you"],
-    note: ["We will contact you to confirm the viewing.", "We will contact you to confirm the appointment."], send: ["Request viewing", "Request appointment"]};
+    kind: ["In person or by video?", "How would you like to talk?"], where: ["At the property with your agent", "We will agree where with you"],
+    note: ["We will contact you to confirm the viewing.", "We will contact you to confirm the appointment."], send: ["Request a viewing", "Request an appointment"]};
 
   // Agents, days and times are filled in once the availability arrives.
   const formHtml = (home, chosen, PUB) => { const say = k => `<span data-say="${k}">${SAY[k][home || chosen ? 0 : 1]}</span>`;
@@ -30,7 +30,7 @@
         <small class="hint">Only have a question? Call ${CALL}: there is no need to book a time.</small></div>`}
     <p class="hint" data-viewing-summary role="status"></p>
     <p class="next-free" role="status"></p>
-    <div class="agents"><p class="hint" role="status">Loading available times…</p></div>
+    <div class="agents"><p class="hint" role="status">Loading free times…</p></div>
     <fieldset class="field"><legend>${say("kind")}</legend><div class="opts cards">
       ${choice("kind", "In person", icono("house") + words("In person", say("where")), " checked")}
       ${choice("kind", "Live video call", icono("video") + words("Live video call", "Ideal if you are not in Jersey"))}</div></fieldset>
@@ -93,12 +93,13 @@
     const paint = (want, why) => {
       if (!A) return;
       const n = negotiator(), pick = pickSlot(A.days, n.id, want), day = A.days.find(d => d.date === pick.date);
-      let any = false;
+      let any = false, none = false;
       for (const r of form.querySelectorAll("[name=date]")) {
         const free = freeTimes(A.days.find(d => d.date === r.value), n.id).length > 0;
-        any ||= free; r.disabled = !free; r.checked = r.value === pick.date;
+        any ||= free; none ||= !free; r.disabled = !free; r.checked = r.value === pick.date;
         r.setAttribute("aria-label", longDay(r.value) + (free ? "" : ", no free times"));
       }
+      $("[data-dashed]").textContent = any && none ? `Dashed days have no free times with ${tie(n.name)}.` : "";
       $(".times").innerHTML = day ? day.slots[n.id].map(s => choice("time", s.time, s.time,
         ` required${s.booked ? " disabled" : ""}${s.time === pick.time ? " checked" : ""} aria-label="${s.time}${s.booked ? ", booked" : ""}"`)).join("") : "";
       why ??= `with ${n.name}`;
@@ -118,7 +119,7 @@
       agents.innerHTML = `<fieldset class="field"><legend>Your agent</legend><div class="opts cards">${A.negotiators.map(n => { const t = teamOf(n);
         return choice("negotiator", n.id, (t ? portrait(t, true) : "") + words(esc(n.name), esc(t?.role || n.role || "")), ` data-name="${esc(n.name)}"${n === agent ? " checked" : ""}`); }).join("")}</div></fieldset>`;
       when.innerHTML = `<fieldset class="field"><legend>Day<span class="sr"> (required)</span></legend><div class="opts days">${A.days.map(({date: d}) =>
-        choice("date", d, `<small>${dayPart(d, {weekday: "short"})}</small><b class="num">${dayPart(d, {day: "numeric"})}</b><small>${dayPart(d, {month: "short"})}</small>`, " required")).join("")}</div></fieldset>
+        choice("date", d, `<small>${dayPart(d, {weekday: "short"})}</small><b class="num">${dayPart(d, {day: "numeric"})}</b><small>${dayPart(d, {month: "short"})}</small>`, " required")).join("")}</div><p class="hint" data-dashed></p></fieldset>
         <fieldset class="field"><legend>Time${away ? " in Jersey" : ""}<span class="sr"> (required)</span></legend><p class="hint" data-times role="status"></p><div class="opts times num"></div></fieldset>`;
       paint(want, why);
     };
@@ -129,7 +130,7 @@
       kept = {...chosen(), ...want};
       A = null; delete form.dataset.closed; btn.disabled = true; status.textContent = "";
       clearTimeout(summaryTimer); summary.textContent = first.textContent = "";
-      agents.innerHTML = '<p class="hint" role="status">Loading available times…</p>'; when.innerHTML = "";
+      agents.innerHTML = '<p class="hint" role="status">Loading free times…</p>'; when.innerHTML = "";
       const query = el.prop.value ? `?listing_id=${encodeURIComponent(el.prop.value)}` : "";
       return getJSON("/api/availability" + query).then(x => {
         if (request !== availabilityRequest || !here()) return;
@@ -177,9 +178,9 @@
       if (r?.ok) {
         const prop = PUB.find(p => p.id === sent.listing_id), own = yours(date, time), again = {...(home ? {prop: home.id} : {chosen: el.prop.value}), agent: n.name};
         done();
-        thanks(slot, {title: `Thank you, ${sent.name.trim()}.`, lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
-          facts: {[prop ? "Property" : "About"]: prop ? tie(prop.title) : "General enquiry or valuation",
-            When: `${longDay(date)}, ${time}${own || sent.kind !== "In person" ? " in Jersey" : ""}${own ? ` (${own} where you are)` : ""}`, [prop ? "Type" : "How"]: sent.kind},
+        thanks(slot, {title: "Thank you. We\u00a0have your request.", lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
+          facts: {[prop ? "Property" : "About"]: prop ? prop.title : "General enquiry or valuation",
+            When: `${longDay(date)}, ${time}${own || sent.kind !== "In person" ? " in Jersey" : ""}${own ? ` (${own} where you are)` : ""}`, How: sent.kind},
           reach: [sent.email.trim(), sent.phone?.trim()].filter(Boolean),
           who: [t || n], call: true, next: `<button class="btn ghost" type="button" data-again>Book another ${prop ? "viewing" : "time"}</button>`}, "h3");
         slot.querySelector("[data-again]").addEventListener("click", () => { bookViewing(slot, again, {PUB, TEAM, tsKey, tsReady});

@@ -662,9 +662,10 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Mon&nbsp;to&nbsp;Sat" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
   ${book ? `<section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay">${thisHome(p)}
     <h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
-    <p class="if-open before">Pick a day and a time. We will contact you to confirm it.</p>
+    <p class="if-open before"><span class="phrase">Pick a day and a time.</span> <span class="phrase">We will contact you to confirm it.</span></p>
     <p><span class="if-open">Or call </span><a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p>
-    ${homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
+    ${homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>`
+      : p.operation === "rent" && p.housingCategory === "qualified" && !isTrade(p) ? `<p class="hint before">This home is Qualified. Check that <a href="${RULES}#categories">your status lets you rent it</a> before you book.</p>` : ""}</div></div>
     <div class="body" id="detail-slot">${bookByPhone}</div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}${isSold(p)
       ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will be in touch.</p><p><a class="btn" href="/register">Register your search</a></p>`

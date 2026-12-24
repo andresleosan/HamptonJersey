@@ -227,7 +227,7 @@ async function publicSite(browser) {
   await page.click("#detail-slot button[type=submit]");
   assert.equal((await secondResponse).status(), 201, 'second available time is accepted');
   await page.waitForSelector("#detail-slot .confirm");
-  assert.match(await page.textContent("#detail-slot .confirm"), /Thank you, Jane Le Brocq\.[\s\S]*Joshua Franco will contact you[\s\S]*Trinity rental/);
+  assert.match(await page.textContent("#detail-slot .confirm"), /Thank you\. We\shave your request\.[\s\S]*Joshua Franco will contact you[\s\S]*Trinity rental/);
   assert.deepEqual(JSON.parse(d1("SELECT listing_id, negotiator_id, date, time FROM viewing_requests WHERE name = 'Jane Le Brocq'"))[0].results,
     [{listing_id: "HE-R002", negotiator_id: +second.negotiator, date: second.date, time: second.time}]);
   // Booking another: the time Jane asked for shows as booked, with no one's details.
@@ -2105,7 +2105,7 @@ async function viewingAvailability(browser) {
   await slots.nth(1).locator('[data-start]').fill('14:00'); await slots.nth(1).locator('[data-end]').fill('16:00');
   await next.click();
   await form.locator('[data-must="budget"]').check();
-  assert.match(await form.locator('#budget-limit').textContent(),/£2,000 per month to rent; £500,000 to buy/);
+  assert.match(await form.locator('label:has([data-must="budget"])').textContent(),/£2,000 a month to rent or £500,000 to buy/);
   await next.click();
   await form.locator('[name="name"]').fill('REG17 Local Test');
   await form.locator('[name="email"]').fill('reg17-e2e@example.test');

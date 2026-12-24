@@ -55,7 +55,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.waitForFunction(() => !document.querySelector(".owner-form button").disabled);
       await form.getByRole("button", { name: "Ask for a free valuation" }).focus(); await page.keyboard.press("Enter");
       assert.ok(await page.evaluate(() => { const l = document.activeElement, r = l.getBoundingClientRect(); return l.matches(".form-errors") && r.top >= 0 && r.bottom <= innerHeight; }), "the list is seen and has the focus");
-      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter your email address", "Enter your phone number"]);
+      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose Sell or Let", "Enter your name", "Enter your email address", "Enter your phone number"]);
       await page.shot("valuations-errors");
       const email = `Owner-${width}@example.test`;
       await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); // its first link
@@ -72,7 +72,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.shot("valuations-filled");
       const answer = page.waitForResponse(r => r.url().endsWith("/api/owner-requests"));
       await page.keyboard.press("Enter"); assert.equal((await answer).status(), 201);
-      await page.getByRole("heading", { name: "Thank you, Keyboard Owner." }).waitFor(); await page.shot("valuations-sent");
+      await page.getByRole("heading", { name: "Thank you. We have your request." }).waitFor(); await page.shot("valuations-sent");
       assert.ok(await page.evaluate(() => document.activeElement.matches(".confirm")), "the thanks are read out");
       assert.match(await page.locator(".confirm .facts").innerText(), /12 Example Road, St Helier/);
       const [row] = sql(`SELECT o.id,name,phone,email,address,operation,valuation_requested,privacy_version,status,e.data,n.title FROM owner_requests o
@@ -124,7 +124,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       assert.deepEqual([await page.locator("h1").textContent(), await book.locator("[name=date]:checked, [name=time]:checked").count()], ["Contact Hampton Estates Jersey", 0]);
       await book.locator(".ts").scrollIntoViewIfNeeded(); await page.waitForFunction(() => window.widget);
       assert.equal(await page.evaluate(() => window.widgetSize), width === 320 ? "compact" : "normal"); assert.ok(await fits(page));
-      await book.getByRole("button", { name: "Request appointment" }).click();
+      await book.getByRole("button", { name: "Request an appointment" }).click();
       assert.deepEqual(await book.locator(".form-errors li").allTextContents(), ["Choose a day", "Enter your name", "Enter your email address"]);
       assert.ok(await page.evaluate(() => document.activeElement.matches(".form-errors"))); await page.shot("viewing-errors");
       if (width === 1280) {
@@ -132,7 +132,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
         await book.locator("[name=name]").fill("Viewer"); await book.locator("[name=email]").fill("viewer@example.test");
         await page.shot("viewing");
         const booked = page.waitForResponse(r => r.url().endsWith("/api/viewings"));
-        await book.getByRole("button", { name: "Request appointment" }).click(); assert.equal((await booked).status(), 201);
+        await book.getByRole("button", { name: "Request an appointment" }).click(); assert.equal((await booked).status(), 201);
         const [v] = sql("SELECT v.id FROM viewing_requests v JOIN events e ON e.entity_type='viewing' AND e.entity_id=CAST(v.id AS TEXT) AND e.type='viewing.requested' WHERE v.email='viewer@example.test'");
         // Where the team reads the three.
         const { signSession, COOKIE } = await import("../server/auth.js");

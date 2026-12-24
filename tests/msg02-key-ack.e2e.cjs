@@ -43,13 +43,13 @@ const BASE = process.env.BASE;
         assert.ok(replacementRead, 'a replacement chat is read after the acknowledgement');
         assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem('hampton-chat')).key.startsWith('B')));
       } else {
-        await dialog.getByText(/Your message was accepted/).waitFor();
+        await dialog.getByText(/We have your message/).waitFor();
         if (state === 'ended') {
           assert.equal(await page.evaluate(() => localStorage.getItem('hampton-chat')), null);
-          assert.ok(await dialog.getByText(/chat is no longer available/i).isVisible());
+          assert.ok(await dialog.getByText(/This chat has ended, so we will reply by email or phone/).isVisible());
         } else {
           assert.equal(await dialog.getByLabel('Your message').inputValue(), '');
-          assert.ok(await dialog.getByText(/couldn't refresh/i).isVisible());
+          assert.ok(await dialog.getByText(/The chat is slow to load; trying again/).isVisible());
           assert.notEqual(await page.evaluate(() => localStorage.getItem('hampton-chat')), null);
         }
       }
