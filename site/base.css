@@ -139,7 +139,7 @@ a.num, p a[href^="tel:"], time { white-space: nowrap; }
 .logo svg { flex: none; height: 56px; width: auto; max-width: none; }
 nav.main { display: flex; gap: clamp(18px, 2vw, 36px); }
 nav.main a, .tel, .nav-cta, .menu-btn { display: inline-flex; align-items: center; min-height: var(--hit); font-size: 1.0625rem; font-weight: 500; white-space: nowrap; }
-nav.main [aria-current] { text-decoration: underline 2px; text-underline-offset: .35em; }
+.top [aria-current] { text-decoration: underline 2px; text-underline-offset: .35em; }
 nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .menu-btn { gap: 10px; padding: 0; border: 0; background: none; cursor: pointer; }
 .menu-btn i { width: 20px; height: 9px; border: solid currentColor; border-width: 2px 0; }

@@ -4,6 +4,7 @@
 .page-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s2) 0; padding: clamp(6px, 1vw, 20px) 0 var(--s2); }
 .page-head h1 { grid-column: 1 / -1; padding-inline: var(--m); max-width: 19em; font-weight: var(--weight-name); font-size: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
 @media (min-width: 600px) { .phrase { display: inline-block; } } /* a title breaks after its colon before anywhere else */
+.ours { white-space: nowrap; }
 .page-head .lead { grid-column: 2; grid-row: 2; max-width: 34em; padding: 0 var(--m) 0 var(--s2); }
 .page-head .byline { grid-column: 1; grid-row: 2; padding: 0 var(--s1) 0 var(--m); font-size: var(--size-hint); display: grid; gap: 6px; align-content: start; }
 .page-head .btns { grid-column: 2; padding: 0 var(--m) 0 var(--s2); }
@@ -13,6 +14,17 @@
 .toc h2, .contact-box h2 { font-weight: 600; font-size: var(--size-data); padding-bottom: 8px; }
 .toc a { display: flex; align-items: center; min-height: 46px; padding: 7px 0 8px; border-top: 1px solid var(--rule); font-size: var(--size-data); line-height: 1.25; text-decoration: none; }
 .toc a:hover { text-decoration: underline 1px; text-underline-offset: .22em; }
+.toc summary { display: flex; align-items: center; justify-content: space-between; min-height: var(--field); border-block: 1px solid var(--rule); font-weight: 600; font-size: var(--size-text); cursor: pointer; list-style: none; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc details[open] summary { border-bottom: 0; }
+.toc details[open] .icon { rotate: 180deg; }
+/* one title at a time: the one that opens the list, or the one over a list always open */
+.toc:has(details) h2 { display: none; }
+@media (min-width: 900px) { @supports selector(::details-content) {
+  .toc summary { display: none; }
+  .toc:has(details) h2 { display: block; }
+  .toc details::details-content { content-visibility: visible; }
+} }
 /* the part being read, marked by the browser itself while the list stays in view; one that does not know how shows the same list */
 @media (min-width: 900px) { .toc ul { scroll-target-group: auto; } .toc a:target-current { font-weight: 600; } }
 @media (max-height: 859px) { .stay:has(.toc li:nth-child(9)) { position: static; } } /* a long list would not fit on the screen */
@@ -21,13 +33,16 @@
 .copy > section:first-child { padding-top: 0; }
 .copy > section + section { border-top: 1px solid var(--rule); }
 .copy h2 { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; max-width: 20em; }
+.copy .ledger { margin-top: var(--s1); }
+.copy .ledger li:last-child { border-bottom: 0; } /* the line of the next part is near */
 .copy > section:target > h2 { color: var(--here); } /* where the list of contents has just led */
 .copy h2 a { text-decoration-thickness: 1px; text-underline-offset: .12em; }
-.copy :is(p, ul, ol:not(.steps)) { max-width: var(--column); margin-top: 1em; }
+.copy :is(p, ul:not([class]), .sources ol) { max-width: var(--column); margin-top: 1em; }
+.copy .ledger p { margin: 0; }
 .copy .answer { max-width: 34em; margin-top: 18px; font-size: var(--size-lead); line-height: 1.42; letter-spacing: -.006em; text-wrap: pretty; }
-.copy ul > li, .copy .sources ol > li { position: relative; padding-left: 1.4em; }
-.copy ul > li + li, .copy .sources li + li { margin-top: .5em; }
-.copy ul > li::before { content: ""; position: absolute; left: 0; top: .74em; width: .7em; border-top: 2px solid var(--here); }
+.copy ul:not([class]) > li, .copy .sources ol > li { position: relative; padding-left: 1.4em; }
+.copy ul:not([class]) > li + li, .copy .sources li + li { margin-top: .5em; }
+.copy ul:not([class]) > li::before { content: ""; position: absolute; left: 0; top: .74em; width: .7em; border-top: 2px solid var(--here); }
 .copy .sources ol { counter-reset: source; font-size: var(--size-data); }
 .copy .sources ol > li { counter-increment: source; }
 .copy .sources ol > li::before { content: counter(source); position: absolute; left: 0; color: var(--soft); }
@@ -38,12 +53,75 @@
 .copy .table + p { margin-top: 14px; font-size: var(--size-data); } /* its source: never larger than the table */
 .copy table { font-variant-numeric: tabular-nums; }
 .copy thead th { text-wrap: balance; }
-.copy table:has(.num):not(:has(th:nth-child(3))) { max-width: 26rem; } /* a name and its figure stay close */
+/* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. */
+.copy a[href^="http"]::after, .friday a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .42em; background: var(--soft); mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23000' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+
+.copy a small, .friday a small { font-size: .8125rem; }
+
+/* what a guide comes down to: a figure and what it means, each leading to its part */
+.minute { margin-top: var(--s1); }
+.minute li { border-top: 1px solid var(--rule); }
+.minute a { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 4px 28px; align-items: baseline; padding: 14px 0 18px; text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
+.minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); }
+.minute a:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
+
+/* what we are selling or letting now */
+.on-offer li { border-top: 1px solid var(--rule); }
+.now .on-offer li:last-child { border-bottom: 1px solid var(--rule); } /* in the text, the line of the next part is near */
+.on-offer a { display: grid; grid-template-columns: 8em minmax(0, 1fr) auto; gap: 2px 20px; align-items: baseline; padding: 14px 0 16px; text-decoration: none; }
+.on-offer b { font-weight: 500; font-size: var(--size-title); line-height: 1.15; letter-spacing: -.02em; }
+.on-offer a:hover b { text-decoration: underline 2px; text-underline-offset: .16em; }
+.on-offer .where { color: var(--soft); font-size: var(--size-data); }
+.now .on-offer + p { margin-top: 18px; }
+.copy .label { margin-top: var(--s2); padding-bottom: 12px; font-weight: 600; font-size: var(--size-data); }
+
+/* residence, on a scale of years */
+.ladder { display: flex; gap: 2px; margin-top: var(--s1); }
+.ladder li { flex: var(--w) 1 0; min-width: 0; padding-top: 12px; border-top: 10px solid var(--here); font-size: var(--size-data); line-height: 1.3; text-align: right; }
+.ladder li:first-child { border-color: var(--chart-lit); }
+.ladder li:nth-child(2) { border-color: color-mix(in srgb, var(--chart-lit), var(--here)); }
+.ladder b { display: block; font-weight: 500; font-size: var(--size-title); letter-spacing: -.02em; }
+
+/* yes, partly, no: a square full, half full or empty beside the words */
+.mark { position: relative; display: block; padding-left: 1.3em; }
+.mark::before { content: ""; position: absolute; left: 0; top: .34em; width: .72em; height: .72em; border: 1.5px solid var(--here); }
+.mark.yes::before { background: var(--here); }
+.mark.part::before { background: linear-gradient(to right, var(--here) 50%, transparent 50%); }
+
+/* amounts of one table as bars, each with its figure at the end */
+.bar { display: flex; align-items: center; gap: 12px; white-space: nowrap; }
+.bar::before { content: ""; flex: none; width: calc(var(--w) * (100% - 6.5em)); height: 1.15em; background: var(--here); }
+.copy td:has(.bar)::before { content: none; }
+.copy table:has(.bar) tbody th { width: 11em; }
+.copy .whole::after { content: ".0"; visibility: hidden; }
+.copy table:has(.whole) tbody th { white-space: nowrap; }
+.copy .none { color: var(--soft); }
+
+/* ---------- the stamp duty calculator: the sea comes in between the text and its tables ---------- */
+.duty { container-type: inline-size; margin: var(--s2) calc(-1 * var(--m)) var(--s2) calc(-1 * var(--s2)); padding: var(--s2) var(--m) var(--s2) var(--s2); }
+.duty-ask { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); gap: 24px 28px; align-items: end; margin-top: var(--s1); }
+.duty-price span { display: block; margin-bottom: 8px; font-weight: 500; }
+.duty-price { position: relative; display: block; }
+.duty-price::after { content: "£"; position: absolute; left: 16px; bottom: 0; line-height: 72px; font-size: var(--size-heading); color: var(--ink); }
+.duty-price input { width: 100%; height: 72px; padding: 0 14px 4px calc(16px + var(--size-heading) * .68); border: 0; border-radius: 0; background: var(--white); color: var(--ink); font-size: var(--size-heading); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.duty-price input:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+.duty-answer { margin-top: var(--s2); }
+.duty p.duty-sum { max-width: none; margin: 0; white-space: nowrap; }
+.duty-sum .lead { white-space: normal; }
+.duty-sum b { display: block; margin-left: -.03em; font-weight: var(--weight-name); font-size: min(17.5cqw, 165cqw / var(--n), 13rem); line-height: .86; letter-spacing: -.03em; }
+.duty-sum .lead { display: block; margin-top: 16px; }
+.duty-bands { margin-top: var(--s1); font-size: var(--size-data); }
+.duty-bands li { display: grid; grid-template-columns: minmax(0, 1fr) 5em 7em; gap: 0 12px; padding: 11px 0 12px; border-top: 1px solid var(--rule); }
+.duty-bands li:last-child { border-bottom: 1px solid var(--rule); }
+.duty-bands b { text-align: right; }
 
 .steps { counter-reset: step; margin-top: var(--s1); }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 14px 0 16px; border-top: 1px solid var(--rule); font-size: var(--size-title); font-weight: 500; line-height: 1.18; letter-spacing: -.018em; text-wrap: pretty; }
 .steps li:last-child { border-bottom: 1px solid var(--rule); }
 .steps li::before { content: counter(step); color: var(--here); }
+/* the same three or more steps beside two portraits, smaller */
+.people .steps { width: 100%; margin: 0; }
+.people .steps li { font-size: var(--size-text); font-weight: 400; letter-spacing: 0; line-height: 1.4; padding: 11px 0 12px; }
 .binding { max-width: 34em; margin-top: var(--s2); }
 .copy .binding p:first-child { max-width: none; margin: 0; }
 
@@ -51,6 +129,7 @@
 .cta-band > :first-child { padding: 0 var(--s1) 0 var(--m); }
 .cta-band > :last-child { padding: 0 var(--m) 0 var(--s2); }
 .cta-band .lead { margin-bottom: 22px; }
+.cta-band .who { display: flex; flex-wrap: wrap; gap: 16px 36px; margin-bottom: 20px; }
 
 /* ---------- /sell ---------- */
 .page-head.pictured { grid-template: "crumbs photo" auto "say photo" 1fr "name name" auto / minmax(0, 1fr) minmax(0, 2fr); gap: 0; padding-top: 0; }
@@ -69,12 +148,14 @@
 .cover-maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .cover-ask { padding: var(--s2) var(--s1) var(--s2) var(--m); display: flex; flex-direction: column; gap: 22px; }
 .parish-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
-.parish-pick label { position: relative; display: block; border-top: 1px solid var(--rule); cursor: pointer; }
-.parish-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.parish-pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
-.parish-pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
-.parish-pick input:checked + span { background: var(--blue); color: var(--white); margin-inline: -10px; padding-inline: 10px; }
-.parish-pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
+/* one of several, in ruled lines: here and in the calculator */
+.pick label { position: relative; display: block; border-top: 1px solid var(--rule); cursor: pointer; }
+.pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
+.pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
+.pick input:checked + span { background: var(--here); color: var(--here-fg); margin-inline: -10px; padding-inline: 10px; }
+.duty .pick input + span { margin: 0; padding-inline: 14px; }
+.pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
 .cover { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: var(--s1) var(--m) var(--s1) var(--s1); min-height: min(860px, 96svh); }
 .cover .island { width: 88%; margin: var(--s1) auto; }
 .cover-name { font-size: clamp(1.75rem, calc(94cqw / var(--w, 6.6)), 19cqw); font-weight: var(--weight-name); line-height: .92; letter-spacing: -.035em; overflow-wrap: anywhere; }
@@ -85,14 +166,15 @@
 .friday .split > * { padding-block: 0; }
 
 /* ---------- /contact: the telephone is the headline ---------- */
-.call-us { display: grid; grid-template: "crumbs isle" auto "say isle" 1fr "phone phone" auto / minmax(0, 1fr) minmax(0, 1fr); }
+.call-us { display: grid; grid-template: "crumbs isle" auto "say isle" 1fr "phone phone" auto "email email" auto / minmax(0, 1fr) minmax(0, 1fr); }
 .call-us .crumbs { grid-area: crumbs; }
 .call-us .say { grid-area: say; align-self: center; display: grid; gap: 20px; justify-items: start; padding: var(--s1) var(--s1) var(--s2) var(--m); }
 .call-us .island { grid-area: isle; padding: var(--s1) var(--m) 0 0; }
 .call-us .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
 .call-us .island text { font-size: 27px; letter-spacing: -.02em; text-anchor: end; }
-.phone-name { grid-area: phone; min-height: var(--hit); padding: 0 var(--m) clamp(22px, 2.4vw, 48px); font-size: calc((100vw - 2 * var(--m)) / 6.4); font-weight: var(--weight-name); line-height: .95; letter-spacing: -.045em; text-decoration: none; margin-left: -.03em; }
+.phone-name { grid-area: phone; min-height: var(--hit); padding: 0 var(--m) clamp(8px, 1vw, 20px); font-size: calc((100vw - 2 * var(--m)) / 6.4); font-weight: var(--weight-name); line-height: .95; letter-spacing: -.045em; text-decoration: none; margin-left: -.03em; }
 .phone-name:hover { text-decoration: underline .03em; text-underline-offset: .1em; }
+.email-name { grid-area: email; padding: 0 var(--m) clamp(26px, 2.6vw, 52px); font-size: clamp(1rem, (100vw - 2 * var(--m)) / 16.5, var(--size-heading)); letter-spacing: -.02em; overflow-wrap: anywhere; }
 
 /* ---------- privacy ---------- */
 .legal-page h2 { margin-top: 2em; font-weight: 500; font-size: var(--size-title); line-height: 1.15; letter-spacing: -.018em; }
@@ -105,9 +187,13 @@
   .page-grid > .side { display: contents; }
   .page-grid .stay { display: contents; }
   .toc { padding: 0 var(--m) var(--s2); background: var(--blue); color: var(--white); }
-  .land + .page-grid .toc { padding-top: 24px; }
+  .land + .page-grid .toc { padding-block: 24px; }
   .toc a { font-size: var(--size-text); }
-  .contact-box { order: 3; padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
+  .contact-box { display: none; } /* the number is in the header, at the end of the page and in the footer */
+  .stay > .voice { padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
+  .now > .side { padding-bottom: 0; }
+  .now > .body { padding-top: 20px; }
+  .duty { margin-inline: calc(-1 * var(--m)); padding-inline: var(--m); }
   .cta-band { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .cta-band > :is(:first-child, :last-child) { padding-inline: var(--m); }
   .page-head.pictured { gap: 0; padding-bottom: var(--s2); }
@@ -128,14 +214,27 @@
   .call-us .island { padding: 24px var(--m); order: 3; }
   .phone-name { padding-bottom: 8px; }
 }
-@media (scripting: none) { #cover-field, .cover-where { display: none; } } /* nobody would write them */
-@media (max-width: 599px) { .steps li { grid-template-columns: 1.6em minmax(0, 1fr); } }
-@media (max-width: 374px) { .copy .num { padding-left: 4px; } } /* four columns of prices fit */
+@media (scripting: none) { #cover-field, .cover-where, .duty { display: none; } } /* nobody would write them; the tables answer */
+@media (max-width: 599px) {
+  .steps li { grid-template-columns: 1.6em minmax(0, 1fr); }
+  .minute a, .duty-ask { grid-template-columns: minmax(0, 1fr); }
+  .on-offer a { grid-template-columns: minmax(0, 1fr); }
+  .ladder { flex-direction: column; gap: 14px; margin-top: 20px; }
+  .ladder li { flex: none; width: calc(4% * var(--n)); text-align: left; white-space: nowrap; }
+  .mark { display: inline; padding: 0; }
+  .mark::before { position: static; display: inline-block; margin-right: .5em; }
+  .duty-bands li { grid-template-columns: minmax(0, 1fr) 3.6em 5em; gap: 0 8px; }
+}
+@media (max-width: 374px) { .copy :is(td, th).num { padding-left: 4px; } } /* four columns of prices fit */
 /* a phone at 200 %: the longest word of a title fits, and the tables of figures stack like the others */
 @media (max-width: 319px) {
   .page-head:not(.pictured) h1 { font-size: 1.75rem; }
   .copy h2, .ledger :is(h2, h3) { font-size: 1.5rem; }
+  .ours { white-space: normal; }
   .parish-pick { grid-template-columns: minmax(0, 1fr); }
+  .duty .pick input + span { padding-block: 9px; }
+  .duty-bands li { grid-template-columns: minmax(0, 1fr) auto; }
+  .duty-bands li > :first-child { grid-column: 1 / -1; }
   .copy table, .copy table :is(caption, tbody, tr, th, td) { display: block; }
   .copy thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .copy tr { padding: 12px 0 13px; border-top: 1px solid var(--rule); }
@@ -148,10 +247,12 @@
   .page-head h1, .phone-name { font-size: 24pt; }
   .copy > section { padding: 6mm 0 3mm; }
   .copy > section + section { border-top: 0; }
-  .copy .heading { break-after: avoid; }
+  .copy :is(h2, h3) { break-inside: avoid; break-after: avoid; }
+  .copy a[href^="http"]::after, .friday a[href^="http"]::after { content: none; }
+  .copy .sources a[href^="http"]::after { content: " " attr(href); padding: 0; background: none; mask: none; }
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .pictured .say { padding-top: 4mm; }
   .friday { padding: 6mm 0; }
   .friday .split { margin: 0; }
-  .cta-band, .contact-box, .cover-maker, .friday-word, .call-us .island { display: none; }
+  .page-grid > .side, .cta-band, .cover-maker, .duty, .friday-word, .call-us .island { display: none; }
 }

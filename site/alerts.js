@@ -6,7 +6,8 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
   let a;
   try { const r = await fetch("/api/saved-searches/availability", { cache: "no-store" }); if (!r.ok) throw Error(); a = await r.json(); }
   catch { a = { available: false }; }
-  if (!a.available) { wrap.innerHTML = '<p class="notice" role="status">Property alerts are not available yet. Please <a href="/register">register your search</a> instead.</p>'; return; }
+  if (!a.available) { wrap.closest("article")?.querySelectorAll(".lead, .copy").forEach(e => e.remove()); // they promise what is not there yet
+    wrap.innerHTML = '<p class="notice" role="status">Property alerts are not available yet. Please <a href="/register">register your search</a> instead.</p>'; return; }
   const boxes = (name, list) => `<div class="opts tiles">${list.map(([v, l]) => `<label><input type="checkbox" name="${name}" value="${esc(v)}"><span>${esc(l)}</span></label>`).join("")}</div>`;
   const o = a.options;
   wrap.innerHTML = `<form class="form alerts-form" novalidate>

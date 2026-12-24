@@ -94,6 +94,13 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Datos | `<dl class="facts">`; tablas con `caption` y `th scope`. `.stack` en las de palabras; las de cifras siguen siendo tablas | |
 | Personas | `.people`, `.people-say`, `.person`; `.agent-mini` | |
 | Avisos | `.notice`, `.confirm`, `.empty` | |
+| Elegir una entre varias, en rayas | `.pick`: `input + span`. Las parroquias de `/sell` y la calculadora | |
+| Lo que vendemos o alquilamos hoy | `onOffer(homes)`: lugar, nombre y precio, sin fotos | |
+| Una guía en un minuto | `inOneMinute([[parte, cifra, qué significa], …])`, lo primero de cada guía | Cifras que la guía no explique |
+| Fuente | `src(clave, texto)`: enlaza al documento con su nombre corto y dice si es PDF. La flecha de los enlaces que salen de la web la pone `content.css` | «Government of Jersey» como texto de dos fuentes distintas |
+| Índice | `toc` corto (una a tres palabras) en cada apartado. En el teléfono es una línea que se abre | `index: false` en una página corta |
+| Calculadora | `dutyCalculator(pages)`, de `site/duty.js`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
+| Cierre | `band`: una acción y el teléfono; `who`, el retrato de quien atiende | `who` si la página ya enseña a los dos arriba |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
 | Página o casa que ya no está | `.lost` | |
