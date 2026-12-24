@@ -110,7 +110,7 @@
   .hero, .index, .parishes { display: block; columns: 1; }
   .hero .ph { height: 80mm; aspect-ratio: auto; }
   .hero .btn, .index .chart, .parishes .yours, .latest-say, #team .btn { display: none; }
-  .parishes > li { break-inside: avoid; }
+  .parishes > li { display: flow-root; break-inside: avoid; } .parishes h3 { float: left; width: 6.4em; } .parishes > li > ul { margin-left: 9.2em; } /* a grid broken by the end of a sheet prints one row over another */
   .latest { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 var(--gap); padding: 0 0 6mm; } /* the four in a line */
   .latest-row { display: contents; }
   .latest .card { grid-area: auto !important; margin: 0 !important; } .latest .card > :not(.ph) { padding-inline: 0 2mm !important; } .latest .parish { font-size: 15pt; }

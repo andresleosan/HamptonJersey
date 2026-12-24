@@ -412,6 +412,6 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .foot-place { display: block; height: auto; margin: 0; padding: 0; } .office { width: auto; font-size: 14pt; letter-spacing: 0; }
   .people { grid-template-columns: repeat(2, 1fr); padding: 4mm 0; } .people-say { grid-column: 1 / -1; } .portrait { width: 35mm; }
   .ink { background: none; } .ink img { mix-blend-mode: normal; }
-  h1, h2, h3 { break-after: avoid; } figure, tr, .card, .facts > div { break-inside: avoid; }
+  h1, h2, h3 { break-after: avoid; } figure, tr, .card, .foot, .facts > div { break-inside: avoid; }
   .sources a[href^="http"]::after { content: " " attr(href); overflow-wrap: anywhere; }
 }
