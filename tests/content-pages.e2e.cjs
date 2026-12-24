@@ -81,7 +81,8 @@ const broken = root => {
     }
     await page.setViewportSize({ width: 1280, height: 900 });
     // The bar of parts stays in sight and says which one is being read.
-    await page.goto(BASE + "sell"); await page.locator(".parts a", { hasText: "Costs" }).click();
+    await page.goto(BASE + "sell"); // By its place on the screen: WebKit's isVisible() takes a closed <details> for hidden, and here its names are always in sight.
+    const costs = await page.locator(".parts li a", { hasText: "Costs" }).evaluate(a => { a.scrollIntoView({ block: "center", behavior: "instant" }); const r = a.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }); await page.mouse.click(...costs);
     await page.waitForFunction(() => document.querySelector(".parts [aria-current]")?.textContent === "Costs");
     assert.deepEqual(await page.evaluate(() => [Math.round(document.querySelector(".parts").getBoundingClientRect().top), document.querySelector("#costs h2").getBoundingClientRect().top > 60]), [0, true]);
     console.log("content pages e2e OK");
