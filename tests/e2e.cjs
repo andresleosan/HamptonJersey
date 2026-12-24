@@ -442,6 +442,18 @@ async function listingUrls(browser) {
   await page.goto(BASE + "#/p/HE-R001");
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(page.url(), BASE + "p/HE-R001");
+  // A link to a section of a listing opens on it and stays; a home page section asked for there still goes home.
+  await page.goto("about:blank");
+  await page.goto(BASE + "p/HE-R001#mortgage");
+  await page.waitForSelector("#app[data-ready]", {state: "attached"});
+  const onMortgage = p => p.waitForFunction(() => { const {top} = document.querySelector("#mortgage").getBoundingClientRect();
+    return top >= document.querySelector("header").getBoundingClientRect().bottom && top < innerHeight / 2; });
+  await onMortgage(page);
+  assert.equal(page.url(), BASE + "p/HE-R001#mortgage");
+  await page.goto("about:blank");
+  await page.goto(BASE + "p/HE-R001#team");
+  await page.waitForSelector("#team h2");
+  assert.equal(page.url(), BASE + "#team");
   assert.deepEqual(page.errors, []);
 
   // 360px phone: Share and WhatsApp side by side, no sideways scroll.
@@ -453,6 +465,10 @@ async function listingUrls(browser) {
   assert.ok(boxes[0][2] === boxes[1][2] && boxes.every(([l, rt]) => l >= 0 && rt <= 360), JSON.stringify(boxes));
   await phone.$eval(".share", el => el.scrollIntoView({block: "center", behavior: "instant"}));
   await shot(phone, "listing-share-360", {fullPage: false});
+  await phone.goto("about:blank");
+  await phone.goto(BASE + "p/HE-R001#mortgage");
+  await phone.waitForSelector("#app[data-ready]", {state: "attached"});
+  await onMortgage(phone);
   await shot(phone, "listing-360-full");
   assert.deepEqual(phone.errors, []);
   await ctx.close();
