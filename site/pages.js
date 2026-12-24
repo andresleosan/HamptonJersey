@@ -61,9 +61,17 @@ const sizeOf = f => [f?.width, f?.height].every(n => Number.isInteger(n) && n > 
 const copySize = (size, side) => size.map(n => Math.round(n * Math.min(1, side / Math.max(...size))));
 // Stamp duty on a home in Jersey that will be the buyer's main home, 2026: [from this price, % on the part above it]. Land
 // transaction tax has the same bands. tests/server/home-duty.test.mjs checks them against the guide's table and the law's totals.
+// kind: "main", "first" for a first-time buyer, or "other" for a home that will not be their main one (2 points more in each band,
+// the law's paragraph 2B). A first-time buyer has two bands up to £600,000 (item 13(b)); from there the relief shrinks, and is
+// gone at £700,000. The law counts every £100 or part of it.
 const HOME_DUTY = [[0, 0.5], [50e3, 1.5], [300e3, 2], [500e3, 3], [700e3, 3.5], [1e6, 4.5], [1.5e6, 5.5], [2e6, 7.5], [3e6, 10], [6e6, 11]];
-const homeDuty = price => HOME_DUTY.reduce((sum, [from, rate], i) =>
-  sum + Math.max(0, Math.min(price, HOME_DUTY[i + 1]?.[0] ?? Infinity) - from) * rate / 100, 0);
+const dutyBands = (price, kind = "main") => {
+  const value = Math.ceil(price / 100) * 100, bands = kind === "first" && price <= 600e3 ? [[0, 0], [350e3, 1]] : HOME_DUTY.map(([from, rate]) => [from, rate + (kind === "other" ? 2 : 0)]);
+  return bands.map(([from, rate], i) => ({from, to: Math.min(value, bands[i + 1]?.[0] ?? Infinity), rate})).filter(b => b.to > b.from)
+    .map(b => ({...b, duty: (b.to - b.from) * b.rate / 100}));
+};
+const dutyRelief = (price, kind) => kind === "first" && price > 600e3 && price < 700e3 ? 8500 - (price - 600e3) * 0.085 : 0;
+const homeDuty = (price, kind) => dutyBands(price, kind).reduce((sum, b) => sum + b.duty, 0) - dutyRelief(price, kind);
 
 // ---------- data: validate before anything reaches the HTML ----------
 const arr = v => (Array.isArray(v) ? v.filter(x => typeof x === "string") : []);
@@ -441,7 +449,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`}`;
 }
 
-const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
+const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, dutyBands, dutyRelief, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
   card, gridHtml, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);

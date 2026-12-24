@@ -102,6 +102,14 @@ test("updated is a real date, not in the future, and the one shown and in dateMo
   assert.equal(longDate("2026-12-23"), "23 December 2026");
 });
 
+test("«Jersey, Channel Islands» is said once, at the top: enough not to be taken for New Jersey", () => {
+  for (const p of FIXED.filter(p => /Service|AboutPage|Article|CollectionPage/.test(p.type))) {
+    const d = doc(p);
+    assert.equal(d.querySelector("main").textContent.split("Jersey, Channel Islands").length, 2, p.path);
+    assert.match(d.querySelector(".page-head").textContent, /Jersey, Channel Islands/, p.path);
+  }
+});
+
 test("internal links and anchors exist, and every page is linked from another", () => {
   const paths = new Set(["/", "/properties", ...PAGES.map(p => p.path)]), linked = new Set();
   const ids = Object.fromEntries(PAGES.map(p => [p.path, new Set([...doc(p).querySelectorAll("[id]")].map(e => e.id))]));
@@ -117,15 +125,16 @@ test("internal links and anchors exist, and every page is linked from another", 
   for (const p of PAGES) assert.ok(linked.has(p.path), `nothing links to ${p.path}`);
 });
 
-test("every source listed is cited in the text, over https", () => {
+test("every source listed is cited in the text, and every one cited is listed, over https", () => {
+  const known = Object.fromEntries(Object.entries(SOURCES).map(([k, [, url]]) => [url, k]));
   for (const p of PAGES) {
-    const d = doc(p);
-    for (const li of d.querySelectorAll(".sources li")) assert.ok(d.querySelector(`main a[href="#${li.id}"]`), `${p.path} lists ${li.id} without citing it`);
+    const d = doc(p), keys = as => [...new Set(as.map(a => known[a.getAttribute("href")]).filter(Boolean))].sort();
+    if (d.querySelector(".sources")) assert.deepEqual(keys([...d.querySelectorAll("a")].filter(a => !a.closest(".sources ol"))), keys([...d.querySelectorAll(".sources li a")]), p.path);
     if (d.querySelector(".sources")) assert.match(d.querySelector(".sources").textContent, /[Cc]hecked \d+ \w+ 20\d\d\./, p.path);
   }
   for (const [k, [name, url]] of Object.entries(SOURCES)) {
     assert.ok(name && url.startsWith("https://"), k);
-    assert.ok(PAGES.some(p => p.html.includes(`id="src-${k}"`)), `${k} is not used`);
+    assert.ok(PAGES.some(p => p.html.includes(`href="${url}"`)), `${k} is not used`);
   }
 });
 
@@ -172,8 +181,8 @@ test("head: canonical, unique description and JSON-LD by the organisation", asyn
     if (p.type === "Article") {
       assert.deepEqual(graph[0].author, agency);
       assert.ok(graph[0].datePublished === p.published && p.published <= p.updated, p.path);
-      const shown = doc(p).querySelectorAll(".byline time")[1];
-      assert.deepEqual([shown.getAttribute("datetime"), shown.textContent], [p.published, longDate(p.published)], "and it is shown");
+      const shown = [...doc(p).querySelectorAll(".byline time")].map(t => t.getAttribute("datetime"));
+      assert.deepEqual(shown, [...new Set([p.updated, p.published])], "and it is shown, once if it is the same day");
     }
     if (p.type === "Service") assert.deepEqual(graph.find(n => n["@type"] === "Service").provider, agency);
     assert.ok(graph.some(n => n["@type"] === p.type), p.path);
@@ -262,6 +271,21 @@ test("/sell opens with the photo of a home for sale; without one, or without D1,
   assert.equal(none.textContent.replace(/\s+/g, " "), full.textContent.replace(/\s+/g, " "));
   t.mock.method(console, "error", () => {});
   assert.equal((await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })).querySelector(".ph"), null);
+});
+
+test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {
+  const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
+  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
+  live.DB.raw.prepare("UPDATE listings SET parish = 'St Helier', title = 'Café <b>Mar</b>' WHERE id = 'HE-C004'").run();
+  live.DB.raw.prepare("UPDATE listings SET availability = 'sold' WHERE id = 'HE-R002'").run();
+  const business = rows(await page(live, "/sell-a-business"));
+  assert.deepEqual(business.map(r => r[0]).sort(), ["/p/HE-C004", "/p/HE-C005"], "not the one sold, nor the shop to let");
+  assert.deepEqual(business.find(r => r[0] === "/p/HE-C004").slice(1, 3), ["St Helier", "Café <b>Mar</b>"], "as text");
+  assert.deepEqual(rows(await page(live, "/landlords")), [["/p/HE-R003", "St Saviour", "Listing HE-R003", "£1,900 pcm"]]);
+  live.DB.raw.prepare("UPDATE listings SET published = 0").run();
+  t.mock.method(console, "error", () => {});
+  for (const env of [live, { ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } }]) for (const path of ["/sell-a-business", "/landlords"])
+    assert.equal((await page(env, path)).querySelector("#now, .on-offer, .label"), null, path);
 });
 
 test("the privacy notice: every heading has its link beside it", () => {

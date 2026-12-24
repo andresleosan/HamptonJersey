@@ -1,5 +1,6 @@
 // The company: who it is and where it is.
-import { page, people, list, link, src, PHONE, TEL, OWNERS, REGISTER, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
+import { page, people, link, src, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
+import pages from "../../site/pages.js";
 
 const updated = "2026-12-23";
 export const about = page({
@@ -9,24 +10,24 @@ export const about = page({
   h1: "About Hampton Estates Jersey",
   summary: "Who runs Hampton Estates Jersey, what the agency does and where it is.",
   crumbs: [["Home", "/"], ["About", "/about"]],
-  lead: "Whether you are selling, letting, buying or renting in Jersey, you deal with the family directly. Call the office, visit us at 42 Bath Street, St Helier, or send us the details of your property.",
+  lead: "Whether you are selling, letting, buying or renting in Jersey, Channel Islands, you deal with the family directly.",
   actions: [["/contact", "Contact our St Helier office"], ["/properties", "See current properties"]],
   feature: people("team", "Meet the team"),
+  index: false, side: '<p class="voice">A family firm on Bath Street, since 1982.</p>',
   sections: [
     { id: "who", h2: "Who are Hampton Estates?",
-      answer: "Hampton Estates Jersey is a family firm of estate agents in St Helier, Jersey, in the Channel Islands. Gilberto Franco founded it in 1982 and is the Managing Director. Joshua Franco is the Negotiator and looks after day-to-day sales and lettings. The office is at 42 Bath Street, JE2 4ST.",
-      body: `<p>You may see us written as Hampton Estates or Hampton Estates Jersey. Both are this office: 42 Bath Street, telephone <a class="num" href="${TEL}">${PHONE}</a>, official website www.hamptonestatesjersey.com. We appear under Hampton Estates on the ${src("agents", "Government of Jersey's list of estate agents")}.</p>` },
+      answer: "We are a family firm of estate agents in St Helier. Gilberto Franco founded Hampton Estates in 1982 and is the Managing Director. Joshua Franco is the Negotiator and looks after day-to-day sales and lettings. Our office is at 42 Bath Street, and you can call either of them there." },
     { id: "do", h2: "What do we do?",
-      answer: "We act for owners who want to sell or let property in Jersey, and we help buyers and tenants find it. That covers houses, flats and bungalows, and also businesses such as cafés, restaurants and lodging houses. Valuations are free. From time to time we have property outside the island as well.",
-      body: list([`${link("/sell", "Selling homes")} in St Helier and the other parishes`, `${link("/landlords", "Letting homes")} for landlords`, `${link("/sell-a-business", "Selling businesses and commercial premises")}`, `${link("/valuations", "Free property valuations")} for sale or rent`]) + `<p>You can see what we have now: ${link(FOR_SALE, "homes for sale")}, ${link(TO_RENT, "homes to rent")} and ${link(BUSINESSES, "businesses for sale")}.</p>` },
+      answer: "We act for owners who want to sell or let property in Jersey, and we help buyers and tenants find it. That covers houses, flats and bungalows, and also businesses such as cafés, restaurants and lodging houses. From time to time we have property outside the island as well.",
+      body: pages.ledger([["/sell", "Selling homes", "In St Helier and the other parishes."], ["/landlords", "Letting homes", "For landlords, from the rent to the viewings."],
+        ["/sell-a-business", "Selling businesses", "And commercial premises."], ["/valuations", "Free valuations", "For a sale or for a let."]]) },
     { id: "work", h2: "How do we work?",
-      answer: "You deal with the family directly. Viewings run from Monday to Saturday and start from our Bath Street office, or we can show you a property by live video if you are not in Jersey. If nothing suits you today, register your search and the team will be in touch.",
-      body: `<p>Our ${link("/guides", "Jersey property guides")} explain the rules on buying, renting and letting here. Each one links to the official source, so you can check it for yourself.</p>` },
+      answer: "Viewings run from Monday to Saturday and start from our Bath Street office, or we can show you a property by live video if you are not in Jersey. If nothing suits you today, register your search and we will be in touch. For owners, it starts with a free valuation.",
+      body: `<p>Our ${link("/guides", "Jersey property guides")} explain the rules on buying, renting and letting here, with links to the official sources.</p>
+<p class="hint">You may also see us written as Hampton Estates Jersey, and the ${src("agents", "Government of Jersey's list of estate agents")} has us as Hampton Estates: it is the same office.</p>` },
   ],
-  sources: ["agents"], note: `The rest of this page is our own information. If anything is out of date, tell us on <a class="num" href="${TEL}">${PHONE}</a>.`,
-  aside: ["/contact", "Contact the office"],
-  band: { h2: "Come and talk to us", text: "Call the office, visit us on Bath Street or send us the details of your property.",
-    links: [["/contact", "Contact the office"], ["/valuations", "Free property valuation"]] },
+  band: { h2: "Come and talk to us", text: "Call the office, or visit us at 42 Bath Street, St Helier.",
+    links: [["/contact", "Find our office"]] },
 });
 
 export const contact = page({

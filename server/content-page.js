@@ -1,8 +1,7 @@
 // Every page of server/content/, for its one-line Function. The words are in the code; only the property categories read
-// D1, for their listings, and /sell, for the photo of one. An address that is not in PAGES goes on to the static files, which answer 404.
+// D1, for their listings, and the pages with a `today`, for what they show of them. An address that is not in PAGES goes on to the static files, which answer 404.
 import { PAGES } from "./content/index.js";
 import { withCards } from "./content/categories.js";
-import { sell, sellPage } from "./content/services.js";
 import { headTags, publicListings, seoHeaders } from "./seo.js";
 import { publicPage } from "./public-page.js";
 import { agencyId, crumbsLd, itemListLd } from "./ld.js";
@@ -33,9 +32,9 @@ export async function contentPage(request, env, p) {
   // A listing can be withdrawn at any moment; the words can wait five minutes.
   headers.set("cache-control", p.op ? "no-store" : "public, max-age=300");
   const listings = p.op ? (await publicListings(env)).filter(x => pages.inCategory(x, p.op)) : [];
-  return { status: 200, headers, siteUrl, title: p.title, shell: true, sheets: p.op ? ["/catalog.css"] : [], main: p.op ? withCards(p, listings) : p !== sell ? p.html
-    // Without D1 it says the same, without the photo.
-    : async () => sellPage(await publicListings(env).catch(err => { console.error("sell page", err); return []; })),
+  return { status: 200, headers, siteUrl, title: p.title, shell: true, sheets: p.op ? ["/catalog.css"] : [], main: p.op ? withCards(p, listings) : !p.today ? p.html
+    // Without D1 it says the same, without them.
+    : async () => p.today(await publicListings(env).catch(err => { console.error(p.path, err); return []; })),
     // An empty category still answers, but a search result should not lead to it.
     head: (p.op && !listings.length ? '<meta name="robots" content="noindex">\n' : "") + headTags({ title: p.title, description: p.description, canonical: siteUrl + p.path,
       image: `${siteUrl}/og-image.jpg`, imageAlt: "The Hampton Estates logo on a map of Jersey",
