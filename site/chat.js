@@ -82,7 +82,7 @@ function ended(message, { showWhenDisabled = false } = {}) {
   forget(); store = null; chat = null; shown = new Set(); clearTimeout(timer);
   if (dlg?.open && o.chatOn) startForm(message);
   else if (dlg?.open && showWhenDisabled) {
-    const note = el("p", "hint", message); note.setAttribute("role", "status"); note.tabIndex = -1;
+    const note = el("p", "chat-note", message); note.setAttribute("role", "status"); note.tabIndex = -1;
     body.replaceChildren(note); badge(); note.focus();
   } else if (dlg?.open) { dlg.close(); badge(); }
   else badge();
@@ -138,7 +138,8 @@ function shell() {
   dlg.innerHTML = `<div class="chat-top sea"><h2 class="title" id="chat-h">Message us</h2>
       <details class="chat-options" hidden><summary class="linkbtn">Options</summary><div class="land">
         <button type="button" class="linkbtn" data-end>End chat</button><p class="hint">It goes from this device. We keep it, so we can still reply by email or phone.</p>
-        <button type="button" class="linkbtn" data-delete>Delete chat</button><p class="hint">Your messages and our replies are deleted for good.</p></div></details>
+        <button type="button" class="linkbtn" data-delete>Delete chat</button><p class="hint">Your messages and our replies are deleted for good.</p>
+        <p class="sure" hidden><button type="button" class="linkbtn" data-sure>Yes, delete it</button> <button type="button" class="linkbtn" data-keep>Keep it</button></p></div></details>
       <button type="button" class="linkbtn chat-close">Close</button></div>
     <div class="chat-body"></div>`;
   body = dlg.querySelector(".chat-body");
@@ -147,12 +148,19 @@ function shell() {
   dlg.addEventListener("close", () => { options.open = false; badge(); o.btn.setAttribute("aria-expanded", "false"); });
   // Beside the page (from 600 px) it is not modal, and Escape is ours to hear.
   dlg.addEventListener("keydown", e => { if (e.key !== "Escape") return; e.preventDefault(); if (options.open) { options.open = false; options.firstElementChild.focus(); } else dlg.close(); });
+  // Ending can be undone: we still have the chat. Deleting cannot, so that one is asked again.
   dlg.querySelector("[data-end]").addEventListener("click", () => {
-    if (!confirm("End this chat on this device? We keep the conversation so we can still reply by email or phone.")) return;
-    ended();
+    const before = store, undo = Object.assign(el("button", "linkbtn", "Undo"), {type: "button"});
+    options.open = false;
+    ended("This chat has gone from this device. We keep it, so we can still reply by email or phone.", {showWhenDisabled: true});
+    undo.addEventListener("click", () => { store = before; save(store); conversation(); refreshChat(); });
+    body.querySelector(".chat-note").append(" ", undo);
   });
-  dlg.querySelector("[data-delete]").addEventListener("click", async () => {
-    if (!confirm("Delete this chat? Your messages and our replies are deleted for good.")) return;
+  const del = dlg.querySelector("[data-delete]"), sure = dlg.querySelector(".sure"), ask = on => { del.setAttribute("aria-expanded", on); sure.hidden = !on; };
+  options.addEventListener("toggle", () => ask(false));
+  del.addEventListener("click", () => { ask(true); sure.firstElementChild.focus(); });
+  dlg.querySelector("[data-keep]").addEventListener("click", () => { ask(false); del.focus(); });
+  dlg.querySelector("[data-sure]").addEventListener("click", async () => {
     clearTimeout(timer); options.open = false;
     try { await call("DELETE", "/chat"); ended("Your chat was deleted."); }
     catch (err) { if (err.status === 401) return ended(err.message); body.querySelector(".form-status").textContent = "We could not delete it. Please try again."; schedule(); }
@@ -187,7 +195,7 @@ function startForm(note) {
     e.preventDefault();
     const email = f.email.value.trim(), phone = f.phone.value.trim(), slips = {name: f.name.value.trim() ? "" : "Enter your name",
       reach: email || phone ? "" : "Enter your email or your phone number", email: email && emailSlip(email), phone: phone && phoneSlip(phone),
-      text: f.text.value.trim() ? "" : "Write your message", privacy: f.privacy.checked ? "" : "Read the privacy notice and tick the box"};
+      text: f.text.value.trim() ? "" : "Write your message", privacy: f.privacy.checked ? "" : "Tick the box once you have read the privacy notice"};
     status.textContent = "";
     if (btn.disabled || errors.show(Object.fromEntries(Object.entries(slips).filter(([, text]) => text)))) return;
     const token = check.token();

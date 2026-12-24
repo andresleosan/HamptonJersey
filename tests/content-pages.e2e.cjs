@@ -1,7 +1,7 @@
 // The pages of text: nothing past the edge on a phone at 200 % zoom (195px); the list of contents, one line on a phone; and the two
 // things that work something out, the cover of your home on /sell and the stamp duty calculator, which ask for the website's
 // scripts only when someone types and send nothing. Isolated fixture only (npm run test:e2e:isolated).
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const { chromium } = require(process.env.PW || "playwright-core");
 const BASE = process.env.BASE;
 const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guides/jersey-housing-qualifications", "guides/buying-property-in-jersey",

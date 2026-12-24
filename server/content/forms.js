@@ -7,15 +7,15 @@ const updated = "2026-12-24";
 const CALL = `<a class="num" href="${TEL}">${PHONE}</a>`;
 
 // form: the key of the form in site/form-page.js. after: what to read under it or, with beside, next to it under the heading. extra:
-// something of the server's the form uses.
-const formPage = ({ lead, form, after, beside = false, extra = "", ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land${beside ? " beside" : ""}">
+// something of the server's the form uses. signed: who published it and when.
+const formPage = ({ lead, form, after, beside = false, extra = "", signed = true, ...entry }) => ({ ...entry, type: "WebPage", updated, html: `<article class="form-page apply land${beside ? " beside" : ""}">
 <header class="page-head sea"><div>${crumbsNav(entry.crumbs)}
 <h1>${entry.h1}</h1>
 <p class="lead">${lead}</p></div></header>
 <div class="apply-body" data-form="${form}"><p class="hint" role="status">Loading the form…</p>
 <noscript><style>[data-form]>.hint{display:none}</style><p class="notice">This form needs JavaScript. Please call us on ${CALL} instead.</p></noscript></div>
 <div class="copy${beside ? " sea" : ""}"><section>${after}
-${byline(updated)}</section></div>
+${signed ? byline(updated) : ""}</section></div>
 </article>
 ${extra}
 ${FORM_SCRIPT}` });
@@ -29,10 +29,11 @@ export const register = formPage({
   crumbs: [["Home", "/"], ["Register your search", "/register"]],
   lead: `Tell us what you want to rent or buy in Jersey, and we will look for homes and businesses that match. If you would rather talk, call ${CALL}.`,
   form: "apply",
-  extra: `<template id="island">${pages.isla({ pick: true })}${pages.OSM}</template>`,
+  extra: `<template id="island">${pages.isla({ pick: true })}</template>`,
+  signed: false,
   after: `<h2 class="heading">After you send it</h2>
-<p>A new search is active straight away. We will be in touch within one working day, and will ask about any details we need to confirm. We cannot promise that a suitable property is available now.</p>
-<p>If you only want an email when a new home appears, you can ${link("/alerts", "set up property alerts")}. You can also look through ${link("/properties", "the properties we have now")}.</p>`,
+<p>A new search is active straight away. We will be in touch within one working day, and will ask about anything we need to check. The right place may not be on the market yet.</p>
+<p>You can also look through ${link("/properties", "the properties we have now")}.</p>`,
 });
 
 export const alerts = formPage({

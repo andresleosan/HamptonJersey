@@ -34,7 +34,7 @@ export function validateStart(b) {
     err("email", "Enter an email address or a mobile number");
     err("phone", "Enter an email address or a mobile number");
   }
-  if (b?.privacy !== true) err("privacy", "Accept the privacy notice to continue");
+  if (b?.privacy !== true) err("privacy", "Tick the box once you have read the privacy notice");
   const first = text(b?.text, VISITOR_MAX) ?? err("text", `Write your message (up to ${VISITOR_MAX} characters)`);
   const listing_id = typeof b?.listing_id === "string" && /^HE-[A-Z]\d{3,}$/.test(b.listing_id) ? b.listing_id : null;
   return Object.keys(errors).length ? { errors } : { value: { name, email, phone, text: first, listing_id } };

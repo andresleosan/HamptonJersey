@@ -81,17 +81,9 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
           invalid:[...f.querySelectorAll('[aria-invalid=true]')].map(x=>x.name),status:f.querySelector('.form-status')?.textContent}));
         assert.equal(state.step,expected,JSON.stringify(state));
       };
-      // WebKitGTK can leave an accepted native confirmation painted above the page. Renew the
-      // context after each dialog and restore only the synthetic registration draft.
-      const renewRegistration=async()=>{
-        const draft=await page.evaluate(()=>Object.fromEntries(Object.entries(sessionStorage)));
-        await ctx.close();ctx=null;await newPage(width);
-        await page.goto(BASE);
-        await page.waitForSelector('#app[data-ready]',{state:'attached'});
-        await page.evaluate(entries=>{for(const [key,value] of Object.entries(entries))sessionStorage.setItem(key,value);},draft);
-        await page.goto(BASE+'register');
-        form=page.locator('.apply form');await form.waitFor();next=form.locator('button[type=submit]');
-      };
+      // A change that takes something away is made at once and said in the page, with its Undo: no window of the browser.
+      page.on('dialog',dialog=>{assert.fail(`unexpected dialog: ${dialog.message()}`);});
+      const undo=()=>form.locator('.area-said').getByRole('button',{name:'Undo'}).click();
       await choice('search_category','residential');await choice('operation','rent');await next.click();
       await next.click();assert.equal(await form.locator('[name=area_answer][aria-invalid=true]').count(),3);
       const selected=form.locator('[name=area_answer][value=selected]');await selected.focus();await page.keyboard.press('Space');
@@ -104,24 +96,21 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
       await noOverflow();await page.screenshot({path:`${SHOTS}/registration-area-${width}.png`,fullPage:true});
       await nativeZoom('registration-area',width,'.apply [name=area_answer]:checked + span');
       assert.equal(await form.locator('[name=parishes_excluded]:checked').inputValue(),'St Ouen');
-      await withDialog(()=>choice('area_answer','any'),false);
+      await choice('area_answer','any');await undo();
       assert.equal(await form.locator('[name=area_answer]:checked').inputValue(),'selected');
       assert.equal(await form.locator('[name=parishes_wanted]:checked').count(),2);
       assert.equal(await form.locator('[name=preferred_parish]').inputValue(),'St Saviour');
       assert.equal(await form.locator('[name=parishes_excluded]:checked').inputValue(),'St Ouen');
-      await renewRegistration();
-      await withDialog(()=>choice('area_answer','any'),true);
+      await choice('area_answer','any');
       assert.equal(await form.locator('[name=area_answer]:checked').inputValue(),'any');
       assert.equal(await form.locator('[name=parishes_wanted]:checked').count(),0);
       assert.equal(await form.locator('[name=parishes_excluded]:checked').inputValue(),'St Ouen');
-      await renewRegistration();
       await choice('area_answer','selected');
       await choice('parishes_wanted','St Saviour');await choice('parishes_wanted','St Helier');
       await form.locator('[name=preferred_parish]').selectOption('St Saviour');
-      await withDialog(()=>choice('area_answer','unknown'),true);
+      await choice('area_answer','unknown');
       assert.equal(await form.locator('[name=parishes_wanted]:checked').count(),0);
       assert.equal(await form.locator('[name=parishes_excluded]:checked').inputValue(),'St Ouen');
-      await renewRegistration();
       assert.equal(await form.locator('[name=area_answer]:checked').inputValue(),'unknown');
       assert.equal(await form.locator('[name=parishes_excluded]:checked').inputValue(),'St Ouen');
       await next.click();await form.getByRole('button',{name:'Back',exact:true}).click();
@@ -130,7 +119,7 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
       await form.locator('[name=preferred_parish]').selectOption('St Saviour');await next.click();
       await choice('bedrooms_min','2');await next.click();
       await choice('parking_spaces','unknown');await choice('pets','dog');
-      assert.equal(await form.locator('[aria-label="Pets must-have"]').count(),0);
+      assert.equal(await form.locator('[data-must=pets]').count(),0);
       assert.equal(await form.locator('[data-pets-mandatory]').isVisible(),true);
       const dogCount=form.locator('[name=pets_dog]');await dogCount.fill('0');await next.click();
       assert.equal(await dogCount.getAttribute('aria-invalid'),'true');assert.equal(await dogCount.evaluate(el=>document.activeElement===el),true);

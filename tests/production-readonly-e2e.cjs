@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const ORIGIN = 'https://www.hamptonestatesjersey.com';
 // Only the static files and public queries needed by this particular journey.
 const SAFE_PATHS = new Set(['/', '/favicon.ico', '/favicon-96.png', '/icon.svg', '/requirements.css', '/base.css', '/home.css', '/catalog.css', '/listing.css', '/forms.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js', '/catalog.js',
-  '/fields.js', '/booking.js', '/assets/fonts/land.woff2', '/assets/fonts/sea.woff2', '/apply.js', '/register', '/form-page.js', '/content.css', '/cover.js', '/duty.js',
+  '/fields.js', '/booking.js', '/assets/fonts/land-2.woff2', '/assets/fonts/sea.woff2', '/apply.js', '/register', '/form-page.js', '/content.css', '/cover.js', '/duty.js',
   '/requirements.js', '/data/team.json', '/api/listings', '/api/config', '/api/tours',
   '/api/applicants/options']);
 function permitsRequest(method, rawUrl) {
@@ -60,7 +60,7 @@ if (require.main === module) (async () => {
           await choose('bedrooms_min','2');await form.locator('button[type=submit]').click();
           await choose('parking_spaces','unknown');await choose('pets','dog');
           assert.equal(await form.locator('[data-pets-mandatory]').isVisible(),true,'declared pets are essential');
-          assert.equal(await form.locator('[aria-label="Pets must-have"]').count(),0,'pet priority cannot be downgraded');
+          assert.equal(await form.locator('[aria-label="Pets must-have"], [data-must=pets]').count(),0,'pet priority cannot be downgraded');
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
           `no horizontal overflow at ${width}px`);

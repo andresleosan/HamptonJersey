@@ -11,7 +11,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 1. **Una página es mar o tierra.** Cada franja a todo el ancho lleva `.sea` o `.land`; esas dos clases fijan los colores de todo lo que hay encima (`--bg --fg --soft --rule --btn --btn-fg --here --chart`). Ninguna regla dice «sobre azul»: usa esas variables. Lo que no lleva fondo es tierra.
 2. **Un solo corte**: un tercio que se queda y dos que pasan (`.split`). Por debajo de 900 px, el mar pasa de estar al lado a estar arriba y abajo.
 3. **La parroquia es el titular en portada y listado; el nombre propio, en la ficha.** Nunca los dos en grande a la vez.
-4. **El granito (`--granite`) solo dice «aquí»**: la parroquia encendida y el botón, y solo sobre el mar. En tierra, las dos cosas son azules. Nunca es color de texto ni tiñe un bloque.
+4. **El granito (`--granite`) solo dice «aquí»**: la parroquia encendida, el punto bajo la página del menú en la que estás y el botón, y solo sobre el mar. En tierra, las dos cosas son azules. Nunca es color de texto ni tiñe un bloque.
 5. **La isla, dos veces por página como mucho**: una que trabaja y la del pie.
 6. **La cursiva (`.voice`) es la agencia hablando, y solo en el mar.** En tierra se dan datos, en recta.
 7. **Un botón sólido por pantalla.** Lo demás son palabras con una raya debajo (`.btn.ghost`, `.link`).
@@ -28,7 +28,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/fields.js` | Lo común a todos los formularios: los errores, el botón que envía, el control antispam y el final |
 | `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
 | `site/booking.js` | El formulario de visitas: en la ficha, para esa casa; en `/contact#viewing`, para cualquiera |
-| `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
+| `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla (la costa va en curva: aguanta cualquier tamaño) y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
 | `site/pages.js` | Las piezas en HTML. Las usan el servidor y el navegador, y tienen que dar **el mismo HTML**: nada de hora, azar ni ancho de pantalla |
 
 `server/seo.js` mete las hojas dentro de la página al servirla: son archivos aparte para trabajar, no peticiones. Una zona no toca `:root`, `.btn`, `.card` ni otra pieza de la base; sus selectores empiezan por su raíz (`.hero …`, `.catalog …`).
@@ -38,7 +38,7 @@ Todos son variables de `:root` en `base.css`. Un color, un tamaño o un espacio 
 
 | Color | Valor | Para |
 |---|---|---|
-| `--blue` | #2b6ca3 | El mar. En un negocio, #1b4a76 |
+| `--blue` | #2b6ca3 | El mar. En un negocio, en `/properties/commercial` y en `/sell-a-business`, #1b4a76 (`.trade` en el `body`; lo pone el servidor con `trade`) |
 | `--blue-deep` | #1f5485 | Pasar por encima, sobre claro |
 | `--blue-chart`, `--chart-light`, `--chart-lit` | #17436a, #c5d3df, #8db2cf | La isla en el mar, en tierra, y una parroquia con casas mientras se lee otra |
 | `--blue-ink` | #17436a | La tinta de los retratos y de lo ya vendido |
@@ -58,7 +58,9 @@ Contraste AA medido en las dos paletas (mar y negocio) por la prueba. Dos letras
 | `--size-lead`, `--size-text`, `--size-data` | 23 / 19, 18 / 17, 17 / 16 | Entradilla; texto; datos y tablas |
 | `--size-hint`, `--size-small` | 15, 14 | Ayudas; línea legal. Nada baja de 13 px |
 
-Espacio: `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `--s2` entre piezas · `--s3` entre capítulos · `--m` margen de página. `--column` es la línea de texto más larga; `--hit` (44 px), lo mínimo que se toca; `--field` (54 px), alto de campos y botones.
+Espacio, de menos a más: `--t1` 8 px entre las líneas de una cosa · `--t2` 14 px entre dos cosas · `--t3` 22 px entre dos grupos · `--gap` 8 px entre fotos de una casa · `--s1` dentro de una pieza · `--s2` entre piezas · `--s3` entre capítulos · `--m` margen de página. `--column` es la línea de texto más larga; `--hit` (44 px), lo mínimo que se toca; `--field` (54 px), alto de campos y botones. `--m` nunca es menor que la muesca de un teléfono tumbado.
+
+**Tres ejes y ninguno más**: el margen, un tercio de la página más `--s2`, y dos tercios más `--s2`. En ellos empiezan el menú, el texto de `.split`, la segunda columna de `.ledger` y los enlaces del pie. Dentro de una caja con el margen a los lados, el primer tercio es `calc((100% + 2 * var(--m)) / 3 + var(--s2) - var(--m))`.
 
 | Ancho | Qué cambia |
 |---|---|
@@ -83,7 +85,9 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
 | La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
 | Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
-| Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos | Solo en la ficha y en la cubierta de `/sell` |
+| Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha y en la cubierta de `/sell` |
+| Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |
+| Palabras que no se separan | `nb(texto)`, en `lib.js`: St y su santo, 42 Bath Street, número y calle, cifra y unidad, nombre y apellido. **Ya lo llevan** todo lo que dibujan `pages.js` y `server/content`. Los formularios que pinta el navegador lo escriben a mano | Títulos de búsqueda, descripciones, JSON-LD, direcciones y valores de un campo: ahí, espacio normal |
 | Icono | `icono("left")`; los 18 están en `index.html` (`#i-…`), 24 × 24, trazo de 1,7, sin cerrar del todo | Nada de «‹», «×» ni emoji |
 | Retrato | `portrait(t)`; `portrait(t, true)` pequeño, junto a su nombre | |
 | Precio | `priceText(p)` | En títulos y descripciones, `titlePrice` |
@@ -105,6 +109,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
 | Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
 | Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
+| Pie | Bajo en todas; entero donde está `#team` o `#viewing` (portada, `/about` y `/contact`). Lo decide `base.css`, sin marcar nada | |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
 | Tres casas al final de una página | `otherHomes(título, casas)` | |
 
@@ -124,6 +129,14 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - Lo que pide datos encima de un formulario lleva la clase `before` (o es la `.lead`): desaparece con el recibo.
 - Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`).
 - Las horas de una visita son las de Jersey y lo dicen a quien tiene otro reloj.
+
+## El registro
+- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo.
+- Las respuestas de una pregunta son una rejilla con tantas columnas como respuestas (`n3`, `n5`…): ninguna queda sola y elegir no mueve nada.
+- Lo imprescindible se pregunta una vez, al final del paso 6, y solo de lo ya contestado.
+- Quitar algo no pide permiso: se hace, se dice y se ofrece «Undo».
+- Lo personal no se guarda en la pestaña: cada paso lo dice, y al recargar se vuelve al primero que lo ha perdido.
+- Un local no pasa por los pasos de una casa (`home` en `STEPS`).
 
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.

@@ -2,7 +2,7 @@
 // The form is one for two places: /valuations, where the server draws it (server/content/services.js) with the valuation
 // already chosen, and the old /#/owners, which e-mails and printed QR codes still carry.
 const CALL='<a class="num" href="tel:+441534727582">01534 727582</a>';
-const KEPT='Your answers are still here',ASK='Ask for a free valuation',SEND='Send request';
+const KEPT='Your answers are still here',ASK='Ask for a free valuation',SEND='Send these details';
 const field=(name,label,control,hint='')=>`<div class="field"><label for="owner-${name}">${label}</label>${control.replace(' ',` id="owner-${name}" name="${name}"${hint?` aria-describedby="h-${name}"`:''} `)}${hint?`<small class="hint" id="h-${name}">${hint}</small>`:''}</div>`;
 // The home first, then the person. The button waits for the script: without it the form cannot be sent, and nothing typed may end in
 // an address.
@@ -39,6 +39,11 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
  let frozen=null; // what may already have arrived, when no answer came back
  const ask=async()=>{availability=await fetch('/api/owner-requests/availability',{cache:'no-store',signal:AbortSignal.timeout(10000)}).then(r=>{if(!r.ok)throw Error();return r.json();}).catch(()=>null);};
  const closed=()=>`Please call us on ${CALL} and we will take the details of your property.`;
+ // Nothing can be sent: said in place of the form or, once something is written, over its button.
+ const shut=html=>{
+  if([given,''].includes(address.value)&&!['name','phone','email'].some(n=>form.elements[n].value)){box.querySelector('.before')?.remove();form.outerHTML=`<p class="notice" role="status">${html}</p>`;}
+  else say(`${html} What you have written is still here to read from.`);
+ };
  button.disabled=!tsKey;
  if(given){address.value=given;address.insertAdjacentHTML('afterend','<small class="hint" id="h-address">From the page before. Please complete the address.</small>');address.setAttribute('aria-describedby','h-address');}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
@@ -85,9 +90,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   say(`${r.status<500&&out.error?'<span></span>':'We could not send it.'} ${KEPT}: try again, or call ${CALL}.`);
   if(status.querySelector('span'))status.querySelector('span').textContent=out.error;
  });
+ if(!tsKey)return shut(`We can’t take your details online right now. ${closed()}`); // without its anti-spam check nothing can be sent
  await ask();
- if(alive()&&availability&&!availability.available&&!pending){
-  if([given,''].includes(address.value)&&!['name','phone','email'].some(n=>form.elements[n].value)){box.querySelector('.before')?.remove();form.outerHTML=`<p class="notice" role="status">${closed()}</p>`;}
-  else say(`${closed()} What you have written is still here to read from.`);
- }
+ if(alive()&&availability&&!availability.available&&!pending)shut(closed());
 }

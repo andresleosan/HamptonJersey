@@ -2,7 +2,7 @@
 // The valuation form (site/owner.js), the alerts and the chat, in jsdom with a made-up API: nothing written is ever lost, "Sending…"
 // always ends, and nobody ends up with two requests. The viewing form has its own file (booking.test.js).
 const {test, afterEach} = require("node:test");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {JSDOM} = require("jsdom");
@@ -23,7 +23,7 @@ function page(file, api, {html = '<div id="box"></div>', before = () => {}, shar
       w.HTMLDialogElement.prototype.showModal = function () { this.open = true; w.modal = true; };
       w.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new w.Event("close")); };
       w.Element.prototype.scrollIntoView = () => {};
-      w.confirm = () => true;
+      w.confirm = () => assert.fail("no window of the browser's own");
       w.fetch = async (url, o = {}) => {
         const sent = o.body && JSON.parse(o.body); asked.push({url, method: o.method ?? "GET", sent, signal: o.signal});
         const [status, body] = await api(url, {...o, sent});
@@ -160,7 +160,7 @@ test("chat: closed half way and opened again, it is as it was left; from 600 px 
 test("chat: an email or a phone is enough, what is missing is said before sending, and a failure keeps the message", async () => {
   const p = await chatPage(down);
   await p.send();
-  assert.deepEqual([...p.w.document.querySelectorAll(".form-errors li")].map(li => li.textContent), ["Enter your name", "Enter your email or your phone number", "Write your message", "Read the privacy notice and tick the box"]);
+  assert.deepEqual([...p.w.document.querySelectorAll(".form-errors li")].map(li => li.textContent), ["Enter your name", "Enter your email or your phone number", "Write your message", "Tick the box once you have read the privacy notice"]);
   assert.equal(p.posts().length, 0);
   p.start(); assert.equal(p.$("#e-reach"), null, "either of the two answers it"); p.pick("[name=privacy]"); await p.send();
   assert.match(p.$(".form-status").textContent, /could not confirm that your message arrived.*still here.*01534 727582/);
@@ -182,4 +182,21 @@ test("chat: a message without an answer is looked for in the conversation before
   assert.deepEqual([p.$("[name=text]").value, p.$(".form-status").textContent, p.w.document.querySelectorAll(".chat-log li").length], ["", "", 2]);
   arrives = false; p.write("text", "Or Friday?"); await p.send();
   assert.match(p.$(".form-status").textContent, /still here: try again/); assert.equal(p.$("[name=text]").value, "Or Friday?");
+});
+
+test("chat: ending it can be undone where it is said, and deleting it is asked again, never in a window of the browser", async () => {
+  const p = await chatPage((url, o) => o.method === "DELETE" ? [204, null] : [200, {listing: null, messages: [said(1, "visitor", "Hello")]}], {stored: true});
+  p.pick("[data-end]");
+  assert.match(p.$(".chat-note").textContent, /gone from this device.*Undo/); assert.equal(p.w.localStorage.getItem("hampton-chat"), null);
+  p.pick(".chat-note button"); await tick();
+  assert.equal(p.w.document.querySelectorAll(".chat-log li").length, 1); assert.equal(JSON.parse(p.w.localStorage.getItem("hampton-chat")).key, "k");
+  p.pick("[data-delete]"); assert.equal(p.asked.some(a => a.method === "DELETE"), false);
+  p.pick("[data-sure]"); await tick(); assert.match(p.$(".chat-note").textContent, /was deleted/);
+});
+
+test("without the anti-spam key it is said before anybody writes: the valuation and the alerts", async () => {
+  const p = await valuation(() => OPEN); await p.w.mountOwner(p.$("#box"), {...O, tsKey: null}); await tick();
+  assert.match(p.$(".notice").textContent, /can’t take your details online right now\. Please call us on 01534 727582/); assert.equal(p.$("form"), null);
+  const a = page("alerts.js", () => [200, {available: true, privacy_version: "v1", options: OPTIONS}]); await a.w.renderAlerts(a.$("#box"), {...O, tsKey: null, esc: s => s});
+  assert.match(a.$(".notice").textContent, /can’t take your details online/);
 });

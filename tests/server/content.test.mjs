@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
+import pages from "../../site/pages.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
@@ -123,6 +124,8 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
     if (u.pathname !== p.path) linked.add(u.pathname);
   }
+  // The alerts are offered only while they are open: the home page, the catalogue and the registration ask first.
+  if (pages.homeHtml({ PUB: [], TEAM: [], savedSearches: true }).includes('href="/alerts"')) linked.add("/alerts");
   for (const p of PAGES) assert.ok(linked.has(p.path), `nothing links to ${p.path}`);
 });
 
@@ -174,7 +177,7 @@ test("head: canonical, unique description and JSON-LD by the organisation", asyn
   for (const p of FIXED) {
     const page = await contentPage(req(p.path), env, p), d = new JSDOM(`<head>${page.head}</head>`).window.document;
     assert.equal(page.shell, true);
-    assert.equal(page.headers.get("cache-control"), "public, max-age=300");
+    assert.equal(page.headers.get("cache-control"), p.today ? "no-store" : "public, max-age=300", p.path);
     assert.equal(page.headers.get("x-robots-tag"), null);
     assert.equal(d.querySelector("link[rel=canonical]").href, SITE + p.path);
     const graph = JSON.parse(d.querySelector("script").textContent)["@graph"], agency = { "@id": `${SITE}/#agency` };
@@ -278,9 +281,15 @@ test("/sell opens with the photo of a home for sale; without one, or without D1,
   assert.equal((await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })).querySelector(".ph"), null);
 });
 
+test("the pages of businesses are in the darker blue, and no other", async () => {
+  const live = world(), dark = [];
+  for (const p of PAGES) if ((await contentPage(req(p.path), live, p)).trade) dark.push(p.path);
+  assert.deepEqual(dark.sort(), ["/properties/commercial", "/sell-a-business"]);
+});
+
 test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {
   const page = async (live, path) => new JSDOM(`<main>${await (await contentPage(req(path), live, PAGES.find(p => p.path === path))).main()}</main>`).window.document;
-  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent)]);
+  const live = world(), rows = d => [...d.querySelectorAll(".on-offer a")].map(a => [a.getAttribute("href"), ...[...a.children].map(c => c.textContent.replace(/\u00a0/g, " "))]);
   live.DB.raw.prepare("UPDATE listings SET parish = 'St Helier', title = 'Café <b>Mar</b>' WHERE id = 'HE-C004'").run();
   live.DB.raw.prepare("UPDATE listings SET availability = 'sold' WHERE id = 'HE-R002'").run();
   const business = rows(await page(live, "/sell-a-business"));

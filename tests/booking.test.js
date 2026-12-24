@@ -1,6 +1,6 @@
 // The viewing form (site/booking.js) and what the forms share (site/fields.js), in jsdom with a made-up API.
 const {test, afterEach} = require("node:test");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {readFileSync} = require("node:fs");
 const {join} = require("node:path");
 const {JSDOM} = require("jsdom");

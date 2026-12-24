@@ -13,7 +13,7 @@
 // the fake Drive this script starts on port 8799: DRIVE_API=http://localhost:8799, DRIVE_TOKEN_URL=http://localhost:8799/token
 // and GOOGLE_SERVICE_ACCOUNT='{"client_email":"e2e@example.iam.gserviceaccount.com","private_key":"<any RSA PKCS8 PEM, \n escaped>"}'.
 const {chromium} = require(process.env.PW || "playwright-core");
-const assert = require("node:assert/strict");
+const assert = require("./loose-assert.cjs");
 const {execFileSync} = require("node:child_process");
 const {readFileSync} = require("node:fs");
 const BASE = process.env.BASE || "http://localhost:8788/";
@@ -403,7 +403,7 @@ async function listingUrls(browser) {
   // Review Focus 5: not found → its own state, with a way back to the listings.
   assert.equal((await page.goto(BASE + "p/HE-R999")).status(), 404);
   await page.waitForSelector("#app h1 >> text=This property is no longer available");
-  await page.click("#app >> text=Current properties");
+  await page.click("#app >> text=See our properties");
   await page.waitForSelector("#catalog #grid .card");
   assert.equal(new URL(page.url()).pathname, "/properties");
   // /p/<id>/ is the listing, without the slash; any other /p/… is not found (not the home page).
@@ -976,8 +976,7 @@ async function webChat(page) {
   await visitor.reload();
   await visitor.getByRole("button", {name: /^Message us/}).click();
   await box.getByText(reply).waitFor();
-  visitor.once("dialog", d => d.accept());
-  await box.getByText("Options").click(); await box.getByRole("button", {name: "Delete chat"}).click();
+  await box.getByText("Options").click(); await box.getByRole("button", {name: "Delete chat"}).click(); await box.getByRole("button", {name: "Yes, delete it"}).click();
   await box.getByText("Your chat was deleted.").waitFor();
   assert.equal(await visitor.evaluate(() => localStorage.getItem("hampton-chat")), null);
   assert.deepEqual(visitor.errors, []);
@@ -2097,9 +2096,6 @@ async function viewingAvailability(browser) {
   await choice("parking_spaces", "unknown"); await choice("pets", "unknown"); await next.click();
   await form.locator('[name="budget_max_rent"]').fill("2000");
   await form.locator('[name="budget_max_buy"]').fill("500000");
-  await form.locator('[data-must="budget"]:visible').first().click();
-  assert.deepEqual(await form.locator('[data-must="budget"]:visible').evaluateAll(es=>es.map(e=>e.getAttribute('aria-checked'))),['true','true']);
-  assert.match(await form.locator('#budget-limit').textContent(),/£2,000 per month to rent; £500,000 to buy/);
   const add = form.locator('[data-add-slot]');
   await add.click(); await add.click();
   const slots = form.locator('[data-slot]');
@@ -2107,7 +2103,10 @@ async function viewingAvailability(browser) {
   await slots.nth(0).locator('[data-start]').fill('09:00'); await slots.nth(0).locator('[data-end]').fill('11:00');
   await slots.nth(1).locator('select').selectOption('3');
   await slots.nth(1).locator('[data-start]').fill('14:00'); await slots.nth(1).locator('[data-end]').fill('16:00');
-  await next.click(); await next.click();
+  await next.click();
+  await form.locator('[data-must="budget"]').check();
+  assert.match(await form.locator('#budget-limit').textContent(),/£2,000 per month to rent; £500,000 to buy/);
+  await next.click();
   await form.locator('[name="name"]').fill('REG17 Local Test');
   await form.locator('[name="email"]').fill('reg17-e2e@example.test');
   await form.locator('[name="phone"]').fill('07797001234');

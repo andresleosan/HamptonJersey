@@ -3,6 +3,9 @@
 const CALL = '<a class="num" href="tel:+441534727582">01534 727582</a>';
 // wrap: the block that the page /alerts (server/content/forms.js) keeps for the form.
 export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
+  // Without its anti-spam check nothing can be sent: it is said before anybody writes a word.
+  if (!tsKey) { wrap.closest("article")?.querySelectorAll(".lead, .copy").forEach(e => e.remove());
+    wrap.innerHTML = `<p class="notice" role="status">We can’t take your details online right now. Please call us on ${CALL}, or try again later.</p>`; return; }
   const ask = () => fetch("/api/saved-searches/availability", { cache: "no-store", signal: AbortSignal.timeout(20000) }).then(r => { if (r.status === 404) return {}; if (!r.ok) throw Error(); return r.json(); }); // 404: switched off
   let a = await ask(); // without an answer, form-page.js says so and offers another try
   if (!a.available) { wrap.closest("article")?.querySelectorAll(".lead, .copy").forEach(e => e.remove()); // they promise what is not there yet
@@ -25,7 +28,6 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
   <p class="form-status" role="alert"></p><button class="btn" type="submit">Email me new homes</button></div></form>`;
   const form = wrap.querySelector("form"), status = form.querySelector(".form-status"), button = form.querySelector("button");
   const errors = formErrors(form), check = antiSpam(form.querySelector(".ts"), { tsKey, tsReady }, html => { status.innerHTML = html; });
-  button.disabled = !tsKey;
   form.addEventListener("change", e => { if (e.target.name === "operation") form.querySelector("[data-price]").textContent = PRICE[e.target.value] ?? PRICE.buy; });
   const amount = text => text.replace(/[£,\s]/g, "");
   form.elements.budget_max.addEventListener("change", e => { const n = amount(e.target.value); if (/^[1-9]\d*$/.test(n)) e.target.value = Number(n).toLocaleString("en-GB"); });

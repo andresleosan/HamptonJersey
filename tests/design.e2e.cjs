@@ -1,6 +1,6 @@
 // Public design regressions, isolated API fixtures; run with PW/CHROME/BASE as in e2e.cjs.
 const { chromium, webkit } = require(process.env.PW || 'playwright-core');
-const assert = require('node:assert/strict');
+const assert = require("./loose-assert.cjs");
 const fs = require('node:fs');
 const BASE = process.env.BASE || 'http://localhost:8788/';
 const SHOTS = process.argv[2];

@@ -23,11 +23,11 @@ const click=(doc,name,value)=>{
 };
 const tick=()=>new Promise(resolve=>setTimeout(resolve,20));
 
-test('public wizard requires an area answer and preserves selected data when a change is cancelled',async()=>environment(async w=>{
+test('public wizard requires an area answer and gives back what a change took away',async()=>environment(async w=>{
   const {OPTIONS}=await import('../server/applicants.js');
   global.fetch=async()=>({ok:true,json:async()=>OPTIONS});
   const {renderApply}=await import('../site/apply.js');
-  renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'',tsReady:Promise.resolve()});await tick();
+  renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'synthetic',tsReady:new Promise(()=>{})});await tick();
   const form=w.document.querySelector('form');assert.ok(form);
   click(w.document,'search_category','residential');click(w.document,'operation','rent');
   form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
@@ -37,14 +37,22 @@ test('public wizard requires an area answer and preserves selected data when a c
   click(w.document,'parishes_excluded','St Ouen');
   const preferred=w.document.querySelector('[name="preferred_parish"]');assert.ok(preferred);
   preferred.value='Trinity';preferred.dispatchEvent(new w.Event('change',{bubbles:true}));
-  w.confirm=()=>false;click(w.document,'parishes_wanted','St Helier');
-  assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,2);
-  preferred.value='';preferred.dispatchEvent(new w.Event('change',{bubbles:true}));assert.equal(preferred.value,'Trinity');
+  // Nothing asks first: the change is made, said in the page, and Undo puts everything back.
+  w.confirm=()=>assert.fail('no window of the browser');
+  const undo=said=>{const line=w.document.querySelector('.area-said');assert.match(line.textContent,said);line.querySelector('button').click();};
+  click(w.document,'parishes_wanted','Trinity');
+  assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,1);assert.equal(preferred.value,'');
+  undo(/Trinity is off your list, and it was the one you liked most/);
+  assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,2);assert.equal(preferred.value,'Trinity');
+  click(w.document,'parishes_wanted','St Ouen');
+  assert.equal(w.document.querySelector('[name="parishes_excluded"]:checked'),null);undo(/St\sOuen is no longer one to avoid/);
   click(w.document,'area_answer','any');
+  assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,0);
+  assert.ok(!w.document.querySelector('.area-said').textContent.includes('Press a parish'));undo(/off your list/);
   assert.equal(w.document.querySelector('[name="area_answer"]:checked').value,'selected');
   assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,2);
   assert.equal(preferred.value,'Trinity');assert.equal(w.document.querySelector('[name="parishes_excluded"]:checked').value,'St Ouen');
-  w.confirm=()=>true;click(w.document,'area_answer','unknown');
+  click(w.document,'area_answer','unknown');
   assert.equal(w.document.querySelectorAll('[name="parishes_wanted"]:checked').length,0);
   assert.equal(preferred.value,'');assert.equal(w.document.querySelector('[name="parishes_excluded"]:checked').value,'St Ouen');
   form.dispatchEvent(new w.Event('submit',{bubbles:true,cancelable:true}));
@@ -57,7 +65,7 @@ test('public wizard requires an area answer and preserves selected data when a c
 test('an older public draft returns to the unanswered area step without losing saved areas',async()=>environment(async w=>{
   const {OPTIONS}=await import('../server/applicants.js');global.fetch=async()=>({ok:true,json:async()=>OPTIONS});
   w.sessionStorage.setItem('hampton-apply',JSON.stringify({step:4,a:{operation:'rent',search_category:'residential',parishes_wanted:['Trinity'],parishes_excluded:['St Ouen']}}));
-  const {renderApply}=await import('../site/apply.js');renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'',tsReady:Promise.resolve()});await tick();
+  const {renderApply}=await import('../site/apply.js');renderApply(w.document.getElementById('root'),{esc:escape,tsKey:'synthetic',tsReady:new Promise(()=>{})});await tick();
   assert.equal(w.document.querySelectorAll('fieldset.step')[1].hidden,false);
   assert.equal(w.document.querySelector('[name="parishes_wanted"]:checked').value,'Trinity');
   assert.equal(w.document.querySelector('[name="parishes_excluded"]:checked').value,'St Ouen');
