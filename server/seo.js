@@ -41,7 +41,7 @@ export function homePage(request, env) {
   return { status: 200, headers, siteUrl: base(env.SITE_URL), async main() {
     const [PUB, savedSearches] = await Promise.all([
       publicListings(env).catch(err => { console.error("home page", err); return []; }), savedSearchesOn(env)]);
-    return pages.homeHtml({ PUB, TEAM, savedSearches });
+    return pages.homeHtml({ PUB, TEAM, savedSearches, categories: categories() });
   } };
 }
 
