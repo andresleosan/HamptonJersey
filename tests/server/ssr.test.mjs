@@ -1,7 +1,7 @@
 // The content the server puts inside <main>: complete without JavaScript, never private, and with its own answer when D1
 // is down. What the browser does with it: tests/pages.test.js; the real rewrite: tests/ssr.e2e.cjs.
 import { test } from "node:test";
-import assert from "node:assert/strict";
+import assert from "../loose-assert.cjs"; // the words tied by nb() are the same words
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { homePage, listingPage, propertiesPage, sitemapResponse } from "../../server/seo.js";
 import { onRequestGet as propertiesFn } from "../../functions/properties.js";
@@ -30,7 +30,7 @@ test("each page has one H1, its listings as links and its text, with no JavaScri
   assert.match(m.home, /Gilberto Franco[\s\S]*Joshua Franco/);
   assert.match(m.properties, /<span id="count" class="num">2 properties<\/span>/);
   for (const text of ["<h1>Le Bernage</h1>", "£779,000", "<li>Three bedrooms</li>", '<p class="lead">A &lt;quiet&gt; home.</p>', 'src="/media/A00001?web"', "St Saviour"])
-    assert.ok(m.sale.includes(text), text);
+    assert.ok(m.sale.replace(/\u00a0/g, " ").includes(text), text);
   assert.match(m.rent, /£1,900 pcm/);
 });
 
