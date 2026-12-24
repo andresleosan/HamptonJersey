@@ -3,7 +3,7 @@ import { api } from "./api.js";
 
 const HELP = "Paste a Matterport, YouTube or Vimeo link. Only use your own tours or ones you have permission for.";
 
-// 3D tours shown next to the booking form on the home page, in this order (visitors can switch between the visible ones).
+// The 3D tours the home page used to show. The website no longer does: the tour of a home is set in its listing.
 export default function Tours() {
   const [tours, setTours] = useState(null), [msg, setMsg] = useState(null), [adding, setAdding] = useState(false);
   const load = () => api("/admin/tours").then(d => setTours(d.tours), e => setMsg({ text: e.message }));
@@ -13,13 +13,13 @@ export default function Tours() {
     try { await fn(); setMsg({ ok: true, text: done }); await load(); return true; } catch (e) { setMsg({ text: e.message }); return false; }
   };
   const move = (i, to) => { const ids = tours.map(t => t.id); ids.splice(to, 0, ids.splice(i, 1)[0]);
-    return run(() => api("/admin/tours/order", { method: "PUT", body: { ids } }), "Order saved. The home page shows it within a minute."); };
+    return run(() => api("/admin/tours/order", { method: "PUT", body: { ids } }), "Order saved."); };
   if (!tours) return msg ? <p role="alert" className="err">{msg.text}</p> : <p>Loading tours…</p>;
   const live = tours.filter(t => t.published).length;
 
   return <section aria-labelledby="t-tours">
     <div className="head"><div><h1 id="t-tours">3D tours</h1>
-      <p className="muted">Shown beside the booking form on the home page{live > 1 ? "; visitors can switch between them" : ""}. {live} visible.</p></div>
+      <p className="muted">The website no longer shows these tours. To show the 3D tour of a home, open its listing and add the link in Tour and specification. {live} marked visible.</p></div>
       {!adding && <button type="button" className="btn" onClick={() => setAdding(true)}>Add tour</button>}</div>
     {adding && <TourForm onCancel={() => setAdding(false)}
       onSave={body => run(() => api("/admin/tours", { method: "POST", body }), "Tour added.").then(ok => { if (ok) setAdding(false); return ok; })} />}
@@ -30,7 +30,7 @@ export default function Tours() {
         <TourForm key={t.updated_at} t={t} onSave={body => run(() => api(`/admin/tours/${t.id}`, { method: "PUT", body }), "Tour saved.")} />
         <div className="ctl">
           <button type="button" role="switch" className="switch" aria-checked={!!t.published} aria-label={`Visible on the website: ${t.title}`}
-            onClick={() => run(() => api(`/admin/tours/${t.id}`, { method: "PUT", body: { published: !t.published } }), t.published ? "Tour hidden." : "Tour visible on the home page.")}>
+            onClick={() => run(() => api(`/admin/tours/${t.id}`, { method: "PUT", body: { published: !t.published } }), t.published ? "Tour hidden." : "Tour marked visible.")}>
             <span className="knob" aria-hidden="true" />{t.published ? "Visible" : "Hidden"}</button>
           <span className="spacer" />
           <button type="button" className="nudge" disabled={i === 0} aria-label={`Move ${t.title} up`} onClick={() => move(i, i - 1)}>↑</button>
@@ -39,7 +39,7 @@ export default function Tours() {
             && run(() => api(`/admin/tours/${t.id}`, { method: "DELETE" }), "Tour deleted.")}>Delete</button>
         </div>
       </div></li>)}</ol>
-      : !adding && <div className="empty card"><p>No 3D tours yet. The booking section shows only the form until you add one.</p>
+      : !adding && <div className="empty card"><p>No 3D tours here.</p>
         <button type="button" className="btn sm" onClick={() => setAdding(true)}>Add tour</button></div>}
   </section>;
 }

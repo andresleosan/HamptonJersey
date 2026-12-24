@@ -57,12 +57,12 @@ export default function Listings({ onChange }) {
     }
     catch (e) { setMsg({ text: e.message }); }
   };
-  // Star = shown in the home page's Featured section, in the order stars were given (a new star goes last).
+  // Stars keep the order they were given (a new star goes last). The first one still on the market opens the home page.
   const star = async l => {
     setMsg(null);
     try {
       await api(`/admin/listings/${l.id}/featured`, { method: "PUT", body: { featured: l.featured_rank == null } });
-      setMsg({ ok: true, text: `${l.title}: ${l.featured_rank == null ? "now in the Featured section of the home page." : "removed from the Featured section."}` });
+      setMsg({ ok: true, text: `${l.title}: ${l.featured_rank == null ? "starred. The first starred listing opens the home page." : "star removed."}` });
     } catch (e) { setMsg({ text: e.message }); }
     await load();
   };
@@ -78,7 +78,7 @@ export default function Listings({ onChange }) {
     && (!needle || `${l.id} ${l.title} ${l.location ?? ""}`.toLowerCase().includes(needle)) && passesExtra(l, extra) && passesSource(l, source)
     && passesEditedWithin(l, edited, now)).sort((a, b) => compareListings(a, b, editOrder));
   const visible = listingsPage(shown, page);
-  // Position of each starred listing in the home page's Featured section: published ones with a public photo, in star order.
+  // Position of each star: published listings with a public photo, in star order. The first opens the home page.
   const featNo = Object.fromEntries((rows || []).filter(l => stateOf(l) === "published" && l.has_public_photo && l.featured_rank != null)
     .sort((a, b) => a.featured_rank - b.featured_rank).map((l, i) => [l.id, i + 1]));
   const filtered = needle || use || region || avail || parish || source || edited || Object.entries(extra).some(([k, v]) => v !== NO_EXTRA[k]);
@@ -149,8 +149,8 @@ export default function Listings({ onChange }) {
       <tbody>{visible.rows.map(l => <tr key={l.id}>
         <td>{l.cover_id ? <img className="thumb" src={adminMediaUrl(l.cover_id, { thumb: true })} alt="" loading="lazy" /> : <span className="thumb" />}</td>
         <td><div className="title-cell"><button type="button" className="star" aria-pressed={l.featured_rank != null} disabled={stateOf(l) === "archived"}
-          title={l.featured_rank != null ? "In the Featured section of the home page. Click to remove." : "Click to show in the Featured section of the home page."}
-          aria-label={`Featured on the home page: ${l.title}${featNo[l.id] ? `, number ${featNo[l.id]}` : ""}`} onClick={() => star(l)}>{l.featured_rank != null ? "★" : "☆"}
+          title={l.featured_rank != null ? "Starred. The first starred listing opens the home page. Click to remove the star." : "Click to star. The first starred listing opens the home page."}
+          aria-label={`Featured: ${l.title}${featNo[l.id] ? `, number ${featNo[l.id]}` : ""}`} onClick={() => star(l)}>{l.featured_rank != null ? "★" : "☆"}
           {featNo[l.id] && <sup className="star-no" aria-hidden="true">{featNo[l.id]}</sup>}</button>
           <div><a href={`#/p/${l.id}`}>{l.title}</a>{stateOf(l)==='ready_for_review'&&<span className="badge attention">Ready for review</span>}<div className="meta"><span>{l.id}</span><span>{OPERATION[l.operation]}</span>{bedsLabel(l.bedrooms) && <span>{bedsLabel(l.bedrooms)}</span>}{bathsLabel(l.bathrooms) && <span>{bathsLabel(l.bathrooms)}</span>}</div></div></div></td>
         <td>{l.location || l.country || "—"}</td>
