@@ -48,7 +48,8 @@
     return {clear, show(errors, names = [...said.keys()]) {
       names.forEach(name => set(name));
       Object.entries(errors).forEach(([name, text]) => set(name, text));
-      const first = draw(); first?.focus();
+      const first = draw(); first?.focus({preventScroll: first === list});
+      if (first === list) list.scrollIntoView?.({block: "nearest"}); // Safari does not bring into view what only a script can focus
       return !!first;
     }};
   };
