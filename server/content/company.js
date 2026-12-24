@@ -55,7 +55,7 @@ ${pages.isla({ on: ["St Helier"], office: "42 Bath Street" })}
 </section>
 ${grid('<address class="voice">42 Bath Street<br>St Helier<br>Jersey JE2 4ST</address>', `<section id="where">
 <h2>Where are we?</h2>
-<p class="answer">Our office is at number 42 on Bath Street, in St Helier. It is worth calling before you come in, so that someone is free to see you. Viewings start from here, Monday to Saturday, or we can show you a property by live video. From abroad, dial +44 1534 727582.</p>
+<p class="answer">Our office is at number 42 on Bath Street, in St Helier. It is worth calling before you come in, so that someone is free to see you. Viewings start from here, Monday to Saturday, or we can show you a property by live video. From abroad, dial <a class="num" href="${TEL}">+44 1534 727582</a>.</p>
 <p>${link("https://www.google.com/maps/search/?api=1&amp;query=42%20Bath%20Street%2C%20St%20Helier%2C%20Jersey%20JE2%204ST", "Open the address in Google Maps")}</p>
 </section>
 <section id="valuation">
