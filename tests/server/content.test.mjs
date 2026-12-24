@@ -276,7 +276,7 @@ test("the old addresses lead to pages that exist", async () => {
   const html = readFileSync(at("site/index.html"), "utf8");
   // «How did you hear about us?» is not asked until the privacy notice names it. To ask it: revert the commit of this line.
   for (const file of ["site/index.html", "site/owner.js", "site/apply.js"]) assert.doesNotMatch(readFileSync(at(file), "utf8"), /heard/);
-  const moved = JSON.parse(html.match(/const to = (\{.*?\})\[location\.hash\]/)[1]);
+  const moved = JSON.parse(html.match(/const to = (\{.*?\})\[location\.hash/)[1]);
   assert.deepEqual(Object.keys(moved), ["#/apply", "#/privacy", "#/alerts"]);
   for (const path of Object.values(moved)) assert.ok(PAGES.some(p => p.path === path), path);
 });

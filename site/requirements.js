@@ -1,5 +1,5 @@
-// «How did you hear about us?», optional in the valuation, viewing and register forms (the viewing form in index.html repeats
-// this list: a test keeps them equal). It is kept in the data of the request's own event, never in a column. Anything not in
+// «How did you hear about us?», for the valuation, viewing and register forms. Not asked yet: the privacy notice has to name it
+// first (tests/server/content.test.mjs says which commit to revert). The panel already shows it. It is kept in the data of the request's own event, never in a column. Anything not in
 // the list is dropped: a survey answer must not stop a request.
 export const HEARD = [['google','Google'],['ai','ChatGPT or another AI assistant'],['social','Facebook or Instagram'],['friend','A friend'],
   ['board','A board or our window'],['other','Other']];

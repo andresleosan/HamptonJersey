@@ -292,10 +292,11 @@ const listingCrumbs = (p, categories) => { const op = L.catalogOp(p);
   return [["Home", "/"], categories[op] && !inCategory(p, op) ? ["Properties", "/properties"] : [CATEGORY[op], categories[op] || `/properties?op=${op}`],
     [p.title, `/p/${p.id}`]]; };
 // The stamp duty on a home in Jersey, worked out beside its price. Nothing where the sum would be another: a lease, a lodging
-// house or another business, a home only first-time buyers may buy.
+// house or another business, a block of flats, a home only first-time buyers may buy, or a house so large that it is or was a hotel
+// (Château La Chaire, 14 bedrooms, is typed as a country house).
 const dutyHtml = p => p.region !== "jersey" || p.operation !== "sale" || p.use !== "residential" || isSold(p) || p.salePrice == null || p.currency !== "GBP"
-  || !p.beds || p.restriction === "first_time_buyer" || /lease/i.test(p.tenureType || p.tenure || "") || /lodging|guest ?house|hotel/i.test(p.type || "") ? "" :
-  `<p class="duty">${{freehold: "Stamp duty", flying_freehold: "Stamp duty", share_transfer: "Land transaction tax"}[p.tenureType] || "Stamp duty (land transaction tax if it is a share transfer)"}: <b class="num">${esc(money(homeDuty(p.salePrice), "GBP"))}</b> at 2026 rates, if this will be your main home. Fixed charges are extra. <a href="/guides/buying-property-in-jersey#stamp-duty">How stamp duty works in Jersey</a></p>`;
+  || !p.beds || p.beds > 9 || p.restriction === "first_time_buyer" || /lease/i.test(p.tenureType || p.tenure || "") || /lodging|guest ?house|hotel|block/i.test(p.type || "") ? "" :
+  `<p class="duty">${{freehold: "Stamp duty", flying_freehold: "Stamp duty", share_transfer: "Land transaction tax"}[p.tenureType] || "Stamp duty (land transaction tax if it is a share transfer)"}: <b class="num">${esc(money(homeDuty(p.salePrice), "GBP"))}</b> at 2026 rates, if this will be your main home. Fixed charges, and any duty on a mortgage, are extra. <a href="/guides/buying-property-in-jersey#stamp-duty">How stamp duty works in Jersey</a></p>`;
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`;
   const agent = agentFor(p, TEAM);

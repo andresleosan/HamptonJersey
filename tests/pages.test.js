@@ -228,11 +228,11 @@ test("filters offer only what has something to show today, and the choice alread
 test("stamp duty: only on a home for sale in Jersey, in pounds, and true whatever the tenure", () => {
   const duty = o => { const [p] = pages.publicProps([listing(1, {salePrice: 675000, ...o})]);
     return new JSDOM(pages.detailHtml({PUB: [p], TEAM: [], site: SITE, categories}, p)).window.document.querySelector(".duty")?.textContent ?? null; };
-  assert.match(duty({}), /^Stamp duty \(land transaction tax if it is a share transfer\): £13,250 at 2026 rates, if this will be your main home\. Fixed charges are extra\./);
+  assert.match(duty({}), /^Stamp duty \(land transaction tax if it is a share transfer\): £13,250 at 2026 rates, if this will be your main home\. Fixed charges, and any duty on a mortgage, are extra\./);
   assert.match(duty({tenureType: "freehold"}), /^Stamp duty: £13,250 /);
   assert.match(duty({tenureType: "share_transfer"}), /^Land transaction tax: £13,250 /);
   for (const o of [{region: "international"}, {region: "uk"}, {use: "commercial"}, {operation: "rent"}, {operation: "business"}, {currency: "EUR"}, {salePrice: null}, {status: "Sold"},
-    {type: "Registered Lodging House"}, {beds: null}, {tenureType: "leasehold"}, {tenure: "Leasehold, 99 years"}, {restriction: "first_time_buyer"}])
+    {type: "Registered Lodging House"}, {type: "Block of flats"}, {beds: 14}, {beds: null}, {tenureType: "leasehold"}, {tenure: "Leasehold, 99 years"}, {restriction: "first_time_buyer"}])
     assert.equal(duty(o), null, JSON.stringify(o));
 });
 

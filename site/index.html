@@ -48,7 +48,7 @@ addEventListener("error", e => {
 // Three pages lived at /#/…: e-mails and printed QR codes still carry those addresses, and only the browser sees them.
 // index.html's route() calls it too, for a link followed inside the site.
 const moved = () => {
-  const to = {"#/apply": "/register", "#/privacy": "/privacy", "#/alerts": "/alerts"}[location.hash];
+  const to = {"#/apply": "/register", "#/privacy": "/privacy", "#/alerts": "/alerts"}[location.hash.split("?")[0]];
   if (to) location.replace(to + location.search);
   return !!to;
 };

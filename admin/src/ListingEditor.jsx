@@ -444,9 +444,10 @@ export default function ListingEditor({ id, onChange, guide = false }) {
         {field("location", "Public location", <><input {...ctl("location")} maxLength={200} />
           <small className="muted">Shown on the website. Enter only the location you want to publish.</small></>)}
         {field("road_name", "Road (internal)", <input {...ctl("road_name")} maxLength={200} />)}
-        {fx.parish && field("parish", "Parish", <select id="f-parish" value={matchForm.parish} aria-invalid={errors.parish ? true : undefined}
+        {fx.parish && field("parish", "Parish", <><select id="f-parish" value={matchForm.parish} aria-invalid={errors.parish ? true : undefined}
           aria-describedby={errors.parish ? "e-parish" : undefined} onChange={e => setMatchForm(x => ({ ...x, parish: e.target.value }))}>
-          <option value="">Unknown</option>{OPTIONS.parishes.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>)}
+          <option value="">Unknown</option>{OPTIONS.parishes.map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
+          <small className="muted">Shown on the website.</small></>)}
       </div></section>
 
       <section id="s-internal-address" className="card" aria-labelledby="h-internal-address">
