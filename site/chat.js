@@ -3,8 +3,7 @@
 // from the API reach the page only through textContent; the templates below hold fixed text only.
 
 const STORE = "hampton-chat"; // index.html checks the same key
-const KEEP_DAYS = 30, MAX = 1000, TEL = "01534 727582";
-const TS_FAILED = `Our anti-spam check didn't load. Please call us on ${TEL}, or try again later.`;
+const KEEP_DAYS = 30, MAX = 1000;
 
 // While waiting for an answer: every 5 s the first minute, 15 s up to 5 minutes, 30 s up to 2 hours, then not until
 // the visitor writes or opens the chat again.
@@ -40,7 +39,7 @@ const when = iso => {
 };
 
 let o = null; // init's options: {btn, chatOn, tsKey, tsReady, listing}
-let dlg, body, store = null, chat = null, shown = new Set(), timer = null, widget = null, openedAt = 0;
+let dlg, body, store = null, chat = null, shown = new Set(), timer = null, openedAt = 0;
 
 // A response for a chat this page has since ended or replaced is dropped (status -1): it must not bring it back.
 async function call(method, path, payload) {
@@ -128,9 +127,9 @@ function schedule() {
 }
 
 function shell() {
-  dlg = el("dialog", "chat");
+  dlg = el("dialog", "chat land");
   dlg.setAttribute("aria-labelledby", "chat-h");
-  dlg.innerHTML = `<div class="chat-top"><h2 id="chat-h">Message us</h2><button type="button" class="linkbtn chat-close">Close</button></div>
+  dlg.innerHTML = `<div class="chat-top sea"><h2 class="title" id="chat-h">Message us</h2><button type="button" class="linkbtn chat-close">Close</button></div>
     <div class="chat-body"></div>`;
   body = dlg.querySelector(".chat-body");
   dlg.querySelector(".chat-close").addEventListener("click", () => dlg.close());
@@ -152,7 +151,8 @@ const fieldErr = (form, errors) => {
     small.id = id;
     input.setAttribute("aria-invalid", "true");
     input.setAttribute("aria-describedby", [...ids(input), id].join(" "));
-    (input.closest(".field") ?? input.parentElement).append(small);
+    const check = input.closest(".check");
+    check ? check.after(small) : input.closest(".field").append(small);
     first ??= input;
   }
   first?.focus();
@@ -165,12 +165,12 @@ function startForm(note) {
     <p class="chat-note" tabindex="-1"></p>
     <p>Leave your message and your contact details. A person from Hampton Estates will reply here, usually within 2 hours
       during office hours, or contact you directly. Please don't share documents, financial or health details here.</p>
-    <label class="field"><span>Name</span><input name="name" autocomplete="name" maxlength="100" required></label>
+    <label class="field"><span>Name</span><input name="name" autocomplete="name" autocapitalize="words" maxlength="100" required></label>
     <label class="field"><span>Email</span><input name="email" type="email" autocomplete="email" inputmode="email" maxlength="254" aria-describedby="chat-reach"></label>
     <label class="field"><span>Mobile</span><input name="phone" type="tel" autocomplete="tel" maxlength="30" aria-describedby="chat-reach"></label>
     <p class="hint" id="chat-reach">An email or a mobile number, so we can reply if you leave.</p>
     <label class="field"><span>Your message</span><textarea name="text" rows="4" maxlength="${MAX}" required aria-describedby="chat-left"></textarea></label>
-    <small class="hint" id="chat-left">${MAX} characters left</small>
+    <small class="hint" id="chat-left" hidden></small>
     <label class="check"><input type="checkbox" name="privacy"><span>I have read the
       <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>
     <div class="ts"></div>
@@ -180,34 +180,34 @@ function startForm(note) {
   form.querySelector(".chat-note").textContent = note ?? "";
   form.querySelector(".chat-note").hidden = !note;
   counter(form.elements.text, form.querySelector("#chat-left"));
-  widget = null;
-  if (o.tsKey) o.tsReady.then(() => { if (form.isConnected) widget = window.turnstile.render(form.querySelector(".ts"), {sitekey: o.tsKey}); });
-  setTimeout(() => { if (widget == null && form.isConnected) status.textContent = o.tsKey ? TS_FAILED : `The chat is unavailable right now. Please call us on ${TEL}.`; }, o.tsKey ? 6000 : 0);
+  const check = antiSpam(form.querySelector(".ts"), o, html => { status.innerHTML = html; }); // fields.js: index.html loads it
   // Why the chat starts again (deleted, ended) is read first; otherwise straight to Name.
   (note ? form.querySelector(".chat-note") : form.elements.name).focus();
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const f = form.elements;
-    status.textContent = ""; btn.disabled = true;
+    status.textContent = "";
+    const done = sending(btn);
     try {
       store = null;
       const r = await call("POST", "/chat", {name: f.name.value, email: f.email.value, phone: f.phone.value, text: f.text.value,
         privacy: f.privacy.checked, listing_id: o.listing(), turnstile: form.querySelector('[name="cf-turnstile-response"]')?.value});
-      if (widget != null) window.turnstile.remove(widget);
+      check.remove();
       store = {key: r.key, at: Date.now(), seen: 0};
       save(store); // first, so remember() finds this chat in storage
       remember(r.chat);
       conversation();
       schedule();
     } catch (err) {
+      done(); check.reset();
       if (!fieldErr(form, err.data?.fields)) status.textContent = err.message; // what was typed stays in the form
-      if (widget != null) window.turnstile.reset(widget);
-      btn.disabled = false;
     }
   });
 }
 
-const counter = (area, out) => area.addEventListener("input", () => { out.textContent = `${MAX - area.value.length} characters left`; });
+// How much room is left, once there is little.
+const counter = (area, out) => area.addEventListener("input", () => { const left = MAX - area.value.length;
+  out.hidden = left > 100; out.textContent = out.hidden ? "" : `${left} characters left`; });
 
 function conversation() {
   shown = new Set();
@@ -217,7 +217,7 @@ function conversation() {
       contact you by email or phone.</p>
     <form class="chat-say" novalidate><label class="field"><span>Your message</span>
       <textarea name="text" rows="2" maxlength="${MAX}" aria-describedby="chat-left"></textarea></label>
-      <small class="hint" id="chat-left">${MAX} characters left</small>
+      <small class="hint" id="chat-left" hidden></small>
       <p class="form-status" role="alert"></p>
       <div class="chat-actions"><button class="btn" type="submit">Send</button>
         <button type="button" class="linkbtn" data-end>End chat</button><button type="button" class="linkbtn" data-delete>Delete chat</button></div></form>`;
