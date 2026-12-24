@@ -38,11 +38,11 @@ const listing={id:'HE-R001',title:'Fixture home',region:'jersey',place:'St Helie
       assert.equal(await page.locator('iframe').count(),0);assert.deepEqual(thirdParty,[]);
       await video.focus();await page.keyboard.press('Enter');
       assert.equal(await page.locator('#stage iframe').count(),0);assert.deepEqual(thirdParty,[]);
-      await page.getByRole('button',{name:'Load Vimeo video'}).click();
+      await page.getByRole('button',{name:'Play the video'}).click();
       await page.locator('#stage iframe').waitFor();
       assert.equal(thirdParty.includes('player.vimeo.com'),true);
       assert.equal(await page.locator('#stage iframe').getAttribute('title'),'Video: Fixture home');
-      await page.getByRole('button',{name:'Unload video'}).click();
+      await page.getByRole('button',{name:'Close the video'}).click();
       assert.equal(await page.locator('#stage iframe').count(),0);
       assert.equal(await page.getByRole('tab',{name:'3D tour'}).count(),1);
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
@@ -51,7 +51,7 @@ const listing={id:'HE-R001',title:'Fixture home',region:'jersey',place:'St Helie
         try {
           execFileSync('python3',['tests/e2e-x11-zoom.py','in']);
           await page.waitForFunction(w=>innerWidth<=w/2,before);
-          const load=page.getByRole('button',{name:'Load Vimeo video'});
+          const load=page.getByRole('button',{name:'Play the video'});
           await load.scrollIntoViewIfNeeded();
           await load.evaluate(el=>el.scrollIntoView({block:'center',inline:'nearest'}));
           await load.focus();

@@ -174,7 +174,7 @@ async function shot(page, name) {
       assert.deepEqual(decoded,{status:200,width:32,height:24},'anonymous public media comes from real local R2');
       assert.equal(await publicPage.locator('iframe').count(),0);assert.deepEqual(providerRequests,[]);
       await video.focus();await publicPage.keyboard.press('Enter');
-      const load=publicPage.getByRole('button',{name:'Load Vimeo video',exact:true});await load.waitFor();
+      const load=publicPage.getByRole('button',{name:'Play the video',exact:true});await load.waitFor();
       assert.equal(await publicPage.locator('#stage iframe').count(),0);assert.deepEqual(providerRequests,[],'selecting Video makes no provider request');
       await publicPage.evaluate(()=>Object.defineProperty(navigator,'onLine',{value:false,configurable:true}));
       await load.focus();await publicPage.keyboard.press('Enter');
@@ -190,9 +190,9 @@ async function shot(page, name) {
       assert.equal(await frame.getAttribute('title'),`Video: ${title}`);
       assert.equal(new URL(await frame.getAttribute('src')).searchParams.get('dnt'),'1');
       assert.equal(providerRequests.length,1);assert.equal(new URL(providerRequests[0]).hostname,'player.vimeo.com');
-      await publicPage.getByRole('button',{name:'Unload video',exact:true}).click();await frame.waitFor({state:'detached'});
+      await publicPage.getByRole('button',{name:'Close the video',exact:true}).click();await frame.waitFor({state:'detached'});
       await tour.focus();await publicPage.keyboard.press('Enter');
-      await publicPage.getByRole('button',{name:/Load Matterport tour/}).waitFor();
+      await publicPage.getByRole('button',{name:/Start the 3D tour/}).waitFor();
       assert.equal(await publicPage.locator('#stage iframe').count(),0);assert.equal(providerRequests.length,1,'the separate tour also waits for consent');
       await video.focus();await publicPage.keyboard.press('Enter');await load.waitFor();
       if(width===1280 && process.env.HAMPTON_E2E_BROWSER==='webkit') {
