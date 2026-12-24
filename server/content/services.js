@@ -1,6 +1,6 @@
 // What Hampton Estates does for owners. Facts about the agency are the ones the website already states; anything about
 // Jersey law or the market carries its source.
-import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, homePhoto, nameOf, showing, face, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, homePhoto, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
 import team from "../team.cjs";
 import lib from "../../site/lib.js";
@@ -132,7 +132,7 @@ const joshuaFirst = ({ h1, crumbs, lead }) => { const t = team.find(x => x.name 
   return `<header class="joshua sea">${crumbsNav(crumbs)}
 <h1>${h1.replace(" in ", " <br>in ")}</h1>
 <div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
-<div class="face">${pages.portrait(t)}<p><b>${t.name}</b><br>${t.role}. Your first call for rental enquiries.</p></div></header>`; };
+<div class="face">${portraitFirst(t)}<p><b>${t.name}</b><br>${t.role}. Your first call for rental enquiries.</p></div></header>`; };
 const landlordsEntry = {
   path: "/landlords", type: "Service", service: "Residential lettings", updated,
   title: "Letting Agents in Jersey for Landlords | Hampton Estates",

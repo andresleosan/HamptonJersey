@@ -78,6 +78,8 @@ export const nameOf = p => lib.esc(p.title).replace(/ - /g, "&nbsp;- ");
 export const homePhoto = p => !p ? "" : `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(pages.coverOf(p), "wide", { alt: "" })}</div>
 <p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
 export const showing = (label, homes) => !homes.length ? "" : `<section class="showing" aria-label="${label}">${homes.map(homePhoto).join("")}</section>`;
+// One of us where the page opens: the first screen waits for it.
+export const portraitFirst = t => pages.portrait(t).replace('loading="lazy"', 'fetchpriority="high"');
 // One of us, with a line of what we already say of them and one phone.
 export const face = (name, say) => { const t = team.find(x => x.name === name); return `<article class="face">${pages.portrait(t)}<div><h3>${name}</h3><p class="role">${t.role}</p><p>${say}</p>
 <p class="num"><a href="tel:+44${(t.phone || t.office).replace(/\D/g, "").slice(1)}">${t.phone || t.office}</a></p></div></article>`; };

@@ -1,6 +1,6 @@
 // The company: who it is and where it is.
 import team from "../team.cjs";
-import { page, link, src, crumbsNav, buttons, withToday, homesNow, homePhoto, FORM_SCRIPT, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
+import { page, link, src, crumbsNav, buttons, withToday, homesNow, homePhoto, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
 import pages from "../../site/pages.js";
 
 const updated = "2026-12-23";
@@ -27,7 +27,7 @@ export const about = withToday(page({ ...aboutEntry, chapters: true, index: fals
 <h1>${twoLines(aboutEntry.h1)}</h1>
 <p class="lead">${aboutEntry.lead}</p>
 <p class="year num"><span>Since</span> <b>1982</b></p>
-<div class="two">${team.map(t => pages.portrait(t)).join("")}</div></header>
+<div class="two">${team.map(portraitFirst).join("")}</div></header>
 <section class="names land" id="team" aria-label="The two of us">${team.map((t, i) => `<article><h2 class="title">${t.name}</h2><p class="role">${t.role}</p><p>${BIOS[i]}</p>
 <div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("")}</section>`,
   sections: [
@@ -57,7 +57,7 @@ export const contact = { ...contactPage, html: `<header class="call-us sea">${cr
 <h1>${twoLines(contactPage.h1)}</h1>
 <a class="phone-name num" href="${TEL}">${PHONE}</a>
 <p class="email-name">Email ${EMAIL}</p>
-<div class="two">${team.map(t => pages.portrait(t)).join("")}</div>
+<div class="two">${team.map(portraitFirst).join("")}</div>
 <div class="say"><p class="voice">Ask for Gilberto or&nbsp;Joshua.</p>
 ${buttons([["#viewing", "Book a viewing"], [OWNERS, "Ask for a free valuation"]])}</div></header>
 <section class="split viewing land" id="viewing" tabindex="-1" aria-labelledby="viewing-h">
