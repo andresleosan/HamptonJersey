@@ -1,6 +1,6 @@
 /* Content pages (services, about, contact, guides): linked only by server/content-page.js. It loads before index.html's
    own <style>, so a rule here that has to win over a base rule needs a more specific selector. Tokens come from there. */
-/* index.html hides <main> while the browser draws /#/apply and the other forms; here nothing draws them. */
+/* index.html hides <main> while the browser draws /#/owners; here nothing draws it. */
 html[data-side] main{visibility:visible}
 .page-head{padding-block:clamp(16px,3vw,40px) clamp(24px,4vw,48px)}
 .page-head h1{font-size:clamp(30px,4vw,48px);line-height:1.12;max-width:22ch}
@@ -8,6 +8,23 @@ html[data-side] main{visibility:visible}
 .lead{margin:16px 0 0;max-width:62ch;font-size:clamp(17px,1.5vw,19px);line-height:1.55}
 .page-head .cta{margin-top:24px}
 .byline{display:flex;flex-wrap:wrap;gap:4px 24px;margin:16px 0 0;font-size:13px;color:var(--stone)}
+/* The valuation form: beside the heading on a wide screen, right under it on a phone. */
+.with-form{display:grid;gap:32px clamp(32px,5vw,80px)}
+.with-form>*{min-width:0}
+@media (min-width:980px){.with-form{grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:start}.with-form>div{position:sticky;top:112px}}
+.ask{scroll-margin-top:96px}
+.ask>h2{font-size:clamp(22px,2.4vw,28px)}
+.ask>p{margin:8px 0 0}
+.ask .owner-form{margin-top:20px}
+.apply .field>span{font-size:16px;color:var(--ink)}
+.apply .req-heading i{font-style:normal;font-size:14px;font-weight:400;color:var(--stone);margin-left:4px}
+/* Once sent, the receipt says what this section says. */
+.form-page:has(.confirm) .copy{display:none}
+.form-page{padding-bottom:clamp(56px,8vw,104px)}
+.form-page>*{max-width:720px}
+.form-page .page-head{padding-block:clamp(8px,2vw,24px) 0}
+.form-page .apply-body{margin-block:24px 48px}
+.legal-page{padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,104px)}
 .page-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-bottom:clamp(56px,8vw,104px)}
 section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 /* On /about the portraits are in colour from the start: a phone has no hover. */
@@ -64,7 +81,7 @@ section+.page-grid{padding-top:clamp(40px,6vw,72px)}
 @media (min-width:980px){.cta-band .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
 @media print{
   @page{margin:18mm}
-  .toc,.cta,.cta-band,.contact-box .btn{display:none!important}
+  .toc,.cta,.cta-band,.contact-box .btn,.ask{display:none!important}
   body{font-size:11pt}
   .page-grid{display:block}
   .copy{max-width:none;font-size:11pt}

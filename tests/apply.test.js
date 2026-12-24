@@ -158,7 +158,7 @@ test('the confirmation is the same accessible receipt regardless of registration
       'A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.',
       "We'll be in touch within one working day and will ask about any details we need to confirm. We cannot promise that a suitable property is available now."]);
     assert.doesNotMatch(receipt.textContent, /\d|match|found|already|on file|viewing/i);
-    assert.equal(receipt.querySelector('a').getAttribute('href'), '#portfolio');
+    assert.equal(receipt.querySelector('a').getAttribute('href'), '/properties');
     assert.equal(receipt.textContent.includes('SYNTHETIC PRIVATE MARKER'), false);
     outputs.push(receipt.outerHTML);
   }

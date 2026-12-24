@@ -72,7 +72,7 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
   try{
     for(const width of [1280,390]){
       await newPage(width);
-      await page.goto(BASE+'#/apply');await page.evaluate(()=>sessionStorage.removeItem('hampton-apply'));await page.reload();
+      await page.goto(BASE+'register');await page.evaluate(()=>sessionStorage.removeItem('hampton-apply'));await page.reload();
       let form=page.locator('.apply form');await form.waitFor();
       let next=form.locator('button[type=submit]');
       const choice=(name,value)=>form.locator(`input[name="${name}"][value="${value}"] + span`).click();
@@ -89,7 +89,7 @@ const missingFixtureMedia = new Set(['A00002','A00006','A00007','A00008','A00010
         await page.goto(BASE);
         await page.waitForFunction(()=>{const e=document.querySelector('#book-slot .agents');return e && !e.textContent.includes('Loading available times');});
         await page.evaluate(entries=>{for(const [key,value] of Object.entries(entries))sessionStorage.setItem(key,value);},draft);
-        await page.goto(BASE+'#/apply');
+        await page.goto(BASE+'register');
         form=page.locator('.apply form');await form.waitFor();next=form.locator('button[type=submit]');
       };
       await choice('search_category','residential');await choice('operation','rent');await next.click();

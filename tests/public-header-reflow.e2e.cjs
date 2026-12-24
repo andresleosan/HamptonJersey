@@ -11,7 +11,7 @@ const BASE = process.env.BASE;
       const context = await browser.newContext({viewport:{width,height:900},reducedMotion:'reduce'});
       const page = await context.newPage(), errors=[];
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(BASE+'#/apply'); await page.locator('.apply form').waitFor();
+      await page.goto(BASE+'register'); await page.locator('.apply form').waitFor();
       const header=page.locator('header.top'), menu=header.getByRole('button',{name:'Menu',exact:true});
       const nav=header.getByRole('navigation',{name:'Main'}), logo=header.locator('a.logo');
       assert.equal(await logo.getAttribute('href'),'/');

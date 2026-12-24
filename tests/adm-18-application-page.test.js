@@ -17,7 +17,7 @@ test("no third party, no storage, no HTML from data, no upload", () => {
   assert.match(js, /if \(token\) \{ await signOut\(\); return askForCode\(\); \}\s*load\(\);/);
   assert.match(html, /<meta name="referrer" content="no-referrer">/);
   assert.match(html, /<meta name="robots" content="noindex, nofollow">/);
-  assert.match(html, /href="\/#\/privacy"/);
+  assert.match(html, /href="\/privacy"/);
 });
 
 test("_headers keeps the page out of caches and search engines, with no referrer", () => {

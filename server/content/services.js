@@ -1,6 +1,7 @@
 // What Hampton Estates does for owners. Facts about the agency are the ones the website already states; anything about
 // Jersey law or the market carries its source.
-import { page, table, steps, list, link, src, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { page, table, steps, list, link, src, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { ownerForm } from "../../site/owner.js";
 
 const updated = "2026-12-23";
 const notAdvice = "This page is general information, not legal, tax or financial advice.";
@@ -13,7 +14,14 @@ export const valuations = page({
   summary: "Free valuations for owners who are thinking of selling or letting a property in Jersey.",
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
   lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge. Hampton Estates is a family agency on Bath Street, St Helier, established in 1982.",
-  actions: [[OWNERS, "Ask for a valuation"], [TEL, `Call ${PHONE}`]],
+  // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
+  form: `<section class="ask" id="request" aria-labelledby="request-h" data-form="owner">
+<h2 id="request-h">Ask for your free valuation</h2>
+<p>Send us the details and the team will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
+<noscript><style>.owner-form{display:none!important}</style><p>The form needs JavaScript. Please call us instead.</p></noscript>
+${ownerForm(true)}
+</section>
+${FORM_SCRIPT}`,
   sections: [
     { id: "included", h2: "What do you get from a free valuation?",
       answer: "You get our view of the price your property could sell for in Jersey, or the rent it could let for. There is no charge. You can use it to decide whether to sell, let or stay where you are, and to work out what you could afford to do next.",
@@ -35,13 +43,11 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
     { id: "rental-business", h2: "Can you value a rental or a business?",
       answer: "Yes. We can suggest a rent for a home you plan to let, as well as a sale price. Owners of cafés, restaurants, shops, lodging houses and other business premises in Jersey can ask us too. Tell us whether you own the building, hold a lease or run the business from it.",
       body: `<p>There is more on each in ${link("/landlords", "letting your property")} and ${link("/sell-a-business", "selling a business")}. For a home, see ${link("/sell", "how selling in Jersey works")}.</p>` },
-    { id: "request", h2: "Request your valuation",
-      body: `<p>Fill in the ${link(OWNERS, "Sell or let form")} with the address and tick the box that says you would like a valuation. The team will contact you. If you would rather talk first, call <a class="num" href="${TEL}">${PHONE}</a>.</p>` },
   ],
   sources: ["prices", "consultation"], note: notAdvice,
-  aside: [OWNERS, "Ask for a valuation"],
+  aside: ["#request", "Ask for a valuation"],
   band: { h2: "Find out what your property could achieve", text: "Send us the address and tell us whether you want to sell or let. Valuations are free.",
-    links: [[OWNERS, "Ask for a valuation"], ["/contact", "Contact the office"]] },
+    links: [["#request", "Ask for a valuation"], ["/contact", "Contact the office"]] },
 });
 
 export const sell = page({

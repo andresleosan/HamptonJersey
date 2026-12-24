@@ -127,11 +127,10 @@ async function shot(page, name, width) {
         await page.waitForSelector('.hero-track');
         let release, requested;
         const gate = new Promise(done => { release = done; }), hit = new Promise(done => { requested = done; });
-        await page.route('**/apply.js', async route => { requested(); await gate; await route.continue(); });
-        const loaded = page.waitForResponse('**/apply.js');
+        await page.route('**/owner.js', async route => { requested(); await gate; await route.continue(); });
+        const loaded = page.waitForResponse('**/owner.js');
         try {
-          if (width === 390) await page.click('.menu-btn');
-          await page.click(`${width === 390 ? '#main-nav' : 'footer'} a[href="/#/apply"]`); await hit;
+          await page.evaluate(() => { location.hash = '#/owners'; }); await hit;
           await page.click('header .logo');
           await page.$eval('.hero-track', t => { t.scrollLeft = t.clientWidth; });
           await page.waitForFunction(() => document.querySelector('#hero-count').textContent === '2 of 5', undefined, {timeout: 3000});
@@ -235,7 +234,7 @@ async function shot(page, name, width) {
 
       }
       if (cases.includes('aux')) {
-        const {ctx: regCtx, page: reg} = await open(browser, width, fixture, '#/apply');
+        const {ctx: regCtx, page: reg} = await open(browser, width, fixture, 'register');
         await reg.waitForSelector('.apply form');
         for (let step = 0; step < 7; step++) {
           await reg.waitForFunction(n => document.querySelector('.apply-progress p').textContent.includes(`${n + 1} of 7`), step);
@@ -248,7 +247,7 @@ async function shot(page, name, width) {
         }
         assert.deepEqual(reg.errors, []); await regCtx.close();
 
-        for (const [name, path, sel] of [['privacy', '#/privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
+        for (const [name, path, sel] of [['privacy', 'privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
           const {ctx, page} = await open(browser, width, fixture, path); await page.waitForSelector(sel);
           assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, name, width); await ctx.close();
         }

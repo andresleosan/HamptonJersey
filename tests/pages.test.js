@@ -154,9 +154,9 @@ test("listings that fail to load leave the server's page under the notice; an em
   assert.equal(empty.$("#team"), null);
 });
 
-test("leaving /#/apply before its script arrives still wires the home page the server sent", async () => {
-  const {w, $, answer, errors} = await open("/#/apply");
-  w.dispatchEvent(new w.HashChangeEvent("hashchange")); // asks for apply.js; the visitor goes back before it comes
+test("leaving /#/owners before its script arrives still wires the home page the server sent", async () => {
+  const {w, $, answer, errors} = await open("/#/owners");
+  w.dispatchEvent(new w.HashChangeEvent("hashchange")); // asks for owner.js; the visitor goes back before it comes
   w.history.replaceState(null, "", "/");
   w.dispatchEvent(new w.PopStateEvent("popstate"));
   await answer();

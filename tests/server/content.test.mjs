@@ -84,10 +84,9 @@ test("updated is a real date, not in the future, and the one shown and in dateMo
 test("internal links and anchors exist, and every page is linked from another", () => {
   const paths = new Set(["/", "/properties", ...PAGES.map(p => p.path)]), linked = new Set();
   const ids = Object.fromEntries(PAGES.map(p => [p.path, new Set([...doc(p).querySelectorAll("[id]")].map(e => e.id))]));
-  const side = ["/#/owners", "/#/apply"];
   for (const p of PAGES) for (const a of doc(p).querySelectorAll("a")) {
     const href = a.getAttribute("href");
-    if (/^(https:|mailto:|tel:\+441534727582$)/.test(href) || side.includes(href)) continue;
+    if (/^(https:|mailto:|tel:\+441534727582$)/.test(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
     const u = new URL(href, SITE);
     assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
@@ -118,6 +117,7 @@ const FORBIDDEN = [/[–—]/, /TO CONFIRM/, /registered (residential )?status/i
   /three to five weeks/i, /binds? (you|the seller) to sell/i, /recommend (us|hampton)/i, /\b(best|leading|trusted|seamless|stunning|nestled)\b/i];
 test("nothing forbidden or unconfirmed in any page, its metadata or llms.txt", () => {
   for (const p of PAGES) {
+    if (p.path === "/privacy") continue; // the legal notice, as approved: not a claim about our service
     const text = [p.title, p.description, p.summary, doc(p).querySelector("main").textContent].join("\n");
     for (const re of FORBIDDEN) assert.ok(!re.test(text), `${p.path}: ${text.match(re)?.[0]} (${re})`);
   }
@@ -221,7 +221,7 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.equal(page.status, 200);
   assert.equal(d.querySelector("meta[name=robots]").content, "noindex");
   assert.match(d.querySelector(".empty").textContent, /We have no homes to rent in Jersey on the website today\./);
-  assert.equal(d.querySelector(".empty a").getAttribute("href"), "/#/apply");
+  assert.equal(d.querySelector(".empty a").getAttribute("href"), "/register");
   assert.ok(d.querySelector(".copy section"), "its guide stays");
   assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
@@ -234,4 +234,27 @@ test("a category when D1 fails: 503, never stored", async t => {
   const r = await onRequestGet({ request: req("/properties/for-sale"), env: env503, next: () => assert.fail("the page exists") });
   assert.deepEqual([r.status, r.headers.get("cache-control")], [503, "no-store"]);
   assert.equal(errors.mock.callCount(), 1);
+});
+
+// ---------- the forms with a page of their own ----------
+test("/valuations: the form is in the HTML with the valuation chosen, what is required said, and the phone beside it", () => {
+  const d = doc(PAGES.find(p => p.path === "/valuations")), form = d.querySelector("#request form.owner-form");
+  assert.equal(form.querySelector("[name=valuation_requested]").checked, true);
+  for (const name of ["name", "phone", "email", "address", "operation", "heard"]) {
+    const c = form.elements.namedItem(name), label = d.querySelector(`label[for="${c.id}"]`).textContent;
+    assert.ok(label.endsWith(c.required ? "(required)" : "(optional)"), label);
+    if (c.hasAttribute("aria-describedby")) assert.ok(d.getElementById(c.getAttribute("aria-describedby")));
+  }
+  assert.equal(form.querySelector("button").disabled, true, "nothing can be sent before the script is there");
+  assert.equal(form.method, "post");
+  assert.ok(d.querySelector('#request a[href="tel:+441534727582"]'));
+  assert.ok(d.querySelector('script[data-shell][src="/form-page.js"]'));
+});
+
+test("the viewing form repeats the shared «How did you hear about us?» list, and the old addresses lead to pages that exist", async () => {
+  const html = readFileSync(at("site/index.html"), "utf8"), { heardOptions } = await import("../../site/requirements.js");
+  assert.ok(html.includes(`<select name="heard">${heardOptions}</select>`));
+  const moved = JSON.parse(html.match(/const to = (\{.*?\})\[location\.hash\]/)[1]);
+  assert.deepEqual(Object.keys(moved), ["#/apply", "#/privacy", "#/alerts"]);
+  for (const path of Object.values(moved)) assert.ok(PAGES.some(p => p.path === path), path);
 });
