@@ -83,7 +83,7 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Tarjeta | `card(p, {place, parish, note, first})`; sus dormitorios, baños y, en alquiler, la categoría, con `keysOf(p)` | Con `parish` solo si la lista no va ya por parroquias. Dentro no se pone nada que se pulse |
 | Casas por parroquia | `byParish(PUB)`, `leadHome(PUB)`, `placeOf(p)` | |
 | Parroquia | `.parish` con el nombre entero. La «t» volada de Sᵗ la pone la letra: el texto sigue siendo «St Martin» | No escribas `<sup>`: rompe buscadores y lectores |
-| La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
+| La isla | `isla({on, counts, pick, office, label})` y, si es grande, `OSM` al lado | Con `counts`, los nombres miden 13 px o más en cualquier pantalla; en un teléfono, solo los de las parroquias con casas. Sin `label` calla: vale solo si las palabras de al lado ya lo dicen. El crédito del mapa va siempre: está en el pie |
 | Encender al elegir | `.lights` alrededor y `data-p="st-helier"` en el enlace o la opción | |
 | Nombre de una casa | `nameFit(title)`: `cls` y `style` en el contenedor, `html` en un `<h1>` sin atributos. Una línea acaba justo en el margen derecho y su primera letra cae en el izquierdo (`--lsb`) | Solo en la ficha y en la cubierta de `/sell` |
 | Una palabra grande de una línea | `style="${fitLine("Friday")}"` y la clase `.flush`: la tinta empieza en el margen; con `font-size: calc(ancho / var(--w))` acaba en el otro. `fitLine(nombre, true)` si es `.parish` | Si puede partirse en dos líneas |

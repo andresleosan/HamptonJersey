@@ -120,7 +120,8 @@ const OSM = '<p class="osm"><a href="https://www.openstreetmap.org/copyright">©
 // Jersey, with some parishes lit. Two on a page at most: this one and the footer's, whose line gives the map's credit on every
 // page; a large one has OSM beside it too.
 //   on      the parishes lit: ["St Helier"]. In a .lights, whatever carries data-p="st-helier" lights it as well
-//   counts  {"St Helier": 4}: the names of the twelve, and on these, lit, how many homes, linked to their group in /properties
+//   counts  {"St Helier": 4}: the names of the twelve, and on these, lit, how many homes, linked to their group in /properties;
+//           on a phone, the names of these alone, larger and in two lines (.small, base.css)
 //   pick    the twelve apart, none lit: for choosing one inside .lights
 //   office  the ring on 42 Bath Street; a text is written beside it
 //   label   what a screen reader says. Without it the island is silent: only where the words beside it say the same
@@ -129,10 +130,11 @@ function isla({on = [], counts = null, pick = false, office = false, label = ""}
   const lit = (counts ? Object.keys(counts) : on).filter(name => PARISHES[name]);
   return `<svg class="island${counts ? " named-map" : ""}" viewBox="-6 -6 1012 640" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'} focusable="false">${
     pick ? Object.keys(PARISHES).map(name => use(name, lit.includes(name) ? "on " : "")).join("") : '<use href="#isle"/>'}${
-    counts ? Object.entries(PARISHES).filter(([name]) => !lit.includes(name)).map(([name, [x, y]]) => text("", x, y + 11, name)).join("") : ""}${
+    counts ? Object.entries(PARISHES).filter(([name]) => !lit.includes(name)).map(([name, [x, y]]) => text("", x, y + (name === "St Clement" ? 7 : 11), name)).join("") : ""}${
     pick || !lit.length ? "" : `<g class="lit">${lit.map(name => { const [x, y] = PARISHES[name], low = name === "St Clement"; // too low a parish for two lines
-      return !counts ? use(name, "on ") : `<a href="/properties#${slug(name)}" tabindex="-1">${use(name, "on ")}${text("on-text", low ? x - 14 : x, low ? y + 11 : y - 9, name)}${
-        text("on-text count", low ? x + 56 : x, low ? y + 16 : y + 25, counts[name])}</a>`; }).join("")}</g>`}${
+      return !counts ? use(name, "on ") : `<a href="/properties#${slug(name)}" tabindex="-1">${use(name, "on ")}${text("on-text", low ? x - 24 : x, low ? y + 7 : y - 9, name)}${
+        text("on-text count", low ? x + 62 : x, low ? y + 12 : y + 25, counts[name])}${
+        low ? text("small", 752, 668, name) : text("on-text small", x, name === "St Saviour" ? y - 44 : name.includes(" ") ? y - 2 : y + 14, name.replace(" ", `<tspan x="${x}" dy="38">`) + (name.includes(" ") ? "</tspan>" : ""))}</a>`; }).join("")}</g>`}${
     office ? `<circle class="ring" cx="621" cy="483" r="9"/>${typeof office === "string" ? text("", 478, 522, esc(office)) : ""}` : ""}</svg>`;
 }
 // Where a home is, for the line over its name: its parish; abroad, the place its address ends in ("Normandy").

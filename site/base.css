@@ -219,6 +219,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .island text { font: 500 18px var(--land); text-anchor: middle; fill: var(--white); pointer-events: none; }
 .island .on-text { fill: var(--here-fg); }
 .island .count { font-size: 34px; letter-spacing: -.03em; }
+.island .small { display: none; }
 .island a { text-decoration: none; }
 /* a parish lights up from anything inside .lights that carries its key: a link, a radio, a checkbox */
 .lights:has([data-p="grouville"]:is(:hover, :focus-visible, :checked)) .p-grouville,
@@ -370,7 +371,12 @@ html:has(.chat-btn:not([hidden])) { scroll-padding-bottom: 80px; }
 body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
 
 /* ---------- widths ---------- */
-@media (max-width: 899px) { .island.named-map text:not(.count) { display: none; } .island.named-map .count { font-size: 52px; } }
+/* the names of the large island, 13 px or more on every screen, in units of the drawing; a phone has room for those with homes, and the list under it has the numbers */
+@media (max-width: 899px) { .island.named-map text { font-size: 25px; } .island.named-map .count { font-size: 42px; } }
+@media (max-width: 599px) {
+  .island.named-map text:not(.small) { display: none; } .island.named-map .small { display: block; font-size: 40px; letter-spacing: -.02em; }
+}
+@media (max-width: 374px) { .island.named-map .small { font-size: 46px; } }
 @media (max-width: 1023px) { :root { --top: 72px; } .logo svg { height: 46px; } }
 @media (max-width: 899px) {
   :root { --size-parish: 17vw; --size-group: 15vw; --m: max(clamp(14px, 5.128vw, 44px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px)); }
@@ -446,7 +452,7 @@ body:has(.chat-btn:not([hidden])) .foot { padding-bottom: 80px; }
   .agent-mini, .crumbs ol { flex-wrap: wrap; }
   .crumbs li { white-space: normal; }
   .table { overflow-x: auto; }
-  .island .count { display: none; }
+  .island.named-map .small { display: none; }
 }
 
 /* ---------- movement: colour changes; one photo travels ---------- */

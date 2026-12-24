@@ -77,6 +77,7 @@ test("home drawn by the server: nothing already on screen is redrawn, hidden or 
 const home = (raw, o = {}) => new JSDOM(pages.homeHtml({PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), savedSearches: false, ...o})).window.document;
 const ids = (d, s) => [...d.querySelectorAll(s)].map(a => a.getAttribute("href").slice(3));
 
+const large = a => [...a.querySelectorAll("text:not(.small)")].map(t => t.textContent).join(""); // the same name in the size of a phone comes after
 test("home: one home opens it, every home has its line by parish, and up to four others are shown, none of them twice", () => {
   const parishes = ["St Saviour", "Trinity", null, "St Saviour"], raw = [1, 2, 3, 4, 5, 6, 7].map(i => listing(i, {parish: parishes[i % 4], publishedAt: `2026-12-0${i}`}));
   raw.push(listing(8, {region: "international", place: "La Haye, Manche, Normandy", parish: null, publishedAt: "2026-12-08"}), listing(9, {parish: "Grouville", status: "Sold", publishedAt: "2026-12-09"}));
@@ -88,7 +89,7 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.deepEqual([...d.querySelectorAll(".parishes .short")].map(p => p.textContent), ["2 properties, from £600,000", "Home \"9\" <b>, £1,400,000 Sold", "3 properties, from £800,000", "2 properties, from £700,000", "Home \"8\" <b>, £1,300,000"], "and in one line, for a phone");
   assert.deepEqual(ids(d, ".parishes li li a").sort(), raw.map(p => p.id), "all of them, once");
   assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
-  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(a => a.textContent).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
+  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
   assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
   assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
   assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
@@ -456,8 +457,8 @@ test("the island: the parishes lit are the ones asked for, drawn from index.html
   const dark = draw({on: ["Normandy"]});
   assert.deepEqual([dark.querySelectorAll("use").length, dark.getAttribute("aria-hidden")], [1, "true"], "a place that is not a parish lights nothing");
   const index = draw({counts: {"St Helier": 4, "St Clement": 2}});
-  assert.deepEqual([...index.querySelectorAll("a")].map(a => [a.getAttribute("href"), a.textContent]), [["/properties#st-helier", "St Helier4"], ["/properties#st-clement", "St Clement2"]]);
-  assert.equal(index.querySelectorAll("text:not(.on-text)").length, 10, "and the other ten named");
+  assert.deepEqual([...index.querySelectorAll("a")].map(a => [a.getAttribute("href"), large(a)]), [["/properties#st-helier", "St Helier4"], ["/properties#st-clement", "St Clement2"]]);
+  assert.equal(index.querySelectorAll("text:not(.on-text, .small)").length, 10, "and the other ten named");
   assert.equal(draw({pick: true}).querySelectorAll("use").length, 12);
   // The map's credit is on every page that can show it: the footer's.
   for (const f of ["index.html", "404.html"]) assert.match(read(f).split("<footer")[1], /href="https:\/\/www\.openstreetmap\.org\/copyright">[^<]*© OpenStreetMap contributors/, f);
