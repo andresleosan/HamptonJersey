@@ -2,7 +2,7 @@
 // on a known date, both dates are given. Before editing: the rent cap has no fixed figure here because it follows RPI.
 import { page, longDate, table, steps, list, link, src, OWNERS, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
 
-const updated = "2026-12-23";
+const updated = "2026-12-24";
 // A guide also says when it first came out, after the date of its last check; `published` never changes.
 const guide = entry => { const p = page(entry), end = "</p>\n</header>";
   return { ...p, html: p.html.replace(end, `<span>First published <time datetime="${p.published}">${longDate(p.published)}</time>.</span>${end}`) }; };
@@ -21,11 +21,11 @@ export const qualifications = guide({
     { id: "statuses", h2: "What are Jersey's residential statuses?",
       answer: "There are six: Permanent Entitled, Entitled, Licensed, Licensed for Lease Only, Entitled for Work Only and Standard. The status is printed on your registration card and usually depends on your job or how long you have lived in Jersey. Each one sets which homes you can rent and whether you can buy.",
       body: `${table("t-status", "What each status can rent and buy in Jersey", ["Status", "How people usually get it", "Rent", "Buy"], [
-        ["Permanent Entitled", "Born in Jersey with 10 years' residence, or 25 years without a break", "Any home", "Any home"],
+        ["Permanent Entitled", "Born in Jersey, or arrived as a child, with 10 years' residence. Or 25 years without a break", "Any home", "Any home"],
         ["Entitled", "10 years' residence without a break", "Any home", "Any home"],
         ["Licensed", "A job for which the employer holds a licensed permission", "One home to live in, not social housing", "One home to live in, not first-time buyer housing"],
-        ["Licensed for Lease Only", "A job for which the employer holds this permission", "One home to live in, not social housing. If Qualified, on a lease of under nine years", "Only jointly with a partner who is Permanent Entitled, Entitled or Licensed"],
-        ["Entitled for Work Only", "5 years' residence without a break, or an eligible partner", "One Registered home to live in", "Only jointly with a partner who is Permanent Entitled, Entitled or Licensed"],
+        ["Licensed for Lease Only", "A job for which the employer holds this permission", "One home to live in, not social housing. If Qualified, on a lease of under nine years", "One home to live in, and only jointly with a partner who is Permanent Entitled, Entitled or Licensed"],
+        ["Entitled for Work Only", "5 years' residence without a break, or an eligible partner", "One Registered home to live in", "One home to live in, and only jointly with a partner who is Permanent Entitled, Entitled or Licensed"],
         ["Standard", "Newly resident, with no other status", "One Registered home to live in", "No"]])}
 <p>Sources: ${src("statuses", "residential statuses")} and ${src("housing", "housing guidance")}, Government of Jersey. The table gives the usual routes. There are others, and an Entitled status granted on economic, social or hardship grounds can carry its own conditions.</p>
 <p>Standard is the name that replaced Registered as a status on 14 September 2026. An older card that says Registered is still good and does not need replacing (${src("chwNews", "Government of Jersey, September 2026")}).</p>` },
@@ -71,7 +71,7 @@ export const buying = guide({
     { id: "steps", h2: "What are the steps from offer to keys?",
       answer: "Get your finance agreed and choose a Jersey lawyer, then make an offer through the agent. Once it is accepted, your lawyer checks the title and runs the searches while you arrange a survey. The purchase completes when the contract is passed before the Royal Court, or when share transfer papers are signed.",
       body: `${steps(["Check that your residential status lets you buy.", "Speak to a lender that offers Jersey mortgages.", "Appoint a Jersey lawyer and agree the fee at the start.", "View homes and make an offer through the agent.", "Arrange a survey. Your lawyer checks the title and orders the searches.", "Agree the contract and have the stamp duty ready to pay.", "Pass the contract before the Royal Court and collect the keys."])}
-<p>Either side can still withdraw after an offer is accepted, because nothing binds them until completion. A pre-sale agreement is optional and may set out what happens if someone pulls out (${src("consultation", "Government of Jersey, October 2026")}). Expect the whole process to take weeks or months, depending on finance, chains and searches.</p>
+<p>Either side can still withdraw after an offer is accepted, because nothing binds them until completion unless they have signed a pre-sale agreement. That agreement is optional and may set out what happens if someone pulls out (${src("consultation", "Government of Jersey, October 2026")}). Expect the whole process to take weeks or months, depending on finance, chains and searches.</p>
 ${table("t-search", "Common search fees, December 2026", ["Search", "Fee", "Time"], [["Planning", "£189.95", "10 working days"], ["Drainage, standard", "£103.15", "10 working days"], ["Drainage, express", "£137.52", "3 working days"], ["Environmental Health", "£92.61", "10 working days"]], [1])}
 <p>Source: ${src("searches", "property searches")}, Government of Jersey. Fees may change in January.</p>` },
     { id: "tenure", h2: "What is the difference between freehold, flying freehold and share transfer?",
@@ -115,18 +115,18 @@ export const landlordRules = guide({
   sections: [
     { id: "licence", h2: "Do you need a licence to rent out a property in Jersey?",
       answer: "Yes, in almost every case. Since 1 May 2024 each rented home has needed its own Rented Dwellings Licence, and since 1 August 2024 it has been an offence to let without one. A licence costs £61.50 and lasts two years. It stays with the property if you sell.",
-      body: `<p>The scheme covers homes occupied for more than 30 days a year in return for any reward, including staff housing and lets to relatives who pay rent. You do not need this licence for a lodging house, for tourist accommodation, or if you live in the home and have up to two lodgers.</p>
+      body: `<p>The scheme covers homes occupied for more than 30 days a year in return for any reward, including staff housing and lets to relatives who pay rent. You do not need this licence for a lodging house, for registered tourist accommodation, or if you live in the home and have up to two lodgers. A holiday let that is not registered as tourist accommodation does need one.</p>
 <p>Tell the department within 28 days if the owner, your contact details or your agent's details change (${src("licence", "Rented Dwellings Licence")}).</p>` },
     { id: "april-2026", h2: "What changed on 15 April 2026?",
-      answer: "The amended Residential Tenancy Law came into force. A first fixed term can last up to three years and then becomes periodic, which means it runs on until someone gives notice. Rent rises are limited in timing and amount, and landlords need either a year's notice or a reason listed in the law.",
-      body: `<p>It applies to agreements signed on or after that date and to periodic tenancies that were already running. A fixed term signed earlier stays under the old law until the term ends. Homes where tenants share a kitchen or bathroom are not covered (${src("tenancyGuide", "official guide, December 2026")}).</p>` },
+      answer: "The amended Residential Tenancy Law came into force. A first fixed term can last up to three years and then becomes periodic, which means it runs on until someone gives notice. Rent rises are limited in timing and amount. To end a periodic tenancy, a landlord needs to give a year's notice or have a reason listed in the law.",
+      body: `<p>It applies to agreements signed on or after that date and to periodic tenancies that were already running. A fixed term signed earlier stays under the old law until the term ends. Rooms let separately, with a kitchen or bathroom shared with other occupiers, are not covered (${src("tenancyGuide", "official guide, December 2026")}).</p>` },
     { id: "notice", h2: "What notice must you give in Jersey?",
       answer: "A landlord can end a periodic tenancy without a reason by giving one year's notice, or three or six months for reasons such as selling the home. To end a tenancy when its first fixed term finishes, give at least three months' notice before that date. Tenants give at least one month.",
       body: `${table("t-notice", "Minimum notice to end a tenancy in Jersey", ["Who and why", "During or at the end of the first fixed term", "Periodic tenancy"], [
         ["Tenant, no reason needed", "1 month before the term ends", "1 month"],
         ["Landlord, no reason given", "3 months before the term ends", "1 year"],
-        ["Landlord is selling the home or changing its use", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
-        ["Landlord is renovating the home", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
+        ["Landlord is selling the home or has planning permission to change its use", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
+        ["Landlord is renovating the home so that no one could live there", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
         ["Landlord or family will live there for 6 months or more", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
         ["Tenant's status does not allow them to live there", "3 months", "3 months"],
         ["Serious breach the tenant has not put right after notice", "1 month", "1 month"],

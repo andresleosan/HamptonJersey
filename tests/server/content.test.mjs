@@ -236,7 +236,7 @@ test("a category with listings: one h1, cards that work without the app, an Item
 test("an empty category: 200, its words, the register link and noindex; out of the sitemap until it has a listing", async () => {
   const live = world(), map = async () => (await sitemapResponse(req("/sitemap.xml"), live)).text();
   assert.match(await map(), /\/properties\/to-rent<\/loc>/);
-  assert.ok((await map()).includes(`${SITE}/properties/commercial</loc><lastmod>2026-12-23</lastmod>`), "its text is newer than its lodging house");
+  assert.ok((await map()).includes(`${SITE}/properties/commercial</loc><lastmod>2026-12-24</lastmod>`), "its text is newer than its lodging house");
   live.DB.raw.prepare("UPDATE listings SET published = 0 WHERE id = 'HE-R003'").run();
   const { page, d } = await show(live, "rent");
   assert.equal(page.status, 200);
