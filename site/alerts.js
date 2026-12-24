@@ -43,7 +43,7 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
     e.preventDefault(); if (button.disabled) return;
     const d = new FormData(form), price = amount(d.get("budget_max"));
     status.textContent = "";
-    if (errors.show({ ...(!d.get("operation") && { operation: "Choose to rent or to buy" }), ...(price && !/^[1-9]\d*$/.test(price) && { budget_max: "Enter an amount in pounds, like 1,500" }),
+    if (errors.show({ ...(!d.get("operation") && { operation: "Choose To rent or To buy" }), ...(price && !/^[1-9]\d*$/.test(price) && { budget_max: "Enter an amount in pounds, like 1,500" }),
       ...(emailSlip(d.get("email")) && { email: emailSlip(d.get("email")) }),
       ...(!d.has("consent") && { consent: "Tick the box to receive property alerts by email" }) })) return;
     const token = check.token();

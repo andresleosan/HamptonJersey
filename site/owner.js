@@ -11,7 +11,7 @@ export const ownerForm=(valuation=false)=>`<form class="form owner-form" method=
  <fieldset class="field"><legend>What would you like to do?</legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
  <div class="row-2">${field('name','Full name','<input autocomplete="name" autocapitalize="words" maxlength="120" required>')}
  ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}
- ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','Outside the UK and Channel Islands? Start with your country code, like +33.')}</div>
+ ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','Outside the UK and the Channel Islands? Start with your country code, like +33.')}</div>
  <div class="consent"><label class="check"><input type="checkbox" name="valuation_requested"${valuation?' checked':''}><span>Include a free valuation</span></label></div>
  <div class="ts"></div>
  <div class="send"><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>${valuation?ASK:SEND}</button></div></form>`;
@@ -38,17 +38,17 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
  // Nothing can be sent: said in place of the form or, once something is written, over its button.
  const shut=html=>{
   if([given,''].includes(address.value)&&!['name','phone','email'].some(n=>form.elements[n].value)){box.querySelector('.before')?.remove();form.outerHTML=`<p class="notice" role="status">${html}</p>`;}
-  else say(`${html} What you have written is still here to read from.`);
+  else say(`${html} What you have written is still here, so you can read it to us.`);
  };
  button.disabled=!tsKey;
- if(given){address.value=given;address.insertAdjacentHTML('afterend','<small class="hint" id="h-address">From the page before. Please complete the address.</small>');address.setAttribute('aria-describedby','h-address');}
+ if(given){address.value=given;address.insertAdjacentHTML('afterend','<small class="hint" id="h-address">Carried over from the last page. Please complete the address.</small>');address.setAttribute('aria-describedby','h-address');}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
  // New details are a new request: the team sees both.
  status.addEventListener('click',e=>{if(e.target.closest('[data-new]')){requestId=crypto.randomUUID();frozen=null;form.requestSubmit(button);}});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(pending)return;
   const sent=read(),slips={address:sent.address.trim().length<5?'Enter the property address':sent.address.trim()===given&&!given.includes(',')?'Complete the address: name or number, street and parish':'',
-   operation:sent.operation?'':'Choose to sell or let',name:sent.name.trim()?'':'Enter your name',phone:phoneSlip(sent.phone),email:emailSlip(sent.email)};
+   operation:sent.operation?'':'Choose Sell or Let',name:sent.name.trim()?'':'Enter your name',phone:phoneSlip(sent.phone),email:emailSlip(sent.email)};
   status.textContent='';
   if(errors.show(Object.fromEntries(Object.entries(slips).filter(([,text])=>text))))return;
   const token=check.token();if(!token)return;
@@ -66,7 +66,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   }else said=availability?`${closed()} ${KEPT}.`:`We could not send it. ${KEPT}: try again, or call ${CALL}.`;
   pending=false;done();if(!alive())return;
   if(r?.ok){
-   thanks(box,{title:`Thank you, ${sent.name.trim()}.`,lead:`We have your request and one of us will contact you. If you would rather talk now, call ${CALL}.`,reach:[sent.phone.trim(),sent.email.trim()],
+   thanks(box,{title:'Thank you. We\u00a0have your request.',lead:'One of us will contact you.',reach:[sent.phone.trim(),sent.email.trim()],
     who:document.querySelector('.with-form .agent-mini')?[]:'team', // not twice on one page
     facts:{Property:sent.address.trim(),'You want to':(sent.operation==='sale'?'Sell':'Let')+(sent.valuation_requested?', starting with a free valuation':'')},
     next:sent.valuation_requested?'<a class="btn ghost" href="/valuations#ready">What to have ready for a valuation</a>':'<a class="btn ghost" href="/properties">See our properties</a>'});

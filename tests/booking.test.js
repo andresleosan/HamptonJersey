@@ -63,7 +63,7 @@ test("on a listing: the home is not asked for, nobody chooses a day, and what is
   assert.deepEqual(sent[0], {listing_id: "HE-R001", negotiator_id: 2, kind: "In person", date: "2027-01-04", time: "10:30",
     name: "Alex Example", email: "alex@example.test", phone: "07797 123456", turnstile: "token"});
   release(); await tick();
-  assert.match($(".confirm").textContent, /Thank you, Alex Example\.\s*Joshua Franco will contact you to confirm the viewing\./);
+  assert.match($(".confirm").textContent, /Thank you\. We\shave your request\.\s*Joshua Franco will contact you to confirm the viewing\./);
   assert.ok($(".confirm img[src='/assets/team/joshua-franco.jpg']"), "with who answers");
   assert.equal(w.document.activeElement, $(".confirm"));
 });
@@ -77,7 +77,7 @@ test("a time taken meanwhile: the day stays, the time is asked for again and not
   assert.deepEqual([$("[name=date]:checked").value, $("[name=time]:checked"), $("[name=time][value='10:30']").disabled, $("[name=name]").value, w.resets], ["2027-01-04", null, true, "Alex", 1]);
   press("[name=time][value='10:00']"); await send();
   assert.match($(".form-status").textContent, /did not reach us\. Your answers are still here.*01534 727582/);
-  assert.deepEqual([$("[name=name]").value, $("button[type=submit]").disabled, $("button[type=submit]").textContent], ["Alex", false, "Request appointment"]);
+  assert.deepEqual([$("[name=name]").value, $("button[type=submit]").disabled, $("button[type=submit]").textContent], ["Alex", false, "Request an appointment"]);
 });
 
 test("without the anti-spam key nobody fills in a form that cannot be sent; the check is the small one where the usual does not fit", async () => {
@@ -135,14 +135,14 @@ test("the times are Jersey's: who is on another clock reads theirs too, and the 
 
 test("a general enquiry has the words and the receipt of an appointment, not those of a viewing", async () => {
   const {w, $, press, write, send} = await open({}, {answer: () => [201, {ok: true}]});
-  assert.equal($("button[type=submit]").textContent, "Request appointment");
+  assert.equal($("button[type=submit]").textContent, "Request an appointment");
   assert.doesNotMatch($("form").textContent.replace($(".when").textContent, ""), /viewing|At the property/i);
   $("select").value = "HE-R001"; $("select").dispatchEvent(new w.Event("change", {bubbles: true})); await tick();
-  assert.equal($("button[type=submit]").textContent, "Request viewing"); assert.match($("form").textContent, /At the property with your agent/);
+  assert.equal($("button[type=submit]").textContent, "Request a viewing"); assert.match($("form").textContent, /At the property with your agent/);
   $("select").value = ""; $("select").dispatchEvent(new w.Event("change", {bubbles: true})); await tick();
   press("[name=negotiator][value='2']"); press("[data-next]"); write("name", "Alex"); write("email", "alex@example.test"); write("phone", "07797 123456"); await send();
   assert.match($(".confirm").textContent, /confirm the appointment\.AboutGeneral enquiry or valuation/);
-  assert.match($(".confirm").textContent, /We will usealex@example\.test or 07797 123456/);
+  assert.match($(".confirm").textContent, /Your contact detailsalex@example\.test, 07797 123456/);
   assert.doesNotMatch($(".confirm").textContent, /viewing|Property/);
 });
 

@@ -1,4 +1,5 @@
 let viewGeneration=0;
+const BEDROOMS={0:'a studio or larger',1:'1 or more bedrooms',2:'2 or more bedrooms',3:'3 or more bedrooms','4+':'4 or more bedrooms',Any:'any number of bedrooms'};
 // This page consumes only an already-approved aggregate DTO; no private draft or source data is embedded.
 export async function renderDemand(root) {
   const generation=++viewGeneration;
@@ -21,12 +22,12 @@ export async function renderDemand(root) {
       const list=document.createElement('ul');
       for(const cell of snapshot.cells) {
         if(!cell || typeof cell.parish!=='string' || typeof cell.bedroom_band!=='string' || !Number.isSafeInteger(cell.display_count) || cell.display_count<5) throw new Error('invalid');
-        const li=document.createElement('li');li.textContent=`${cell.parish} · minimum bedrooms ${cell.bedroom_band} · ${cell.display_count}`;list.append(li);
+        const li=document.createElement('li');li.textContent=`${cell.parish}, ${BEDROOMS[cell.bedroom_band] ?? cell.bedroom_band}: ${cell.display_count}`;list.append(li);
       }
       if(!snapshot.cells.length) {const p=document.createElement('p');p.textContent='No figures are available to display.';block.append(p);} else block.append(list);
       wrap.append(block);
     }
-    const contact=document.createElement('a');contact.href='/#team';contact.className='btn ghost';contact.textContent='Contact our team';wrap.append(contact);
+    const contact=document.createElement('a');contact.href='/contact';contact.className='btn ghost';contact.textContent='Contact us';wrap.append(contact);
   } catch {
     if(location.hash!=='#/demand' || generation!==viewGeneration) return;
     wrap.replaceChildren(h); const p=document.createElement('p');p.setAttribute('role','alert');p.textContent="We couldn't load demand figures. Please try again.";

@@ -67,6 +67,16 @@ test("the details step refuses reversed ranges and missing area units before con
   assert.deepEqual(checkStep(2, answers({ search_category: "residential", bedrooms_min: "0", bedrooms_max: "2" })), {});
 });
 
+test("amounts that contradict each other are said in their own step, in the words the server uses", async () => {
+  const { checkStep, toBody } = await load(), { validateApplicant } = await import("../server/applicants.js");
+  const a = answers({ operation: "buy", budget_max: "500,000", budget_min: "600,000", budget_stretch: "450,000" });
+  const { budget_min, budget_stretch } = validateApplicant(toBody(a), { publicForm: true }).errors;
+  assert.deepEqual(checkStep(4, a), { budget_min, budget_stretch });
+  assert.match(budget_min, /the most you would pay/);
+  assert.deepEqual(checkStep(4, { ...a, budget_min: "500000", budget_stretch: "500000" }), {});
+  assert.equal(checkStep(4, { ...a, budget_max: "abc" }).budget_min, undefined, "with no amount to compare, only that one is wrong");
+});
+
 test("empty answers are left out, never sent as 0", async () => {
   const { toBody } = await load();
   assert.deepEqual(toBody(answers({ budget_max: "£1,500" })),
@@ -156,7 +166,7 @@ test('the confirmation is the same accessible receipt regardless of registration
     assert.equal(receipt.querySelector('h2').textContent, 'Thank you. We\u00a0have your search.');
     // REG-12: says the search is active and what happens next, with no promise of availability, count or prior-contact hint.
     assert.deepEqual([...receipt.querySelectorAll('p')].map(p => p.textContent), [
-      'We will be in touch within one working day, and will ask about anything we need to check. A new search is active straight away. If you have registered before, we look at it with your earlier one first.']);
+      'We will be in touch within one working day, and will ask about anything we need to check. If this is your first search with us, it starts straight away. If you have registered before, we look at it with your earlier one first.']);
     assert.doesNotMatch(receipt.textContent, /\d|match|found|already|on file|viewing/i);
     assert.equal(receipt.querySelector('a').getAttribute('href'), '/properties');
     assert.equal(receipt.textContent.includes('SYNTHETIC PRIVATE MARKER'), false);
@@ -207,7 +217,7 @@ test('the wizard gives new, repeated and commercial submissions the same one-day
     }
     assert.ok(receipts.every(receipt=>receipt===receipts[0]));
     assert.match(receipts[0],/we will be in touch within one working day/i);
-    assert.match(receipts[0],/A new search is active straight away/);
+    assert.match(receipts[0],/first search with us, it starts straight away/);
     assert.doesNotMatch(receipts[0],/matches found|SYNTHETIC PRIVATE MARKER/i);
   } finally {
     for(const [key,value] of Object.entries(originals)) {
