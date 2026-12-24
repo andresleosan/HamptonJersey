@@ -122,7 +122,7 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
 
     // Without JavaScript: the notice reads whole, and where there is a form there is the phone.
     const plain = await open(390, { javaScriptEnabled: false });
-    await plain.goto(BASE + "privacy"); assert.match(await plain.locator(".legal-page").innerText(), /Last updated 11 December 2026\.[\s\S]*or call 01534 727582\./);
+    await plain.goto(BASE + "privacy"); assert.match(await plain.locator("main").innerText(), /Last updated 11 December 2026\.[\s\S]*or call 01534 727582\./);
     for (const path of ["valuations", "register", "alerts"]) {
       await plain.goto(BASE + path); await plain.shot(`nojs-${path}`);
       assert.ok(await plain.locator('main a[href="tel:+441534727582"]').first().isVisible(), path);

@@ -38,6 +38,7 @@
 .copy .table + p { margin-top: 14px; font-size: var(--size-data); } /* its source: never larger than the table */
 .copy table { font-variant-numeric: tabular-nums; }
 .copy thead th { text-wrap: balance; }
+.copy table:has(.num):not(:has(th:nth-child(3))) { max-width: 26rem; } /* a name and its figure stay close */
 
 .steps { counter-reset: step; margin-top: var(--s1); }
 .steps li { counter-increment: step; display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 14px 0 16px; border-top: 1px solid var(--rule); font-size: var(--size-title); font-weight: 500; line-height: 1.18; letter-spacing: -.018em; text-wrap: pretty; }
