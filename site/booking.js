@@ -5,6 +5,7 @@
   const TEL = "01534 727582", CALL = `<a class="num" href="tel:+441534727582">${TEL}</a>`, KEPT = "Your answers are still here";
   const getJSON = (url, wait = 20000) => fetch(url, {signal: AbortSignal.timeout(wait)}).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const dayPart = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
+  const tie = typeof nb === "function" ? nb : String; // a cached older lib.js has none
   const longDay = d => dayPart(d, {weekday: "long", day: "numeric", month: "long"});
   const choice = (name, value, inside, attrs = "") => `<label><input type="radio" name="${name}" value="${esc(value)}"${attrs}><span>${inside}</span></label>`;
   const words = (title, text) => `<span class="words"><b>${title}</b><small>${text}</small></span>`;
@@ -23,7 +24,7 @@
   // Agents, days and times are filled in once the availability arrives.
   const formHtml = (home, chosen, PUB) => { const say = k => `<span data-say="${k}">${SAY[k][home || chosen ? 0 : 1]}</span>`;
     return `<form class="form tour" method="post" novalidate>
-    ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${nb(esc(home.title))}</b> <span class="num">${esc(priceText(home))}</span></p>`
+    ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${tie(esc(home.title))}</b> <span class="num">${esc(priceText(home))}</span></p>`
       : `<div class="field"><label for="v-prop">Property</label><select id="v-prop" name="prop"><option value="">General enquiry or valuation</option>${PUB.filter(canBook).map(p =>
         `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.title)}, ${esc(priceText(p))}</option>`).join("")}</select>
         <small class="hint">Only have a question? Call ${CALL}: there is no need to book a time.</small></div>`}
@@ -177,7 +178,7 @@
         const prop = PUB.find(p => p.id === sent.listing_id), own = yours(date, time), again = {...(home ? {prop: home.id} : {chosen: el.prop.value}), agent: n.name};
         done();
         thanks(slot, {title: `Thank you, ${sent.name.trim()}.`, lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
-          facts: {[prop ? "Property" : "About"]: prop ? nb(prop.title) : "General enquiry or valuation",
+          facts: {[prop ? "Property" : "About"]: prop ? tie(prop.title) : "General enquiry or valuation",
             When: `${longDay(date)}, ${time}${own || sent.kind !== "In person" ? " in Jersey" : ""}${own ? ` (${own} where you are)` : ""}`, [prop ? "Type" : "How"]: sent.kind},
           reach: [sent.email.trim(), sent.phone?.trim()].filter(Boolean),
           who: [t || n], call: true, next: `<button class="btn ghost" type="button" data-again>Book another ${prop ? "viewing" : "time"}</button>`}, "h3");

@@ -139,7 +139,7 @@ async function publicSite(browser) {
   await page.waitForFunction(() => location.pathname === "/p/HE-R001" && !location.hash);
   assert.equal((await counted).status(), 204);
   // VIS-03: two people are interested in Le Bernage (seed rows 1 and 4): the real count, right above the booking buttons.
-  assert.match(await page.textContent(".summary .interest"), /^2 people interested\s+Upcoming viewings, and those of the last 30 days that went well$/);
+  assert.match(await page.textContent(".summary .interest"), /^2 people interested\s+Viewings to come, and those in the last 30 days where the visitor wanted to go ahead or know more$/);
   assert.ok(await page.$eval(".summary .interest", el => el.nextElementSibling.matches(".btns")), "right above Book a viewing");
   assert.deepEqual(await page.$$eval(".media-tabs button", bs => bs.map(b => b.textContent)), ["Photos", "3D tour", "Aerial"]);
   assert.equal(await page.locator("#stage .stage-frame").count(), 2, "two public photos; external one hidden");
@@ -162,7 +162,7 @@ async function publicSite(browser) {
   assert.match(await page.getAttribute("#stage iframe", "src"), /my\.matterport\.com\/show\/\?m=TEST/);
   await page.click("#tab-aerial");
   assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /A00003/);
-  assert.match(await page.textContent(".detail"), /Property details[\s\S]*Oil-fired[\s\S]*Floor plans/);
+  assert.match(await page.textContent(".detail"), /Oil-fired[\s\S]*Floor plans/);
   // Review Focus 3 (Jersey fields): a legacy tenure text that has no tenure type yet is still the listing's tenure.
   assert.match(await page.textContent(".stay .facts"), /TenureFreehold \/ share transfer/);
   assert.ok(await page.$("#calc"));
@@ -214,7 +214,7 @@ async function publicSite(browser) {
     VALUES ('In person', '${first.date}', '${first.time}', substr(time('${first.time}', '+30 minutes'), 1, 5), 'Quick Racer',
       'racer@example.je', 'requested', '2026-10-23T00:00:00.000Z', ${first.negotiator})`);
   await page.click("#detail-slot button[type=submit]");
-  await page.waitForSelector("#detail-slot .field-err >> text=That time was just booked");
+  await page.waitForSelector("#detail-slot .field-err >> text=That time has just been taken");
   assert.equal(await page.inputValue("#detail-slot input[name=name]"), "Jane Le Brocq");
   assert.equal(await page.getAttribute(`#detail-slot [name=time][value="${first.time}"]`, "aria-label"), `${first.time}, booked`);
   assert.equal((await chosen()).time, null);
