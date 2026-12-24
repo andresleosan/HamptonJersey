@@ -3,7 +3,6 @@
 // form-page.js on /contact.
 {
   const TEL = "01534 727582", CALL = `<a class="num" href="tel:+441534727582">${TEL}</a>`;
-  const DOWN = `Online booking is unavailable right now. Please call ${CALL}.`;
   const getJSON = url => fetch(url).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const dayPart = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
   const choice = (name, value, inside, attrs = "") => `<label><input type="radio" name="${name}" value="${esc(value)}"${attrs}><span>${inside}</span></label>`;
@@ -13,7 +12,8 @@
   const formHtml = (home, chosen, PUB) => `<form class="form tour" novalidate>
     ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${esc(home.title)}</b> <span class="num">${esc(priceText(home))}</span></p>`
       : `<div class="field"><label for="v-prop">Property</label><select id="v-prop" name="prop"><option value="">General enquiry or valuation</option>${PUB.filter(canBook).map(p =>
-        `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.title)}, ${esc(priceText(p))}</option>`).join("")}</select></div>`}
+        `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.title)}, ${esc(priceText(p))}</option>`).join("")}</select>
+        <small class="hint">Only have a question? Call ${CALL}: there is no need to book a time.</small></div>`}
     <p class="hint" data-viewing-summary role="status"></p>
     <div class="agents"><p class="hint" role="status">Loading available times…</p></div>
     <fieldset class="field"><legend>Viewing type</legend><div class="opts cards">
@@ -25,7 +25,7 @@
       <div class="field"><label for="v-phone">Phone <i>(optional)</i></label><input id="v-phone" name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="07797 123456"></div></div>
     <div class="ts"></div>
     <div class="send"><p class="hint">We will contact you to confirm the viewing. Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p>
-      <p class="form-status" role="status"></p><button class="btn" type="submit" disabled>Request viewing</button></div>
+      <div class="form-status" role="status"></div><button class="btn" type="submit" disabled>Request viewing</button></div>
   </form>`;
 
   // pre: {prop: the listing it is for, or chosen: the one picked in the list; agent: a negotiator's name}. site: what the page knows.
@@ -39,6 +39,9 @@
     const errors = formErrors(form);
     // Nothing can be booked: only the reason and the phone stay in sight. What was typed is kept, for another property.
     const close = html => { form.dataset.closed = ""; btn.disabled = true; status.innerHTML = html; };
+    // The service itself does not answer: nothing of the form is left, only how to book without it.
+    const down = () => { close(`<h3 class="heading">Book by phone</h3><p>Online booking is unavailable right now. Please call <a class="phone-lg num" href="tel:+441534727582">${TEL}</a></p>${whoAnswers(TEAM)}${
+      tsKey ? '<button class="linkbtn" type="button" data-retry>Try online again</button>' : ""}`); form.dataset.closed = "all"; };
     let A = null, availabilityRequest = 0, summaryTimer; // availabilityRequest: replies for a property no longer chosen are ignored
     const updateSummary = (x, request, query) => {
       summary.textContent = Number.isSafeInteger(x?.confirmed_viewings_this_week) && x.confirmed_viewings_this_week >= 2
@@ -101,10 +104,11 @@
       }).catch(() => {
         if (request !== availabilityRequest || !here()) return;
         clearTimeout(summaryTimer); summary.textContent = "";
-        A = null; close(gone ? `${esc(gone)} Or call ${CALL}.` : DOWN);
+        A = null; gone ? close(`${esc(gone)} Or call ${CALL}.`) : down();
       });
     };
-    if (tsKey) load(); else close(DOWN);
+    if (tsKey) load(); else down();
+    status.addEventListener("click", e => { if (e.target.closest("[data-retry]")) { load(); agents.scrollIntoView({block: "center"}); } });
     form.addEventListener("change", e => {
       if (e.target.name === "prop") { errors.show({}); load(); }
       if (e.target.name === "negotiator") paint({date: v("date"), time: v("time")});
@@ -148,13 +152,9 @@
         return;
       }
       const prop = PUB.find(p => p.id === el.prop.value), again = {...(home ? {prop: home.id} : {chosen: el.prop.value}), agent: n.name};
-      const facts = {Property: esc(prop ? prop.title : "General enquiry or valuation"), When: `${dayPart(date, {weekday: "long", day: "numeric", month: "long"})}, ${esc(time)}`,
-        Type: esc(v("kind")), Agent: esc(n.name) + (t?.office ? ` · <span class="num">${esc(t.office)}</span>` : ""), Name: esc(el.name.value)};
-      slot.innerHTML = `<div class="confirm" role="status" tabindex="-1"><h3 class="heading">Request received</h3>
-        <p class="lead">${esc(n.name)} will contact you to confirm the viewing.</p>
-        <dl class="facts">${Object.entries(facts).map(([k, d]) => `<div><dt>${k}</dt><dd>${d}</dd></div>`).join("")}</dl>
-        <button class="btn ghost" type="button" data-again>Book another viewing</button></div>`;
-      slot.querySelector(".confirm").focus();
+      thanks(slot, {title: `Thank you, ${el.name.value.trim()}.`, lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
+        facts: {Property: prop ? prop.title : "General enquiry or valuation", When: `${dayPart(date, {weekday: "long", day: "numeric", month: "long"})}, ${time}`, Type: v("kind")},
+        who: [t || n], call: true, next: '<button class="btn ghost" type="button" data-again>Book another viewing</button>'}, "h3");
       slot.querySelector("[data-again]").addEventListener("click", () => { bookViewing(slot, again, {PUB, TEAM, tsKey, tsReady});
         const next = slot.querySelector("form"); next.tabIndex = -1; next.focus(); });
     });

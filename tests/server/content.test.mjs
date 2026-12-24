@@ -290,7 +290,7 @@ test("/valuations: the form is in the HTML with the valuation chosen, what is re
   assert.deepEqual([...new Set([...form.elements].map(c => c.name).filter(Boolean))], ["address", "operation", "name", "phone", "email", "valuation_requested"], "the home first");
   for (const name of ["name", "phone", "email", "address", "operation"]) {
     const c = form.querySelector(`[name=${name}]`), label = (d.querySelector(`label[for="${c.id}"]`) ?? c.closest("fieldset").querySelector("legend")).textContent;
-    assert.ok(label.endsWith(c.required ? "(required)" : "(optional)"), label);
+    assert.deepEqual([c.required, /\((required|optional)\)/.test(label)], [true, false], label); // only what can be left out is marked
     if (c.hasAttribute("aria-describedby")) assert.ok(d.getElementById(c.getAttribute("aria-describedby")));
   }
   assert.equal(form.querySelector("button").disabled, true, "nothing can be sent before the script is there");

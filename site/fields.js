@@ -1,10 +1,10 @@
-// What the website's forms share: their errors, the button while a request travels and the anti-spam check. It leaves three functions
+// What the website's forms share: their errors, the button while a request travels, the anti-spam check and the thanks. It leaves five functions
 // in the page, because classic scripts (booking.js) and modules (owner.js, apply.js, alerts.js, chat.js) use the same ones.
 // index.html and form-page.js load it before any form.
 {
   const CALL = '<a class="num" href="tel:+441534727582">01534 727582</a>';
 
-  // show({field: what to say}): each message goes under its field and is tied to it, all of them in a list at the top of the form, and
+  // show({field: what to say}): each message goes under its field and is tied to it, two or more in a list at the top of the form too, and
   // the first one gets the focus: true if there was any. Nothing typed is touched. A message leaves when its field is answered.
   // find: the controls of a field, where they are not the ones with its name.
   globalThis.formErrors = (form, find = name => [...form.elements].filter(c => c.name === name)) => {
@@ -30,7 +30,7 @@
         return {name, text, control: all.find(c => c.checked) || all[0]}; })
         .filter(r => r.control).sort((a, b) => a.control.compareDocumentPosition(b.control) & 4 ? -1 : 1);
       list.replaceChildren();
-      if (!rows.length) return null;
+      if (rows.length < 2) return rows[0]?.control; // one alone is said under its field, where the focus goes
       const ul = doc.createElement("ul");
       for (const {name, text, control} of rows) {
         control.id ||= `i-${name}`;
@@ -38,7 +38,7 @@
         a.addEventListener("click", e => { e.preventDefault(); control.focus(); });
         li.append(a); ul.append(li);
       }
-      list.append(make("p", rows.length > 1 ? "Please check these answers" : "Please check this answer"), ul);
+      list.append(make("p", "Please check these answers"), ul);
       return rows[0].control;
     };
     const clear = name => { if (said.has(name)) { set(name); draw(); } };
@@ -50,6 +50,23 @@
       const first = draw(); first?.focus();
       return !!first;
     }};
+  };
+
+  const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
+  // Who answers: a small portrait, the name and what they do. people: from data/team.json. call: with the office's number.
+  globalThis.whoAnswers = (people, call = false) => `<div class="who-answers">${people.map(t => `<div class="agent-mini">${/^\/assets\/team\/[\w-]+\.jpg$/.test(t.photo) ?
+    `<div class="ink portrait small"><img src="${t.photo}" alt="" width="400" height="500"></div>` : ""}<p><b>${esc(t.name)}</b>${t.role ? `<br>${esc(t.role)}` : ""}${call ? `<br>${CALL}` : ""}</p></div>`).join("")}</div>`;
+  // The one ending of every form, in place of it: thanks, what comes next, what was asked for and who answers. title and facts are plain
+  // text; lead and next, our own HTML. who: the people (call: with the
+  // number); "team", everyone in the office, who appear once their file comes.
+  globalThis.thanks = (box, {title, lead, facts = {}, who = [], call = false, next = ""}, tag = "h2") => {
+    const rows = Object.entries(facts);
+    box.innerHTML = `<div class="confirm" role="status" tabindex="-1"><${tag} class="heading">${esc(title)}</${tag}><p class="lead">${lead}</p>${
+      rows.length ? `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>` : ""}${next && `<div class="btns">${next}</div>`}${
+      who.length && who !== "team" ? whoAnswers(who, call) : ""}</div>`;
+    const said = box.firstElementChild;
+    said.focus();
+    if (who === "team") fetch("/data/team.json").then(r => r.json()).then(team => { if (Array.isArray(team)) said.insertAdjacentHTML("beforeend", whoAnswers(team)); }).catch(() => {});
   };
 
   // While the request travels the button says so and cannot be pressed again. The function returned puts it back, and the keyboard on it.

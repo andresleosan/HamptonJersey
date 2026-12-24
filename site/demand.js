@@ -4,8 +4,8 @@ export async function renderDemand(root) {
   const generation=++viewGeneration;
   root.replaceChildren();
   const section=document.createElement('section'); section.className='block';
-  const wrap=document.createElement('div'); wrap.className='wrap'; section.append(wrap);root.append(section);
-  const h=document.createElement('h1');h.textContent='Property search demand';wrap.append(h);
+  const wrap=document.createElement('div'); wrap.className='wrap prose'; section.append(wrap);root.append(section);
+  const h=document.createElement('h1');h.className='heading';h.textContent='Property search demand';wrap.append(h);
   const status=document.createElement('p');status.setAttribute('role','status');status.textContent='Loading demand…';wrap.append(status);
   try {
     const response=await fetch('/api/demand/current',{cache:'no-store'});
@@ -16,7 +16,7 @@ export async function renderDemand(root) {
     for(const snapshot of data.snapshots) {
       if(!snapshot || !Array.isArray(snapshot.cells) || !['rent','buy'].includes(snapshot.operation) || typeof snapshot.definition!=='string') throw new Error('invalid');
       const block=document.createElement('section'), title=document.createElement('h2'), definition=document.createElement('p'), date=document.createElement('p');
-      title.textContent=snapshot.operation==='rent'?'To rent':'To buy';definition.textContent=snapshot.definition;
+      block.className='prose';title.className='title';title.textContent=snapshot.operation==='rent'?'To rent':'To buy';definition.textContent=snapshot.definition;
       date.textContent=`As of ${snapshot.as_of} · valid until ${snapshot.valid_until}`; block.append(title,definition,date);
       const list=document.createElement('ul');
       for(const cell of snapshot.cells) {

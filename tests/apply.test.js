@@ -153,11 +153,10 @@ test('the confirmation is the same accessible receipt regardless of registration
     showRegistrationConfirmation(body, response);
     const receipt = body.querySelector('[role=status]');
     assert.equal(dom.window.document.activeElement, receipt);
-    assert.equal(receipt.querySelector('h2').textContent, 'Thank you. We have received your search request.');
+    assert.equal(receipt.querySelector('h2').textContent, 'Thank you. Your search is with our team.');
     // REG-12: says the search is active and what happens next, with no promise of availability, count or prior-contact hint.
     assert.deepEqual([...receipt.querySelectorAll('p')].map(p => p.textContent), [
-      'A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.',
-      "We'll be in touch within one working day and will ask about any details we need to confirm. We cannot promise that a suitable property is available now."]);
+      'A new search is active straight away. We will be in touch within one working day, and will ask about any details we need to confirm.']);
     assert.doesNotMatch(receipt.textContent, /\d|match|found|already|on file|viewing/i);
     assert.equal(receipt.querySelector('a').getAttribute('href'), '/properties');
     assert.equal(receipt.textContent.includes('SYNTHETIC PRIVATE MARKER'), false);
@@ -207,9 +206,8 @@ test('the wizard gives new, repeated and commercial submissions the same one-day
       dom.window.close();
     }
     assert.ok(receipts.every(receipt=>receipt===receipts[0]));
-    assert.match(receipts[0],/we'll be in touch within one working day/i);
+    assert.match(receipts[0],/we will be in touch within one working day/i);
     assert.match(receipts[0],/A new search is active straight away/);
-    assert.match(receipts[0],/cannot promise that a suitable property is available/);
     assert.doesNotMatch(receipts[0],/matches found|SYNTHETIC PRIVATE MARKER/i);
   } finally {
     for(const [key,value] of Object.entries(originals)) {

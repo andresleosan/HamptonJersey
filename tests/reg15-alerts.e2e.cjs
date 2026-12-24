@@ -17,10 +17,10 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
   enabled=true;await page.goto(new URL('/properties',process.env.BASE).href);
   const link=page.locator('.ask-us a[href$="/alerts"]').first();await link.waitFor();await link.click();
   const form=page.locator('form.alerts-form');await form.waitFor();await page.waitForFunction(()=>window.__alertsWidget===true);
-  await form.getByRole('button',{name:'Save this search'}).click();await form.getByRole('alert').filter({hasText:'Choose To Let or To Buy'}).waitFor();
+  await form.getByRole('button',{name:'Save this search'}).click();await form.getByRole('alert').filter({hasText:'Choose to rent or to buy'}).waitFor();
   await form.locator('[name=operation][value=rent] + span').click();await form.locator('[name=budget_max]').fill('£2,500');await form.locator('[name=bedrooms_min]').selectOption('2');
   await form.getByText('St Helier',{exact:true}).click();await form.getByText('Flat',{exact:true}).click();await form.locator('[name=email]').fill('visitor@example.test');
-  await form.getByRole('button',{name:'Save this search'}).click();await form.getByRole('alert').filter({hasText:'Tick the box'}).waitFor();assert.equal(sent.length,0);
+  await form.getByRole('button',{name:'Save this search'}).click();await form.locator('.field-err').filter({hasText:'Tick the box'}).waitFor();assert.equal(sent.length,0);
   await form.locator('[name=consent]').check();
   if(width===390){const overflow=await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth);assert.equal(overflow,false);}
   await form.getByRole('button',{name:'Save this search'}).click();await page.getByText('We sent you a link.',{exact:false}).waitFor();

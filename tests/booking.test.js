@@ -60,7 +60,8 @@ test("on a listing: the home is not asked for, nobody chooses a day, and what is
   assert.deepEqual(sent[0], {listing_id: "HE-R001", negotiator_id: 2, kind: "In person", date: "2027-01-04", time: "10:30",
     name: "Alex Example", email: "alex@example.test", phone: "07797 123456", turnstile: "token"});
   release(); await tick();
-  assert.match($(".confirm").textContent, /Request received\s+Joshua Franco will contact you to confirm the viewing\./);
+  assert.match($(".confirm").textContent, /Thank you, Alex Example\.\s*Joshua Franco will contact you to confirm the viewing\./);
+  assert.ok($(".confirm img[src='/assets/team/joshua-franco.jpg']"), "with who answers");
   assert.equal(w.document.activeElement, $(".confirm"));
 });
 
@@ -69,7 +70,7 @@ test("a time taken meanwhile: the day stays, the time is asked for again and not
   assert.deepEqual([...$("select").options].map(o => o.textContent), ["General enquiry or valuation", "Le <Bernage>, £500,000"]);
   press("[name=negotiator][value='2']"); press("[name=date]"); press("[name=time][value='10:30']"); write("name", "Alex"); write("email", "a@example.test");
   await send();
-  assert.deepEqual(said(), ["That time was just booked. Please choose another."]);
+  assert.deepEqual([said(), $(".field-err").textContent], [[], "That time was just booked. Please choose another."], "one alone is said once, under its field");
   assert.deepEqual([$("[name=date]:checked").value, $("[name=time]:checked"), $("[name=time][value='10:30']").disabled, $("[name=name]").value, w.resets], ["2027-01-04", null, true, "Alex", 1]);
   press("[name=time][value='10:00']"); await send();
   assert.match($(".form-status").textContent, /couldn’t reach our server\. Your details are still here\..*01534 727582/);
@@ -78,7 +79,7 @@ test("a time taken meanwhile: the day stays, the time is asked for again and not
 
 test("without the anti-spam key nobody fills in a form that cannot be sent; the check is the small one where the usual does not fit", async () => {
   const {$} = await open({prop: "HE-R001"}, {tsKey: null});
-  assert.ok("closed" in $("form").dataset);
+  assert.equal($("form").dataset.closed, "all");
   assert.match($(".form-status").textContent, /Please call 01534 727582/);
   const {w} = await open({prop: "HE-R001"}); // jsdom gives every box a width of 0
   assert.deepEqual([w.widget.size, w.widget.theme], ["compact", "light"]);

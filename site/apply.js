@@ -11,12 +11,9 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // is active as soon as it is saved, but the same words must stay true for a repeat and for someone whose phone or
 // email is already on another contact: both only go to the team.
 export function showRegistrationConfirmation(body) {
-  body.innerHTML = `<div class="confirm" role="status" tabindex="-1">
-    <h2 class="heading">Thank you. We have received your search request.</h2>
-    <p class="lead">A new search is active straight away: we look for suitable properties while our team checks any missing details. If any of your contact details were registered with us before, the team will review this request alongside the earlier searches first.</p>
-    <p>We'll be in touch within one working day and will ask about any details we need to confirm. We cannot promise that a suitable property is available now.</p>
-    <div class="btns"><a class="btn ghost" href="/properties">See our properties</a></div></div>`;
-  body.querySelector(".confirm").focus();
+  thanks(body, { title: "Thank you. Your search is with our team.", who: "team",
+    lead: "A new search is active straight away. We will be in touch within one working day, and will ask about any details we need to confirm.",
+    next: '<a class="btn ghost" href="/properties">See our properties</a>' });
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
 const PRIVATE = ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "housing_status", "privacy",
@@ -99,7 +96,7 @@ function checkStep(i, a) {
       || slots.some((s, i) => slots.slice(i + 1).some(t => s.day === t.day && s.start < t.end && t.start < s.end)))
       e.viewing_availability = "Choose valid, non-overlapping times with an end after the start (up to 21).";
   }
-  if (has("operation")) missing("operation", "Choose To Let, To Buy or both");
+  if (has("operation")) missing("operation", "Choose to rent, to buy or both");
   if (has("search_category")) missing("search_category", "Choose what you are looking for");
   if (has('area_answer')) {
     if (!['selected','any','unknown'].includes(a.area_answer)) e.area_answer='Choose an area answer, or Not sure yet';
@@ -161,7 +158,8 @@ function checkStep(i, a) {
 
 const $ = (s, el) => el.querySelector(s);
 const ICONS = { rent: "key", buy: "house", both: "plus", transfer: "shop" };
-const OP_NOTE = { rent: "Looking to rent", buy: "Looking to buy", both: "Explore both options", transfer: "Take over a business" };
+// The visitor's words: the options from the server say "To Let" and "To Buy", as the panel does.
+const OP_WORD = { rent: "To rent", buy: "To buy" }, OP_NOTE = { transfer: "Take over a business" };
 
 export function renderApply(body, { esc, tsKey, tsReady }) {
   body.innerHTML = '<p class="hint" role="status">Loading the form…</p>';
@@ -177,15 +175,17 @@ export function renderApply(body, { esc, tsKey, tsReady }) {
 
 function wizard(body, options, { esc, tsKey, tsReady }) {
   const list = k => (Array.isArray(options?.[k]) ? options[k].filter(x => Array.isArray(x) && x.length === 2) : []);
-  // "(optional)" and "(required)" are set apart in lighter text so the question itself reads first.
-  const opt = l => l.replace(/ \((optional|required)\)/, " <i>($1)</i>");
+  // "(optional)" is set apart in lighter text so the question itself reads first; "(required)" is only for a screen reader, which
+  // hears it from the field itself except in a group of choices.
+  const opt = l => l.replace(" (optional)", " <i>(optional)</i>").replace(" (required)", "");
+  const asks = l => opt(l) + (l.endsWith("(required)") ? '<span class="sr"> (required)</span>' : "");
   // One choice from a short scale is a row ("seg"); any number of choices, or long labels, are tiles.
   const pills = (name, items, type = "radio", req = false, cls = type === "checkbox" ? " tiles" : " seg") => `<div class="opts${cls}">${items.map(([v, l]) =>
     `<label><input type="${type}" name="${name}" value="${esc(v)}"${req ? " required" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
   const keyFor = {area_answer:'area',property_types:'type',bedrooms_min:'bedrooms',bathrooms_min:'bathrooms',parking_spaces:'parking',furnished:'furnished',budget_max:'budget',budget_max_rent:'budget',budget_max_buy:'budget',move_in_date:'move_in_date',lease_term_months:'lease_term_months',near:'near',requirements:'requirements',household_children_status:'children'};
   const must = key => `<button type="button" class="req-switch" role="switch" aria-checked="false" data-must="${key}" aria-label="${esc(CRITERIA[key][0])} must-have"${key==='budget' ? ' aria-describedby="budget-limit"' : ''}><span>Must-have</span><span class="req-track" aria-hidden="true"></span><span class="req-state" aria-hidden="true">Off</span></button>`;
   const group = (name, legend, inner, only = "", hint = "") =>
-    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}>${keyFor[name] ? `<legend class="req-heading"><span>${opt(legend)}</span>${must(keyFor[name])}</legend>` : `<legend>${opt(legend)}</legend>`}${hint ? `<p class="hint">${hint}</p>` : ""}${inner}</fieldset>`;
+    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}>${keyFor[name] ? `<legend class="req-heading"><span>${asks(legend)}</span>${must(keyFor[name])}</legend>` : `<legend>${asks(legend)}</legend>`}${hint ? `<p class="hint">${hint}</p>` : ""}${inner}</fieldset>`;
   // label: the words, or {rent, buy} when they follow To Let or To Buy (sync).
   const input = (name, label, attrs = "", only = "", hint = "") => { const words = `<label for="f-${name}"${label.rent ? ` data-rent="${label.rent}" data-buy="${label.buy}"` : ""}>${opt(label.rent || label)}</label>`;
     return `<div class="field"${only ? ` data-only="${only}"` : ""}>${keyFor[name] ? `<div class="req-heading">${words}${must(keyFor[name])}</div>` : words}
@@ -200,11 +200,11 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
 
   const steps = [
     group("search_category", "What are you searching for? (required)", pills("search_category", [["residential", "A home"], ["commercial", "Commercial property or a business"]], "radio", true, " tiles"))
-      + `<div data-category="commercial">${group("commercial_kind", "Premises, a business, or both?", pills("commercial_kind", [["property", "Commercial property"], ["business", "A business"], ["both", "Both"]], "radio", false, " tiles"))}</div>`
-      + group("operation", "To rent or to buy? (required)", `<div class="opts cards">${[...list("operation"), ["both", "Rent and buy"], ["transfer", "Business transfer"]].map(([v, l]) => `<label${v === "transfer" ? ' data-category="commercial"' : ""}><input type="radio" name="operation" value="${esc(v)}" required>
-      <span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-${ICONS[v] || "house"}"/></svg><span class="words"><b>${esc(l)}</b><small>${esc(OP_NOTE[v] || "")}</small></span></span></label>`).join("")}</div>`),
+      + `<div data-category="commercial">${group("commercial_kind", "Premises, a business, or both? (optional)", pills("commercial_kind", [["property", "Commercial property"], ["business", "A business"], ["both", "Both"]], "radio", false, " tiles"))}</div>`
+      + group("operation", "To rent or to buy? (required)", `<div class="opts cards">${[...list("operation"), ["both", "Both"], ["transfer", "Business transfer"]].map(([v, l]) => `<label${v === "transfer" ? ' data-category="commercial"' : ""}><input type="radio" name="operation" value="${esc(v)}" required>
+      <span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-${ICONS[v] || "house"}"/></svg><span class="words"><b>${esc(OP_WORD[v] || l)}</b>${OP_NOTE[v] ? `<small>${OP_NOTE[v]}</small>` : ""}</span></span></label>`).join("")}</div>`),
     group("area_answer", "Where would you consider? (required)", pills("area_answer", [["selected","Choose areas"],["any","Anywhere in Jersey"],["unknown","Not sure yet"]], "radio", true, ""))
-      + `<div data-area-selected>${group("parishes_wanted", "Parishes you’d consider", `<div class="pick-map lights"><div class="opts tiles">${wanted}</div>${island && `<div>${island}</div>`}</div>`)}
+      + `<div data-area-selected>${group("parishes_wanted", "Parishes you’d consider (required)", `<div class="pick-map lights"><div class="opts tiles">${wanted}</div>${island && `<div>${island}</div>`}</div>`)}
         <div class="field" data-area-preferred><label for="f-preferred_parish">Preferred parish <i>(optional)</i></label><select id="f-preferred_parish" name="preferred_parish"><option value="">No preference among these areas</option>${list("parishes").map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("")}</select></div></div>`
       // Rarely used, so it waits behind a link; it opens by itself when it already has an answer (sync).
       + `<details class="more"><summary class="linkbtn">Add parishes to avoid</summary>${group("parishes_excluded", "Parishes to avoid (optional)",
@@ -217,8 +217,8 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
       + group("bathrooms_min", "Bathrooms, at least (optional)", pills("bathrooms_min", [[1, "1"], [2, "2"], [3, "3+"]], "radio"))}</div>`
       + `<div data-category="commercial">${input("commercial_use", "Intended use (optional)", 'maxlength="200"')
       + `<div class="row-2">${input("area_min", "Minimum area (optional)", count)}${input("area_max", "Maximum area (optional)", count)}</div>`
-      + group("area_unit", "Area unit", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
-    `<div data-category="residential">${group("parking_spaces", "Parking spaces (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio"))
+      + group("area_unit", "Area unit (optional)", pills("area_unit", [["sqm", "Square metres"], ["sqft", "Square feet"]]))}</div>`,
+    `<div data-category="residential">${group("parking_spaces", "Parking spaces (required)", pills("parking_spaces", [...list("parking"), ["unknown", "Not sure"]], "radio", true))
       + group("outdoor", "Outdoor space (optional)", `<div class="req-outdoor">${list("outdoor").map(([v,l])=>`<div class="req-heading"><label class="check"><input type="checkbox" name="outdoor" value="${esc(v)}"><span>${esc(l)}</span></label>${must(v)}</div>`).join('')}</div>`)
       + group("furnished", "Furnished (optional)", pills("furnished", list("furnished")), "rent")
       + group("pets", "Pets (required)", pills("pets", [...list("pet_kinds"), ["unknown", "Not sure"]], "checkbox") + `<div class="row-2 pet-count">${pets.map(([v, l]) =>
@@ -227,13 +227,13 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     `<div data-category="residential"><div data-both="no">${input("budget_max", money("Maximum rent", "Maximum price", "required"), `${count} required`)
       + `<div class="row-2">${input("budget_min", money("Minimum rent", "Minimum price", "optional"), count)}
         ${input("budget_stretch", money("I can stretch to", "I can stretch to", "optional"), count)}</div>`}</div>`
-      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent per month (required)", count)}${input("budget_max_buy", "Maximum purchase price (required)", count)}</div><p id="budget-limit" class="req-note" hidden></p>`
+      + `<div data-both="yes">${input("budget_max_rent", "Maximum rent per month (required)", `${count} required`)}${input("budget_max_buy", "Maximum purchase price (required)", `${count} required`)}</div><p id="budget-limit" class="req-note" hidden></p>`
       + input("lease_term_months", "Lease length in months (optional)", count, "rent")
       + group("buyer_position", "Your position (optional)", pills("buyer_position", list("buyer_position"), "radio", false, " tiles"), "buy")
       + group("mortgage_aip", "Mortgage agreement in principle (optional)", pills("mortgage_aip", list("mortgage_aip")), "buy") + `</div>`
       + `<div data-category="commercial">${input("commercial_purchase", "Maximum purchase price (optional)", count)
       + input("commercial_rent", "Maximum rent (optional)", count)
-      + group("commercial_rent_period", "Rent period", pills("commercial_rent_period", [["month", "Per month"], ["year", "Per year"]]))
+      + group("commercial_rent_period", "Rent period (optional)", pills("commercial_rent_period", [["month", "Per month"], ["year", "Per year"]]))
       + input("commercial_premium", "Maximum business transfer (optional)", count)
       + input("commercial_expenses", "Maximum expenses (optional)", count)}</div>`
       + input("move_in_date", "When do you need it? (optional)", `type="date" min="${today}" max="${inTwoYears}"`)
@@ -242,8 +242,8 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
     `<div data-category="residential">` + group("housing_status", "Housing status (optional)", pills("housing_status", list("housing_status"), "radio", false, " tiles"), "",
         'Your status decides which homes you can rent or buy in Jersey. <a href="/guides/jersey-housing-qualifications" target="_blank" rel="noopener">What each status means</a> (opens in a new tab).')
       + input("household_adults", "Adults, 18 or over (optional)", count)
-      + group("household_children_status", "Children", pills("household_children_status", [["known", "I know how many"], ["unknown", "I don't know"], ["not_applicable", "Not applicable"]], "radio", false, " tiles"))
-      + `<div data-children-count>${input("household_children", "Number of children (enter 0 if none)", count)}<div class="children-ages" data-children-ages></div></div><p class="req-note">Children’s ages help our team understand your household. A must-have here asks us to check that the home suits your household.</p></div><p data-category="commercial" class="hint">Your search stays open until our team confirms it is resolved.</p>`,
+      + group("household_children_status", "Children (optional)", pills("household_children_status", [["known", "I know how many"], ["unknown", "I don't know"], ["not_applicable", "Not applicable"]], "radio", false, " tiles"))
+      + `<div data-children-count>${input("household_children", "Number of children (enter 0 if none)", `${count} required`)}<div class="children-ages" data-children-ages></div></div><p class="req-note">Children’s ages help our team understand your household. A must-have here asks us to check that the home suits your household.</p></div><p data-category="commercial" class="hint">Your search stays open until our team confirms it is resolved.</p>`,
     input("name", "Full name (required)", `autocomplete="name" autocapitalize="words" maxlength="120" required`)
       + input("email", "Email (required)", `type="email" autocomplete="email" maxlength="254" required placeholder="name@example.com"`)
       + input("phone", "Mobile (required)", `type="tel" autocomplete="tel" required aria-describedby="h-phone"`,
@@ -260,7 +260,7 @@ function wizard(body, options, { esc, tsKey, tsReady }) {
       </div>
       <div class="ts"></div>`,
   ];
-  body.innerHTML = `<p class="hint">Seven short steps. Turn on Must-have for requirements that are essential for your new home.</p>
+  body.innerHTML = `<p class="hint">Seven short steps. You can leave out whatever is marked optional. Turn on Must-have for requirements that are essential for your new home.</p>
     <div class="apply-progress"><p class="num" aria-live="polite"></p><div class="pbar" aria-hidden="true"><i></i></div></div>
     <form class="form" novalidate>${steps.map((html, i) => `<fieldset class="step" hidden><legend><h2 class="heading" tabindex="-1">${STEPS[i].title}</h2></legend>${html}</fieldset>`).join("")}
       <p class="form-status" role="alert"></p>

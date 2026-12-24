@@ -2,12 +2,12 @@
 // The form is one for two places: /valuations, where the server draws it (server/content/services.js) with the valuation
 // already chosen, and the old /#/owners, which e-mails and printed QR codes still carry.
 const CALL='<a class="num" href="tel:+441534727582">01534 727582</a>';
-const field=(name,label,control,hint='')=>`<div class="field"><label for="owner-${name}">${label} <i>(required)</i></label>${control.replace(' ',` id="owner-${name}" name="${name}"${hint?` aria-describedby="h-${name}"`:''} `)}${hint?`<small class="hint" id="h-${name}">${hint}</small>`:''}</div>`;
+const field=(name,label,control,hint='')=>`<div class="field"><label for="owner-${name}">${label}</label>${control.replace(' ',` id="owner-${name}" name="${name}"${hint?` aria-describedby="h-${name}"`:''} `)}${hint?`<small class="hint" id="h-${name}">${hint}</small>`:''}</div>`;
 // The home first, then the person. The button waits for the script: without it the form cannot be sent, and nothing typed may end in
 // an address.
 export const ownerForm=(valuation=false)=>`<form class="form owner-form" method="post" novalidate>
  ${field('address','Property address','<textarea rows="2" autocomplete="street-address" maxlength="400" minlength="5" required></textarea>')}
- <fieldset class="field"><legend>What would you like to do? <i>(required)</i></legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
+ <fieldset class="field"><legend>What would you like to do?</legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
  ${field('name','Full name','<input autocomplete="name" autocapitalize="words" maxlength="120" required>')}
  ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','If it is not a UK or Channel Islands number, start with + and the country code.')}
  ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}
@@ -43,8 +43,10 @@ function mount(box,availability,{tsKey,tsReady,alive}) {
  const form=box.querySelector('form'),status=form.querySelector('.form-status'),button=form.querySelector('button');
  const errors=formErrors(form),check=antiSpam(form.querySelector('.ts'),{tsKey,tsReady},html=>{if(alive())status.innerHTML=html;});
  const read=()=>{const data=new FormData(form);return {...Object.fromEntries(['name','phone','email','address','operation'].map(k=>[k,data.get(k)])),valuation_requested:data.has('valuation_requested')};};
- const requestId=crypto.randomUUID();let pending=false,frozen=null;
+ let requestId=crypto.randomUUID(),pending=false,frozen=null; // frozen: what may already have arrived, when no answer came back
  button.disabled=!tsKey;
+ // New details are a new request: the team sees both.
+ status.addEventListener('click',e=>{if(e.target.closest('[data-new]')){requestId=crypto.randomUUID();frozen=null;form.requestSubmit(button);}});
  form.addEventListener('submit',async e=>{
   e.preventDefault();if(pending)return;
   const sent=read();status.textContent='';
@@ -53,12 +55,16 @@ function mount(box,availability,{tsKey,tsReady,alive}) {
   const token=check.token();if(!token)return;
   const payload={request_id:requestId,...sent,privacy_version:availability.privacy_version,token};
   const withoutToken=JSON.stringify({...payload,token:undefined});
-  if(frozen&&frozen!==withoutToken){status.innerHTML=`A previous request may have been sent. Restore those details and retry, or call ${CALL}.`;return;}
+  if(frozen&&frozen!==withoutToken){status.innerHTML=`We may already have your request. Call ${CALL} and we will check, or <button class="linkbtn" type="button" data-new>send these new details</button>`;return;}
   pending=true;const done=sending(button);let after=()=>{};
   try {
    const r=await fetch('/api/owner-requests',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(payload),cache:'no-store'});
    const out=await r.json().catch(()=>({}));if(!alive())return;
-   if(r.ok){box.innerHTML=`<div class="confirm"><h2 class="heading" id="request-h" tabindex="-1">Request received</h2><p class="lead" role="status">Thank you. Hampton Estates will contact you.</p><p>If you would rather talk now, call ${CALL}.</p></div>`;box.querySelector('h2').focus();return;}
+   if(r.ok){
+    thanks(box,{title:`Thank you, ${sent.name.trim()}.`,lead:`We have your request and will contact you. If you would rather talk now, call ${CALL}.`,who:'team',
+     facts:{Property:sent.address.trim(),'You want to':(sent.operation==='sale'?'Sell':'Let')+(sent.valuation_requested?', starting with a free valuation':'')},
+     next:sent.valuation_requested?'<a class="btn ghost" href="/valuations#ready">What to have ready for a valuation</a>':'<a class="btn ghost" href="/properties">See our properties</a>'});
+    box.removeAttribute('aria-labelledby');return;}
    if(r.status>=500||r.status===409)frozen=withoutToken;
    after=()=>{
     // A late response belongs to the values actually submitted.
