@@ -3,7 +3,7 @@ import { page, people, link, src, byline, crumbsNav, grid, phrases, FORM_SCRIPT,
 import pages from "../../site/pages.js";
 
 const updated = "2026-12-23";
-const EMAIL = link("mailto:francopropertiesjersey@gmail.com", "francopropertiesjersey@gmail.com");
+const EMAIL = link("mailto:francopropertiesjersey@gmail.com", "francopropertiesjersey<wbr>@gmail.com"); // on a narrow phone it breaks before the @
 
 export const about = page({
   path: "/about", type: "AboutPage", updated,
