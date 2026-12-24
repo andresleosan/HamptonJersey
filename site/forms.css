@@ -68,7 +68,7 @@
 /* Until its form arrives, its place is as tall as the window: what comes after it does not jump. */
 @media (scripting: enabled) { :is([data-form], .ask):not(:has(form, .confirm, [role=alert], .notice[role])) { min-height: 100vh; } }
 .send { display: grid; gap: 14px; justify-items: start; }
-.send .btn { min-width: 11rem; } /* as wide while it says "Sending…" */
+.send .btn { min-width: min(11rem, 100%); } /* as wide while it says "Sending…" */
 .btn[aria-busy=true]:disabled { color: var(--fg); }
 /* what is wrong, together over the form; each message is also under its own field */
 .form-errors { padding: 14px 0 6px; border-block: 2px solid var(--alert); }
@@ -181,7 +181,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .apply-actions .btn { min-width: 0; width: auto; flex: 1; }
 }
 @media (max-width: 374px) { .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 352px; } }
-@media (max-width: 259px) { .opts.seg:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } .opts.seg { grid-auto-flow: row; } }
+@media (max-width: 259px) { .slot { grid-template-columns: minmax(0, 1fr); } .apply-actions .btn { padding-inline: 10px; } .opts.seg:has(> :nth-child(6)) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } .opts.seg { grid-auto-flow: row; } }
 
 /* ---------- chat (chat.js draws it): the whole screen on a phone, a box in the corner from 600 px ---------- */
 .chat { width: 100vw; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--bg); color: var(--fg); }
