@@ -17,7 +17,7 @@ export function contentLd(p, siteUrl, listings = []) {
     : p.type === "Article" ? [
     { "@type": "Article", "@id": `${url}#article`, headline: p.h1, ...about, author: agency, datePublished: p.published, mainEntityOfPage: url, image: `${site}/og-image.jpg` }]
     : [{ "@type": p.type, "@id": `${url}#page`, url, name: p.title, ...about,
-      ...(p.type === "CollectionPage" ? {} : { mainEntity: agency }),
+      ...(/^(About|Contact)Page$/.test(p.type) && { mainEntity: agency }), // the others are about a form or the notice
       ...(p.op && { mainEntity: itemListLd(site, listings) }),
       ...(p.parts && { hasPart: p.parts.map(([name, path]) => ({ "@type": "Article", name, url: site + path })) }) }];
   return { "@context": "https://schema.org", "@graph": [...nodes, crumbsLd(site, p.crumbs)] };

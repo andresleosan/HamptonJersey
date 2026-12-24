@@ -30,7 +30,7 @@ ${FORM_SCRIPT}`,
     { id: "value", h2: "What affects the value of a home in Jersey?",
       answer: "Location, size, condition, parking and outside space all matter, as they do anywhere. In Jersey, three more things count: whether the home is freehold, flying freehold or share transfer, whether it is Qualified or Registered, and whether any restriction limits who can buy it or live in it.",
       body: `<p>Restrictions narrow the number of people who can buy. Some homes are reserved for first-time buyers, and some developments have a minimum age. Our guide to ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications")} explains who can buy what.</p>
-<p>Published figures are a useful check on any valuation. These are the median prices of homes sold in Jersey between July and September 2026.</p>
+<p>Published figures are a useful check on any valuation. The median 3-bedroom house sold for £709,000 and the median 2-bedroom flat for £465,000 in Jersey between July and September 2026.</p>
 ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Type of home", "Median price"], [["1-bedroom flat", "£297,000"], ["2-bedroom flat", "£465,000"], ["2-bedroom house", "£560,000"], ["3-bedroom house", "£709,000"], ["4-bedroom house", "£1,050,000"]], [1])}
 <p>Source: ${src("prices", "Statistics Jersey")}, published 5 November 2026. The report counts 270 sales in the quarter, so the figures can move from one quarter to the next. It leaves out homes restricted to first-time buyers and those sold through the affordable housing gateway. Overall, prices were almost unchanged over the year.</p>` },
     { id: "surveyor", h2: "Is an agent's valuation the same as a surveyor's?",
