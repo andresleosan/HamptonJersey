@@ -27,19 +27,20 @@ if (typeof document !== "undefined") {
   const script = src => new Promise((ok, no) => document.head.append(Object.assign(document.createElement("script"), { src, async: false, onload: ok, onerror: no })));
   let ready, shown = JSON.stringify(START);
   const load = () => ready ??= Promise.all(["/lib.js", "/pages.js"].map(script));
+  const digits = () => field.value.replace(/\.\d{0,2}$/, "").replace(/\D/g, ""); // 500000.00 is not fifty million
   const write = async () => {
     try { await load(); } catch { out.innerHTML = '<p class="notice">The calculator could not load. The bands and examples are below.</p>'; return; }
-    const asked = { price: Number(field.value.replace(/\D/g, "")), kind: box.querySelector("input:checked").value };
+    const asked = { price: Number(digits()), kind: box.querySelector("input:checked").value };
     if (JSON.stringify(asked) === shown) return;
     shown = JSON.stringify(asked);
     out.innerHTML = answer(globalThis, asked);
   };
   // 1250000 → 1,250,000 as it is typed, unless someone is correcting a figure in the middle.
-  const commas = () => { const n = field.value.replace(/\D/g, ""); field.value = n && Number(n).toLocaleString("en-GB"); };
+  const commas = () => { const n = digits(); field.value = n && Number(n).toLocaleString("en-GB"); };
   box.addEventListener("focusin", () => load().catch(() => {}), { once: true });
-  field.addEventListener("input", () => { if (field.selectionStart === field.value.length) commas(); write(); });
+  field.addEventListener("input", () => { if (field.selectionStart === field.value.length && !field.value.includes(".")) commas(); write(); });
   field.addEventListener("change", commas);
   box.addEventListener("change", write);
   // Going back, the browser puts both answers back without saying so.
-  if (field.value.replace(/\D/g, "") !== String(START.price) || box.querySelector("input:checked").value !== START.kind) write();
+  if (digits() !== String(START.price) || box.querySelector("input:checked").value !== START.kind) write();
 }

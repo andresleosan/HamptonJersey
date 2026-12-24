@@ -95,7 +95,7 @@ export function page({ lead, actions, form, opening, feature = "", sections, sou
     : `<div class="sea">${crumbsNav(crumbs)}\n<header class="page-head">${heading}</header></div>`);
   const cited = sources.length && `<section class="sources" id="sources">
 <h2>Sources</h2>
-${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0]}</a>.</li>`).join("\n")}</ol>
+${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0]}</a></li>`).join("\n")}</ol>
 <p>${note}</p>${signed === "end" ? "\n" + byline(updated, "Sources checked") : ""}
 </section>`;
   // The text in one piece, or in several with a full-width part between two of them.

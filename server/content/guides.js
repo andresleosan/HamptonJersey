@@ -139,7 +139,7 @@ export const landlordRules = guide({
 <p><b>Can you extend a fixed term?</b> A new one, yes, if you both agree before it ends and the total is no more than three years. One signed before 15 April 2026 cannot be renewed or varied. It stays under the old law until it ends. After that you sign a new agreement, or it becomes periodic if the tenant stays and you go on accepting the rent (${src("tenancyGuide", "official guide, December 2026")}).</p>` },
     { id: "notice", h2: "What notice must you give in Jersey?", toc: "Notice",
       answer: "A landlord can end a periodic tenancy without a reason by giving one year's notice, or three or six months for reasons such as selling the home. To end a tenancy when its first fixed term finishes, give at least three months' notice before that date. Tenants give at least one month.",
-      body: `${table("t-notice", "Minimum notice to end a tenancy in Jersey", ["Who and why", "During or at the end of the first fixed term", "Periodic tenancy"], [
+      body: `${table("t-notice", "Minimum notice to end a tenancy in Jersey", ["Who and why", "First fixed term", "Periodic tenancy"], [
         ["Tenant, no reason needed", "1 month before the term ends", "1 month"],
         ["Landlord, no reason given", "3 months before the term ends", "1 year"],
         ["Landlord is selling the home or changing its use, renovating it, or needs it for themselves or family for 6 months or more", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
@@ -180,7 +180,7 @@ const index = {
 export const guidesIndex = { ...index, html: `<div class="sea">${crumbsNav(index.crumbs)}
 <header class="page-head"><h1>${index.h1}</h1>
 <p class="lead">Plain guides to buying, renting and letting in Jersey, Channel Islands. Each one names its official sources and the date we checked them.</p></header></div>
-${grid(contactBox(["/contact", "Ask us a question"]), `<ul class="ledger">${Object.values(GUIDES).map(([path, h1, text]) =>
+${grid(contactBox(["/contact", "Send us a message"]), `<ul class="ledger">${Object.values(GUIDES).map(([path, h1, text]) =>
     `<li id="${path.split("/").pop()}"><a href="${path}"><h2>${h1}</h2><p>${text}</p></a></li>`).join("")}</ul>`, "guides")}
 ${closing({ h2: "Thinking of selling?", text: "We have written down how a sale works in Jersey, what it costs and how long it takes.",
     links: [["/sell", "How selling works"]] })}` };

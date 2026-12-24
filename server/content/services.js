@@ -112,7 +112,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end",
 <p>Source for the lawyer, mortgage, rates and stamp duty lines: ${src("mourantSale", "Mourant")}, a Jersey law firm.</p>` },
     { id: "time", h2: "How long does it take to sell a house in Jersey?", toc: "How long",
       answer: "The Government of Jersey says only that a sale may take weeks or months. What decides it is the buyer's finance, whether other sales have to happen first, and what the searches and survey turn up. Having your paperwork ready before you advertise saves you one avoidable wait.",
-      body: `<p>No one can promise you a date, so we will not. Those three causes of delay are the ones the Government names in its ${src("consultation", "consultation paper, October 2026")}.</p>` },
+      body: `<p>No one can promise you a date. Those three causes of delay are the ones the Government names in its ${src("consultation", "consultation paper, October 2026")}.</p>` },
     { id: "tenure", h2: "Freehold, flying freehold or share transfer: what changes for a seller?", toc: "Ownership",
       answer: "Freehold and flying freehold homes are sold by a contract passed before the Royal Court. With share transfer, you sell shares in the company that owns the building, and those shares carry the right to live in the home. That sale has its own legal process and does not go through the court.",
       body: `<p>If you are not sure which you have, your lawyer can tell you from the papers you signed when you bought. Our buying guide sets ${link("/guides/buying-property-in-jersey#tenure", "the three forms of ownership")} side by side.</p>` },
@@ -142,8 +142,8 @@ export const landlords = withToday(page({
     { id: "how", h2: "How does letting with Hampton Estates work?", toc: "How it works",
       answer: "In five steps, shared between you and us. We suggest the rent and show the home from Monday to Saturday, in person or by live video. You choose the tenant and sign the agreement. Joshua Franco handles day-to-day lettings and is your first call for rental enquiries.",
       body: `${steps(["You send us the address, with our form or by telephone.", "We suggest a rent, and you agree it and a start date with us.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
-${ON_OFFER}
-<p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>` },
+<p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>
+${ON_OFFER}` },
     { id: "rent", h2: "How much rent could you ask in Jersey?", toc: "Rent",
       answer: "It depends on the home's size, condition, parish and housing category, and on what else is available that month. Across Jersey, advertised rents were 1% higher in the year to September 2026 than in the year before. We can suggest a figure for your own property, free of charge.",
       body: `<p>The 1% comes from ${src("prices", "Statistics Jersey")} and measures advertised rents, which may not be the rents finally agreed.</p>
@@ -160,7 +160,7 @@ ${ON_OFFER}
       body: `<p>Shorter periods apply when you have one of the reasons in the law, such as selling or moving in yourself (${src("tenancyGuide", "official tenancy guide")}). Our guide to ${link("/guides/jersey-landlord-rules", "Jersey landlord rules")} has the full table.</p>` },
   ],
   sources: ["prices", "tenancyGuide", "landlordCards", "licence", "deposits"], note: notAdvice,
-  aside: [OWNERS, "Let your property"],
+  aside: [OWNERS, "Tell us about it"],
   band: { id: "talk", h2: "Talk to us about your property", text: "Send us the address and the date it will be free. We will suggest a rent and tell you what to put in place first.",
     who: ["Joshua Franco"], links: [[OWNERS, "Tell us about your property"]] },
 }), ON_OFFER, PUB => { const homes = offered(PUB, "rent"); return homes.length ? `<h3 class="label">Letting now</h3>\n${onOffer(homes)}` : ""; });
@@ -191,7 +191,7 @@ export const sellABusiness = withToday(page({
     { id: "licences", h2: "Does the business licence pass to the buyer?", toc: "Licences",
       answer: "Not automatically. When a sole trader or partnership changes hands, the new owner has to apply to the Government's Business Hub. A company needs a new licence if less than 60% of its shares will belong to people with Permanent Entitled, Entitled, Entitled for Work Only or Licensed status.",
       body: `<p>Applications can be refused, so the ${src("businessLicence", "business licensing guidance")} recommends applying before the change of ownership. Buying a business does not give the buyer a right to work in it either: that depends on their own status.</p>
-<p>A food business has to be registered by its new owner, 28 days before trading starts (${src("food", "registering a food business")}). If you sell alcohol, ask about the licence early, as the rules are due to change in 2027. Write to liquorlicensing@gov.je.</p>` },
+<p>A food business has to be registered by its new owner, 28 days before trading starts (${src("food", "registering a food business")}). If you sell alcohol, ask about the licence early, as the rules are due to change in 2027. Write to ${link("mailto:liquorlicensing@gov.je", "liquorlicensing@gov.je")}.</p>` },
     { id: "lodging-house", h2: "How do you sell a lodging house in Jersey?", toc: "Lodging houses",
       answer: "Buyers will want to see the registration, the number of units and lodgers it allows, the income from each unit and the state of the building. A registered lodging house has limits on how many people can stay, must meet set standards and must have a named keeper, so have those papers ready.",
       body: `<p>Those duties are set out in the Government's ${src("housing", "housing guidance")}. Say plainly which units are self-contained and which share a kitchen or bathroom, because the occupiers' rights differ. If you call your property a guest house, check how it is registered before you advertise it. Your lawyer can say what the buyer must do to take over the registration.</p>` },

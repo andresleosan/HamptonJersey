@@ -34,11 +34,11 @@
 .copy > section + section { border-top: 1px solid var(--rule); }
 .copy h2 { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; max-width: 20em; }
 .copy .ledger { margin-top: var(--s1); }
-.copy .ledger p { margin: 0; }
 .copy .ledger li:last-child { border-bottom: 0; } /* the line of the next part is near */
 .copy > section:target > h2 { color: var(--here); } /* where the list of contents has just led */
 .copy h2 a { text-decoration-thickness: 1px; text-underline-offset: .12em; }
 .copy :is(p, ul:not([class]), .sources ol) { max-width: var(--column); margin-top: 1em; }
+.copy .ledger p { margin: 0; }
 .copy .answer { max-width: 34em; margin-top: 18px; font-size: var(--size-lead); line-height: 1.42; letter-spacing: -.006em; text-wrap: pretty; }
 .copy ul:not([class]) > li, .copy .sources ol > li { position: relative; padding-left: 1.4em; }
 .copy ul:not([class]) > li + li, .copy .sources li + li { margin-top: .5em; }

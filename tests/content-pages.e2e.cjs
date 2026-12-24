@@ -31,7 +31,7 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
     await page.fill("#cover-input", ""); assert.equal(await name.textContent(), "Your home");
     assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
 
-    const guide = BASE + "guides/buying-property-in-jersey", total = page.locator(".duty-sum b");
+    const guide = BASE + "guides/buying-property-in-jersey";
     await page.goto(guide); await page.waitForLoadState("networkidle"); asked.length = 0;
     assert.equal(await page.locator(".toc a").first().isVisible(), true, "beside the text, always open");
     const examples = await page.locator("table:has(#t-examples) tbody tr").evaluateAll(rows => rows.map(r => [...r.children].map(c => c.textContent)));
@@ -42,6 +42,9 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "guides", "guide
       assert.equal(await page.inputValue("#duty-price"), price.slice(1), "with its commas");
       assert.ok((await page.locator(".duty-sum").innerText()).includes(price));
     }
+    await page.locator(".duty .pick label").first().click(); await page.fill("#duty-price", ""); await page.locator("#duty-price").pressSequentially("500000.00");
+    await page.waitForFunction(() => /£500,000 /.test(document.querySelector(".duty-sum").textContent)); await page.keyboard.press("Tab");
+    assert.equal(await page.inputValue("#duty-price"), "500,000", "pence are not more pounds");
     await page.fill("#duty-price", ""); await page.waitForFunction(() => document.querySelector(".duty-sum b").textContent === "£0");
     assert.deepEqual(asked.sort(), ["GET /lib.js", "GET /pages.js"]);
     await page.setViewportSize({ width: 390, height: 844 }); await page.goto(guide);
