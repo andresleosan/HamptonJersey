@@ -45,6 +45,8 @@ const BASE = process.env.BASE;
       scrollTo({ top: row.getBoundingClientRect().top + scrollY - 200, behavior: "instant" });
       return [document.querySelector(".parts"), t.tHead, row].map(e => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.bottom)]; }); });
     assert.ok(bar[0] === 0 && Math.abs(names[0] - bar[1]) <= 1, "Rent and Buy stay under the bar"); assert.ok(names[1] < row[0]);
+    await page.waitForFunction(() => document.querySelector(".parts ul").scrollLeft > 0); await page.evaluate(() => scrollTo({ top: 1e6, behavior: "instant" })); await page.waitForTimeout(200);
+    await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" })); await page.waitForFunction(() => document.querySelector(".parts ul").scrollLeft === 0);
     console.log("guides e2e OK");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exit(1); });

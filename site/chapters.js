@@ -10,9 +10,10 @@ const reading = new IntersectionObserver(seen => {
     a.setAttribute("aria-current", "true");
     list.scrollTo({ left: a.offsetLeft - (list.clientWidth - a.offsetWidth) / 2, behavior: still.matches ? "instant" : "smooth" });
   }
-  if (bar.getBoundingClientRect().top > 0) list.scrollTo({ left: 0, behavior: "instant" }); // over the first part, from its first name
 }, { rootMargin: "-25% 0px -74.9% 0px" });
 for (const part of links.keys()) reading.observe(part);
+// With the title in sight again, the list starts from its first name.
+new IntersectionObserver(seen => { if (seen.at(-1).isIntersecting) list.scrollTo({ left: 0, behavior: "instant" }); }).observe(document.querySelector("h1"));
 // Back at the top, the list starts again; and its button waits while the one the page opens with is in sight.
 const first = document.querySelector("main .btn");
 if (first && !bar.contains(first)) new IntersectionObserver(seen => {
