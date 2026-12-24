@@ -1,7 +1,7 @@
 // The public pages' markup, with no DOM: the browser loads it as a classic script after lib.js and the server through
 // server/seo.js. One source, so the page the server sends is the one the browser would draw and it can keep it.
 (function (root, L) {
-const {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, buttonPhoto, shownOnSite,
+const {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, shownOnSite,
   safeMedia, safeHttps, embedUrl, liveSummary, jerseyToday, CATALOG} = L;
 // Compatibility for a failed measurement resource, including when a cached older lib.js is used.
 // The catalogue values below must match the canonical module; the parity test protects updates.
@@ -222,7 +222,7 @@ const offered = (PUB, filter, key, values) => values.filter(v => v === NO_FILTER
 const labels = (PUB, filter, key, names) => offered(PUB, filter, key, Object.keys(names)).map(k => [k, names[k]]);
 const bedOptions = (PUB, filter) => offered(PUB, filter, "beds", [0, ...UI_DIMENSIONS.bedrooms])
   .map(n => `<option value="${n}"${n === filter.beds ? " selected" : ""}>${n ? n + "+" : "Any"}</option>`).join("");
-const maxOptions = (PUB, filter, none = "Choose Rent, Buy or Commercial") => `<option value="0">${MAX[filter.op] ? "No limit" : none}</option>` +
+const maxOptions = (PUB, filter, none = "No limit") => `<option value="0">${MAX[filter.op] ? "No limit" : none}</option>` +
   offered(PUB, filter, "max", MAX[filter.op] || []).map(n => `<option value="${n}" ${n === filter.max ? "selected" : ""}>${short(n, filter.op)}</option>`).join("");
 
 // ---------- home ----------
@@ -323,33 +323,52 @@ function homeHtml({PUB, TEAM, TOURS, savedSearches, filter}) {
   </div></section>`;
 }
 
-// ---------- /properties ----------
-// The catalogue categories select an operation or the international region. Press again to show all; URLs are shareable.
-// Each is a link to its own page, or to this one with the choice made when it has none: the browser filters in place instead.
-const OP_BUTTONS = [["rent", "Rent", "Homes to let"], ["sale", "Buy", "Homes for sale"], ["business", "Commercial", "Commercial properties"], ["international", "International", "Properties abroad"]];
+// ---------- /properties and its categories ----------
+// The four kinds are one choice; press again to show all. Each is a link to its own page, or to this one with the choice made
+// when it has none: the browser filters in place instead (site/catalog.js).
+const KINDS = [["sale", "Buy"], ["rent", "Rent"], ["business", "Commercial"], ["international", "Outside Jersey"]];
+const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all"};
 const isFiltered = filter => Object.entries(NO_FILTER).some(([k, v]) => filter[k] !== v);
-const opPressed = (op, filter) => op === "international" ? filter.region === "international" : op === filter.op;
+const opPressed = (op, filter) => op === "international" ? filter.region === op : op === filter.op && !["uk", "international"].includes(filter.region);
 const countText = list => `${list.length} ${list.length === 1 ? "property" : "properties"}`;
-const catalogGrid = list => gridHtml(list, `<div class="empty"><p>No properties here yet.</p>
-      <a class="btn ghost" href="/register">Register your search</a></div>`);
-function catalogHtml({PUB, savedSearches, filter, categories}) {
-  const list = PUB.filter(p => matches(p, filter));
-  return `<section class="block catalog" id="catalog"><div class="wrap">
-    <h1>Property for sale and to rent in Jersey</h1>
-    <p class="catalog-lead">Homes and businesses we are selling or letting now. Viewings run Monday to Saturday, in person or by live video.</p>
-    <div class="op-buttons" role="group" aria-label="Property categories">${OP_BUTTONS.map(([op, word, sub]) =>
-      `<a href="${esc(categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`)}" data-op="${op}"${opPressed(op, filter) ? ' aria-current="true"' : ""}><span class="op-ph" style="background-image:url('${esc(buttonPhoto(PUB, op) || "/og-image.jpg")}')"></span>
-        <span class="op-txt"><b>${word}</b><small>${sub}</small></span></a>`).join("")}</div>
-    ${!few(PUB) ? `<div class="catalog-filters">
-      <div class="tabs" id="tabs-region" role="group" aria-label="Location">${labels(PUB, filter, "region", REGIONS).map(([k, v]) => `<button type="button" data-region="${k}" aria-pressed="${k === filter.region}">${v}</button>`).join("")}</div>
-      <label class="field"><span>Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
-      <label class="field"><span>Max price</span><select id="c-max"${MAX[filter.op] ? "" : " disabled"}>${maxOptions(PUB, filter)}</select></label></div>` : ""}
-    <h2>Current properties</h2>
-    <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span><button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button></p>
-    ${catalogGrid(list)}
-    <div class="reg-cta"><p>Not seeing the right home? Register your search and our team will be in touch.</p>
-      <a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div>
-  </div></section>`;
+// What an empty list says, by kind.
+const EMPTY = {sale: "We have no homes for sale in Jersey on the website today.", rent: "We have no homes to rent in Jersey on the website today.",
+  business: "We have no businesses or commercial property for sale in Jersey on the website today.", international: "We have no property outside Jersey on the website today.",
+  all: "We have no property on the website today."};
+const emptyText = filter => { const kind = isFiltered(filter) ? KINDS.map(([op]) => op).find(op => opPressed(op, filter)) : "all";
+  return !kind || filter.beds || filter.max || (filter.op !== "all" && filter.region !== "all") ? "Nothing on the website matches this search today." : EMPTY[kind]; };
+// The order of the list, on the page and in its ItemList: by parish and, in each, homes before businesses.
+const inGroups = list => byParish([...list.filter(p => !isTrade(p)), ...list.filter(isTrade)]);
+const inOrder = list => inGroups(list).flatMap(g => g.homes);
+// One parish after another. How many homes go in a row is site/catalog.css's; here, only the width it gives each photo.
+function catalogGrid(list, empty = EMPTY.all) {
+  const many = list.length > 12, first = inOrder(list)[0];
+  const place = (i, n) => { const half = i < [0, 4, 2][n % 3];
+    return n === 1 && !many ? "wide" : `(max-width: 599px) ${many ? 38 : 75}vw, ${half ? 34 : 23}vw`; };
+  return `<div id="grid"${many ? ' class="many"' : ""}>${inGroups(list).map(({key, name, homes}) => `<section class="group" id="${key}" data-parish="${key}"><h2 class="parish">${esc(name)}</h2>
+    <ul class="homes">${homes.map((p, i) => `<li>${card(p, {place: place(i, homes.length), first: p === first})}</li>`).join("")}</ul></section>`).join("")
+    || `<div class="empty"><p class="title">${empty}</p><p>Register your search and our team will be in touch.</p><a class="btn ghost" href="/register">Register your search</a></div>`}</div>`;
+}
+// own: a category's own page, {op, h1, crumbs, intro}; without it, /properties with its filter.
+function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
+  const shows = op => own && op !== "international" ? p => inCategory(p, op) : p => matches(p, {...filter, ...kindFilter(op), max: 0});
+  const list = PUB.filter(own ? shows(own.op) : p => matches(p, filter));
+  const current = op => !opPressed(op, filter) ? "" : own ? ' aria-current="page"' : ' aria-current="true"';
+  return `<div class="split catalog land" id="catalog">
+    <div class="side sea"><div class="stay">
+      <div>${own ? crumbs(own.crumbs) : ""}<h1 class="voice">${own ? own.h1 : "Property for sale and to rent in Jersey"}</h1></div>
+      <div class="filters"><div class="kinds op-buttons" role="group" aria-label="Property categories">${KINDS.map(([op, word]) =>
+        `<a href="${esc(categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`)}" data-op="${op}"${current(op)}><span>${word}</span><span class="num">${PUB.filter(shows(op)).length}</span></a>`).join("")}</div>
+        ${few(PUB) ? "" : `<div class="narrow"><label class="field"><span>Bedrooms</span><select id="c-beds">${bedOptions(PUB, filter)}</select></label>
+          <label class="field"${MAX[filter.op] ? "" : " hidden"}><span>Max price</span><select id="c-max">${maxOptions(PUB, filter)}</select></label></div>`}
+        <p class="count" aria-live="polite"><span id="count" class="num">${countText(list)}</span>${own ? '<a class="linkbtn" href="/properties">Show all properties</a>'
+          : `<button class="linkbtn" type="button" id="show-all"${isFiltered(filter) ? "" : " hidden"}>Show all properties</button>`}</p></div>
+      <div class="guide">${isla({on: [...new Set(list.map(groupOf))]})}${OSM}</div>
+    </div></div>
+    <div class="body">${catalogGrid(list, emptyText(filter))}
+      <div class="ask-us">${own && list.length ? `<p class="lead">${own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Register your search and our team will be in touch.</p>
+        <div class="btns"><a class="btn ghost" href="/register">Tell us what you're looking for</a>${savedSearchLink(savedSearches)}</div></div></div>
+  </div>`;
 }
 
 // ---------- a listing ----------
@@ -479,12 +498,12 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
 
 const api = {UI_DIMENSIONS, MAX, FEW_MAX, NO_FILTER, TITLES, short, headline, titlePrice, listingTitle, copySize, HOME_DUTY, homeDuty, photoNote, inCategory, listingCrumbs, photoAlt, publicProps, publicTeam, publicTours, agentFor,
   foto, coverOf, portrait, icono, PARISHES, OSM, isla, slug, placeOf, byParish, leadHome, isTrade, THEME, priceText, nameFit, crumbs, ledger, cardLine, statusOf,
-  card, gridHtml, heroSlides, homeHtml, opPressed, isFiltered, maxOptions, countText, catalogGrid, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
+  card, gridHtml, heroSlides, homeHtml, kindFilter, opPressed, maxOptions, inOrder, catalogHtml, notFoundHtml, coverIndex, photoView, detailHtml};
 if (typeof module === "object") module.exports = api; else Object.assign(root, api);
 })(globalThis, typeof module === "object" ? {...require("./lib.js"), ...require("./measurement-dimensions.js"), ...require("./tour-privacy.js")}
   // The globals of the scripts before this one. A cached older lib.js has no photo allowlist (photos are left out until the
   // matching one loads) and no catalogOp, and the two others may not have loaded.
-  : {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, buttonPhoto, shownOnSite,
+  : {esc, money, amount, priceLabel, isSold, canBook, comparables, homePicks, matches, newestFirst, shownOnSite,
     safeMedia, safeHttps, embedUrl, liveSummary, jerseyToday, CATALOG,
     SEARCH_DIMENSIONS: typeof SEARCH_DIMENSIONS === "undefined" ? null : SEARCH_DIMENSIONS,
     safeTeamPhoto: typeof safeTeamPhoto === "function" ? safeTeamPhoto : () => null,

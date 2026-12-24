@@ -1,12 +1,13 @@
-// The property categories: the live listings of one kind and what to know before asking about them. Which listings each
-// one shows is inCategory in site/pages.js. The words must stay true with any number of listings, none included.
+// The property categories: /properties with one kind chosen and, under its list, what to know before asking about them. Which
+// listings each one shows is inCategory in site/pages.js. The words must stay true with any number of listings, none included.
 import pages from "../../site/pages.js";
-import { page, table, list, link, src, OWNERS, REGISTER, PHONE, TEL } from "./layout.js";
+import { page as contentPage, table, list, link, src, OWNERS, REGISTER, PHONE, TEL, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
-const CARDS = "<!--cards-->";
-const listings = h2 => `<section class="listings" aria-labelledby="listings-h"><div class="wrap"><h2 id="listings-h">${h2}</h2>\n${CARDS}</div></section>`;
-export const withCards = (p, list) => p.html.replace(CARDS, () => pages.gridHtml(list, `<div class="empty"><p>${p.empty} Register your search and our team will be in touch.</p>
-<a class="btn ghost" href="${REGISTER}">Register your search</a></div>`));
+const categories = { sale: FOR_SALE, rent: TO_RENT, business: BUSINESSES };
+const draw = (p, PUB) => `${pages.catalogHtml({ PUB, categories, filter: { ...pages.NO_FILTER, op: p.op } }, p)}\n<script src="/catalog.js" defer></script>`;
+const page = p => contentPage({ ...p, opening: draw(p, []) });
+// PUB: every listing the website shows, for the counts of the other kinds too.
+export const withListings = (p, PUB) => p.html.replace(draw(p, []), () => draw(p, PUB));
 const updated = "2026-12-23";
 const notAdvice = "This page is general information, not legal or tax advice.";
 
@@ -17,9 +18,7 @@ export const forSale = page({
   h1: "Houses and apartments for sale in Jersey",
   summary: "Homes for sale in Jersey with Hampton Estates now, and what a buyer needs to know first.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["For sale", "/properties/for-sale"]],
-  lead: "Every home in Jersey, Channel Islands, that Hampton Estates has for sale on its website today. Viewings run Monday to Saturday, in person or by live video.",
-  feature: listings("Homes for sale now"),
-  empty: "We have no homes for sale in Jersey on the website today.",
+  intro: "These are the homes we are selling in Jersey, Channel Islands, today. We show them Monday to Saturday, in person or by live video.",
   sections: [
     { id: "who", h2: "Who can buy property in Jersey?",
       answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
@@ -42,9 +41,7 @@ export const commercial = page({
   h1: "Businesses and commercial property for sale in Jersey",
   summary: "Restaurants, cafés, lodging houses and commercial premises for sale in Jersey now.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["Commercial", "/properties/commercial"]],
-  lead: "Every business and commercial property in Jersey, Channel Islands, that Hampton Estates has for sale on its website today, lodging houses included. If a listing leaves something out, call us and ask.",
-  feature: listings("Available now"),
-  empty: "We have no businesses or commercial property for sale in Jersey on the website today.",
+  intro: "These are the businesses and commercial premises we are selling in Jersey, Channel Islands, today, lodging houses included. If a listing leaves something out, call us and ask.",
   sections: [
     { id: "tenure", h2: "Leasehold or freehold: what are you buying?",
       answer: "With a freehold you buy the building. With a lease you take over the right to use it for the years that are left, and you pay rent. You may also be buying the business: its goodwill, equipment and stock. Ask which of these the price includes before you compare two adverts.",
@@ -71,9 +68,7 @@ export const toRent = page({
   h1: "Homes to rent in Jersey",
   summary: "Homes to rent in Jersey with Hampton Estates now, and what a tenant needs to apply.",
   crumbs: [["Home", "/"], ["Properties", "/properties"], ["To rent", "/properties/to-rent"]],
-  lead: "Every home in Jersey, Channel Islands, that Hampton Estates has to rent on its website today. If nothing here suits you, register your search and our team will be in touch.",
-  feature: listings("Homes to rent now"),
-  empty: "We have no homes to rent in Jersey on the website today.",
+  intro: "These are the homes we are letting in Jersey, Channel Islands, today. We show them Monday to Saturday, in person or by live video.",
   sections: [
     { id: "status", h2: "Which homes can you rent with your status?",
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Most homes in Jersey, about 90%, are Qualified, so check the category before you book a viewing.",

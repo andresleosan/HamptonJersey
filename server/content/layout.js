@@ -30,21 +30,23 @@ const cta = links => `<div class="cta">${links.map(([href, text], i) => `<a clas
 // lead, actions   under the H1
 // form            a block with a form: beside the heading on a wide screen, right under it on a phone
 // feature         a full-width block between the heading and the text
+// opening         in place of the heading, a block with its own h1 and breadcrumbs; the byline closes the sources
 // sections        { id, h2, toc (short name), answer (what to read if you read one paragraph), body }
 // sources         keys of SOURCES; note: the line that closes them
 // aside           [href, text] of the button in the contact box
 // band            { h2, text, links } closing the page
-export function page({ lead, actions, form, feature = "", sections, sources = [], note, aside, band, ...entry }) {
+export function page({ lead, actions, form, feature = "", opening, sections, sources = [], note, aside, band, ...entry }) {
   const { crumbs, h1, updated } = entry;
   const toc = [...sections.map(s => [s.id, s.toc || s.h2]), ...(sources.length ? [["sources", "Sources"]] : [])];
-  const html = `${crumbsNav(crumbs)}
+  const html = `${opening ? `<article>
+${opening}` : `${crumbsNav(crumbs)}
 <article>
 <header class="wrap page-head${form ? " with-form" : ""}">
 ${form ? "<div>" : ""}<h1>${h1}</h1>
 <p class="lead">${lead}</p>
 ${actions ? cta(actions) : ""}
 ${byline(updated, sources.length ? "Sources checked" : undefined)}
-${form ? `</div>\n${form}\n` : ""}</header>
+${form ? `</div>\n${form}\n` : ""}</header>`}
 ${feature}
 <div class="wrap page-grid">
 <nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">On this page</h2><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul></nav>
@@ -58,7 +60,7 @@ ${sources.length ? `<section class="sources" id="sources">
 <h2>Sources</h2>
 <ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0]}</a>. <span class="checked">Checked ${longDate(updated)}.</span></li>`).join("\n")}</ol>
 <p>${note}</p>
-</section>` : ""}
+${opening ? byline(updated, "Sources checked") : ""}</section>` : ""}
 </div>
 <aside class="contact-box" aria-labelledby="ask-h"><h2 id="ask-h">Ask Hampton Estates</h2>
 <address><a class="phone-lg num" href="${TEL}">${PHONE}</a>

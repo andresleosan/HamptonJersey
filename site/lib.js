@@ -73,10 +73,11 @@ const canBook = p => !isSold(p) && p.viewingsEnabled !== false;
 // too (server/seo.js), so the sitemap and /p/<id> list and answer exactly what the page can show.
 const shownOnSite = p => safeMedia(p.image) != null;
 
-// filter = {region, op, beds, max}; max is in GBP and only applies once an operation is chosen.
+// filter = {region, op, beds, max}; max is in GBP and only applies once an operation is chosen. As on the categories' own
+// pages, an operation alone means in Jersey, and a lodging house for sale is commercial too. "international" is anywhere else.
 function matches(p, f) {
-  if (f.region !== "all" && p.region !== f.region) return false;
-  if (f.op !== "all" && catalogOp(p) !== f.op) return false;
+  if (f.region === "all" ? f.op !== "all" && p.region !== "jersey" : f.region === "international" ? p.region === "jersey" : p.region !== f.region) return false;
+  if (f.op !== "all" && catalogOp(p) !== f.op && !(f.op === "business" && p.operation === "sale" && /lodging house/i.test(p.type || ""))) return false;
   if (f.beds && !(p.beds >= f.beds)) return false;
   if (f.max && f.op !== "all") {
     const a = amount(p);
@@ -140,8 +141,4 @@ function searchAction(f, visible, loaded) {
     region: f.region === "all" ? null : f.region, beds: f.beds === 0 ? null : String(f.beds),
     max: f.max === 0 ? null : searchDimensionDefs.searchPriceCode(f.op, f.max), zero_results: visible.length === 0};
 }
-// The category photo: newest matching operation, or international region, with the page fallback if absent. Its thumbnail:
-// the original can weigh 3 MB.
-const buttonPhoto = (pub, op) => { const p = [...pub].sort(newestFirst).find(p => op === "international" ? p.region === op : catalogOp(p) === op); return p?.thumb || p?.image || null; };
-
-if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};
+if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};

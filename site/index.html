@@ -136,6 +136,7 @@ if (location.hash.startsWith("#/") && /^\/(p\/.*|properties\/?)?$/.test(location
 <script src="/lib.js"></script>
 <script src="/tour-privacy.js"></script>
 <script src="/pages.js"></script>
+<script src="/catalog.js"></script>
 <script>
 // ---------- helpers (pure ones live in lib.js, the pages' markup in pages.js) ----------
 const $ = (s, el = document) => el.querySelector(s);
@@ -439,41 +440,25 @@ function home() {
 function properties() {
   clearTourGate(); clearTourGate = () => {};
   clearGallery();
-  const full = PUB.length > FEW_MAX;
   document.title = TITLES.properties;
   const drew = paint(catalogHtml(pageState()));
   const keepUrl = () => { history.replaceState(null, "", "/properties" + catalogQuery(filter)); routed = location.href; };
-  const render = () => {
-    const list = PUB.filter(p => matches(p, filter));
-    $("#grid").outerHTML = catalogGrid(list);
-    $("#count").textContent = countText(list);
-    $("#show-all").hidden = !isFiltered(filter);
-    document.querySelectorAll(".op-buttons a").forEach(a => opPressed(a.dataset.op, filter) ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"));
-    if (full) {
-      document.querySelectorAll("#tabs-region button").forEach(b => b.setAttribute("aria-pressed", b.dataset.region === filter.region));
-      $("#c-beds").value = filter.beds;
-      $("#c-max").innerHTML = maxOptions(PUB, filter); $("#c-max").disabled = !MAX[filter.op];
-    }
-    keepUrl();
-    return list;
-  };
   const set = patch => {
     const before = {...filter};
     Object.assign(filter, patch); if ("op" in patch) filter.max = 0;
-    const list = render();
-    if (Object.keys(NO_FILTER).some(k => before[k] !== filter[k])) trackSearch(list);
+    const next = document.createElement("template"); next.innerHTML = catalogHtml(pageState());
+    redrawCatalog(next.content);
+    keepUrl();
+    if (Object.keys(NO_FILTER).some(k => before[k] !== filter[k])) trackSearch(PUB.filter(p => matches(p, filter)));
   };
   // A plain press filters here; a new tab or window opens the category's own page.
   $(".op-buttons").addEventListener("click", e => { const op = e.target.closest("a")?.dataset.op; if (!op || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    if (op === "international") set({region: filter.region === "international" ? "all" : "international", op: "all", beds: 0});
-    else set({op: filter.op === op ? "all" : op, region: "all"}); });
-  $("#show-all").addEventListener("click", () => set({...NO_FILTER}));
-  if (full) {
-    $("#tabs-region").addEventListener("click", e => { const r = e.target.closest("button")?.dataset.region; if (r) set({region: r}); });
-    $("#c-beds").addEventListener("change", e => set({beds: +e.target.value}));
-    $("#c-max").addEventListener("change", e => set({max: +e.target.value}));
-  }
+    set(opPressed(op, filter) ? {op: "all", region: "all"} : kindFilter(op)); });
+  $("#show-all").addEventListener("click", () => { set({...NO_FILTER}); $("#app").focus({preventScroll: true}); }); // the button hides
+  $("#c-beds")?.addEventListener("change", e => set({beds: +e.target.value}));
+  $("#c-max")?.addEventListener("change", e => set({max: +e.target.value}));
+  lightIsland();
   keepUrl();
   return drew;
 }
@@ -619,7 +604,8 @@ addEventListener("click", e => {
   const t = document.getElementById(a.dataset.scroll); if (!t) return;
   e.preventDefault(); t.scrollIntoView(); t.focus({preventScroll: true});
 });
-const navigate = href => { history.pushState(null, "", href); route(); };
+// Where the visitor was stays with the page they leave, for popstate below.
+const navigate = href => { history.replaceState({y: scrollY}, ""); history.pushState(null, "", href); route(); };
 // S1: the home page, /properties and each listing are real paths, opened without reloading (pushState + route); popstate below
 // brings them back. A link to a #section of the same path is left to the browser (hashchange routes it).
 addEventListener("click", e => {
@@ -704,7 +690,7 @@ const route = () => {
 };
 const navigated = () => { if (location.href !== routed) route(); };
 addEventListener("hashchange", navigated);
-addEventListener("popstate", navigated);
+addEventListener("popstate", e => { navigated(); if (e.state?.y) scrollTo({top: e.state.y, behavior: "instant"}); }); // back to the home they were looking at
 
 // ---------- data: pages.js validates it before anything reaches the HTML ----------
 const getJSON = u => fetch(u).then(r => { if (!r.ok) throw new Error(u + " " + r.status); return r.json(); });
@@ -718,6 +704,7 @@ Promise.allSettled([getJSON("/api/listings"), getJSON("/data/team.json"), getJSO
   PUB = publicProps(p.value);
   TEAM = publicTeam(t.value);
   TOURS = publicTours(tr.value);
+  if (!PUB.length && location.pathname === "/properties") return claim(); // nothing on the website today: the server's page says it
   if (!PUB.length) { $("#app").replaceChildren(); throw new Error("no listings"); } // an empty website: nothing to keep
   route();
 }).catch(() => {

@@ -2,7 +2,7 @@
 const assert = require('node:assert/strict');
 const ORIGIN = 'https://www.hamptonestatesjersey.com';
 // Only the static files and public queries needed by this particular journey.
-const SAFE_PATHS = new Set(['/', '/favicon.ico', '/favicon-96.png', '/icon.svg', '/requirements.css', '/base.css', '/home.css', '/catalog.css', '/listing.css', '/forms.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js',
+const SAFE_PATHS = new Set(['/', '/favicon.ico', '/favicon-96.png', '/icon.svg', '/requirements.css', '/base.css', '/home.css', '/catalog.css', '/listing.css', '/forms.css', '/lib.js', '/measurement-dimensions.js', '/tour-privacy.js', '/pages.js', '/nav.js', '/catalog.js',
   '/assets/fonts/land.woff2', '/assets/fonts/sea.woff2', '/apply.js', '/register', '/form-page.js', '/content.css',
   '/requirements.js', '/data/team.json', '/api/listings', '/api/config', '/api/tours',
   '/api/applicants/options']);

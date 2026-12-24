@@ -105,6 +105,7 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (/^(https:|mailto:|tel:\+441534727582$)/.test(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
     const u = new URL(href, SITE);
+    if (href === "/properties?region=international") continue; // the one kind of the catalogue without a page of its own
     assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
     if (u.pathname !== p.path) linked.add(u.pathname);
@@ -213,6 +214,10 @@ test("each category shows its Jersey listings: a lodging house for sale is comme
   assert.deepEqual(cards((await show(live, "sale")).d), ["HE-R001", "HE-R002"]);
   assert.deepEqual(cards((await show(live, "business")).d), ["HE-C004", "HE-C005", "HE-R002"]);
   assert.deepEqual(cards((await show(live, "rent")).d), ["HE-R003"]);
+  // Beside each kind, how many its page shows.
+  const { d } = await show(live, "business");
+  assert.deepEqual([...d.querySelectorAll(".op-buttons a")].map(a => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")]),
+    [["Buy2", "/properties/for-sale", null], ["Rent1", "/properties/to-rent", null], ["Commercial3", "/properties/commercial", "page"], ["Outside Jersey1", "/properties?region=international", null]]);
 });
 
 test("a category with listings: one h1, cards that work without the app, an ItemList of the same cards, never stored", async () => {
