@@ -7,7 +7,7 @@ const SHOTS = process.argv[2];
 const cases = (process.env.DESIGN_CASES || 'home,navigation,catalog,detail,aux').split(',');
 const photos = Array.from({length: 17}, (_, i) => ({src: `/media/DESIGN${i}`, thumb: `/media/DESIGN${i}?thumb`, alt: `Room ${i + 1}`}));
 const listing = (i = 0) => ({id: `HE-R${String(i + 1).padStart(3, '0')}`, title: i ? `Jersey home ${i + 1}` : '2 bedroom flat - Bottom of Wellington Road',
-  region: 'jersey', place: 'St Saviour', operation: 'sale', use: 'residential', status: 'For Sale', beds: 2, baths: 1,
+  region: 'jersey', place: 'St Saviour', parish: 'St Saviour', operation: 'sale', use: 'residential', status: 'For Sale', beds: 2, baths: 1,
   type: 'Two-bedroom flat', salePrice: 779000, currency: 'GBP', image: photos[0].src, thumb: photos[0].thumb,
   photos, summary: ['Parking and garden'], description: ['A quiet home in St Saviour.'], specs: [{group: 'Accommodation', label: 'Heating', value: 'Electric'}],
   floorplans: [], featured: i + 1});
@@ -186,7 +186,7 @@ async function shot(page, name, width) {
         const {ctx, page} = await open(browser, width, fixture, 'p/HE-R001');
         await page.waitForSelector('.summary h1');
         assert.equal(await page.locator('.summary .eyebrow').count(), 0);
-        assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour');
+        assert.equal(await page.textContent('.summary .place'), 'Two-bedroom flat for sale in St Saviour, Jersey');
         assert.ok(!(await page.locator('.facts-list dt').allTextContents()).includes('Operation'));
         assert.equal(await page.locator('.stage-track > *').count(), 17);
         await page.waitForFunction(() => document.querySelector('.stage-frame img').naturalWidth > 0);

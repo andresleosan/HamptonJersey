@@ -25,7 +25,7 @@ const categories = {sale: "/properties/for-sale"};
 function drawn(path, raw = RAW) {
   const state = {PUB: pages.publicProps(raw), TEAM: pages.publicTeam(team), TOURS: pages.publicTours(tours), savedSearches: false, site: SITE, categories,
     filter: {...pages.NO_FILTER, ...(path.includes("op=rent") && {op: "rent"})}};
-  const id = path.match(/^\/p\/(.+)/)?.[1];
+  const id = path.match(/^\/p\/([^#]+)/)?.[1];
   return !id ? path.startsWith("/properties") ? pages.catalogHtml(state) : pages.homeHtml(state)
     : id === "HE-R999" ? pages.notFoundHtml() : pages.detailHtml(state, state.PUB.find(p => p.id === id));
 }
@@ -108,7 +108,7 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   assert.deepEqual([list.left, list.w.location.search], [true, ""], "a new tab opens the category's page");
 
   const home = await open("/p/HE-R001"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
-  assert.equal(home.$("#stage-note span").textContent, "Photo 2 of 3", "open on the chosen cover");
+  assert.equal(home.$("#stage-note span").textContent, 'Photo 2 of 3 · Room <1> & "x"', "open on the chosen cover, with its caption");
   await home.answer();
   assert.deepEqual(home.errors, []);
   assert.ok(photo === home.$(".stage-frame:nth-child(2) img") && h1 === home.$("h1"));
@@ -184,7 +184,9 @@ test("large photos: the light copy, with the size when it is known; the stage op
   assert.match(pages.homeHtml(state), /<img src="\/media\/M1\?web" alt=""/);
   const html = pages.detailHtml(state, known);
   assert.match(html, /id="stage" style="--photo:4032\/3024"/);
-  assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" width="4032" height="3024" alt="[^"]*" fetchpriority="high"/);
+  assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" width="4032" height="3024" srcset="\/media\/M1\?thumb 640w, \/media\/M1\?web 1600w" sizes="[^"]*" alt="[^"]*" fetchpriority="high"/);
+  assert.match(html, /data-photo="0"><img src="\/media\/M0\?web" alt=/, "no choice of copies without a size");
+  assert.deepEqual([[4618, 3464], [957, 1644], [800, 600]].map(s => pages.copySize(s, 640)), [[640, 480], [373, 640], [640, 480]], "as the panel makes them");
   assert.match(html, /<button type="button" data-i="1"[^>]*><img src="\/media\/M1\?thumb"/);
   assert.doesNotMatch(pages.detailHtml(state, unknown), /--photo|width="4032/);
 });
@@ -193,4 +195,57 @@ test("alt text: a file name, a default or the bare title gives way to the title 
   const alts = [ "Cover image", "Property photograph", "Foto 01", "IMG 5086 Edited-cleaned", "Home", "", "Kitchen", "Garden and Terrace-cleaned", "Image of the harbour"];
   const [p] = pages.publicProps([listing(1, {title: "Home", photos: alts.map((alt, i) => ({...photo(i), alt}))})]);
   assert.deepEqual(p.photos.map(f => f.alt), [1, 2, 3, 4, 5, 6].map(n => `Home, photo ${n}`).concat("Kitchen", "Garden and Terrace", "Image of the harbour"));
+  assert.deepEqual([pages.photoNote(p, 0), pages.photoNote(p, 6)], ["Photo 1 of 9", "Photo 7 of 9 · Kitchen"], "only a caption that says something is shown");
+});
+
+test("a section of a listing stays on it; a home page section or a form asked for there still goes home", async () => {
+  const at = async hash => { const o = await open("/p/HE-R001" + hash); await o.answer(); assert.deepEqual(o.errors, []); return o; };
+  const own = await at("#mortgage"), h1 = own.$("h1"), url = () => own.w.location.pathname + own.w.location.hash;
+  assert.equal(url(), "/p/HE-R001#mortgage");
+  // Another section of the same listing: nothing is drawn again, so what the visitor typed stays.
+  own.$("#c-price").value = "123456";
+  own.w.location.hash = "#detail-book";
+  await new Promise(r => setTimeout(r, 20));
+  assert.deepEqual([url(), own.$("h1") === h1, own.$("#c-price").value], ["/p/HE-R001#detail-book", true, "123456"]);
+  assert.equal((await at("#team")).w.location.href, SITE + "/#team");
+  assert.equal((await at("#/p/HE-R002")).w.location.href, SITE + "/p/HE-R002");
+  assert.match((await at("#portfolio")).$("h1").textContent, /^Family-run/);
+});
+
+test("filters offer only what has something to show today, and the choice already made", async () => {
+  const values = (d, id) => [...d.querySelectorAll(`${id} option`)].map(o => o.value);
+  const home = await open("/");
+  assert.deepEqual([values(home.w.document, "#q-region"), values(home.w.document, "#q-op"), values(home.w.document, "#q-beds")],
+    [["all", "jersey"], ["all", "sale", "rent"], ["0", "2", "3"]]);
+  await home.answer();
+  home.$("#q-op").value = "sale"; home.$("#q-op").dispatchEvent(new home.w.Event("change"));
+  assert.deepEqual(values(home.w.document, "#q-max"), ["0", "600000", "900000", "1500000"], "nothing for sale up to £400,000");
+  const state = {PUB: pages.publicProps(RAW), savedSearches: false, categories, filter: {...pages.NO_FILTER, region: "uk"}};
+  const list = new JSDOM(pages.catalogHtml(state)).window.document;
+  assert.deepEqual([...list.querySelectorAll("#tabs-region button")].map(b => [b.dataset.region, b.getAttribute("aria-pressed")]), [["all", "false"], ["jersey", "false"], ["uk", "true"]]);
+});
+
+test("stamp duty: only on a home for sale in Jersey, in pounds, and true whatever the tenure", () => {
+  const duty = o => { const [p] = pages.publicProps([listing(1, {salePrice: 675000, ...o})]);
+    return new JSDOM(pages.detailHtml({PUB: [p], TEAM: [], site: SITE, categories}, p)).window.document.querySelector(".duty")?.textContent ?? null; };
+  assert.match(duty({}), /^Stamp duty \(land transaction tax if it is a share transfer\): £13,250 at 2026 rates, if this will be your main home\. Fixed charges are extra\./);
+  assert.match(duty({tenureType: "freehold"}), /^Stamp duty: £13,250 /);
+  assert.match(duty({tenureType: "share_transfer"}), /^Land transaction tax: £13,250 /);
+  for (const o of [{region: "international"}, {region: "uk"}, {use: "commercial"}, {operation: "rent"}, {operation: "business"}, {currency: "EUR"}, {salePrice: null}, {status: "Sold"},
+    {type: "Registered Lodging House"}, {beds: null}, {tenureType: "leasehold"}, {tenure: "Leasehold, 99 years"}, {restriction: "first_time_buyer"}])
+    assert.equal(duty(o), null, JSON.stringify(o));
+});
+
+test("what it is, where, the price and the text survive a reader that keeps only the main text", () => {
+  const [p] = pages.publicProps([listing(1, {title: "Tabor Park", type: "Bungalow", beds: 2, parish: "St Brelade", salePrice: 675000, description: ["It has a garden."]})]);
+  const main = new JSDOM(`<main>${pages.detailHtml({PUB: [p], TEAM: pages.publicTeam(team), site: SITE, categories}, p)}</main>`).window.document.querySelector("main");
+  const text = el => el.textContent.replace(/\s+/g, " ").trim(), facts = ["Tabor Park", "2-bed bungalow for sale in St Brelade, Jersey", "£675,000", "It has a garden."];
+  // Fast answers read about 200 characters from the H1 on.
+  assert.match(main.innerHTML.split("<h1>")[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 200), /^Tabor Park 2-bed bungalow for sale in St Brelade, Jersey £675,000 /);
+  // As Brave's Leo: only headings and paragraphs.
+  const blocks = [...main.querySelectorAll("h1,h2,h3,p")].map(text).join(" ");
+  // As Mozilla's Readability and Trafilatura: no asides, menus, forms or blocks whose class says they are something else.
+  for (const el of main.querySelectorAll("aside,nav,footer,header,form,button,dialog,input,select")) el.remove();
+  for (const el of main.querySelectorAll("[class],[id]")) if (/banner|breadcrumb|combx|comment|community|disqus|extra|footer|header|legends|menu|related|remark|replies|rss|share|shoutbox|sidebar|social|sponsor|supplemental|pagination|pager|popup/i.test(`${el.className} ${el.id}`)) el.remove();
+  for (const fact of facts) { assert.ok(blocks.includes(fact), `Leo: ${fact}`); assert.ok(text(main).includes(fact), `main text: ${fact}`); }
 });

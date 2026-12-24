@@ -180,9 +180,9 @@ async function publicSite(browser) {
   assert.ok(await page.$eval(".summary .interest", el => el.nextElementSibling.matches(".btns")), "right above Book a viewing");
   assert.deepEqual(await page.$$eval(".media-tabs button", bs => bs.map(b => b.textContent)), ["Photos", "3D tour", "Aerial"]);
   assert.equal(await page.$$eval("#thumbs button", b => b.length), 2, "two public photos; external one hidden");
-  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002$/, "M6: detail opens on the chosen cover");
+  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/, "M6: detail opens on the chosen cover");
   await page.click('#thumbs [data-i="1"]');
-  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002$/);
+  assert.match(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "src"), /\/media\/A00002\?web$/);
   assert.equal(await page.getAttribute("#stage [aria-current=true] img, #stage > img", "alt"), "Kitchen");
   await page.click("[data-all]");
   assert.equal(await page.textContent("#lb-count"), "2 / 2", "full-screen viewer opens on the current photo");
@@ -192,7 +192,7 @@ async function publicSite(browser) {
   await page.keyboard.press("Escape"); await page.evaluate(() => window.galleryClosed);
   await page.click(".stage-nav.next");
   await page.waitForFunction(() => document.querySelector("#stage-note").textContent.includes("Photo 2 of 2"));
-  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2/);
+  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2 · Kitchen/, "with the photo's caption");
   await page.click("#tab-tour");
   assert.equal(await page.locator("#stage iframe").count(), 0);
   await page.getByRole("button", {name: "Load Matterport tour"}).click();
@@ -313,8 +313,8 @@ async function listingUrls(browser) {
   let r = await raw.get(BASE + "p/HE-R001", bot);
   assert.equal(r.status(), 200);
   const html = await r.text();
-  for (const t of ['<title>Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey</title>', '<meta property="og:title" content="Le Bernage · House in St Saviour · £779,000',
-    `<meta property="og:image" content="${SITE}/media/A00002?thumb">`, `<link rel="canonical" href="${SITE}/p/HE-R001">`,
+  for (const t of ['<title>3-bed house for sale in St Saviour · £779,000 · Le Bernage · Hampton Estates Jersey</title>', '<meta property="og:title" content="3-bed house for sale in St Saviour · £779,000', '<meta name="description" content="3-bed house for sale in St Saviour, Jersey, £779,000. ', '<meta name="robots" content="max-image-preview:large">',
+    `<meta property="og:image" content="${SITE}/media/A00002?web">`, `<link rel="canonical" href="${SITE}/p/HE-R001">`,
     '"@type":"RealEstateListing"', '"@type":"RealEstateAgent"', `<meta name="site-url" content="${SITE}"`])
     assert.ok(html.includes(t), t);
   assert.equal(html.match(/<link rel="canonical"/g).length, 1, "the home page's tags are replaced, not doubled");
@@ -370,7 +370,7 @@ async function listingUrls(browser) {
   await page.click('#grid .card[href="/p/HE-R001"]');
   await page.waitForSelector(".summary h1 >> text=Le Bernage");
   assert.equal(new URL(page.url()).pathname, "/p/HE-R001");
-  assert.equal(await page.title(), "Le Bernage · House in St Saviour · £779,000 · Hampton Estates Jersey", "S8: tab title as the server's");
+  assert.equal(await page.title(), "3-bed house for sale in St Saviour · £779,000 · Le Bernage · Hampton Estates Jersey", "S8: tab title as the server's");
   await page.$eval('.card[href="/p/HE-R050"]', a => a.scrollIntoView());
   await page.click('.card[href="/p/HE-R050"]');
   await page.waitForSelector(".summary h1 >> text=Rozel Bay house");
@@ -831,7 +831,7 @@ async function admin(browser) {
   await page.waitForSelector("#t-sale");
   const saleUrl = page.url();
   assert.equal(await page.inputValue("#s-price"), "835,000", "the price is the seller's counter");
-  assert.match(await publicStatus(), /^Under offer in /);
+  assert.match(await publicStatus(), / under offer in /);
   // The listing's editor shows the sale in progress, linked to its file.
   await phone.goto(BASE + "admin/#/p/HE-R050");
   const inProgress = phone.getByRole("link", {name: "Sale in progress"});
@@ -866,7 +866,7 @@ async function admin(browser) {
   await page.getByRole("button", {name: "Mark completed", exact: true}).click();
   await page.waitForSelector("text=Sale completed.");
   await page.waitForFunction(() => document.activeElement?.id === "t-sale"); // the closing buttons are gone; the heading has the focus
-  assert.match(await publicStatus(), /Sold/);
+  assert.match(await publicStatus(), / sold in /);
   await page.goto(BASE + "admin/#/sales");
   await page.waitForSelector(".sales .figures");
   assert.equal(await figure("Fees completed this year"), "£16,000");

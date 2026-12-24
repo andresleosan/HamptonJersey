@@ -6,6 +6,7 @@ import { OPTIONS } from "./applicants.js";
 import { validWeeklyWindows, realDate } from "./viewings.js";
 import { PHYSICAL_FIELDS, physicalValue, normalizeFeatureOverrides } from './listing-physical.js';
 import { CONTENT_TAGS, validateListingContent } from './listing-content.js';
+import { parseParish } from './listing-features.js';
 
 export const ENUMS = {
   use: ["residential", "commercial"],
@@ -154,7 +155,7 @@ export function toPublic(l, media) {
   return {
     id: l.id, title: l.title, status: STATUS[l.availability], region: regionOf(l.country),
     viewingsEnabled: l.viewings_enabled === 1,
-    place: l.location || l.country || "", type: l.property_type, use: l.use, operation: l.operation,
+    place: l.location || l.country || "", parish: l.country === "Jersey" ? l.parish ?? parseParish(l.location) : null, type: l.property_type, use: l.use, operation: l.operation,
     currency: l.currency, salePrice: priceOperation(l) === "sale" ? l.sale_price : null, rent: (priceOperation(l) === "rent" || l.operation === "business") ? l.rent : null, rentPeriod: (priceOperation(l) === "rent" || l.operation === "business") ? l.rent_period : null,
     priceText: l.price_text, beds: l.bedrooms, baths: l.bathrooms, tenure: l.tenure,
     tenureType: l.tenure_type ?? null, housingCategory: l.housing_category ?? null, restriction: l.restriction ?? null,

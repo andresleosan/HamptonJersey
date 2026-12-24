@@ -97,6 +97,10 @@ test("toPublic keeps the shape index.html expects", () => {
   assert.deepEqual(p.description, ["Line one", "Line two"]);
   assert.deepEqual(p.specs, []);
   assert.ok(!JSON.stringify(p).includes("A3"));
+  // The team's parish, else the one its location names; free text names none, and only Jersey has them.
+  const parish = o => toPublic({ ...L, ...o }, []).parish;
+  assert.deepEqual([parish({ parish: "St Brelade", location: "Tabor Park" }), parish({ parish: null, location: "Plat Douet Road, St Clement, Jersey" }),
+    parish({ parish: null, location: "Tabor Park" }), parish({ parish: null, location: "Trinity Road", country: "United Kingdom" })], ["St Brelade", "St Clement", null, null]);
   assert.deepEqual([p.tenure, p.tenureType, p.housingCategory, p.restriction], [null, null, null, null]);
   const j = toPublic({ ...L, tenure: "Freehold", tenure_type: "share_transfer", housing_category: "registered",
     restriction: "first_time_buyer" }, []);

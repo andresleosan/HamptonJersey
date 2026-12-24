@@ -371,6 +371,10 @@ form.tour .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-
 .summary{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:16px;align-content:start}
 .summary h1{font-size:clamp(24px,2.6vw,32px);line-height:1.15}
 .summary .price{font-size:30px;line-height:1.1}
+.summary .place,.summary .price,.duty{margin:0}
+.summary .place{font-size:15px;text-wrap:balance}
+.duty{font-size:13px;color:var(--stone)}
+.duty b{color:var(--ink);font-weight:600}
 .summary .price small{display:block;font:500 11px/1.4 var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--stone);margin-top:6px}
 .keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(84px,1fr));border-block:1px solid var(--line)}
 .keys div{padding:14px 0;display:grid;gap:2px}
@@ -397,11 +401,11 @@ form.tour .btn:disabled{opacity:.45;cursor:default;background:var(--ink);border-
 .prose{max-width:68ch}
 .prose p{margin:0 0 12px}
 .sub{margin:0 0 16px;font-size:20px}
+.sub[id]{scroll-margin-top:88px}
 .specs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px 40px}
 .specs h3{margin:0 0 8px;font:600 13px/1.65 var(--body);letter-spacing:0}
 dl.facts-list,.specs dl{margin:0;display:grid;border-top:1px solid var(--line)}
 dl.facts-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 24px}
-.sub[id]{scroll-margin-top:88px}
 dl.facts-list div,.specs dl div{display:flex;justify-content:space-between;gap:16px;padding:8px 0;font-size:14px}
 @media (max-width:480px){dl.facts-list{grid-template-columns:minmax(0,1fr);gap:0}}
 dl.facts-list dt,.specs dt{color:var(--stone)}
@@ -1060,7 +1064,7 @@ function detail(id) {
         idx = i; resizePhoto();
         stage.querySelectorAll(".stage-frame").forEach((f, j) => f.setAttribute("aria-current", j === i));
         $("#thumbs").querySelectorAll("button").forEach((b, j) => b.setAttribute("aria-pressed", j === i));
-        if (p.photos.length > 1) $("span", note).textContent = `Photo ${i + 1} of ${p.photos.length}`;
+        if (p.photos.length > 1) $("span", note).textContent = photoNote(p, i);
       }, idx);
       galleryResize = new ResizeObserver(() => {
         if (stage.clientWidth !== lastWidth) { lastWidth = stage.clientWidth; resizePhoto(); }
@@ -1235,14 +1239,14 @@ const route = () => {
   showChat(); globalThis.markNav?.();
   if (!PUB.length && !SIDE_PAGES[h]) return; // listings not here yet (or failed): their own message stays
   const first = !routed; // the visitor may already be reading the server's page: even redrawn, it stays where it is
+  // Another section of the listing already open: the browser goes to it, and the forms keep what was typed.
+  const same = m && !first && new URL(routed).pathname === location.pathname;
   routed = location.href;
+  if (same) return;
   if (SIDE_PAGES[h]) { document.title = TITLES.home; return sidePage(h); }
   // Any other /p/… (a lower-case or mistyped id) is a listing that doesn't exist: not found, as the server says.
   let drew = true;
-  // Another section of the listing already open: the browser goes to it, and the forms keep what was typed.
-  const same = m && !first && new URL(routed).pathname === location.pathname;
   if (m || location.pathname.startsWith("/p/")) drew = detail(m?.[1]);
-  if (same) return;
   else if (location.pathname === "/properties") { filter = catalogFilter(location.search, PUB.length > FEW_MAX, MAX); drew = properties(); }
   else { document.title = TITLES.home; if (served || !$("#portfolio")) drew = home(); }
   reveal(drew);
