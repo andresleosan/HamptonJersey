@@ -125,3 +125,61 @@ test("a request that takes long says so, and is given up after 20 seconds", asyn
   assert.deepEqual([p.$("button[type=submit]").textContent, p.$(".still").textContent, p.posts()[0].signal], ["Sending…", "", {ms: 20000}]);
   timers.forEach(f => f()); assert.equal(p.$(".still").textContent, "Still sending. Please keep this page open.");
 });
+
+// ---------- the alerts ----------
+const OPTIONS = {parishes: ["St Helier"], property_types: [["flat", "Flat"]], operation: [["rent", "To Let"], ["buy", "To Buy"]]};
+test("alerts: the thanks say to which address, and going back finds everything as it was", async () => {
+  const p = page("alerts.js", url => url.endsWith("availability") ? [200, {available: true, privacy_version: "v1", options: OPTIONS}] : [202, {ok: true}]);
+  await p.w.renderAlerts(p.$("#box"), {...O, esc: s => s});
+  p.pick("[name=operation][value=rent]"); p.$("[name=operation][value=rent]").dispatchEvent(new p.w.Event("change", {bubbles: true}));
+  assert.equal(p.$("[data-price]").textContent, "Maximum rent per month");
+  p.write("email", "alex@exmaple.test"); p.pick("[name=consent]"); await p.send();
+  assert.match(p.$(".confirm").textContent, /We sent a link to alex@exmaple\.test\. Open it within 7 days/);
+  p.pick(".confirm .linkbtn");
+  assert.deepEqual([p.$("[name=email]").value, p.$("[name=consent]").checked, p.$("button[type=submit]").disabled], ["alex@exmaple.test", true, false]);
+});
+
+// ---------- the chat ----------
+const said = (id, role, text) => ({id, role, from: role === "team" ? "Joshua" : null, text, at: new Date().toISOString()});
+async function chatPage(api, {wide = false, stored = false} = {}) {
+  const p = page("chat.js", api, {html: '<button id="btn">Message us</button>', before: w => { w.wide = wide; if (stored) w.localStorage.setItem("hampton-chat", JSON.stringify({key: "k", at: Date.now(), seen: 0})); }});
+  await p.w.init({...O, btn: p.$("#btn"), chatOn: true, listing: () => null}); await p.w.toggle(); await tick();
+  p.start = () => { p.write("name", "Nina"); p.write("phone", "07797 123456"); p.write("text", "Is it still available?"); };
+  return p;
+}
+
+test("chat: closed half way and opened again, it is as it was left; from 600 px it does not hold the page", async () => {
+  const p = await chatPage(() => [404, {}], {wide: true});
+  assert.equal(p.w.modal, undefined);
+  p.start(); p.pick(".chat-close"); assert.equal(p.$("dialog").open, false);
+  await p.w.toggle(); assert.equal(p.$("[name=text]").value, "Is it still available?");
+  p.$("dialog").dispatchEvent(new p.w.KeyboardEvent("keydown", {key: "Escape", cancelable: true})); assert.equal(p.$("dialog").open, false);
+  const phone = await chatPage(() => [404, {}]); assert.equal(phone.w.modal, true);
+});
+
+test("chat: an email or a phone is enough, what is missing is said before sending, and a failure keeps the message", async () => {
+  const p = await chatPage(down);
+  await p.send();
+  assert.deepEqual([...p.w.document.querySelectorAll(".form-errors li")].map(li => li.textContent), ["Enter your name", "Enter your email or your phone number", "Write your message", "Read the privacy notice and tick the box"]);
+  assert.equal(p.posts().length, 0);
+  p.start(); assert.equal(p.$("#e-reach"), null, "either of the two answers it"); p.pick("[name=privacy]"); await p.send();
+  assert.match(p.$(".form-status").textContent, /could not confirm that your message arrived.*still here.*01534 727582/);
+  assert.deepEqual([p.$("form").method, p.$("[name=text]").value], ["post", "Is it still available?"]);
+});
+
+test("chat: a chat that ends while the visitor writes leaves what was written in the new form", async () => {
+  let alive = true;
+  const p = await chatPage(() => alive ? [200, {listing: null, messages: [said(1, "visitor", "Hello")]}] : [401, {error: "This chat has ended. Start a new one."}], {stored: true});
+  p.write("text", "I would also like"); alive = false; await p.w.refreshChat();
+  assert.match(p.$(".chat-note").textContent, /has ended/);
+  assert.equal(p.$(".chat-start [name=text]").value, "I would also like");
+});
+
+test("chat: a message without an answer is looked for in the conversation before it is offered again", async () => {
+  const log = [said(1, "visitor", "Hello")]; let arrives = true;
+  const p = await chatPage((url, o) => { if (o.method !== "POST") return [200, {listing: null, messages: [...log]}]; if (arrives) log.push(said(2, "visitor", o.sent.text)); return down(); }, {stored: true});
+  p.write("text", "Tuesday?"); await p.send();
+  assert.deepEqual([p.$("[name=text]").value, p.$(".form-status").textContent, p.w.document.querySelectorAll(".chat-log li").length], ["", "", 2]);
+  arrives = false; p.write("text", "Or Friday?"); await p.send();
+  assert.match(p.$(".form-status").textContent, /still here: try again/); assert.equal(p.$("[name=text]").value, "Or Friday?");
+});

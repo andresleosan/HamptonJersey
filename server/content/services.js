@@ -4,6 +4,7 @@ import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, o
 import { ownerForm } from "../../site/owner.js";
 import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
+import team from "../team.cjs";
 
 const updated = "2026-12-23";
 const notAdvice = "This page is general information, not legal, tax or financial advice.";
@@ -16,15 +17,19 @@ export const valuations = page({
   summary: "Free valuations for owners who are thinking of selling or letting a property in Jersey.",
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
   lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge.",
-  // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
-  form: `<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
-<h2 class="heading" id="request-h">Ask for your free valuation</h2>
-<p>Send us the details and the team will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
-<noscript><style>.owner-form{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us instead.</p></noscript>
+  // Who answers, beside the form from the first moment; the form, drawn here so that it is in view before any script runs
+  // (site/form-page.js makes it work); and what comes after sending it, under the faces or, on a phone, under the button.
+  form: `<section class="asked" id="people" aria-labelledby="people-h"><h2 id="people-h">You deal with the family directly</h2>
+<div class="faces">${team.map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div></section>
+<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
+<h2 class="title" id="request-h">Ask for your free valuation</h2>
+<p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
+<noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
 ${ownerForm(true)}
 </section>
+<section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
+${steps(["Tell us about the property, here or by phone.", "One of us gets in touch with you.", "We tell you what we think it could sell or let for, free of charge.", "You decide whether to sell, let or stay where you are."])}</section>
 ${FORM_SCRIPT}`,
-  feature: people("people", "You deal with the family directly", steps(["Tell us about the property, or call.", "We contact you.", "We tell you what it could sell or let for, free of charge."])),
   sections: [
     { id: "included", h2: "What do you get from a free valuation?", toc: "What you get",
       answer: "You get our view of the price your property could sell for in Jersey, or the rent it could let for, free of charge. Ask us how we reached it: a figure is easier to judge when you can see what it rests on. Then decide whether to sell, let or stay where you are." },

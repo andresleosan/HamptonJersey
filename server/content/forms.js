@@ -40,10 +40,10 @@ export const alerts = formPage({
   description: "Get an email when a new home to rent or buy in Jersey matches what you want. Choose the parish, price and bedrooms, and stop the alerts whenever you like.",
   h1: "Email me new homes",
   summary: "The form to receive an email when a new home to rent or buy in Jersey matches a saved search.",
-  crumbs: [["Home", "/"], ["Property alerts", "/alerts"]],
+  crumbs: [["Home", "/"], ["Email me new homes", "/alerts"]],
   lead: "Leave your email and what you are looking for. We will email you when a new home matches.",
   form: "alerts",
   after: `<h2 class="heading">How the alerts work</h2>
 <p>We first send you an email with a link to confirm. After that you get at most one email a day for each saved search, with the new or changed homes that match it. Every alert has a link to stop them.</p>
-<p>If you would like our team to look for you as well, ${link("/register", "register your search")} or call ${CALL}.</p>`,
+<p>If you would like us to look for you as well, ${link("/register", "register your search")} or call ${CALL}.</p>`,
 });

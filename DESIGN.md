@@ -103,8 +103,8 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 | Calculadora | `dutyCalculator(pages)`, de `site/duty.js`; sus cuentas, `homeDuty(precio, "main" \| "first" \| "other")` | Copiar los tramos en otro sitio |
 | Cierre | `band`: una acción y el teléfono; `who`, el retrato de quien atiende | `who` si la página ya enseña a los dos arriba |
 | Campo | `.field` con su `label` o `legend`, el control y su `.hint`; las opciones, en `.opts` | Un ejemplo dentro de un campo de cifras o de nombre: parece ya escrito |
-| Errores | `formErrors(form).show({campo: "qué hacer"})`: bajo cada campo y en una lista arriba, y el foco al primero | Los globos del navegador (`reportValidity`) |
-| Final de un formulario | `thanks(caja, {title, lead, facts, who, next})`: gracias, qué sigue, lo que se pidió y quién contesta. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
+| Errores | `formErrors(form).show({campo: "qué hacer"})`: uno solo, bajo su campo y con el foco en él; dos o más, también en una lista arriba, que recibe el foco y se ve | Los globos del navegador (`reportValidity`) |
+| Final de un formulario | `thanks(caja, {title, lead, facts, reach, who, next})`: gracias, qué sigue, lo que se pidió, a qué teléfono o correo contestamos y quién. El mismo en los cinco | En el registro, nada que diga si ya conocíamos a esa persona (REG-12) |
 | Página o casa que ya no está | `.lost`; la 404 lleva además `.door`, el número tachado y el nuestro | |
 | Tres casas al final de una página | `otherHomes(título, casas)` | |
 
@@ -117,6 +117,11 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 ## Los formularios
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
 - Un error solo se dice bajo su campo; si son dos o más, también en la lista de arriba.
+- **Se ve qué es cada cosa antes de tocarla:** en lo blanco con una raya debajo se escribe; lo que lleva marco se pulsa, y con un cuadro vacío dentro admite varias. Elegido es siempre azul con la marca.
+- **Lo escrito no se pierde nunca:** un fallo se dice junto a lo que falla, con «Your answers are still here», otro intento y el teléfono. Los envíos van con `postForm` (20 segundos como mucho) y `sending`. Si no hubo respuesta, no se invita a repetir algo que quizá llegó: la tasación reutiliza su número, la reserva mira si la hora ya está cogida y el chat busca el mensaje en la conversación.
+- Lo que pide datos encima de un formulario lleva la clase `before` (o es la `.lead`): desaparece con el recibo.
+- Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`).
+- Las horas de una visita son las de Jersey y lo dicen a quien tiene otro reloj.
 
 ## El listado
 - `/properties` y las tres categorías son la misma pieza, `catalogHtml`: la categoría es el listado con su opción elegida, su `<h1>`, sus migas y, debajo, su texto.
