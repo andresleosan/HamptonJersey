@@ -1,93 +1,151 @@
-/* Content pages (services, about, contact, guides): base.css and this, then forms.css, which wins a tie. */
-.page-head{padding-block:clamp(16px,3vw,40px) clamp(24px,4vw,48px)}
-.page-head h1{font-size:clamp(30px,4vw,48px);line-height:1.12;max-width:22ch}
-@media (max-width:300px){.page-head h1{font-size:22px}}
-.lead{margin:16px 0 0;max-width:62ch;font-size:clamp(17px,1.5vw,19px);line-height:1.55}
-.page-head .cta{margin-top:24px}
-.byline{display:flex;flex-wrap:wrap;gap:4px 24px;margin:16px 0 0;font-size:13px;color:var(--stone)}
-/* The valuation form: beside the heading on a wide screen, right under it on a phone. */
-.with-form{display:grid;gap:32px clamp(32px,5vw,80px)}
-.with-form>*{min-width:0}
-@media (min-width:980px){.with-form{grid-template-columns:minmax(0,1fr) minmax(0,520px);align-items:start}.with-form>div{position:sticky;top:112px}}
-.ask{scroll-margin-top:96px}
-.ask>h2{font-size:clamp(22px,2.4vw,28px)}
-.ask>p{margin:8px 0 0}
-.ask .owner-form{margin-top:20px}
-.apply .field>span{font-size:16px;color:var(--ink)}
-.apply .req-heading i{font-style:normal;font-size:14px;font-weight:400;color:var(--stone);margin-left:4px}
-/* Once sent, the receipt says what this section says. */
-.form-page:has(.confirm) .copy{display:none}
-.form-page{padding-bottom:clamp(56px,8vw,104px)}
-.form-page>*{max-width:720px}
-.form-page .page-head{padding-block:clamp(8px,2vw,24px) 0}
-.form-page .apply-body{margin-block:24px 48px}
-.legal-page-page{padding-block:clamp(16px,3vw,40px) clamp(56px,8vw,104px)}
-.page-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:32px;padding-bottom:clamp(56px,8vw,104px)}
-section+.page-grid{padding-top:clamp(40px,6vw,72px)}
-/* On /about the portraits are in colour from the start: a phone has no hover. */
-.team .agent img{filter:none}
-.listings h2{margin-bottom:24px}
-.toc{border-block:1px solid var(--line);padding-block:16px}
-.toc h2,.contact-box h2{font:600 14px/1.4 var(--body);letter-spacing:0}
-.toc ul{list-style:none;margin:8px 0 0;padding:0}
-.toc a{display:block;padding-block:8px;font-size:14px;line-height:1.4;text-decoration:none}
-.toc a:hover{color:var(--bronze-dk);text-decoration:underline;text-underline-offset:3px}
-.contact-box{padding:24px;border-radius:var(--r);background:var(--mist)}
-.contact-box address{margin-top:8px;font-style:normal;font-size:14px}
-.contact-box p{margin:0 0 8px}
-.contact-box .btn{width:100%;margin-top:8px}
-@media (min-width:980px){
-  .page-grid{grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto 1fr;gap:32px clamp(48px,6vw,96px)}
-  .copy{grid-column:1;grid-row:1/span 2}
-  .toc{grid-column:2;grid-row:1;border:0;padding:0}
-  .contact-box{grid-column:2;grid-row:2;align-self:start;position:sticky;top:96px}
+/* Pages of text (server/content/): guides, services, about, contact, privacy. After base.css; forms.css comes later and wins a tie. */
+
+/* ---------- heading: the sea comes in from above and stays on the left ---------- */
+.page-head { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--s2) 0; padding: clamp(6px, 1vw, 20px) 0 var(--s2); }
+.page-head h1 { grid-column: 1 / -1; padding-inline: var(--m); max-width: 19em; font-weight: var(--weight-name); font-size: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
+.phrase { display: inline-block; } /* a title breaks after its colon before anywhere else */
+.page-head .lead { grid-column: 2; grid-row: 2; max-width: 34em; padding: 0 var(--m) 0 var(--s2); }
+.page-head .byline { grid-column: 1; grid-row: 2; padding: 0 var(--s1) 0 var(--m); font-size: var(--size-hint); display: grid; gap: 6px; align-content: start; }
+.page-head .btns { grid-column: 2; padding: 0 var(--m) 0 var(--s2); }
+
+.page-grid > .side { background: var(--blue); color: var(--white); }
+.sea + .page-grid > .side { padding-top: 0; }
+.toc h2, .contact-box h2 { font-weight: 600; font-size: var(--size-data); padding-bottom: 8px; }
+.toc a { display: flex; align-items: center; min-height: 46px; padding: 7px 0 8px; border-top: 1px solid var(--rule); font-size: var(--size-data); line-height: 1.25; text-decoration: none; }
+.toc a:hover { text-decoration: underline 1px; text-underline-offset: .22em; }
+/* the part being read, marked by the browser itself; one that does not know how shows the same list */
+.toc ul { scroll-target-group: auto; }
+.toc a:target-current { font-weight: 600; }
+@media (max-height: 859px) { .stay:has(.toc li:nth-child(9)) { position: static; } } /* a long list would not fit on the screen */
+
+.copy > section { padding: var(--s2) 0; }
+.copy > section:first-child { padding-top: 0; }
+.copy > section + section { border-top: 1px solid var(--rule); }
+.copy h2 { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; max-width: 20em; }
+.copy h2 a { text-decoration-thickness: 1px; text-underline-offset: .12em; }
+.copy :is(p, ul, ol:not(.steps)) { max-width: var(--column); margin-top: 1em; }
+.copy .answer { max-width: 34em; margin-top: 18px; font-size: var(--size-lead); line-height: 1.42; letter-spacing: -.006em; text-wrap: pretty; }
+.copy ul > li, .copy .sources ol > li { position: relative; padding-left: 1.4em; }
+.copy ul > li + li, .copy .sources li + li { margin-top: .5em; }
+.copy ul > li::before { content: ""; position: absolute; left: 0; top: .74em; width: .7em; border-top: 2px solid var(--here); }
+.copy .sources ol { counter-reset: source; font-size: var(--size-data); }
+.copy .sources ol > li { counter-increment: source; }
+.copy .sources ol > li::before { content: counter(source); position: absolute; left: 0; color: var(--soft); }
+.copy .sources li:target { background: var(--white); }
+.copy .checked { color: var(--soft); }
+.copy .byline { display: flex; flex-wrap: wrap; gap: 0 .4em; font-size: var(--size-hint); color: var(--soft); }
+.copy .table { margin-top: 28px; }
+.copy .table + p { margin-top: 14px; }
+
+.steps { counter-reset: step; margin-top: var(--s1); }
+.steps li { counter-increment: step; display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 14px 0 16px; border-top: 1px solid var(--rule); font-size: var(--size-title); font-weight: 500; line-height: 1.18; letter-spacing: -.018em; text-wrap: pretty; }
+.steps li:last-child { border-bottom: 1px solid var(--rule); }
+.steps li::before { content: counter(step); color: var(--here); }
+.binding { max-width: 34em; margin-top: var(--s2); }
+.copy .binding p:first-child { max-width: none; margin: 0; }
+
+.cta-band { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); border-top: 1px solid var(--rule); padding: var(--s2) 0 var(--s3); }
+.cta-band > :first-child { padding: 0 var(--s1) 0 var(--m); }
+.cta-band > :last-child { padding: 0 var(--m) 0 var(--s2); }
+.cta-band .lead { margin-bottom: 22px; }
+
+/* ---------- /sell ---------- */
+.page-head.pictured { grid-template: "crumbs photo" auto "say photo" 1fr "name name" auto / minmax(0, 1fr) minmax(0, 2fr); gap: 0; padding-top: 0; }
+.pictured .crumbs { grid-area: crumbs; padding: 0 var(--s1) 0 var(--m); }
+.pictured h1 { grid-area: name; max-width: none; font-size: var(--size); line-height: .9; letter-spacing: -.035em; padding-top: clamp(14px, 1.5vw, 30px); }
+.pictured .ph { grid-area: photo; height: clamp(380px, calc(100svh - var(--top) - 11vw - 58px), 42.667vw); }
+.pictured .btns { grid-column: auto; padding: 0; }
+.pictured .say p { font-size: var(--size-lead); line-height: 1.4; }
+.pictured .say { grid-area: say; align-self: end; display: grid; gap: 20px; padding: 0 var(--s1) 0 var(--m); }
+
+/* no home to show: the words take its place */
+.pictured:not(:has(.ph)) { grid-template: "crumbs crumbs" auto "name name" auto ". say" auto / minmax(0, 1fr) minmax(0, 2fr); }
+.pictured:not(:has(.ph)) .say { max-width: 34em; padding: var(--s1) var(--m) 0 var(--s2); }
+
+/* the cover of your home: choose the parish, type the name, nothing is sent */
+.cover-maker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+.cover-ask { padding: var(--s2) var(--s1) var(--s2) var(--m); display: flex; flex-direction: column; gap: 22px; }
+.parish-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; }
+.parish-pick label { position: relative; display: block; border-top: 1px solid var(--rule); cursor: pointer; }
+.parish-pick input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.parish-pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
+.parish-pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
+.parish-pick input:checked + span { background: var(--blue); color: var(--white); margin-inline: -10px; padding-inline: 10px; }
+.parish-pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
+.cover { container-type: inline-size; display: flex; flex-direction: column; justify-content: space-between; padding: var(--s1) var(--m) var(--s1) var(--s1); min-height: min(860px, 96svh); }
+.cover .island { width: 88%; margin: var(--s1) auto; }
+.cover-name { font-size: clamp(1.75rem, calc(94cqw / var(--w, 6.6)), 19cqw); font-weight: var(--weight-name); line-height: .92; letter-spacing: -.035em; overflow-wrap: anywhere; }
+
+.friday { padding: var(--s2) 0 var(--s3); }
+.friday-word { padding: 0 var(--m); font-size: 30vw; font-weight: var(--weight-name); line-height: .8; letter-spacing: -.06em; margin-left: -.03em; }
+.friday .split { margin-top: max(var(--s2), 6.5vw); }
+.friday .split > * { padding-block: 0; }
+
+/* ---------- /contact: the telephone is the headline ---------- */
+.call-us { display: grid; grid-template: "crumbs isle" auto "say isle" 1fr "phone phone" auto / minmax(0, 1fr) minmax(0, 1fr); }
+.call-us .crumbs { grid-area: crumbs; }
+.call-us .say { grid-area: say; align-self: center; display: grid; gap: 20px; justify-items: start; padding: var(--s1) var(--s1) var(--s2) var(--m); }
+.call-us .island { grid-area: isle; padding: var(--s1) var(--m) 0 0; }
+.call-us .ring { fill: none; stroke: var(--ink); stroke-width: 5; }
+.call-us .island text { font-size: 27px; letter-spacing: -.02em; text-anchor: end; }
+.phone-name { grid-area: phone; min-height: var(--hit); padding: 0 var(--m) clamp(22px, 2.4vw, 48px); font-size: calc((100vw - 2 * var(--m)) / 6.4); font-weight: var(--weight-name); line-height: .95; letter-spacing: -.045em; text-decoration: none; margin-left: -.03em; }
+.phone-name:hover { text-decoration: underline .03em; text-underline-offset: .1em; }
+
+/* ---------- privacy ---------- */
+.legal-page h2 { margin-top: 2em; font-weight: 500; font-size: var(--size-title); line-height: 1.15; letter-spacing: -.018em; }
+
+@media (max-width: 1099px) { .call-us .island text { display: none; } } /* it would fall under 13 px; the address is beside it */
+@media (max-width: 899px) {
+  .page-head { display: flex; flex-direction: column; gap: 18px; padding: 4px 0 var(--s2); }
+  .page-head :is(.lead, .btns) { padding-inline: var(--m); }
+  .page-head .byline { padding-inline: var(--m); }
+  .page-grid > .side { display: contents; }
+  .page-grid .stay { display: contents; }
+  .toc { padding: 0 var(--m) var(--s2); background: var(--blue); color: var(--white); }
+  .land + .page-grid .toc { padding-top: 24px; }
+  .toc a { font-size: var(--size-text); }
+  .contact-box { order: 3; padding: var(--s2) var(--m); background: var(--blue); color: var(--white); }
+  .cta-band { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .cta-band > :is(:first-child, :last-child) { padding-inline: var(--m); }
+  .page-head.pictured { gap: 0; padding-bottom: var(--s2); }
+  .pictured .crumbs { padding-inline: var(--m); }
+  .pictured h1 { padding: 0 var(--m) 18px; }
+  .pictured .ph { height: auto; aspect-ratio: 3 / 2; }
+  .pictured .say { padding: 20px var(--m) 0; align-self: stretch; }
+  .pictured .btns { padding: 0; }
+  .cover-maker { grid-template-columns: minmax(0, 1fr); }
+  .cover-ask { padding: var(--s2) var(--m) 28px; }
+  .cover { min-height: 0; padding: 22px var(--m) 28px; }
+  .cover .island { width: 100%; }
+  .friday-word { font-size: 34vw; }
+  .friday .split { margin-top: 9vw; }
+  .friday .split > .body { padding-top: 18px; }
+  .call-us { display: flex; flex-direction: column; }
+  .call-us .say { padding: 4px var(--m) 24px; align-self: stretch; justify-items: stretch; }
+  .call-us .island { padding: 24px var(--m); order: 3; }
+  .phone-name { padding-bottom: 8px; }
 }
-.copy{max-width:68ch;font-size:16px;line-height:1.7}
-.copy>section+section{margin-top:clamp(40px,5vw,64px)}
-.copy section[id],.copy li[id]{scroll-margin-top:96px}
-.copy h2{font-size:clamp(23px,2.4vw,30px);line-height:1.2}
-.copy h3{margin-top:32px;font-size:19px;line-height:1.3}
-.copy :is(p,ul,ol){margin:12px 0 0}
-.copy :is(ul,ol){padding-left:20px}
-.copy li+li{margin-top:8px}
-.copy .answer{font-size:18px;line-height:1.55}
-.copy a:not(.btn),.lead a{text-decoration:underline 1px var(--bronze);text-underline-offset:3px;overflow-wrap:anywhere}
-.copy a:not(.btn):hover,.lead a:hover{color:var(--bronze-dk);text-decoration-thickness:2px}
-.table-scroll{margin-top:24px;overflow-x:auto}
-.table-scroll table{width:100%;min-width:560px;border-collapse:collapse;font-size:14px;line-height:1.5;text-align:left}
-.table-scroll table:not(:has(thead th:nth-child(3))){min-width:0}
-.table-scroll caption{padding-bottom:12px;text-align:left;font-weight:600}
-/* The table is 560px wide and scrolls; its title stays in the part that is on screen. */
-@media (max-width:592px){.table-scroll table:has(thead th:nth-child(3)) caption{padding-right:calc(592px - 100vw)}}
-.table-scroll :is(th,td){padding:12px 16px 12px 0;vertical-align:top;font-weight:400}
-.table-scroll th{font-weight:600}
-.table-scroll thead th{border-bottom:1px solid var(--ink);vertical-align:bottom}
-.table-scroll tbody :is(th,td){border-bottom:1px solid var(--line)}
-.table-scroll .num{text-align:right}
-.copy .steps{counter-reset:step;list-style:none;padding:0}
-.copy .steps li{counter-increment:step;display:grid;grid-template-columns:32px minmax(0,1fr);margin:0;padding-block:12px;border-bottom:1px solid var(--line)}
-.steps li::before{content:counter(step);font:400 20px/1.35 var(--display);color:var(--stone)}
-.copy .sources{font-size:14px;line-height:1.6}
-.copy .sources h2{font-size:20px}
-.checked{color:var(--stone)}
-.cta-band{background:var(--mist);padding-block:clamp(40px,6vw,72px)}
-.cta-band .wrap{display:grid;gap:24px}
-.cta-band p{margin:8px 0 0;max-width:52ch}
-@media (min-width:980px){.cta-band .wrap{grid-template-columns:minmax(0,1fr) auto;align-items:center}}
-/* The privacy notice. */
-.legal-page{max-width:720px}
-.legal-page h1{font-size:clamp(28px,4vw,40px);margin-bottom:16px}
-.legal-page h2{font-size:18px;margin:32px 0 8px}
-.legal-page ul{padding-left:18px}
-@media print{
-  @page{margin:18mm}
-  .toc,.cta,.cta-band,.contact-box .btn,.ask{display:none!important}
-  .page-grid{display:block}
-  .copy{max-width:none;font-size:11pt}
-  .copy :is(h2,h3){break-after:avoid}
-  tr,.steps li,.contact-box{break-inside:avoid}
-  .table-scroll{overflow:visible}
-  .table-scroll table{min-width:0;font-size:10pt}
-  .contact-box{position:static;background:none;padding:12pt 0}
-  .sources a::after{content:" (" attr(href) ")";font-size:9pt;overflow-wrap:anywhere}
+@media (scripting: none) { #cover-field, .cover-where { display: none; } } /* nobody would write them */
+@media (max-width: 599px) { .steps li { grid-template-columns: 1.6em minmax(0, 1fr); } }
+/* a phone at 200 %: the longest word of a title fits, and the tables of figures stack like the others */
+@media (max-width: 319px) {
+  .page-head:not(.pictured) h1 { font-size: 1.75rem; }
+  .parish-pick { grid-template-columns: minmax(0, 1fr); }
+  .copy table, .copy table :is(caption, tbody, tr, th, td) { display: block; }
+  .copy thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .copy tr { padding: 12px 0 13px; border-top: 1px solid var(--rule); }
+  .copy :is(th, td) { padding: 0; border: 0; text-align: left; }
+  .copy td::before { content: attr(data-label) ": "; color: var(--soft); }
+}
+@media print {
+  .page-head, .cta-band { display: block; padding: 0 0 6mm; }
+  .page-head :is(h1, .lead, .say, .byline) { max-width: none; margin: 0; padding: 0 0 4mm; }
+  .page-head h1, .phone-name { font-size: 24pt; }
+  .copy > section { padding: 6mm 0 3mm; }
+  .copy > section + section { border-top: 0; }
+  .copy .heading { break-after: avoid; }
+  .table, .steps li, .person, .foot { break-inside: avoid; }
+  .friday { padding: 6mm 0 0; }
+  .friday .split { margin: 0; }
+  .cta-band, .contact-box, .cover-maker, .friday-word, .call-us .island { display: none; }
 }

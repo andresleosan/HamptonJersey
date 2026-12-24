@@ -250,7 +250,7 @@ async function shot(page, name, width) {
         }
         assert.deepEqual(reg.errors, []); await regCtx.close();
 
-        for (const [name, path, sel] of [['privacy', 'privacy', '.legal h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
+        for (const [name, path, sel] of [['privacy', 'privacy', 'main:has(.legal-page) h1'], ['not-found', 'p/HE-R999', '#app .lost']]) {
           const {ctx, page} = await open(browser, width, fixture, path); await page.waitForSelector(sel);
           assert.ok(await noOverflow(page)); assert.deepEqual(page.errors, []); await shot(page, name, width); await ctx.close();
         }

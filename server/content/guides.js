@@ -1,21 +1,28 @@
 // The guides. Every figure and rule was read again in its official source on the date in `updated`. When a rule changes
 // on a known date, both dates are given. Before editing: the rent cap has no fixed figure here because it follows RPI.
-import { page, longDate, table, steps, list, link, src, OWNERS, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
+import { page, grid, contactBox, closing, crumbsNav, table, steps, list, link, src, OWNERS, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
 
 const updated = "2026-12-23";
-// A guide also says when it first came out, after the date of its last check; `published` never changes.
-const guide = entry => { const p = page(entry), end = "</p>\n</header>";
-  return { ...p, html: p.html.replace(end, `<span>First published <time datetime="${p.published}">${longDate(p.published)}</time>.</span>${end}`) }; };
+// Each guide's address, name and what it is for: said here once, for the list of guides and for the end of the other two.
+const GUIDES = {
+  status: ["/guides/jersey-housing-qualifications", "Jersey housing qualifications: what can you rent or buy?",
+    "Start here if you are moving to Jersey or renting for the first time. It explains the six residential statuses, the two categories of home, and what each status lets you rent or buy."],
+  buying: ["/guides/buying-property-in-jersey", "Buying property in Jersey: the steps and the costs",
+    "The steps from offer to keys, the three forms of ownership and the stamp duty bands, with worked examples. It also covers the first-time buyer changes due on 1 January 2027."],
+  landlords: ["/guides/jersey-landlord-rules", "Jersey landlord rules in 2026",
+    "The licence, the tenancy law in force since 15 April 2026, notice periods, rent increases and deposits. Written for owners who let one home or several."],
+};
+// `published` never changes. name: the short one, for the breadcrumbs.
+const guide = ({ key, name, ...entry }) => { const [path, h1] = GUIDES[key];
+  return page({ ...entry, path, h1, type: "Article", updated, signed: "top", note: notAdvice,
+    crumbs: [["Home", "/"], ["Guides", "/guides"], [name, path]], more: Object.values(GUIDES).filter(g => g[0] !== path) }); };
 const notAdvice = "This guide is general information, not legal or tax advice. Rules change, so check the official page before you act.";
-const crumbs = (name, path) => [["Home", "/"], ["Guides", "/guides"], [name, path]];
 
 export const qualifications = guide({
-  path: "/guides/jersey-housing-qualifications", type: "Article", published: "2026-12-23", updated,
+  key: "status", name: "Jersey housing qualifications", published: "2026-12-23",
   title: "Jersey Housing Qualifications Explained | Hampton Estates",
   description: "Entitled, Licensed, Entitled for Work Only or Standard? See which homes each status lets you rent or buy in Jersey, with links to the official rules.",
-  h1: "Jersey housing qualifications: what can you rent or buy?",
   summary: "The six residential statuses in force since 14 September 2026 and which homes each one can rent or buy.",
-  crumbs: crumbs("Jersey housing qualifications", "/guides/jersey-housing-qualifications"),
   lead: "Your residential status decides which homes you can rent or buy in Jersey, Channel Islands. The rules changed on 14 September 2026, and many older guides still describe the previous system. This one uses the current names.",
   sections: [
     { id: "statuses", h2: "What are Jersey's residential statuses?",
@@ -50,19 +57,17 @@ export const qualifications = guide({
       body: `<p>Up to 10 weeks away in any 12 months does not interrupt your residence. Entitled status is lost after more than five years of broken residence in total, and Entitled for Work Only after more than 12 months (${src("individuals", "guidance for individuals")}).</p>
 <p>The 25-year route used to take 30 years. It changed in September 2026 (${src("chwNews", "Government of Jersey")}).</p>` },
   ],
-  sources: ["statuses", "housing", "chwNews", "individuals", "arrange"], note: notAdvice,
+  sources: ["statuses", "housing", "chwNews", "individuals", "arrange"],
   aside: [TO_RENT, "See homes to rent"],
   band: { h2: "Tell us your status and what you need", text: "Register your search and our team will be in touch.",
     links: [[REGISTER, "Register your search"], ["/contact", "Contact the office"]] },
 });
 
 export const buying = guide({
-  path: "/guides/buying-property-in-jersey", type: "Article", published: "2026-12-23", updated,
+  key: "buying", name: "Buying property in Jersey", published: "2026-12-23",
   title: "Buying Property in Jersey: Steps and Costs | Hampton Estates",
   description: "How buying a home in Jersey works: who can buy, freehold and share transfer, stamp duty, lawyers and the Royal Court on a Friday. A plain guide.",
-  h1: "Buying property in Jersey: the steps and the costs",
   summary: "Who can buy a home in Jersey, the steps from offer to keys, and the 2026 stamp duty bands with worked examples.",
-  crumbs: crumbs("Buying property in Jersey", "/guides/buying-property-in-jersey"),
   lead: "Buying a home in Jersey, Channel Islands, differs from buying in England in three ways: your residential status matters, the island sets its own stamp duty, and freehold sales are completed in the Royal Court.",
   sections: [
     { id: "who", h2: "Who can buy a home in Jersey?",
@@ -98,19 +103,17 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First-time buye
     { id: "next", h2: "Find a home",
       body: `<p>See ${link(FOR_SALE, "houses for sale in Jersey")} or ${link(REGISTER, "register your search")}. If you have a home to sell first, start with ${link("/sell", "selling your current home")}.</p>` },
   ],
-  sources: ["housing", "mortgages", "consultation", "searches", "ltt", "lttFacts", "stampLaw", "budget2027", "finance2027", "registry", "chambers", "mourantSale"], note: notAdvice,
+  sources: ["housing", "mortgages", "consultation", "searches", "ltt", "lttFacts", "stampLaw", "budget2027", "finance2027", "registry", "chambers", "mourantSale"],
   aside: [FOR_SALE, "See homes for sale"],
   band: { h2: "Tell us what you are looking for", text: "Register your budget and the parishes you prefer, and our team will be in touch.",
     links: [[REGISTER, "Register your search"], [FOR_SALE, "See homes for sale"]] },
 });
 
 export const landlordRules = guide({
-  path: "/guides/jersey-landlord-rules", type: "Article", published: "2026-12-23", updated,
+  key: "landlords", name: "Jersey landlord rules", published: "2026-12-23",
   title: "Jersey Landlord Rules 2026: A Plain Guide | Hampton Estates",
   description: "What Jersey landlords need in 2026: the rented dwelling licence, the tenancy law in force since 15 April, condition reports, deposits and notice.",
-  h1: "Jersey landlord rules in 2026",
   summary: "Licence, tenancy law, notice periods, rent increases and deposits for landlords in Jersey.",
-  crumbs: crumbs("Jersey landlord rules", "/guides/jersey-landlord-rules"),
   lead: "If you let a home in Jersey, Channel Islands, you need a licence, and since 15 April 2026 you also need to follow an amended tenancy law. This guide covers the rules that landlords meet most often.",
   sections: [
     { id: "licence", h2: "Do you need a licence to rent out a property in Jersey?",
@@ -150,28 +153,25 @@ export const landlordRules = guide({
     { id: "help", h2: "If you are letting your own property",
       body: `<p>We are ${link("/landlords", "letting agents in Jersey")} and can suggest a rent for your home with a ${link("/valuations", "free rental valuation")}.</p>` },
   ],
-  sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"], note: notAdvice,
+  sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
   band: { h2: "Letting a home in Jersey?", text: "Send us the address and the date it will be free. We will suggest a rent, free of charge.",
     links: [[OWNERS, "Tell us about your property"], ["/landlords", "How letting works"]] },
 });
 
 const guides = [qualifications, buying, landlordRules];
-const ABOUT = {
-  [qualifications.path]: "Start here if you are moving to Jersey or renting for the first time. It explains the six residential statuses, the two categories of home, and what each status lets you rent or buy.",
-  [buying.path]: "The steps from offer to keys, the three forms of ownership and the stamp duty bands, with worked examples. It also covers the first-time buyer changes due on 1 January 2027.",
-  [landlordRules.path]: "The licence, the tenancy law in force since 15 April 2026, notice periods, rent increases and deposits. Written for owners who let one home or several.",
-};
-export const guidesIndex = page({
+const index = {
   path: "/guides", type: "CollectionPage", updated, parts: guides.map(g => [g.h1, g.path]),
   title: "Jersey Property Guides | Hampton Estates Jersey",
   description: "Plain guides to buying, renting and letting property in Jersey, Channel Islands, published by a St Helier family agency and linked to official sources.",
   h1: "Jersey property guides",
   summary: "Plain guides to buying, renting and letting in Jersey, with links to the official sources.",
   crumbs: [["Home", "/"], ["Guides", "/guides"]],
-  lead: "Short guides to buying, renting and letting in Jersey, Channel Islands. Each one names its official sources and the date we checked them.",
-  sections: guides.map(g => ({ id: g.path.split("/").pop(), h2: link(g.path, g.h1), toc: g.crumbs[2][0], body: `<p>${ABOUT[g.path]}</p>` })),
-  aside: ["/contact", "Ask us a question"],
-  band: { h2: "Thinking of selling?", text: "We have written down how a sale works in Jersey, what it costs and how long it takes.",
-    links: [["/sell", "How selling works"], ["/valuations", "Free valuation"]] },
-});
+};
+export const guidesIndex = { ...index, html: `<div class="sea">${crumbsNav(index.crumbs)}
+<header class="page-head"><h1>${index.h1}</h1>
+<p class="lead">Short guides to buying, renting and letting in Jersey, Channel Islands. Each one names its official sources and the date we checked them.</p></header></div>
+${grid(contactBox(["/contact", "Ask us a question"]), `<ul class="ledger">${Object.values(GUIDES).map(([path, h1, text]) =>
+    `<li id="${path.split("/").pop()}"><a href="${path}"><h2>${h1}</h2><p>${text}</p></a></li>`).join("")}</ul>`, "guides")}
+${closing({ h2: "Thinking of selling?", text: "We have written down how a sale works in Jersey, what it costs and how long it takes.",
+    links: [["/sell", "How selling works"], ["/valuations", "Free valuation"]] })}` };

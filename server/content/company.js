@@ -1,17 +1,7 @@
-// The company: who it is and where it is. The names, roles and phones come from the same file as the home page's team.
-import team from "../team.cjs";
-import { page, list, link, src, PHONE, TEL, OWNERS, REGISTER, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
+// The company: who it is and where it is.
+import { page, people, list, link, src, PHONE, TEL, OWNERS, REGISTER, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
 const updated = "2026-12-23";
-const BIOS = {
-  "Gilberto Franco": "Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting.",
-  "Joshua Franco": "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries.",
-};
-const teamBlock = `<section class="block team" id="team" aria-labelledby="team-h"><div class="wrap"><h2 id="team-h">Meet the team</h2>
-<div class="team-grid">${team.map(t => `<article class="agent"><img src="${t.photo}" alt="${t.name}" loading="lazy">
-<div class="info"><div><h3>${t.name}</h3><div class="role">${t.role}</div></div><p>${BIOS[t.name] || ""}</p>
-<div class="contact num">${t.phone ? `<span>Mobile ${t.phone}</span>` : ""}<span>Office ${t.office}</span></div></div></article>`).join("")}</div></div></section>`;
-
 export const about = page({
   path: "/about", type: "AboutPage", updated,
   title: "About Hampton Estates Jersey | Family Agency since 1982",
@@ -19,9 +9,9 @@ export const about = page({
   h1: "About Hampton Estates Jersey",
   summary: "Who runs Hampton Estates Jersey, what the agency does and where it is.",
   crumbs: [["Home", "/"], ["About", "/about"]],
-  lead: "Hampton Estates Jersey is a family-run estate agency at 42 Bath Street, St Helier, Jersey, in the Channel Islands. Gilberto Franco founded it in 1982. We sell homes, let homes, sell businesses and give free valuations.",
+  lead: "Whether you are selling, letting, buying or renting in Jersey, you deal with the family directly. Call the office, visit us at 42 Bath Street, St Helier, or send us the details of your property.",
   actions: [["/contact", "Contact our St Helier office"], ["/properties", "See current properties"]],
-  feature: teamBlock,
+  feature: people("team", "Meet the team"),
   sections: [
     { id: "who", h2: "Who are Hampton Estates?",
       answer: "Hampton Estates Jersey is a family firm of estate agents in St Helier, Jersey, in the Channel Islands. Gilberto Franco founded it in 1982 and is the Managing Director. Joshua Franco is the Negotiator and looks after day-to-day sales and lettings. The office is at 42 Bath Street, JE2 4ST.",
@@ -33,7 +23,7 @@ export const about = page({
       answer: "You deal with the family directly. Viewings run from Monday to Saturday and start from our Bath Street office, or we can show you a property by live video if you are not in Jersey. If nothing suits you today, register your search and the team will be in touch.",
       body: `<p>Our ${link("/guides", "Jersey property guides")} explain the rules on buying, renting and letting here. Each one links to the official source, so you can check it for yourself.</p>` },
   ],
-  sources: ["agents"], note: `The rest of this page is our own information. If anything is out of date, tell us on ${PHONE}.`,
+  sources: ["agents"], note: `The rest of this page is our own information. If anything is out of date, tell us on <a class="num" href="${TEL}">${PHONE}</a>.`,
   aside: ["/contact", "Contact the office"],
   band: { h2: "Come and talk to us", text: "Call the office, visit us on Bath Street or send us the details of your property.",
     links: [["/contact", "Contact the office"], ["/valuations", "Free property valuation"]] },

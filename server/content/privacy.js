@@ -3,7 +3,7 @@
 // showed (app_settings owner_enquiries.privacy_version).
 // Controller details come from Hampton's current site (Luis, 2026-10-25): it publishes no legal entity or JOIC number,
 // so the notice names the business and its office. Add them here if Hampton gives them.
-import { PHONE, crumbsNav } from "./layout.js";
+import { PHONE, TEL, contents, crumbsNav, grid } from "./layout.js";
 
 const entry = {
   path: "/privacy", type: "WebPage", updated: "2026-12-11",
@@ -13,11 +13,7 @@ const entry = {
   summary: "How Hampton Estates uses personal details, how long it keeps them and how to ask about them.",
   crumbs: [["Home", "/"], ["Privacy", "/privacy"]],
 };
-export const privacy = { ...entry, html: `${crumbsNav(entry.crumbs)}
-<article class="wrap legal legal-page">
-    <h1>Privacy notice</h1>
-    <p class="muted byline"><span>Last updated <time datetime="2026-12-11">11 December 2026</time>.</span></p>
-    <p>This notice explains how Hampton Estates uses the personal details you give us, for example when you register
+const notice = `<p>This notice explains how Hampton Estates uses the personal details you give us, for example when you register
       your search or ask for a viewing, and the rights you have under the Data Protection (Jersey) Law 2018.</p>
 
     <p>Property tours and videos load only when you choose to open them. The player's provider (Matterport, YouTube or Vimeo) then receives your IP address and may use its own storage.</p>
@@ -165,5 +161,10 @@ export const privacy = { ...entry, html: `${crumbsNav(entry.crumbs)}
 
     <h2>Contact us</h2>
     <p>To ask about your data or use any of these rights, email <a href="mailto:francopropertiesjersey@gmail.com">francopropertiesjersey@gmail.com</a>, write to us at the address
-      above or call ${PHONE}.</p>
-</article>` };
+      above or call <a class="num" href="${TEL}">${PHONE}</a>.</p>`;
+// Its headings, as links beside it: the notice itself is not touched.
+const parts = [...notice.matchAll(/<h2>(.+?)<\/h2>/g)].map(([, name]) => [name.toLowerCase().replace(/\W+/g, "-"), name]);
+export const privacy = { ...entry, html: `<div class="sea">${crumbsNav(entry.crumbs)}
+<header class="page-head"><h1>${entry.h1}</h1>
+<p class="byline"><span>Last updated <time datetime="2026-12-11">11 December 2026</time>.</span></p></header></div>
+${grid(contents(parts), parts.reduce((html, [id, name]) => html.replace(`<h2>${name}</h2>`, `<h2 id="${id}">${name}</h2>`), notice), "copy legal-page")}` };

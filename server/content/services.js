@@ -1,7 +1,8 @@
 // What Hampton Estates does for owners. Facts about the agency are the ones the website already states; anything about
 // Jersey law or the market carries its source.
-import { page, table, steps, list, link, src, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { page, people, crumbsNav, buttons, table, steps, list, link, src, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
+import pages from "../../site/pages.js";
 
 const updated = "2026-12-23";
 const notAdvice = "This page is general information, not legal, tax or financial advice.";
@@ -13,7 +14,7 @@ export const valuations = page({
   h1: "Free property valuations in Jersey",
   summary: "Free valuations for owners who are thinking of selling or letting a property in Jersey.",
   crumbs: [["Home", "/"], ["Valuations", "/valuations"]],
-  lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge. Hampton Estates is a family agency on Bath Street, St Helier, established in 1982.",
+  lead: "Thinking of selling or letting in Jersey, Channel Islands? We will tell you what your property could achieve, free of charge. You deal with a small family team on Bath Street, St Helier.",
   // The form for owners, drawn here so that it is in view before any script runs; site/form-page.js makes it work.
   form: `<section class="ask" id="request" aria-labelledby="request-h" data-form="owner">
 <h2 id="request-h">Ask for your free valuation</h2>
@@ -50,20 +51,54 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
     links: [["#request", "Ask for a valuation"], ["/contact", "Contact the office"]] },
 });
 
-export const sell = page({
+// /sell opens with the photo of a home we are selling now, chosen when the page is served; without one the heading does without.
+const PHOTO = "<!--photo-->", ACTIONS = [["/valuations", "Book a free valuation"], [TEL, `Call ${PHONE}`]];
+const homePhoto = PUB => {
+  const p = pages.leadHome(PUB.filter(x => pages.inCategory(x, "sale") && !pages.isTrade(x))), f = p && pages.coverOf(p);
+  return f ? `<div class="ph${f.height > f.width ? " tall" : ""}">${pages.foto(f, "wide", { alt: `${p.title}, a home we are selling now`, first: true })}</div>` : "";
+};
+const sellHeading = ({ h1, crumbs, lead }) => { const name = pages.nameFit(h1);
+  return `<header class="page-head pictured sea ${name.cls}" style="${name.style}">${crumbsNav(crumbs)}<h1>${name.html}</h1>
+${PHOTO}
+<div class="say"><p>${lead}</p>${buttons(ACTIONS)}</div></header>`; };
+// The cover of your home: choosing a parish lights it with CSS alone; site/cover.js writes its name and the home's. Nothing is sent.
+const cover = `<section class="cover-maker lights land" aria-labelledby="cover-h"><div class="cover-ask"><h2 class="heading" id="cover-h">Which parish is your home in?</h2>
+<fieldset class="parish-pick"><legend class="sr">Parish</legend>${Object.keys(pages.PARISHES).map(name =>
+  `<label><input type="radio" name="cover-parish" value="${name}" data-p="${pages.slug(name)}"${name === "St Saviour" ? " checked" : ""}><span>${name}</span></label>`).join("")}</fieldset>
+<label class="field" id="cover-field"><span>What is it called?</span><input id="cover-input" type="text" maxlength="40" autocomplete="off" placeholder="Its name, or number and street"></label>
+<p class="hint">See how it would look for sale. This stays on your screen: nothing is sent.</p>
+<a class="btn" href="${OWNERS}">Ask what it could sell for</a></div>
+<div class="cover sea" aria-live="polite"><p class="lead">For sale in <span class="cover-where"><span id="cover-parish">St Saviour</span>, </span>Jersey</p>
+${pages.isla({ pick: true })}
+<div><p class="cover-name" id="cover-name" style="--w:${pages.nameFit("Your home").narrow}">Your home</p>${pages.OSM}</div></div>
+<script type="module" data-shell src="/cover.js"></script></section>`;
+const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="voice" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
+<div class="body prose"><p class="lead">The contract of sale is passed before the Royal Court of Jersey, which sits for property on Friday afternoons. Buyer and seller attend in person or appoint someone to act for them. The sale is not certain until that moment. The contract is then recorded in the Public Registry.</p>
+<p>A freehold house sale in Jersey, Channel Islands, completes in the Royal Court, and there is no exchange of contracts before it.</p>
+<p>The contract has to be presented by a qualified lawyer, such as an advocate or solicitor of the Royal Court (${src("registry", "Public Registry")}). The Friday sitting is described in the ${src("chambers", "Chambers real estate guide")}.</p>
+<p>By custom, a set of keys is handed over when the contract is passed, but the seller often has until around midday on the Saturday to move out. The seller is usually paid on the second working day after the contract is passed (${src("mourantSale", "Mourant")}). Ask your lawyer to confirm both for your sale, above all if you are buying another home with the money.</p></div></div></section>`;
+
+const sellEntry = {
   path: "/sell", type: "Service", service: "Residential property sales", updated,
   title: "Sell Your House in Jersey | Hampton Estates Jersey",
   description: "How selling a home in Jersey works, from valuation to the Royal Court: the steps, the costs and what your agent does. Start with a free valuation.",
   h1: "Sell your home in Jersey",
   summary: "How a home is sold in Jersey: the steps, who pays what, how long it takes and what happens at the Royal Court.",
   crumbs: [["Home", "/"], ["Sell", "/sell"]],
-  lead: "A freehold house sale in Jersey, Channel Islands, completes in the Royal Court, and there is no exchange of contracts before it. This page sets out the steps, the costs and the timing, and what Hampton Estates does along the way.",
-  actions: [["/valuations", "Book a free valuation"], [TEL, `Call ${PHONE}`]],
+  lead: "We value your home in Jersey free of charge, advertise it with photographs and full details, and show buyers round. You deal with a small family team on Bath Street, from the first viewing through to completion.",
+};
+export const sell = page({ ...sellEntry, signed: "end",
+  opening: sellHeading(sellEntry),
+  feature: people("hampton", "What will Hampton Estates do for you?", `<p>Viewings run from Monday to Saturday, in person or by live video, and you deal with the family directly.</p>
+<p>Live video helps when a buyer is moving to Jersey and cannot travel yet. People also register what they are looking for with us, so tell us early if you are thinking of selling.</p>
+<p>${link("/about", "Meet the team")}, see ${link("/properties", "the properties we have now")}, or read ${link("/guides/buying-property-in-jersey", "how buyers pay for and complete a purchase")}.</p>`) + "\n" + cover,
   sections: [
     { id: "process", h2: "How does selling a house in Jersey work?",
       answer: "You set a price, advertise the home and accept an offer. The buyer then arranges the mortgage and any survey while the lawyers check the title and draft the contract. A freehold or flying freehold sale completes when the contract is passed before the Royal Court. A share transfer sale completes without the court.",
       body: `${steps(["Get a valuation and agree an asking price with your agent.", "Appoint a Jersey lawyer and gather your paperwork before the home is advertised.", "Advertise the home and hold viewings.", "Compare offers. Ask how each buyer will pay and whether they have a home to sell first.", "Accept an offer. The buyer's lawyer, lender and surveyor do their checks.", "Pass the contract before the Royal Court, or sign the share transfer, and hand over the keys."])}
-<p>Accepting an offer does not bind either side. A ${src("consultation", "Government of Jersey paper from October 2026")} says Jersey has no equivalent of the English exchange of contracts between an accepted offer and completion. Some buyers and sellers sign a pre-sale agreement in the meantime. It is optional, so ask your lawyer whether it would help you.</p>` },
+<div class="binding"><p class="heading">Accepting an offer does not bind either side.</p>
+<p>A ${src("consultation", "Government of Jersey paper from October 2026")} says Jersey has no equivalent of the English exchange of contracts between an accepted offer and completion. Some buyers and sellers sign a pre-sale agreement in the meantime. It is optional, so ask your lawyer whether it would help you.</p></div>` },
+    { id: "royal-court", h2: "What happens at the Royal Court when you sell?", full: friday },
     { id: "costs", h2: "What does it cost to sell a house in Jersey?",
       answer: "A seller in Jersey normally pays an estate agent and a lawyer. Fees are agreed with each of them, so ask for both in writing before you commit. The buyer pays the stamp duty. If you have a mortgage, it is repaid from the sale price before the balance reaches you.",
       body: `${table("t-costs", "Who pays for what in a Jersey sale", ["Cost", "Who pays", "How it is set"], [
@@ -77,10 +112,6 @@ export const sell = page({
     { id: "time", h2: "How long does it take to sell a house in Jersey?",
       answer: "The Government of Jersey says only that a sale may take weeks or months. What decides it is the buyer's finance, whether other sales have to happen first, and what the searches and survey turn up. Having your paperwork ready before you advertise saves you one avoidable wait.",
       body: `<p>Be wary of anyone who promises a date. A Government consultation paper names three things that slow a sale down: finance, property chains and problems found during legal enquiries or surveys (${src("consultation", "Government of Jersey")}).</p>` },
-    { id: "royal-court", h2: "What happens at the Royal Court when you sell?",
-      answer: "The contract of sale is passed before the Royal Court of Jersey, which sits for property on Friday afternoons. Buyer and seller attend in person or appoint someone to act for them. The sale is not certain until that moment. The contract is then recorded in the Public Registry.",
-      body: `<p>The contract has to be presented by a qualified lawyer, such as an advocate or solicitor of the Royal Court (${src("registry", "Public Registry")}). The Friday sitting is described in the ${src("chambers", "Chambers real estate guide")}.</p>
-<p>By custom, a set of keys is handed over when the contract is passed, but the seller often has until around midday on the Saturday to move out. The seller is usually paid on the second working day after the contract is passed (${src("mourantSale", "Mourant")}). Ask your lawyer to confirm both for your sale, above all if you are buying another home with the money.</p>` },
     { id: "tenure", h2: "Freehold, flying freehold or share transfer: what changes for a seller?",
       answer: "Freehold and flying freehold homes are sold by a contract passed before the Royal Court. With share transfer, you sell shares in the company that owns the building, and those shares carry the right to live in the home. That sale has its own legal process and does not go through the court.",
       body: `${table("t-tenure", "The three common forms of ownership in Jersey", ["Form", "What you are selling", "Royal Court"], [["Freehold", "The land and the building", "Yes"], ["Flying freehold", "A unit in a larger building, with rights and duties over the shared parts", "Yes"], ["Share transfer", "Shares in the company that owns the building", "No"]])}
@@ -91,16 +122,13 @@ export const sell = page({
     { id: "tenant", h2: "Can you sell a house in Jersey with a tenant in it?",
       answer: "Yes, and the rented dwelling licence passes to the new owner with the property. If you want it empty, selling is a valid reason to end a periodic tenancy, with at least three months' notice, or six if the tenancy has lasted five years or more. It does not apply during an initial fixed term.",
       body: `<p>The new owner must be reported within 28 days so that the licence can be updated (${src("licence", "Government of Jersey")}). Notice periods are in the ${src("tenancyGuide", "official guide to the tenancy law")} and in our summary of ${link("/guides/jersey-landlord-rules", "Jersey landlord rules")}.</p>` },
-    { id: "hampton", h2: "What will Hampton Estates do for you?",
-      answer: "We value your home free of charge, advertise it on our website with photographs and full details, and show buyers round from Monday to Saturday, in person or by live video. You deal with a small family team on Bath Street, from the first viewing through to completion.",
-      body: `<p>Live video helps when a buyer is moving to Jersey and cannot travel yet. People also register what they are looking for with us, so tell us early if you are thinking of selling.</p>
-<p>${link("/about", "Meet the team")}, see ${link("/properties", "the properties we have now")}, or read ${link("/guides/buying-property-in-jersey", "how buyers pay for and complete a purchase")}.</p>` },
   ],
   sources: ["consultation", "mourantSale", "registry", "chambers", "licence", "tenancyGuide"], note: notAdvice,
   aside: ["/valuations", "Free valuation"],
   band: { h2: "Start with a free valuation", text: "Send us the address of your home. We will tell you what it could sell for and answer your questions about the next step.",
     links: [[OWNERS, "Tell us about your home"], ["/valuations", "How valuations work"]] },
 });
+export const sellPage = PUB => sell.html.replace(PHOTO, () => homePhoto(PUB));
 
 export const landlords = page({
   path: "/landlords", type: "Service", service: "Residential lettings", updated,
@@ -109,7 +137,7 @@ export const landlords = page({
   h1: "Let your property in Jersey",
   summary: "How to let a home in Jersey through Hampton Estates, and what a landlord needs in place first.",
   crumbs: [["Home", "/"], ["Landlords", "/landlords"]],
-  lead: "We are letting agents in St Helier, Jersey, Channel Islands, and we let homes across the island for their owners. Here is how it works, who can rent your property and what the law asks of you before a tenant moves in.",
+  signed: "end", lead: "We suggest a rent for your property in Jersey, free of charge, advertise the home on our website and show it to prospective tenants. This page also covers who can rent it and what the law asks of you before a tenant moves in.",
   actions: [[OWNERS, "Tell us about your property"], [TEL, `Call ${PHONE}`]],
   sections: [
     { id: "how", h2: "How does letting with Hampton Estates work?",
@@ -132,7 +160,8 @@ export const landlords = page({
       answer: "The amended Residential Tenancy Law came into force on 15 April 2026. New tenancies start with a fixed term of up to three years or run as periodic from day one. Rent can rise once a year, with two months' notice. A landlord now needs a year's notice to end a periodic tenancy without a reason.",
       body: `<p>Shorter periods apply when you have one of the reasons in the law, such as selling or moving in yourself (${src("tenancyGuide", "official guide")}). Our guide to ${link("/guides/jersey-landlord-rules", "Jersey landlord rules")} has the full table.</p>` },
     { id: "talk", h2: "Talk to us about your property",
-      body: `<p>Send us the address through the ${link(OWNERS, "Sell or let form")}, or call <a class="num" href="${TEL}">${PHONE}</a>. If you are weighing up a sale instead, see ${link("/sell", "how selling a home in Jersey works")}.</p>` },
+      body: `<p>We are letting agents in St Helier, Jersey, Channel Islands, and we let homes across the island for their owners.</p>
+<p>Send us the address through the ${link(OWNERS, "Sell or let form")}, or call <a class="num" href="${TEL}">${PHONE}</a>. If you are weighing up a sale instead, see ${link("/sell", "how selling a home in Jersey works")}.</p>` },
   ],
   sources: ["prices", "tenancyGuide", "landlordCards", "licence", "deposits"], note: notAdvice,
   aside: [OWNERS, "Let your property"],
@@ -147,7 +176,7 @@ export const sellABusiness = page({
   h1: "Sell your business or commercial premises in Jersey",
   summary: "How a café, restaurant, shop, lodging house or other commercial property is sold in Jersey, including leases, GST and licences.",
   crumbs: [["Home", "/"], ["Sell a business", "/sell-a-business"]],
-  lead: "We are estate agents who sell business premises as well as homes: restaurants, cafés, shops and lodging houses in Jersey, Channel Islands. This page covers what you are selling, the lease, GST and how to keep it private.",
+  signed: "end", lead: "Selling a restaurant, café, shop or lodging house in Jersey? Talk to us before you advertise. Tell us what you want kept private, and we will give you a free first view of the price.",
   actions: [[TEL, `Call ${PHONE}`], [OWNERS, "Send us the details"]],
   sections: [
     { id: "what", h2: "What are you selling: the lease, the freehold or the business?",
@@ -173,7 +202,8 @@ export const sellABusiness = page({
       answer: "Tell us what you want kept private before anything is advertised. An advert can give the type of business, the part of town and the price without naming it, and invite buyers to ask for the rest in confidence. That way staff, suppliers and customers can hear about it from you.",
       body: `<p>Decide early who may see the accounts and at what point. You could release them only once a buyer has viewed and shown how they would pay.</p>` },
     { id: "now", h2: "Businesses we are selling now",
-      body: `<p>See the current ${link(BUSINESSES, "businesses for sale in Jersey")}, with the price where the owner has chosen to publish it. If you are ready to talk about yours, start with a ${link("/valuations", "free valuation")}.</p>` },
+      body: `<p>We are estate agents who sell business premises as well as homes: restaurants, cafés, shops and lodging houses in Jersey, Channel Islands.</p>
+<p>See the current ${link(BUSINESSES, "businesses for sale in Jersey")}, with the price where the owner has chosen to publish it. If you are ready to talk about yours, start with a ${link("/valuations", "free valuation")}.</p>` },
   ],
   sources: ["leasesOgier", "leasesMourant", "togc", "businessLicence", "food", "housing"], note: notAdvice,
   aside: [BUSINESSES, "Businesses for sale"],
