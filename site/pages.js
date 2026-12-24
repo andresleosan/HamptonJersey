@@ -206,7 +206,7 @@ const reach = (w, least) => w > least * .88 ? w : least;
 function nameFit(title) {
   const name = nb(String(title).trim().replace(/\s+/g, " ")), words = name.split(" "), up = n => Math.ceil(+(n * 100).toFixed(6)) / 100, {lsb} = lineOf(name);
   if (name.length >= 45) { const lines = Math.ceil(widthOf(name) / 22); // the em of a line at that size
-    return {html: titled(name), cls: "named long", style: `--l:${lines};--lsb:${lsb}`, wide: null, narrow: null, small: Math.ceil(widthOf(name) / 9.7), lines, long: true}; }
+    return {html: titled(name), cls: "named long", style: `--l:${lines};--lsb:${lsb}`, wide: null, narrow: null, lines, long: true}; }
   // One line if it fits; if not, two. The break goes where staff wrote " - " or a comma; failing that, where the longer half is
   // shortest, never leaving a number alone at the end of a line ("St Clements / 3 Bedroom House").
   // On a phone a name of two parts is cut there as well, though on a wide screen it is one line.
@@ -642,7 +642,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       <p class="owner">${OWNER}</p></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;
-  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""}${restriction || interest || p.tags.length ? " full" : ""} sea" style="${[name.style, `--l-s:${name.small}`, `--h:${(widthOf(headline(p)) + .035 * headline(p).length).toFixed(2)}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
+  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""}${restriction || interest || p.tags.length ? " full" : ""} sea" style="${[name.style, `--l-s:${name.small ?? Math.ceil(widthOf(p.title) / 9.7)}`, `--h:${(widthOf(headline(p)) + .035 * headline(p).length).toFixed(2)}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
   ${crumbs(listingCrumbs(p, categories))}
   <div class="listing-media">
     ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>

@@ -129,9 +129,7 @@
 @media (min-width: 1600px) {
   .listing .prose { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); column-gap: var(--s2); max-width: none; }
   .listing .prose > * { grid-column: 1; }
-  .listing .prose > h2 { grid-column: 1 / -1; }
   .listing .prose > .bullets { grid-area: 1 / 2 / span 9; align-self: start; margin-top: .3em; }
-  .listing .prose > h2:not(.told) ~ .bullets { grid-row: 2 / span 9; }
   .listing .prose:has(> h3) { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
   .listing .prose:has(> h3) > * { grid-column: 2; }
   .listing .prose > h3 { grid-area: 1 / 1 / span 9; }
