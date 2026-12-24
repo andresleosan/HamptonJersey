@@ -272,29 +272,32 @@ function detail(id) {
       if (!drawn) stage.innerHTML = photoView(p, idx).stage;
       strip = photoStrip($(".stage-track", stage), photos, idx, "wide", i => { idx = i; if (bar) { ends(bar); $("#stage-note").innerHTML = photoNote(p, i); } });
     }
-    if (v === "tour") clearTourGate = mountTourGate(stage, {url: p.tourUrl, title: p.title, onLoaded: () => track(p.id, "tour")});
-    if (v === "video") clearTourGate = mountTourGate(stage, {url: p.videoUrl, title: p.title, kind: "video"});
+    const cover = foto(coverOf(p), "wide", {alt: ""}); // already here: nothing of the provider's shows before it is asked for
+    if (v === "tour") clearTourGate = mountTourGate(stage, {url: p.tourUrl, title: p.title, cover, onLoaded: () => track(p.id, "tour")});
+    if (v === "video") clearTourGate = mountTourGate(stage, {url: p.videoUrl, title: p.title, cover, kind: "video"});
     if (v === "aerial") stage.innerHTML = `<img src="${esc(p.aerial.src)}?web" alt="${esc(p.aerial.alt)}">`;
   };
 
-  // The viewer: one photo to slide and enlarge, or all of them in rows. i: the photo to open on; none, all.
+  // The viewer: one photo to slide and enlarge, or all of them on a sheet. i: the photo to open on; none, all.
   // How wide the photo on screen is and how wide its original goes: enlarging is offered only when there is more to see.
   const drawnWidth = (frame, img) => Math.min(frame.clientWidth, frame.clientHeight * img.naturalWidth / img.naturalHeight);
   const larger = frame => { const img = $("img", frame), w = img?.naturalWidth && drawnWidth(frame, img), full = photos[idx].width || img?.naturalWidth;
     return w && full > w * 1.2 ? Math.min(full, w * 3) : 0; };
-  const shrink = () => lb.querySelectorAll(".zoom").forEach(frame => frame.classList.remove("zoom"));
-  const enlarge = (x, y) => { // x, y: the point pressed, which stays under the finger
+  const zoomBtn = $("[data-lb=zoom]", lb), zoomed = () => viewer?.frame().classList.contains("zoom");
+  const shrink = () => { lb.querySelectorAll(".zoom").forEach(frame => frame.classList.remove("zoom")); zoomBtn.textContent = "Enlarge"; };
+  const enlarge = (x, y) => { // x, y: the point pressed, which stays under the finger; from the keyboard or the button, the middle
     const frame = viewer.frame(), img = $("img", frame), to = larger(frame);
-    if (frame.classList.contains("zoom")) return shrink();
+    if (zoomed()) return shrink();
     if (!to) return;
     const box = frame.getBoundingClientRect(), w = drawnWidth(frame, img), h = w * img.naturalHeight / img.naturalWidth, by = to / w;
+    x ??= box.left + box.width / 2; y ??= box.top + box.height / 2;
     const px = x - box.left - (box.width - w) / 2, py = y - box.top - (box.height - h) / 2;
     img.removeAttribute("srcset"); img.src = photos[idx].src; // the original, only now
-    frame.style.setProperty("--zoom", `${Math.round(to)}px`); frame.classList.add("zoom");
+    frame.style.setProperty("--zoom", `${Math.round(to)}px`); frame.classList.add("zoom"); zoomBtn.textContent = "Reduce";
     frame.scrollTo({left: px * by - (x - box.left), top: py * by - (y - box.top), behavior: "instant"});
   };
-  const seen = () => { ends(lb); shrink(); $("#lb-count").textContent = photos.length > 1 ? `${idx + 1} of ${photos.length}` : "";
-    const frame = viewer.frame(), img = $("img", frame), can = () => frame.classList.toggle("can-zoom", !!larger(frame));
+  const seen = () => { ends(lb); shrink(); $("#lb-count").textContent = photos.length > 1 ? `${idx + 1} of ${photos.length}` : ""; $("#lb-what").textContent = photos[idx].alt;
+    const frame = viewer.frame(), img = $("img", frame), can = () => { if (frame === viewer.frame()) zoomBtn.hidden = !frame.classList.toggle("can-zoom", !!larger(frame)); };
     can(); img.addEventListener("load", can, {once: true}); };
   const openViewer = i => {
     if (!lb.open) { lb.showModal(); track(p.id, "photos"); }
@@ -302,8 +305,9 @@ function detail(id) {
     $(".lb-stage", lb).hidden = all; sheet.hidden = !all;
     if (photos.length > 1) $("[data-lb=all]", lb).hidden = all;
     if (all) {
-      if (!sheet.firstChild) sheet.innerHTML = rowsHtml(p, photoRows(photos));
-      $("#lb-count").textContent = `${photos.length} photos`;
+      zoomBtn.hidden = true;
+      if (!sheet.firstChild) sheet.innerHTML = sheetHtml(photos);
+      $("#lb-count").textContent = `${photos.length} photos`; $("#lb-what").textContent = "";
       const at = $(`[data-photo="${idx}"]`, sheet); at.focus({preventScroll: true}); at.scrollIntoView({block: "center"});
     } else {
       viewer ??= photoStrip($(".stage-track", lb), photos, i, "100vw", n => { idx = n; seen(); });
@@ -312,11 +316,18 @@ function detail(id) {
   };
   lb.addEventListener("click", e => {
     const to = e.target.closest("[data-lb]")?.dataset.lb, step = e.target.closest("[data-step]");
-    if (to === "close") lb.close(); else if (to) openViewer(); else if (step) viewer.step(+step.dataset.step);
+    if (to === "close" || e.target.closest("[data-scroll]")) lb.close(); // to the booking: the click goes on to the page's own jump
+    else if (to === "all") openViewer(); else if (to === "zoom") enlarge(); else if (step) viewer.step(+step.dataset.step);
     else if (e.target.matches(".stage-frame img")) enlarge(e.clientX, e.clientY);
   });
-  lb.addEventListener("keydown", e => { const d = {ArrowRight: 1, ArrowLeft: -1}[e.key];
-    if (d && !$(".lb-stage", lb).hidden) { e.preventDefault(); viewer.step(d); } });
+  lb.addEventListener("keydown", e => {
+    const [x, y] = {ArrowRight: [1, 0], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1]}[e.key] || [];
+    if ($(".lb-stage", lb).hidden) return;
+    if (e.key === "Enter" && e.target.matches(".stage-track")) { e.preventDefault(); enlarge(); }
+    else if (zoomed() && y != null) { e.preventDefault(); viewer.frame().scrollBy({left: x * 160, top: y * 160}); } // an enlarged photo: the arrows go over it
+    else if (x) { e.preventDefault(); viewer.step(x); }
+  });
+  lb.addEventListener("cancel", e => { if (zoomed()) { e.preventDefault(); shrink(); } }); // Escape: first the whole photo, then the page
   lb.addEventListener("close", () => { shrink(); strip?.go(idx, true); }); // the opening follows the last photo seen; the browser gives the focus back
   page.addEventListener("click", e => {
     if (e.target.closest("[data-all]")) return openViewer();
@@ -363,23 +374,33 @@ function detail(id) {
   if (new URLSearchParams(location.search).get("src") === "qr") { track(p.id, "qr"); history.replaceState(null, "", `/p/${p.id}${location.hash}`); }
 
   if ($("#calc")) {
-    const price = $("#c-price"), cur = p.currency || "GBP", money0 = n => money(n, cur), typed = () => +price.value.replace(/\D/g, "");
+    const price = $("#c-price"), slide = $("#c-rate"), exact = $("#c-rate-n"), cur = p.currency || "GBP", money0 = n => money(n, cur);
+    const typed = () => +price.value.replace(/\.\d{0,2}\s*$/, "").replace(/\D/g, ""); // 450000.00 is not forty-five million
+    const rateOf = () => Math.min(Math.max(parseFloat(exact.value.replace(",", ".")) || 0, 0), 20), trim = n => String(+n.toFixed(2));
     const calc = () => {
-      const dep = +$("#c-dep").value / 100, rate = +$("#c-rate").value / 100, yrs = +$("#c-term").value;
-      const loan = typed() * (1 - dep), m = pmt(loan, rate, yrs), tot = m * yrs * 12;
-      $("#o-dep").textContent = `${Math.round(dep * 100)}% · ${money0(typed() * dep)}`;
-      $("#o-rate").textContent = `${(rate * 100).toFixed(2)}%`;
-      $("#o-term").textContent = `${yrs} years`;
-      $("#r-month").textContent = money0(m); $("#r-loan").textContent = money0(loan); $("#r-int").textContent = money0(tot - loan); $("#r-tot").textContent = money0(tot);
+      const sum = typed(), dep = +$("#c-dep").value, rate = rateOf(), years = +$("#c-term").value, put = (id, n) => { if ($(id)) $(id).textContent = sum ? money0(n) : ""; };
+      const paid = sum * dep / 100, loan = sum - paid, m = pmt(loan, rate / 100, years), tot = m * years * 12, duty = homeDuty(sum, "main");
+      $("#o-dep").textContent = sum ? `${dep}% · ${money0(paid)}` : `${dep}%`; $("#o-term").textContent = `${years} years`;
+      $("#c-dep").setAttribute("aria-valuetext", $("#o-dep").textContent.replace(" · ", ", ")); slide.setAttribute("aria-valuetext", `${trim(rate)}%`); $("#c-term").setAttribute("aria-valuetext", `${years} years`);
+      $("#r-month").textContent = sum ? money0(m) : "Enter a price";
+      put("#r-loan", loan); put("#r-int", tot - loan); put("#r-tot", tot); put("#r-duty", duty); put("#r-start", paid + duty);
+      $("#r-fold").textContent = sum ? monthly(sum, {deposit: dep, rate, years}) : "";
+      $("#r-with").textContent = `With a ${dep}% deposit over ${years} years, at ${trim(rate)}% as an example`;
     };
-    $("#calc").addEventListener("input", calc); calc();
-    // Once the hand lets go: the price gets its commas back and a screen reader hears the result.
-    $("#calc").addEventListener("change", () => { price.value = money0(typed()); $("#r-say").textContent = `${$("#r-month").textContent} a month`; });
-    unfold();
+    // The exact rate is the one in its box: the slider and the two buttons write there, and what is typed there moves the slider.
+    const setRate = n => { exact.value = n.toFixed(2); slide.value = n; };
+    $("#calc").addEventListener("input", e => { if (e.target === slide) setRate(+slide.value); if (e.target === exact) slide.value = rateOf(); calc(); });
+    $("#calc").addEventListener("click", e => { const by = e.target.closest("[data-rate]")?.dataset.rate; if (by) { setRate(Math.max(rateOf() + +by, 0)); calc(); say(); } });
+    // Once the hand lets go: the figures are written out in full and a screen reader hears the result.
+    const say = () => { $("#r-say").textContent = typed() ? `${$("#r-month").textContent} a month` : ""; };
+    $("#calc").addEventListener("change", () => { price.value = typed() ? money0(typed()) : ""; setRate(rateOf()); say(); });
+    calc(); unfold();
   }
   // The phone's bar ends where the booking starts: there it is only blue, not a second button over the form.
   const mbar = $(".mbar");
-  if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("landed", seen.at(-1).isIntersecting), {rootMargin: "99999px 0px 0px"}).observe($("#detail-book"));
+  if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("landed", seen.at(-1).isIntersecting), {rootMargin: "99999px 0px 0px"}).observe($(".viewing"));
+  // And it says the price once the one under the name has gone by.
+  if (mbar) new IntersectionObserver(seen => mbar.classList.toggle("past", !seen.at(-1).isIntersecting && seen.at(-1).boundingClientRect.top < 0)).observe($(".summary-data .price"));
   if (canBook(p)) mountBooking($("#detail-slot"), {prop: p.id, agent: agent?.name});
   return drew;
 }

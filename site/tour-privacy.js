@@ -31,7 +31,8 @@ function listingVideoUrl(value) {
     return new Set(keys).size === keys.length ? privateEmbedUrl(u.href) : null;
   } catch { return null; }
 }
-function mountTourGate(container, {url, title, kind = 'tour', onLoaded = () => {}}) {
+// cover: the photo of the home, as HTML of our own (foto() in pages.js), behind the question.
+function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoaded = () => {}}) {
   const source = privateEmbedUrl(url), provider = tourProvider(url), item = kind === 'video' ? 'video' : 'tour';
   let timer, disposed = false;
   const clear = () => { clearTimeout(timer); container.replaceChildren(); };
@@ -59,12 +60,13 @@ function mountTourGate(container, {url, title, kind = 'tour', onLoaded = () => {
     if (disposed) return;
     clear();
     const panel = document.createElement('div'); panel.className = 'tour-gate';
-    const name = document.createElement('p'); name.className = 'heading'; name.textContent = item === 'video' ? 'Video' : '3D tour';
+    const name = document.createElement('p'); name.className = 'heading'; name.textContent = item === 'video' ? `Watch ${title}` : `Walk round ${title} in 3D`;
     const message = document.createElement('p');
-    message.textContent = `Loading this ${item} connects to ${provider || 'the provider'}, which receives your IP address and may use its own storage.`;
+    message.textContent = `The ${item} plays from ${provider || 'another website'}. When you open it, your browser connects to ${provider || 'that website'}, which receives your IP address and may store data in your browser.`;
     panel.append(name, message);
     if (source) { const load = button(`Load ${provider} ${item}`, loadPlayer); panel.append(load); if (focus) requestAnimationFrame(() => load.focus()); }
     else { const link = externalLink(); if (link) panel.append(link); }
+    if (cover) { const photo = document.createElement('div'); photo.className = 'ph'; photo.innerHTML = cover; container.append(photo); }
     container.append(panel);
   };
   function showError(message) {

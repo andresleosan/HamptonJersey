@@ -237,7 +237,7 @@ test("large photos: the light copy, with the size when it is known; the stage op
   assert.match(html, /class="opening [^"]*" style="[^"]*--photo:1\.333"/);
   assert.match(html, /data-photo="1"><img src="\/media\/M1\?web" srcset="\/media\/M1\?thumb 640w, \/media\/M1\?web 1600w" sizes="[^"]*" width="4032" height="3024" alt="[^"]*" fetchpriority="high"/);
   assert.equal(html.match(/fetchpriority/g).length, 1, "the only one the first screen waits for");
-  assert.match(html, /<a href="\/media\/M0" data-photo="0"><img src="\/media\/M0\?web" width="640" height="480" alt="[^"]*" loading="lazy"/, "the others, among the text, and each opens on its own without JavaScript");
+  assert.match(html, /<a href="\/media\/M0" data-photo="0" data-n="1 of 2"><img src="\/media\/M0\?web" width="640" height="480" alt="[^"]*" loading="lazy"/, "the others, among the text, and each opens on its own without JavaScript");
   assert.deepEqual([[4618, 3464], [957, 1644], [800, 600]].map(s => pages.copySize(s, 640)), [[640, 480], [373, 640], [640, 480]], "as the panel makes them");
   assert.doesNotMatch(pages.detailHtml(state, unknown), /M2\?web" srcset/, "a size that is not a number is no size");
 });
@@ -324,10 +324,10 @@ test("back from a home, the list is where the visitor left it", async () => {
 
 test("stamp duty: only on a home for sale in Jersey, in pounds, and true whatever the tenure", () => {
   const duty = o => { const [p] = pages.publicProps([listing(1, {salePrice: 675000, ...o})]);
-    return new JSDOM(pages.detailHtml({PUB: [p], TEAM: [], site: SITE, categories}, p)).window.document.querySelector(".duty")?.textContent ?? null; };
-  assert.match(duty({}), /^Stamp duty \(land transaction tax if it is a share transfer\): £13,250 at 2026 rates, if this will be your main home\. Fixed charges, and any duty on a mortgage, are extra\./);
-  assert.match(duty({tenureType: "freehold"}), /^Stamp duty: £13,250 /);
-  assert.match(duty({tenureType: "share_transfer"}), /^Land transaction tax: £13,250 /);
+    return new JSDOM(pages.detailHtml({PUB: [p], TEAM: [], site: SITE, categories}, p)).window.document.querySelector(".stay .note")?.closest("div").textContent ?? null; };
+  assert.match(duty({}), /^Stamp duty£13,250At 2026 rates, if this will be your main home\. If the sale is a share transfer, you pay the same sum as land transaction tax\. Fixed charges, and any duty on a mortgage, are extra\./);
+  assert.match(duty({tenureType: "freehold"}), /^Stamp duty£13,250At 2026 rates, if this will be your main home\. Fixed charges, /);
+  assert.match(duty({tenureType: "share_transfer"}), /^Land transaction tax£13,250At 2026 rates, if this will be your main home\. Fixed charges, /);
   for (const o of [{region: "international"}, {region: "uk"}, {use: "commercial"}, {operation: "rent"}, {operation: "business"}, {currency: "EUR"}, {salePrice: null}, {status: "Sold"},
     {type: "Registered Lodging House"}, {type: "Block of flats"}, {beds: 14}, {beds: null}, {tenureType: "leasehold"}, {tenure: "Leasehold, 99 years"}, {restriction: "first_time_buyer"}])
     assert.equal(duty(o), null, JSON.stringify(o));
@@ -354,8 +354,9 @@ const texts = (d, s) => [...d.querySelectorAll(s)].map(el => el.textContent.repl
 
 test("photos in rows: every one once, in order, in rows neither too thin nor too tall, whatever their shapes", () => {
   const wide = 4 / 3, tall = 9 / 16, rows = (...shapes) => pages.photoRows(shapes.map((r, i) => ({i, width: Math.round(r * 9000), height: 9000})));
-  assert.deepEqual(rows(...Array(12).fill(wide)).map(r => r.length), [1, 2, 3, 1, 2, 3]);
-  assert.deepEqual(rows(...Array(10).fill(wide)).map(r => r.length), [1, 2, 3, 1, 3], "one left over joins the row before");
+  assert.deepEqual(rows(...Array(12).fill(wide)).map(r => r.length), [2, 3, 1, 2, 3, 1], "the opening is the large one before them");
+  assert.deepEqual(rows(...Array(5).fill(wide), wide, tall).map(r => r.length), [2, 3, 2], "a thin one left over joins the row before");
+  assert.deepEqual(rows(wide, wide, wide, wide, wide, 4.2, tall).map(r => r.length), [2, 3, 2], "a panorama too: no row is left empty");
   assert.deepEqual(rows().map(r => r.length), []);
   for (let n = 1; n <= 40; n++) for (let k = 0; k < 20; k++) {
     const out = rows(...Array.from({length: n}, (_, i) => (i * 7 + k * k) % 5 < 2 ? tall : wide)), sums = out.map(r => r.reduce((s, f) => s + f.width / f.height, 0));
@@ -375,20 +376,57 @@ test("the text: chapters only over a paragraph, broken lines joined, notes as a 
   assert.deepEqual([texts(r, ".body h3"), texts(r, ".body li"), texts(r, ".body .prose p")],
     [[], ["Licensed Restaurant", "Well established restaurant with seating capacity for 60 diners", "Available now."], ["Excellent trading figures."]]);
   assert.deepEqual(texts(drawListing({summary: ["Lease or buy"], description: []}), ".ways li"), ["Lease or buy"]);
-  assert.match(texts(drawListing({summary: [], description: []}), ".body p")[0], /^Full particulars available/);
+  assert.match(texts(drawListing({summary: [], description: []}), ".body p")[0], /^Call us and we will tell you/);
 });
 
-test("the details: said once, and what is only «Yes» is a list of names", () => {
-  const row = (label, value) => ({group: "Features", label, value});
-  const d = drawListing({place: "Jersey", parish: "Trinity", tenure: "Freehold", specs: [row("Tenure", "Freehold"), row("Parking", "Forecourt"), row("Terrace", "Yes"), row("Heating", "Oil"), {group: "Highlight", label: "Garden", value: "A sunken garden."}]});
-  assert.deepEqual(texts(d, ".stay .facts > div"), ["PriceAsk", "LocationTrinity", "TypeHouse", "ParkingForecourt", "TenureFreehold"].map(t => t.replace("Ask", "£600,000")));
-  assert.deepEqual([texts(d, ".specs .facts > div"), texts(d, ".specs li"), texts(d, ".only-here p")], [["HeatingOil"], ["Terrace"], ["A sunken garden."]]);
+test("each home has a heading of its own: the first line of its summary when it reads as one, or what it is and where", () => {
+  const h = summary => { const d = drawListing({summary, parish: "Trinity"}); return [texts(d, ".body h2.heading")[0], texts(d, ".body li")]; };
+  assert.deepEqual(h(["- Newly built, single-storey bungalow", "Two bedrooms"]), ["Newly built, single-storey bungalow", ["Two bedrooms"]]);
+  for (const line of ["AVAILABLE NOW.", "Retirement Sale", "Open viewing: any Saturday from ten", "It is a rare home by the sea."]) assert.equal(h([line])[0], "3-bed house in Trinity", line);
 });
 
-test("a listing that takes no viewings ends with who to ask, not with a form or a bar", () => {
-  for (const [o, title] of [[{viewingsEnabled: false}, "Ask about this property"], [{status: "Sold"}, "Looking for something like it?"], [{status: "Let agreed"}, "Looking for something like it?"]]) {
+test("on a phone a row is cut in lines of two or three, and one of an odd row takes the whole width", () => {
+  const sized = (...shapes) => shapes.map((r, i) => ({...photo(i), width: Math.round(r * 900), height: 900})), wide = 4 / 3, tall = 9 / 16;
+  const lines = photos => [...drawListing({photos: sized(1.5, ...photos), image: "/media/M0"}).querySelectorAll(".body .row, .listing > .rows .row")].map(row => [...row.children].map(l => l.children.length));
+  assert.deepEqual(lines(Array(6).fill(wide)), [[2], [1, 2], [1]]);
+  assert.deepEqual(lines(Array(5).fill(wide)), [[2], [2, 1]], "the last of them, when the row closes the photos");
+  assert.deepEqual(lines([wide, wide, tall, wide, tall, tall, tall]), [[2], [2, 3]], "upright ones share a line");
+});
+
+test("the details: each fact in one place, and no list of them when little is left", () => {
+  const row = (label, value = "Yes") => ({group: "Features", label, value}), facts = d => texts(d, ".stay .facts > div:not(:has(a))");
+  const own = {place: "Jersey", parish: "Trinity", tenure: "Freehold", description: ["It has two double bedrooms and gardens at the front."], specs: [row("Tenure", "Freehold"), row("Parking", "Forecourt"), row("Double bedrooms", "2"), row("Front garden"),
+    row("Terrace"), row("Heating", "Oil"), {group: "Highlight", label: "Garden", value: "A sunken garden."}]};
+  const d = drawListing(own);
+  assert.deepEqual([facts(d), texts(d, ".body li"), d.querySelector("#det-h"), texts(d, ".only-here p")], [["ParkingForecourt", "HeatingOil", "TenureFreehold"], ["One & two", "Terrace"], null, ["A sunken garden."]], "what the text tells is not listed");
+  const more = drawListing({...own, specs: [...own.specs, row("Boiler", "2024"), row("Loft")]});
+  assert.deepEqual([facts(more), texts(more, ".specs .facts > div"), texts(more, ".specs li")], [["LocationTrinity", "TypeHouse", "ParkingForecourt", "TenureFreehold"], ["HeatingOil", "Boiler2024"], ["Terrace", "Loft"]]);
+  assert.deepEqual(facts(drawListing({specs: [row("Pets", "No")], description: ["Pets are welcome."]})), ["LocationJersey", "TypeHouse", "PetsNo"], "the same word with another answer is not the same fact");
+});
+
+test("who can buy or rent it: only on a home in Jersey, and each links to its part of the guide", () => {
+  const who = o => [...drawListing(o).querySelectorAll(".stay .facts > div")].filter(el => el.querySelector('a[href^="/guides/jersey-housing"]')).map(el => [el.querySelector("dt").textContent, el.querySelector("a").getAttribute("href").split("#")[1], el.querySelector("dd").textContent]);
+  assert.deepEqual(who({}), [["Who can buy", "who-can-buy", "It depends on your residential status. What each status allows"]]);
+  assert.match(who({tenureType: "share_transfer"})[0][2], /^Anyone can buy the shares\. Who can live in it depends/);
+  const rent = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
+  assert.match(who({...rent, housingCategory: "qualified"})[0].join(), /^Who can rent,categories,Qualified: for Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status\./);
+  assert.match(who({...rent, housingCategory: "registered"})[0][2], /^Registered: for any residential status, Standard included\./);
+  for (const o of [rent, {region: "international", place: "La Haye, Normandy"}, {use: "commercial"}, {type: "Registered Lodging House"}, {status: "Sold"}]) assert.deepEqual(who(o), [], JSON.stringify(o));
+});
+
+test("the size of a home: its row, the sum of all its floors or what its summary states, and nothing else", () => {
+  const floor = (label, value) => ({group: "Size", label, value}), size = o => { const d = drawListing(o); return [texts(d, ".stay .facts > div").find(t => /^Floor area/.test(t)) ?? null, texts(d, ".keys")[0], texts(d, ".floors > div").length]; };
+  const floors = [floor("Ground floor", "5,347 sq ft (496.75 m²)"), floor("First floor", "3,659 sq ft (339.96 m²)"), floor("Second floor", "2,111 sq ft (196.14 m²)")];
+  assert.deepEqual(size({specs: floors}), ["Floor area11,117 sq ft (1,033 m²)", "3 bedrooms, 1 bathroom, 11,117 sq ft", 4]);
+  assert.deepEqual(size({specs: floors.slice(1)}), [null, "3 bedrooms, 1 bathroom", 0], "without the ground floor it is not the whole house");
+  assert.deepEqual(size({specs: [floor("Floor area", "About 900 sq ft")]}), ["Floor areaAbout 900 sq ft", "3 bedrooms, 1 bathroom, 900 sq ft", 0]);
+  assert.deepEqual(size({summary: ["House by the sea", "235 m² of accommodation with three bathrooms", "3,310 m² of grounds"]}).slice(0, 2), ["Floor area235 m²", "3 bedrooms, 1 bathroom, 235 m²"]);
+});
+
+test("a listing that takes no viewings ends with who to ask, not with a form, and one that is gone has no bar either", () => {
+  for (const [o, title, bar] of [[{viewingsEnabled: false}, "Ask about this home", "#detail-ask"], [{status: "Sold"}, "Looking for something like it?"], [{status: "Let agreed"}, "Looking for something like it?"]]) {
     const d = drawListing(o);
-    assert.deepEqual([d.querySelector(".mbar"), d.querySelector("#detail-book"), d.querySelector(".summary .btns a").getAttribute("href"), ...texts(d, "#detail-ask h2")], [null, null, "#detail-ask", title]);
+    assert.deepEqual([d.querySelector(".mbar a")?.getAttribute("href"), d.querySelector("#detail-book"), d.querySelector(".summary .btns a").getAttribute("href"), ...texts(d, "#detail-ask h2")], [bar, null, "#detail-ask", title]);
     assert.ok(d.querySelector('#detail-ask a[href^="tel:"]') && d.querySelector('#detail-ask a[href^="mailto:"]').getAttribute("href").includes("HE-R001"));
   }
 });
@@ -403,8 +441,31 @@ test("three other homes close every listing: around its price or, short of three
   assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .compare")], ["Around £600,000 in Jersey", ["17% more", "33% more", "50% more"]]);
   const far = drawListing({}, [listing(2), listing(3, {salePrice: 9e6}), listing(4, {status: "Sold"})]);
   assert.deepEqual([title(far), texts(far, ".similar .card h3").length, texts(far, ".similar .compare")], ["Other homes for sale", 2, ["17% more"]]);
-  assert.equal(title(drawListing({operation: "rent", rent: 900, rentPeriod: "month"}, near)), "Current properties");
-  assert.equal(drawListing({}).querySelector(".similar"), null);
+  const order = drawListing({salePrice: 4.5e6}, [listing(2), listing(3), listing(4), listing(5, {type: "Registered Lodging House", salePrice: 4e6})]);
+  assert.deepEqual(texts(order, ".similar .price"), ["£900,000", "£800,000", "£700,000"], "the nearest in price first, and no business among homes");
+});
+
+test("the only one of its kind says so and offers the register, never homes of another kind", () => {
+  const near = [2, 3, 4].map(i => listing(i)), rent = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
+  for (const [o, say] of [[rent, "home to rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey"], [{use: "commercial"}, "business for sale"]]) {
+    const d = drawListing(o, near);
+    assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .voice")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today.`, "/register"]);
+  }
+  assert.equal(drawListing({status: "Sold"}).querySelector(".only-one"), null, "but not of one that is gone");
+});
+
+test("the calculator answers while it is folded, takes a price with pence and a rate to the hundredth", async () => {
+  const {w, $, answer, errors} = await open("/p/HE-R001"), fold = $("#r-fold").textContent; await answer();
+  const set = (id, value) => { $(id).value = value; for (const type of ["input", "change"]) $(id).dispatchEvent(new w.Event(type, {bubbles: true})); };
+  assert.deepEqual([fold, $("#r-fold").textContent], ["About £2,530 a month", "About £2,530 a month"], "the server's answer is the browser's");
+  set("#c-price", "450000.00");
+  assert.deepEqual([$("#c-price").value, $("#r-loan").textContent, $("#r-month").textContent, $("#r-duty").textContent], ["£450,000", "£337,500", "£1,895", "£7,000"]);
+  set("#c-rate-n", "4.35");
+  assert.deepEqual([$("#c-rate").getAttribute("aria-valuetext"), $("#r-month").textContent, $("#r-fold").textContent], ["4.35%", "£1,847", "About £1,850 a month"]);
+  $("[data-rate='0.05']").click(); assert.equal($("#c-rate-n").value, "4.40");
+  set("#c-rate", "5"); assert.equal($("#c-rate-n").value, "5.00", "the slider writes it too");
+  set("#c-price", ""); assert.deepEqual([$("#c-price").value, $("#r-month").textContent, $("#r-loan").textContent, $("#r-fold").textContent], ["", "Enter a price", "", ""]);
+  assert.deepEqual(errors, []);
 });
 
 // ---------- the common pieces ----------
