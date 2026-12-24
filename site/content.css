@@ -190,6 +190,7 @@
 .parts.quiet .btn { visibility: hidden; } /* while the one it repeats is in sight */
 .parts .btn { flex: none; width: auto; min-height: 44px; padding: 4px 18px 5px; font-size: var(--size-data); }
 .chapter { display: grid; grid-template-columns: var(--third) minmax(0, 1fr); align-content: start; margin-inline: var(--m); padding: var(--s1) 0 var(--s3); border-top: 1px solid var(--rule); scroll-margin-top: var(--bar); }
+@media (scripting: none) { .parts { position: static; } .parts ul { flex-wrap: wrap; overflow: visible; mask: none; } } /* a list that scrolls sideways brings WebKit down without JavaScript */
 .parts + .chapter { border-top: 0; padding-top: var(--s2); }
 .chapter .phrase { display: inline; } /* the third is too narrow to break only at a colon */
 .chapter > .heading { grid-column: 1; font-size: calc(var(--size-heading) * .93); align-self: first baseline; padding-right: var(--s1); }

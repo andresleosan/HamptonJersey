@@ -38,7 +38,7 @@ const PATHS = ["sell", "landlords", "sell-a-business", "about", "contact", "guid
     // There it opens the form, whole and as text, and nothing of it stays in the browser.
     const name = page.locator(".named-home b"); await name.waitFor();
     assert.deepEqual([await name.textContent(), await page.evaluate(() => sessionStorage.getItem("hampton-home"))], ["La <b>Vieille</b> Maison des Landes", null]);
-    await page.waitForFunction(() => document.querySelector(".owner-form [name=address]").value === "La <b>Vieille</b> Maison des Landes, St Ouen");
+    assert.equal(await page.locator(".your-place").getAttribute("data-home"), "La <b>Vieille</b> Maison des Landes, St Ouen");
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(await name.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right <= innerWidth - 8; }), `the name fits at ${width}`);
