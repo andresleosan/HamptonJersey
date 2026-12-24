@@ -546,14 +546,6 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       `<button type="button" role="tab" id="tab-${v}" data-v="${v}" aria-controls="stage" aria-selected="${!i}" tabindex="${i ? -1 : 0}">${t}</button>`).join("")}</div>` : ""}
     <div class="stage" id="stage"${tabs.length > 1 ? ' role="tabpanel" aria-labelledby="tab-photo"' : ""}>${view.stage}</div>
     ${view.bar}
-    <dialog class="lightbox sea" id="lightbox" aria-label="Photos of ${esc(p.title)}">
-      <div class="lb-top"><p><b>${esc(p.title)}</b><span class="num" id="lb-count" aria-live="polite"></span><span class="sr" id="lb-what" aria-live="polite"></span></p>
-        <div class="lb-home"><span class="price num">${esc(priceText(p))}</span>${isSold(p) ? "" : go("")}</div>
-        <button type="button" class="linkbtn" data-lb="zoom" hidden>Enlarge</button>${photos.length > 1 ? `<button type="button" class="linkbtn" data-lb="all">All photos</button>` : ""}<button type="button" class="linkbtn" data-lb="close">Close</button></div>
-      <div class="lb-stage"><div class="stage-track" tabindex="0" role="region" aria-label="Photo"></div>${photos.length > 1 ? `
-        <button type="button" class="lb-nav prev" data-step="-1" aria-label="Previous photo">${icono("left")}</button><button type="button" class="lb-nav next" data-step="1" aria-label="Next photo">${icono("right")}</button>` : ""}</div>
-      <div class="lb-all" hidden></div>
-    </dialog>
   </div>
   <div class="summary"><h1>${name.html.replace(/\u00a0[-\u2013](?= <br>)/, '<span class="sr">$&</span>')}</h1>
     <div class="summary-data"><p class="place">${esc(headline(p))}</p>
@@ -611,6 +603,14 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       : `<h2 class="viewing-title" id="detail-ask-h">Ask about this ${thing}</h2><p>We are not taking online bookings for this ${thing}. Call us on <a class="num" href="tel:+441534727582">${OFFICE}</a>, or email us, and we will tell you more.</p>`}</div></div>
     <div class="body"><div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
       <div class="phones">${telLink(agent?.office || OFFICE)}<a href="${mailAbout(p)}">${EMAIL}</a></div></div></div></section>`}
+  <dialog class="lightbox sea" id="lightbox" aria-label="Photos of ${esc(p.title)}">
+    <div class="lb-top"><p><b>${esc(p.title)}</b><span class="num" id="lb-count" aria-live="polite"></span><span class="sr" id="lb-what" aria-live="polite"></span></p>
+      <div class="lb-home"><span class="price num">${esc(priceText(p))}</span>${isSold(p) ? "" : go("")}</div>
+      <button type="button" class="linkbtn" data-lb="zoom" hidden>Enlarge</button>${photos.length > 1 ? `<button type="button" class="linkbtn" data-lb="all">All photos</button>` : ""}<button type="button" class="linkbtn" data-lb="close">Close</button></div>
+    <div class="lb-stage"><div class="stage-track" tabindex="0" role="region" aria-label="Photo"></div>${photos.length > 1 ? `
+      <button type="button" class="lb-nav prev" data-step="-1" aria-label="Previous photo">${icono("left")}</button><button type="button" class="lb-nav next" data-step="1" aria-label="Next photo">${icono("right")}</button>` : ""}</div>
+    <div class="lb-all" hidden></div>
+  </dialog>
   </article>
   ${otherHomes(similarTitle, similar, s => card(s, {note: near.includes(s) ? gap(s) : ""}))}${only}
   <p class="own-home land">${only || isSold(p) ? "" : `<span>Looking for something else? <a href="/register">Register your search</a></span> `}<span>Do you have a property of your own to sell or let? <a href="/valuations">Ask for a free valuation</a></span></p>`;
