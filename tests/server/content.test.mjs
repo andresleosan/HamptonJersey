@@ -4,7 +4,7 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
-import { sitemapResponse } from "../../server/seo.js";
+import { homePage, sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
 import { longDate } from "../../server/content/layout.js";
 import { HSTS, publicPage } from "../../server/public-page.js";
@@ -81,7 +81,7 @@ test("one h1, unique ids, breadcrumbs as declared, and a caption and headers in 
 });
 
 test("under every question, an answer of 40 to 60 words", () => {
-  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".copy > section, .friday")) {
+  for (const p of PAGES) for (const s of doc(p).querySelectorAll(".copy > section, .chapter, .friday")) {
     const h = s.querySelector("h2").textContent, a = s.querySelector("p.answer, .body > .lead");
     assert.equal(!!a, h.endsWith("?"), `${p.path}: ${h}`);
     if (a) assert.ok(words(a.textContent) >= 40 && words(a.textContent) <= 60, `${p.path}: ${h} (${words(a.textContent)})`);
@@ -102,11 +102,21 @@ test("updated is a real date, not in the future, and the one shown and in dateMo
   assert.equal(longDate("2026-12-23"), "23 December 2026");
 });
 
-test("«Jersey, Channel Islands» is said once, at the top: enough not to be taken for New Jersey", () => {
-  for (const p of FIXED.filter(p => /Service|AboutPage|Article|CollectionPage/.test(p.type))) {
-    const d = doc(p);
-    assert.equal(d.querySelector("main").textContent.split("Jersey, Channel Islands").length, 2, p.path);
-    assert.match(d.querySelector(".page-head").textContent, /Jersey, Channel Islands/, p.path);
+test("«Jersey, Channel Islands» is said once at most in the words of a page: the description, the data and the footer say it on all", () => {
+  for (const p of FIXED) {
+    assert.ok(doc(p).querySelector("main").textContent.split("Jersey, Channel Islands").length <= 2, p.path);
+    if (p.type === "Service") assert.match(JSON.stringify(contentLd(p, SITE)), /Jersey, Channel Islands/, p.path);
+  }
+});
+
+test("a page in chapters: its bar leads to every part, in order, and no two parts in a row use the same mould but the plain one", () => {
+  const chaptered = PAGES.filter(p => p.html.includes('class="chapters'));
+  assert.ok(chaptered.length);
+  for (const p of chaptered) {
+    const d = doc(p), parts = [...d.querySelectorAll(".chapters > section[id]:not(.sources)")];
+    assert.deepEqual([...d.querySelectorAll(".parts li a")].map(a => a.getAttribute("href")), parts.map(s => "#" + s.id), p.path);
+    const moulds = parts.map(s => s.className.match(/figure|list|say|friday/)?.[0]);
+    moulds.forEach((m, i) => assert.ok(!m || m !== moulds[i + 1], `${p.path}: ${parts[i].id}`));
   }
 });
 
@@ -264,18 +274,29 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");
 });
 
-test("/sell opens with the photo of a home for sale; without one, or without D1, it says the same", async t => {
+test("/sell opens with the owner's home, no parish chosen for them; the homes we sell come later, and never the one of the front page", async t => {
   const page = async live => { const r = await contentPage(req("/sell"), live, PAGES.find(p => p.path === "/sell"));
     return new JSDOM(`<main>${await r.main()}</main>`).window.document.querySelector("main"); };
-  const live = world(), full = await page(live), img = full.querySelector(".pictured .ph img");
-  assert.match(img.alt, /^Listing HE-R001, a home we are selling now$/, "not the lodging house, the café or the one abroad");
-  assert.equal(img.getAttribute("fetchpriority"), "high");
+  const live = world(), shown = d => [...d.querySelectorAll(".shown")].map(a => a.getAttribute("href"));
+  add(live, "HE-R010", { updated_at: "2026-11-01T09:00:00.000Z" });
+  const full = await page(live), top = full.querySelector(".your-home");
+  assert.equal(top.querySelector("img, [checked], option"), null);
+  assert.deepEqual([...top.querySelectorAll("[type=radio]")].map(i => i.value).length, 12);
+  assert.equal(top.querySelector("a.btn").getAttribute("href"), "/valuations#request", "and without JavaScript the button leads to the form");
+  const lead = new JSDOM(`<main>${await homePage(req("/"), live).main()}</main>`).window.document.querySelector(".hero-home").getAttribute("href");
+  assert.ok(shown(full).length && !shown(full).includes(lead), "not the home that opens the front page");
+  assert.ok(shown(full).every(h => /HE-R0(01|10)$/.test(h)), "nor a lodging house, a café or one abroad");
   live.DB.raw.prepare("UPDATE listings SET published = 0").run();
   const none = await page(live);
-  assert.equal(none.querySelector(".ph"), null);
-  assert.equal(none.textContent.replace(/\s+/g, " "), full.textContent.replace(/\s+/g, " "));
+  assert.deepEqual([shown(none), none.querySelectorAll(".chapter").length], [[], full.querySelectorAll(".chapter").length]);
   t.mock.method(console, "error", () => {});
-  assert.equal((await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })).querySelector(".ph"), null);
+  assert.deepEqual(shown(await page({ ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } })), []);
+});
+
+test("the median at the end of /sell is the one of the table in /valuations", () => {
+  const [sell, valuations] = ["/sell", "/valuations"].map(path => doc(PAGES.find(p => p.path === path)));
+  const row = [...valuations.querySelectorAll("table:has(#t-median) tbody tr")].find(r => r.textContent.startsWith("3-bedroom house"));
+  assert.ok(sell.querySelector(".closing").textContent.includes(row.querySelector("td").textContent));
 });
 
 test("/sell-a-business and /landlords name what we sell and let today, and say nothing without any or without D1", async t => {

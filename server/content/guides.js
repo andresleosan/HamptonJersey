@@ -21,11 +21,11 @@ const GUIDES = {
 // `published` never changes. name: the short one, for the breadcrumbs. first: what people come for, in the first screen, under
 // the title and before the words that explain it.
 const guide = ({ key, name, first, lead, ...entry }) => { const [path, h1] = GUIDES[key], crumbs = [["Home", "/"], ["Guides", "/guides"], [name, path]];
-  return page({ ...entry, path, h1, type: "Article", updated, signed: "top", note: notAdvice, crumbs,
+  return page({ ...entry, path, h1, type: "Article", updated, signed: "top", note: notAdvice, crumbs, chapters: true,
     opening: `<div class="sea">${crumbsNav(crumbs)}
 <header class="page-head answers"><h1>${phrases(h1)}</h1>
 <div class="first">${first}</div>
-<div class="say"><p class="lead">${lead}</p>${byline(updated, "Sources checked")}</div></header></div>`,
+<div class="words"><p class="lead">${lead}</p>${byline(updated, "Sources checked")}</div></header></div>`,
     more: Object.values(GUIDES).filter(g => g[0] !== path).map(g => g.slice(0, 3)) }); };
 // A table of words to compare: on a phone its columns stay side by side, under the name of each row (site/content.css).
 const pairs = table => `<div class="pairs">${table}</div>`;
@@ -128,6 +128,7 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First home", "A
       answer: "In Jersey, a freehold or flying freehold home changes hands by a contract passed before the Royal Court, which sits for property on Friday afternoons. The contract is then kept in the Public Registry. The registry does not certify who owns what, so your lawyer checks the title and is responsible for it.",
       body: `<p>You cannot present the contract yourself: a qualified lawyer has to do it (${src("registry", "Public Registry")}). You can attend, or appoint someone to stand in for you. You normally get a set of keys on the day, but the seller often has until around midday on the Saturday to move out (${src("mourantSale", "Mourant")}). The Friday sitting is described by ${src("chambers", "Chambers")}.</p>` },
     { id: "first-time", h2: "What help do first-time buyers get in Jersey?", toc: "First-time buyers",
+      figures: [["£350,000", "with no stamp duty, for a first-time buyer who qualifies."]],
       answer: "First-time buyers pay no stamp duty on the first £350,000 and 1% from there to £600,000. The relief shrinks between £600,000 and £700,000 and stops above that. You must live in the home, and neither you nor your spouse or civil partner can ever have owned one, in Jersey or anywhere else.",
       body: `${table("t-ftb", "Who can claim the first-time buyer rate", ["When", "Status needed"], [["Until 31 December 2026", "“Entitled” in the words of the law, unless granted on grounds of wealth, or buying jointly with a spouse or civil partner who has that status"], ["From 1 January 2027", "Permanent Entitled, Entitled (unless granted on economic or social grounds) or Licensed, or buying jointly with a spouse or civil partner who has one of them"]])}
 <p>The 2027 rule is in the ${src("finance2027", "Finance (2027 Budget) Law")}, which the States Assembly has adopted. The official ${src("ltt", "rates page")} still showed the 2026 rule when we checked it, so ask your lawyer to confirm the position on the day you buy.</p>
@@ -176,8 +177,13 @@ export const landlordRules = guide({
 <p>The index changes through the year, so look it up at ${src("rpi", "Statistics Jersey")} on the day you write the notice. A tenant who disagrees has two months and two weeks from receiving it to apply to the Rent Tribunal (${src("tenancyGuide", "official guide")}).</p>` },
     { id: "before", h2: "What must be in place before a tenant moves in?", toc: "Before they move in",
       answer: "You need the licence, an electrical report, a gas inspection if there is a supply, smoke alarms and a condition report. The agreement must be in writing, and the tenant must have at least one working day to read it before signing. Check the tenant's registration card before they move in.",
-      body: `${list(["An electrical report (EICR), valid for five years, with a copy for a new tenant when they move in.", "An annual gas inspection by a Gas Safe registered engineer.", "A smoke alarm on every storey, and a carbon monoxide alarm in each habitable room where fuel is burned.", "A condition report, completed at or before the start of the tenancy, with two signed copies for the tenant.", "A copy of the licence and written details of how to raise a complaint, given within 28 days of signing.", "A signed copy of the tenancy agreement for the tenant. Fees that are not in it cannot be charged."])}
-<p>The Government publishes a model tenancy agreement you can use. Sources: ${src("licence", "Rented Dwellings Licence")}, ${src("tenancyGuide", "official guide")} and ${src("landlordCards", "landlords and registration cards")}. See also ${link("/guides/jersey-housing-qualifications", "who can rent Qualified or Registered housing")}.</p>` },
+      items: [["An electrical report (EICR)", "Valid for five years, with a copy for a new tenant when they move in."],
+        ["An annual gas inspection", "By a Gas Safe registered engineer."],
+        ["Alarms", "A smoke alarm on every storey, and a carbon monoxide alarm in each habitable room where fuel is burned."],
+        ["A condition report", "Completed at or before the start of the tenancy, with two signed copies for the tenant."],
+        ["A copy of the licence", "And written details of how to raise a complaint, given within 28 days of signing."],
+        ["The tenancy agreement", "A signed copy for the tenant. Fees that are not in it cannot be charged."]],
+      body: `<p>The Government publishes a model tenancy agreement you can use. Sources: ${src("licence", "Rented Dwellings Licence")}, ${src("tenancyGuide", "official guide")} and ${src("landlordCards", "landlords and registration cards")}. See also ${link("/guides/jersey-housing-qualifications", "who can rent Qualified or Registered housing")}.</p>` },
     { id: "deposits", h2: "How are tenancy deposits protected in Jersey?", toc: "Deposits",
       answer: "A deposit for a self-contained home must be placed with MyDeposits Jersey, the only approved scheme, within 30 days of the tenant paying it. A landlord who does not do so can be fined up to £10,000. The deposit is typically one month's rent. You must also give the tenant a receipt.",
       body: `<p>At the end, either side can apply for the money. If both agree, the scheme pays out within five working days, and it has a free service for disputes. You cannot deduct anything for fair wear and tear. Sources: ${src("deposits", "deposit protection")}, ${src("arrange", "arranging accommodation")} for the usual amount and ${src("tenantRights", "tenant and landlord rights")} for the receipt.</p>` },
@@ -206,7 +212,7 @@ export const guidesIndex = { ...index, html: `<div class="sea">${crumbsNav(index
 <ul class="guides land">${Object.values(GUIDES).map(([path, h1, text, figure, means]) =>
     `<li id="${path.split("/").pop()}"><p class="figure"><b class="num">${figure}</b> <span>${means}</span></p>
 <div><h2><a href="${path}">${phrases(h1)}</a></h2><p>${text}</p></div></li>`).join("\n")}</ul>
-<form class="try-duty sea" action="${buying.path}#calculator"><h2 class="heading">Stamp duty calculator</h2>
+<form class="try-duty land" action="${buying.path}#calculator"><h2 class="heading">Stamp duty calculator</h2>
 <label class="duty-price"><span>Price of the home</span><input name="price" type="text" inputmode="numeric" maxlength="11" autocomplete="off"></label>
 <button class="btn">Work it out</button></form>
 ${closing({ h2: "Thinking of selling?", text: "We have written down how a sale works in Jersey, what it costs and how long it takes.",

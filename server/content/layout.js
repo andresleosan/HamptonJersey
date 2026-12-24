@@ -9,6 +9,7 @@ export const PHONE = "01534 727582", TEL = "tel:+441534727582";
 // OWNERS: the form for owners, for a valuation, a sale or a letting.
 export const OWNERS = "/valuations#request", REGISTER = "/register";
 export const FORM_SCRIPT = '<script type="module" data-shell src="/form-page.js"></script>';
+const CHAPTERS_SCRIPT = '<script type="module" data-shell src="/chapters.js"></script>';
 export const FOR_SALE = "/properties/for-sale", TO_RENT = "/properties/to-rent", BUSINESSES = "/properties/commercial";
 
 export const longDate = iso => new Date(`${iso}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
@@ -73,6 +74,26 @@ export const grid = (side, body, cls = "copy") => `<div class="split page-grid l
 ${body}
 </div></div>`;
 
+// ---------- a page in chapters: a bar that stays at the top and, under it, one part after another on land ----------
+// The sea that stays: the parts of the page, on one line, and the one thing to do. site/chapters.js marks the part being read.
+const partsBar = (toc, [href, text]) => `<nav class="parts sea" aria-label="On this page"><ul>${toc.map(([id, t]) => `<li><a href="#${id}">${t}</a></li>`).join("")}</ul>
+<a class="btn" href="${href}">${text}</a></nav>`;
+// The four moulds. Two parts in a row do not use the same one; what each section brings says which it is:
+//   (nothing)  ask     the question in the first third, the answer in the other two; steps, tables and lists go in its body
+//   figures    figure  [["3 months", "what it means"], …]: large, under the question
+//   items      list    [[name, text], …] or [name, …]: in columns across the page, under the answer
+//   say        say     a sentence of ours in italics across the page, on the sea, and beside the answer a photo (its HTML)
+export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo = "" }) => {
+  const kind = figures ? " figure" : items ? " list" : say ? ` say sea${photo ? " with-photo" : ""}` : "";
+  return `<section class="chapter${kind}" id="${id}">
+${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
+<div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
+  figures ? `\n<ul class="figures">${figures.map(([n, text]) => `<li><b class="num" style="--w:${pages.widthOf(n).toFixed(2)}">${n}</b> <span>${text}</span></li>`).join("")}</ul>` : ""}${
+  items ? `\n<ul class="columns" style="--n:${items.length % 3 ? Math.min(items.length, 4) : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
+  photo && `\n${photo}`}
+</section>`;
+};
+
 // lead, actions   under the H1
 // form            a block with a form, beside the heading on a wide screen and right under it on a phone
 // opening         in place of the whole heading, breadcrumbs included: its own <h1>
@@ -86,18 +107,30 @@ ${body}
 // index: false    no list of contents, on a page too short for one; side: what stays beside its text instead
 // aside           [href, text] of the link in the contact box
 // more            other pages to read next: [path, title, text]
+// chapters: true  the page in chapters: the bar in place of the column beside the text, with aside as its button; each section in one of
+//                 the four moulds, see chapter(). feature then comes under the bar, and first: [id, name] is its place in it
 // band            closing() of the page
-export function page({ lead, actions, form, opening, feature = "", sections, sources = [], note, signed, index = true, side = "", aside, more, band, ...entry }) {
+export function page({ lead, actions, form, opening, feature = "", sections, sources = [], note, signed, index = true, side = "", aside, more, band, chapters, first, ...entry }) {
   const { crumbs, h1, updated, published } = entry;
   signed ??= entry.op && "end";
   const heading = `<h1>${phrases(h1)}</h1>\n<p class="lead">${lead}</p>${signed === "top" ? "\n" + byline(updated, "Sources checked") : ""}${actions ? "\n" + buttons(actions) : ""}`;
   const top = opening || (form ? `<div class="with-form sea"><header class="page-head">${crumbsNav(crumbs)}\n${heading}</header>\n${form}</div>`
     : `<div class="sea">${crumbsNav(crumbs)}\n<header class="page-head">${heading}</header></div>`);
-  const cited = sources.length && `<section class="sources" id="sources">
-<h2>Sources</h2>
-${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.${published && published !== updated ? ` <span>First published ${day(published)}.</span>` : ""}</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0].replace(" (PDF)", "&nbsp;(PDF)")}</a></li>`).join("\n")}</ol>
-<p>${note}</p>${signed === "end" ? "\n" + byline(updated, "Sources checked") : ""}
-</section>`;
+  const checked = `${signed === "end" ? "" : `<p class="checked">Checked ${day(updated)}.${published && published !== updated ? ` <span>First published ${day(published)}.</span>` : ""}</p>\n`}<ol>${sources.map(k => `<li id="src-${k}"><a href="${SOURCES[k][1]}">${SOURCES[k][0].replace(" (PDF)", "&nbsp;(PDF)")}</a></li>`).join("\n")}</ol>
+<p>${note}</p>${signed === "end" ? "\n" + byline(updated, "Sources checked") : ""}`;
+  if (chapters) {
+    const toc = [...(first ? [first] : []), ...sections.filter(s => s.id).map(s => [s.id, s.toc || s.h2])];
+    const html = `${top}
+<div class="chapters land">${partsBar(toc, aside)}
+${feature}
+${sections.map(s => s.full || chapter(s)).join("\n")}
+${sources.length ? `<section class="chapter sources" id="sources"><h2 class="heading">Sources</h2>\n<div class="copy">${checked}</div></section>` : ""}
+${more ? `<section class="chapter" aria-labelledby="more-h"><h2 class="heading" id="more-h">More guides</h2><div class="copy">${pages.ledger(more)}</div></section>` : ""}</div>
+${closing(band)}
+${CHAPTERS_SCRIPT}`;
+    return { ...entry, html };
+  }
+  const cited = sources.length && `<section class="sources" id="sources">\n<h2>Sources</h2>\n${checked}\n</section>`;
   // The text in one piece, or in several with a full-width part between two of them.
   const runs = [[]];
   for (const s of sections) s.full ? runs.push(s.full, []) : runs.at(-1).push(`<section id="${s.id}">
@@ -112,8 +145,9 @@ ${runs.map((run, i) => typeof run === "string" ? run : grid((i ? "" : beside) + 
 ${more ? `<section class="cta-band land" aria-labelledby="more-h"><h2 class="title" id="more-h">More guides</h2>${pages.ledger(more)}</section>\n` : ""}${closing(band)}`;
   return { ...entry, html };
 }
-// The end of a page. links: one thing to do, and the phone goes beside it; or two. who: whom you will talk to, from the team.
+// The end of a page, on the sea, with the footer right under it: what we say, a few words and one thing to do. The phone is a step
+// away, in the footer. who: whom you will talk to, from the team, at the size of a person. big: something larger under the words.
 // id: the address of this part, where the page has one for it.
-export const closing = ({ id, h2, text, links, who = [] }) => `<section class="cta-band land"${id ? ` id="${id}"` : ""} aria-labelledby="next-h"><h2 class="title" id="next-h">${phrases(h2)}</h2>
-<div>${!who.length ? "" : `<div class="who">${who.map(name => team.find(t => t.name === name)).map(t =>
-  `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>`}<p class="lead">${text}</p>${buttons(links, links.length > 1 ? "" : `<a class="phone-lg num" href="${TEL}">${PHONE}</a>`)}</div></section>`;
+export const closing = ({ id, h2, text, links, who = [], big = "" }) => `<section class="closing sea${who.length ? " with-who" : ""}"${id ? ` id="${id}"` : ""} aria-labelledby="next-h"><h2 class="voice" id="next-h">${phrases(h2)}</h2>
+${big}<div class="closing-say"><p class="lead">${text}</p>${buttons(links)}</div>${!who.length ? "" : `
+<div class="who">${who.map(name => team.find(t => t.name === name)).map(t => `<div class="face">${pages.portrait(t)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div>`}</section>`;

@@ -2,6 +2,7 @@
 // Jersey law or the market carries its source.
 import { page, people, crumbsNav, buttons, table, bar, steps, list, link, src, onOffer, FORM_SCRIPT, PHONE, TEL, OWNERS, FOR_SALE, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
+import team from "../team.cjs";
 import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
 
@@ -48,33 +49,35 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
     links: [[TEL, `Call ${PHONE}`], ["/contact", "Find our office"]] },
 });
 
-// A page that shows something of today's listings, drawn in place of its mark when the page is served. Without any, or without
-// D1, the page says the same without it.
-const withToday = (entry, place, draw) => ({ ...entry, today: PUB => entry.html.replace(place, () => draw(PUB)) });
+// A page that shows something of today's listings, drawn in place of its marks when the page is served. Without any, or without
+// D1, the page says the same without it. draws: [[mark, PUB => HTML], …].
+const withToday = (entry, ...draws) => ({ ...entry, today: PUB => draws.reduce((html, [mark, draw]) => html.replace(mark, () => draw(PUB)), entry.html) });
 const ON_OFFER = "<!--on offer-->", offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !lib.isSold(p));
+// A home of ours beside what we say, with its name, its parish and its price. Not the one that opens the front page: that photo is its own.
+const PHOTO = "<!--photo-->", HOMES = "<!--homes-->";
+const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
+const homePhoto = p => !p ? "" : `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(pages.coverOf(p), "wide", { alt: "" })}</div>
+<p><b>${lib.esc(p.title)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
 
-// /sell opens with the photo of a home we are selling now, chosen when the page is served; without one the heading does without.
-const PHOTO = "<!--photo-->", ACTIONS = [["/valuations", "Book a free valuation"], [TEL, `Call ${PHONE}`]];
-const homePhoto = PUB => {
-  const p = pages.leadHome(PUB.filter(x => pages.inCategory(x, "sale") && !pages.isTrade(x))), f = p && pages.coverOf(p);
-  return f ? `<div class="ph${f.height > f.width ? " tall" : ""}">${pages.foto(f, "wide", { alt: `${p.title}, a home we are selling now`, first: true })}</div>` : "";
-};
-const sellHeading = ({ h1, crumbs, lead }) => { const name = pages.nameFit(h1);
-  return `<header class="page-head pictured sea ${name.cls}" style="${name.style}">${crumbsNav(crumbs)}<h1>${name.html}</h1>
-${PHOTO}
-<div class="say"><p>${lead}</p>${buttons(ACTIONS)}</div></header>`; };
-// The cover of your home: choosing a parish lights it with CSS alone; site/cover.js writes its name and the home's. Nothing is sent.
-const cover = `<section class="cover-maker lights land" aria-labelledby="cover-h"><div class="cover-ask"><h2 class="heading" id="cover-h">Which parish is your home in?</h2>
-<fieldset class="pick parish-pick"><legend class="sr">Parish</legend>${Object.keys(pages.PARISHES).map(name =>
-  `<label><input type="radio" name="cover-parish" value="${name}" data-p="${pages.slug(name)}"${name === "St Saviour" ? " checked" : ""}><span>${name}</span></label>`).join("")}</fieldset>
-<label class="field" id="cover-field"><span>What is it called?</span><input id="cover-input" type="text" maxlength="40" autocomplete="off" placeholder="Its name, or number and street"></label>
-<p class="hint">See how it would look for sale. This stays on your screen: nothing is sent.</p>
-<a class="btn" href="${OWNERS}">Ask what it could sell for</a></div>
-<div class="cover sea" aria-live="polite"><p class="lead">For sale in <span class="cover-where"><span id="cover-parish">St Saviour</span>, </span>Jersey</p>
-${pages.isla({ pick: true })}
-<div><p class="cover-name" id="cover-name" style="--w:${pages.nameFit("Your home").narrow}">Your home</p>${pages.OSM}</div></div>
-<script type="module" data-shell src="/cover.js"></script></section>`;
-const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="voice" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
+// ---------- /sell opens with the owner's own home: its parish on the island, and its name as large as those of our listings ----------
+// Choosing a parish lights it with CSS alone; site/cover.js writes the name, and takes both to the valuation form. Nothing is sent.
+const at = (n, from, size) => `${((n - from) / size * 100).toFixed(1)}%`; // from the units of the island to a share of its box
+const yourHome = ({ h1, crumbs, lead }) => `<header class="your-home lights sea">${crumbsNav(crumbs)}
+<h1>${h1.replace(" in ", " <br>in ")}</h1>
+<p class="lead">${lead}</p>
+<div class="which" role="radiogroup" aria-labelledby="which-h"><h2 class="voice" id="which-h">Which parish is your home in?</h2>
+<div class="map">${pages.isla({ pick: true })}
+<div class="parish-pick">${Object.entries(pages.PARISHES).map(([name, [x, y]]) =>
+  `<label style="--x:${at(x, -6, 1012)};--y:${at(y, -6, 640)}"><input type="radio" name="parish" value="${name}" data-p="${pages.slug(name)}"><span>${name.replace(" ", "&nbsp;")}</span></label>`).join("")}</div></div></div>
+<div class="home-name"><label for="home-name">What is it called? <span>Type its name, or number and street.</span></label>
+<input id="home-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Your home" style="--w:${pages.widthOf("Your home").toFixed(2)}"></div>
+<div class="home-go"><p class="lead" aria-live="polite">For sale in <span id="home-parish">Jersey</span></p>
+<a class="btn" href="${OWNERS}">Ask for a free valuation</a></div>
+<script type="module" data-shell src="/cover.js"></script></header>`;
+
+const face = (name, say) => { const t = team.find(x => x.name === name); return `<article class="face">${pages.portrait(t)}<div><h3>${name}</h3><p class="role">${t.role}</p><p>${say}</p>
+<p class="num"><a href="tel:+44${(t.phone || t.office).replace(/\D/g, "").slice(1)}">${t.phone || t.office}</a></p></div></article>`; };
+const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="heading" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
 <div class="body prose"><p class="lead">The contract of sale is passed before the Royal Court of Jersey, which sits for property on Friday afternoons. Buyer and seller attend in person or appoint someone to act for them. The sale is not certain until that moment. The contract is then recorded in the Public Registry.</p>
 <p>A qualified lawyer has to present the contract (${src("registry", "Public Registry")}). The Friday sitting is described in the ${src("chambers", "Chambers real estate guide")}.</p>
 <p>By custom, you hand over a set of keys when the contract is passed, but you often have until around midday on the Saturday to move out. You are usually paid on the second working day after it is passed (${src("mourantSale", "Mourant")}). Ask your lawyer to confirm both, above all if you are buying another home with the money.</p></div></div></section>`;
@@ -86,19 +89,22 @@ const sellEntry = {
   h1: "Sell your home in Jersey",
   summary: "How a home is sold in Jersey: the steps, who pays what, how long it takes and what happens at the Royal Court.",
   crumbs: [["Home", "/"], ["Sell", "/sell"]],
-  lead: "We sell homes across Jersey, Channel Islands. We value yours free of charge, advertise it with photographs and full details, and show buyers round. You deal with one small family team, from the first viewing to completion.",
+  lead: "We value your home free of charge, advertise it with photographs and full details, and show buyers round from Monday to Saturday.",
 };
-export const sell = withToday(page({ ...sellEntry, signed: "end",
-  opening: sellHeading(sellEntry),
-  feature: people("hampton", "What will Hampton Estates do for you?", `<p>Beyond the valuation and the advert, we show your home from Monday to Saturday, in person or by live video. Video helps when a buyer is moving to Jersey and cannot travel yet.</p>
-<p>People also register with us what they are looking for, so tell us early if you are thinking of selling.</p>
-<p>See ${link(FOR_SALE, "the homes we are selling now")}.</p>`) + "\n" + cover,
+export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true,
+  opening: yourHome(sellEntry),
+  aside: ["/valuations", "Free valuation"],
   sections: [
+    { id: "hampton", h2: "What will we do for you?", toc: "What we do",
+      answer: "Beyond the valuation and the advert, we show your home in person or by live video, which helps when a buyer is moving to Jersey and cannot travel yet. People tell us what they are looking for before it comes up. If you are thinking of selling, tell us early.",
+      body: `<div class="faces">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
+<p class="proof">The ${src("agents", "Government of Jersey's list of estate agents")} has us as Hampton Estates.</p>` },
     { id: "process", h2: "How does selling a house in Jersey work?", toc: "How it works",
       answer: "Six steps take you from an asking price to handing over the keys. The last one is what makes Jersey different: a freehold or flying freehold sale completes when the contract is passed before the Royal Court, and nothing is certain until then. A share transfer sale completes without the court.",
       body: `${steps(["We value your home, and you agree an asking price with us.", "You appoint a Jersey lawyer and gather your paperwork before the home is advertised.", "We advertise the home and show buyers round.", "You compare offers: how each buyer will pay, and whether they have a home to sell first.", "You accept one. The buyer's lawyer, lender and surveyor do their checks.", "Your lawyer passes the contract before the Royal Court, or you sign the share transfer, and you hand over the keys."])}
 <div class="binding"><p class="heading">Accepting an offer does not bind either side.</p>
 <p>Jersey has no equivalent of the English exchange of contracts between an accepted offer and completion (${src("consultation", "consultation paper, October 2026")}). Some buyers and sellers sign a pre-sale agreement in the meantime. It is optional, so ask your lawyer whether it would help you.</p></div>` },
+    { h2: "", full: HOMES },
     { id: "royal-court", h2: "What happens at the Royal Court when you sell?", toc: "Royal Court", full: friday },
     { id: "costs", h2: "What does it cost to sell a house in Jersey?", toc: "Costs",
       answer: "A seller in Jersey normally pays an estate agent and a lawyer. Ask for both fees in writing before you commit. The buyer pays the stamp duty. If you have a mortgage, it is repaid from the sale price before the balance reaches you.",
@@ -110,24 +116,28 @@ export const sell = withToday(page({ ...sellEntry, signed: "end",
         ["Stamp duty or land transaction tax", "Buyer", `Set by law. See ${link("/guides/buying-property-in-jersey#stamp-duty", "the 2026 bands")}`],
         ["Survey and buyer's searches", "Buyer", "Set by the surveyor and by each office"]])}
 <p>Source for the lawyer, mortgage, rates and stamp duty lines: ${src("mourantSale", "Mourant")}, a Jersey law firm.</p>` },
-    { id: "time", h2: "How long does it take to sell a house in Jersey?", toc: "How long",
-      answer: "The Government of Jersey says only that a sale may take weeks or months. What decides it is the buyer's finance, whether other sales have to happen first, and what the searches and survey turn up. Having your paperwork ready before you advertise saves you one avoidable wait.",
-      body: `<p>No one can promise you a date. Those three causes of delay are the ones the Government names in its ${src("consultation", "consultation paper, October 2026")}.</p>` },
+    { id: "time", h2: "How long does it take to sell a house in Jersey?", toc: "How long", say: "No one can promise you a date.", photo: PHOTO,
+      answer: "Weeks or months, according to the Government of Jersey. It depends on the buyer's finance, whether other sales have to happen first, and what the searches and survey turn up. Having your paperwork ready before you advertise saves you one avoidable wait.",
+      body: `<p>Source: ${src("consultation", "consultation paper, October 2026")}.</p>` },
     { id: "tenure", h2: "Freehold, flying freehold or share transfer: what changes for a seller?", toc: "Ownership",
       answer: "Freehold and flying freehold homes are sold by a contract passed before the Royal Court. With share transfer, you sell shares in the company that owns the building, and those shares carry the right to live in the home. That sale has its own legal process and does not go through the court.",
       body: `<p>If you are not sure which you have, your lawyer can tell you from the papers you signed when you bought. Our buying guide sets ${link("/guides/buying-property-in-jersey#tenure", "the three forms of ownership")} side by side.</p>` },
     { id: "paperwork", h2: "What paperwork should a seller prepare?", toc: "Paperwork",
-      answer: "Gather what a careful buyer will ask about: planning history, past building work, boundaries, rights of way, drainage and any service charges. Sellers of homes are also expected to complete the Standard Seller Questionnaire, introduced in 2019. Your lawyer will send it to you, and it pays to answer it early.",
-      body: `<p>Answer it with care. A Jersey home is normally sold in the state it is in on the day of the contract, but a buyer can rely on what you wrote in the questionnaire (${src("mourantSale", "Mourant")}).</p>` },
+      answer: "Gather the six things below, which a careful buyer will ask about. Sellers of homes are also expected to complete the Standard Seller Questionnaire, introduced in 2019. Your lawyer will send it to you, and it pays to answer it early.",
+      body: `<p>Answer it with care. A Jersey home is normally sold in the state it is in on the day of the contract, but a buyer can rely on what you wrote in the questionnaire (${src("mourantSale", "Mourant")}).</p>`,
+      items: ["Planning history", "Past building work", "Boundaries", "Rights of way", "Drainage", "Any service charges"] },
     { id: "tenant", h2: "Can you sell a house in Jersey with a tenant in it?", toc: "With a tenant",
+      figures: [["3 months", "notice, at least, to end a periodic tenancy because you are selling"], ["6 months", "if the tenancy has lasted five years or more"]],
       answer: "Yes, and the rented dwelling licence passes to the new owner with the property. If you want it empty, selling is a valid reason to end a periodic tenancy, with at least three months' notice, or six if the tenancy has lasted five years or more. It does not apply during an initial fixed term.",
       body: `<p>The change of owner has to be reported within 28 days (${src("licence", "Rented Dwellings Licence")}). Notice periods are in the ${src("tenancyGuide", "official tenancy guide")} and in our summary of ${link("/guides/jersey-landlord-rules", "Jersey landlord rules")}.</p>` },
   ],
-  sources: ["consultation", "mourantSale", "registry", "chambers", "licence", "tenancyGuide"], note: notAdvice,
-  aside: ["/valuations", "Free valuation"],
-  band: { h2: "Start with a free valuation", text: "We will tell you what your home could sell for and answer your questions about the next step.",
-    links: [[OWNERS, "Tell us about your home"]] },
-}), PHOTO, homePhoto);
+  sources: ["agents", "consultation", "mourantSale", "registry", "chambers", "licence", "tenancyGuide", "prices"], note: notAdvice,
+  band: { h2: "The median 3-bedroom house in Jersey sold for £709,000.",
+    big: '<p class="and-yours"><span style="--w:5.05">And yours?</span></p>',
+    text: `That was in the third quarter of 2026 (${src("prices", "Statistics Jersey")}). We will tell you what yours could sell for.`,
+    links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See the other sizes"]] },
+}), [PHOTO, PUB => homePhoto(homesNow(PUB, "sale")[2])], [HOMES, PUB => { const [one, two] = homesNow(PUB, "sale");
+  return !one ? "" : `<section class="showing" aria-label="Homes we are selling now">${homePhoto(one)}${homePhoto(two)}</section>`; }]);
 
 export const landlords = withToday(page({
   path: "/landlords", type: "Service", service: "Residential lettings", updated,
@@ -163,7 +173,7 @@ ${ON_OFFER}` },
   aside: [OWNERS, "Tell us about it"],
   band: { id: "talk", h2: "Talk to us about your property", text: "We will suggest a rent, free of charge, and tell you what to put in place first.",
     who: ["Joshua Franco"], links: [[OWNERS, "Tell us about your property"]] },
-}), ON_OFFER, PUB => { const homes = offered(PUB, "rent"); return homes.length ? `<h3 class="label">Letting now</h3>\n${onOffer(homes)}` : ""; });
+}), [ON_OFFER, PUB => { const homes = offered(PUB, "rent"); return homes.length ? `<h3 class="label">Letting now</h3>\n${onOffer(homes)}` : ""; }]);
 
 export const sellABusiness = withToday(page({
   path: "/sell-a-business", type: "Service", service: "Sale of businesses and commercial premises", updated,
@@ -203,6 +213,6 @@ export const sellABusiness = withToday(page({
   aside: [BUSINESSES, "Businesses for sale"],
   band: { h2: "Talk to us before you advertise", text: "Call and ask for either of us. Advice and valuations are free.",
     who: ["Gilberto Franco", "Joshua Franco"], links: [[TEL, `Call ${PHONE}`], ["/contact", "Find our office"]] },
-}), ON_OFFER, PUB => { const homes = offered(PUB, "business"); return homes.length ? `<section class="split now land" id="now" aria-labelledby="now-h"><div class="side"><h2 class="heading" id="now-h">Businesses we are selling now</h2></div>
+}), [ON_OFFER, PUB => { const homes = offered(PUB, "business"); return homes.length ? `<section class="split now land" id="now" aria-labelledby="now-h"><div class="side"><h2 class="heading" id="now-h">Businesses we are selling now</h2></div>
 <div class="body">${onOffer(homes)}
-<p>${link(BUSINESSES, "Businesses for sale in Jersey, with photos")}</p></div></section>` : ""; });
+<p>${link(BUSINESSES, "Businesses for sale in Jersey, with photos")}</p></div></section>` : ""; }]);
