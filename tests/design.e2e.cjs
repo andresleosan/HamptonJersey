@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const BASE = process.env.BASE || 'http://localhost:8788/';
 const SHOTS = process.argv[2];
 const cases = (process.env.DESIGN_CASES || 'home,navigation,catalog,detail,aux').split(',');
-const photos = Array.from({length: 17}, (_, i) => ({src: `/media/DESIGN${i}`, thumb: `/media/DESIGN${i}?thumb`, alt: `Room ${i + 1}`}));
+const photos = Array.from({length: 17}, (_, i) => ({src: `/media/DESIGN${i}`, thumb: `/media/DESIGN${i}?thumb`, alt: `Room ${i + 1}`, ...(i === 5 ? {width: 4000, height: 3000} : {})})); // the sixth has more to see when enlarged
 const listing = (i = 0) => ({id: `HE-R${String(i + 1).padStart(3, '0')}`, title: i ? `Jersey home ${i + 1}` : '2 bedroom flat - Bottom of Wellington Road',
   region: 'jersey', place: 'St Saviour', parish: 'St Saviour', operation: 'sale', use: 'residential', status: 'For Sale', beds: 2, baths: 1,
   type: 'Two-bedroom flat', salePrice: 779000, currency: 'GBP', image: photos[0].src, thumb: photos[0].thumb,
@@ -173,10 +173,10 @@ async function shot(page, name, width) {
           await note('Photo 2 of 17');
         }
         // Among the text: the shape of each photo, twelve at most, and the rest in the viewer.
-        assert.equal(await page.locator('.body figure').count(), 12);
-        assert.ok(await page.locator('.body figure').evaluateAll(els => els.every(el => { const r = el.getBoundingClientRect(); return Math.abs(r.width / r.height - getComputedStyle(el).getPropertyValue('--r')) < .02; })), 'whole photos');
+        assert.equal(await page.locator('.listing figure').count(), 12);
+        assert.ok(await page.locator('.listing figure').evaluateAll(els => els.every(el => { const r = el.getBoundingClientRect(); return Math.abs(r.width / r.height - getComputedStyle(el).getPropertyValue('--r')) < .02; })), 'whole photos');
         // The viewer: all of them, or one; keys, a far jump, and back to the photo it was opened from.
-        await page.click('.all-photos [data-all]');
+        await page.click('.after [data-all]');
         assert.equal(await page.textContent('#lb-count'), '17 photos'); assert.equal(await page.locator('.lb-all img').count(), 17);
         await shot(page, 'viewer-all', width);
         await page.click('.lb-all [data-photo="8"]'); assert.equal(await page.textContent('#lb-count'), '9 of 17'); await settled('.lb-stage', 8);
@@ -187,10 +187,14 @@ async function shot(page, name, width) {
         const close = async () => { await page.evaluate(() => { window.closed = new Promise(done => document.querySelector('#lightbox').addEventListener('close', () => done(true), {once: true})); });
           await page.keyboard.press('Escape'); await page.evaluate(() => window.closed); };
         await close();
-        assert.ok(await page.evaluate(() => document.activeElement.matches('.all-photos [data-all]')), 'the focus goes back to what opened it');
+        assert.ok(await page.evaluate(() => document.activeElement.matches('.after [data-all]')), 'the focus goes back to what opened it');
         await note('Photo 9 of 17'); await settled('#stage', 8);
         await page.focus('.body [data-photo="5"]'); await page.keyboard.press('Enter');
         assert.equal(await page.textContent('#lb-count'), '6 of 17');
+        // Enlarged from the keyboard, the arrows go over the photo; Escape gives the whole photo back before it closes anything.
+        await page.locator('[data-lb=zoom]').waitFor(); await page.keyboard.press('Enter'); await page.locator('.lb-stage .zoom').waitFor();
+        await page.keyboard.press('ArrowRight'); assert.equal(await page.textContent('#lb-count'), '6 of 17'); assert.equal(await page.textContent('[data-lb=zoom]'), 'Reduce');
+        await page.keyboard.press('Escape'); await page.locator('.lb-stage .zoom').waitFor({state: 'detached'}); assert.ok(await page.$eval('#lightbox', el => el.open));
         await page.keyboard.press('ArrowRight'); assert.equal(await page.textContent('#lb-count'), '7 of 17');
         await page.keyboard.press('ArrowLeft'); await page.keyboard.press('ArrowLeft'); assert.equal(await page.textContent('#lb-count'), '5 of 17');
         await close();
@@ -214,6 +218,11 @@ async function shot(page, name, width) {
         assert.deepEqual([await page.inputValue('#c-price'), await page.textContent('#r-month'), await page.textContent('#r-say')], ['£500,000', '£2,106', '£2,106 a month']);
         // On a phone the price and the button stay at hand until the booking comes up, and come back after it.
         if (width === 390) {
+          // On a short screen the price under the name is whole over the bar, which says it only once that one has gone by.
+          await page.setViewportSize({width, height: 664}); await page.evaluate(() => scrollTo(0, 0));
+          assert.ok(await page.evaluate(() => document.querySelector('.summary-data .price').getBoundingClientRect().bottom <= document.querySelector('.mbar').getBoundingClientRect().top), 'the bar does not cut the price');
+          const said = want => page.waitForFunction(want => getComputedStyle(document.querySelector('.mbar .price')).visibility === want, want, {timeout: 3000});
+          await said('hidden'); await page.evaluate(() => scrollTo(0, 1200)); await said('visible'); await page.setViewportSize({width, height: 844});
           const bar = () => page.$eval('.mbar .btn', el => getComputedStyle(el).visibility);
           for (const [to, want] of [['0', 'visible'], ["document.querySelector('#detail-book').getBoundingClientRect().top + scrollY", 'hidden'], ['document.documentElement.scrollHeight', 'hidden'], ['0', 'visible']]) {
             await page.evaluate(to => scrollTo(0, eval(to)), to);

@@ -96,7 +96,7 @@
 /* one thing large, to be read from afar, and the rest behind it */
 .first .price { font-size: var(--size-heading); font-weight: var(--weight-name); line-height: 1.1; letter-spacing: -.03em; }
 .first p + p { margin-top: 4px; }
-.listing .note { grid-column: 1 / -1; font-weight: 400; font-size: var(--size-hint); line-height: 1.45; }
+.listing .note { grid-column: 1 / -1; margin-top: 3px; font-weight: 400; font-size: var(--size-hint); line-height: 1.45; }
 .listing .agent-mini { margin-bottom: 6px; }
 .ways-in { display: flex; flex-wrap: wrap; gap: 0 24px; font-weight: 500; }
 .ways-in a { display: inline-flex; align-items: center; min-height: var(--hit); }
