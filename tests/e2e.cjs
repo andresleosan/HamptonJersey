@@ -192,7 +192,7 @@ async function publicSite(browser) {
   await page.keyboard.press("Escape"); await page.evaluate(() => window.galleryClosed);
   await page.click(".stage-nav.next");
   await page.waitForFunction(() => document.querySelector("#stage-note").textContent.includes("Photo 2 of 2"));
-  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2 · Kitchen/, "with the photo's caption");
+  assert.match(await page.textContent("#stage-note"), /Photo 2 of 2/);
   await page.click("#tab-tour");
   assert.equal(await page.locator("#stage iframe").count(), 0);
   await page.getByRole("button", {name: "Load Matterport tour"}).click();

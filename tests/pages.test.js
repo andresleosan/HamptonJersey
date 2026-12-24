@@ -108,7 +108,7 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   assert.deepEqual([list.left, list.w.location.search], [true, ""], "a new tab opens the category's page");
 
   const home = await open("/p/HE-R001"), photo = home.$(".stage-frame:nth-child(2) img"), h1 = home.$("h1");
-  assert.equal(home.$("#stage-note span").textContent, 'Photo 2 of 3 · Room <1> & "x"', "open on the chosen cover, with its caption");
+  assert.equal(home.$("#stage-note span").textContent, 'Photo 2 of 3', "open on the chosen cover");
   await home.answer();
   assert.deepEqual(home.errors, []);
   assert.ok(photo === home.$(".stage-frame:nth-child(2) img") && h1 === home.$("h1"));
@@ -195,7 +195,7 @@ test("alt text: a file name, a default or the bare title gives way to the title 
   const alts = [ "Cover image", "Property photograph", "Foto 01", "IMG 5086 Edited-cleaned", "Home", "", "Kitchen", "Garden and Terrace-cleaned", "Image of the harbour"];
   const [p] = pages.publicProps([listing(1, {title: "Home", photos: alts.map((alt, i) => ({...photo(i), alt}))})]);
   assert.deepEqual(p.photos.map(f => f.alt), [1, 2, 3, 4, 5, 6].map(n => `Home, photo ${n}`).concat("Kitchen", "Garden and Terrace", "Image of the harbour"));
-  assert.deepEqual([pages.photoNote(p, 0), pages.photoNote(p, 6)], ["Photo 1 of 9", "Photo 7 of 9 · Kitchen"], "only a caption that says something is shown");
+  assert.deepEqual([pages.photoNote(p, 0), pages.photoNote(p, 6)], ["Photo 1 of 9", "Photo 7 of 9"]);
 });
 
 test("a section of a listing stays on it; a home page section or a form asked for there still goes home", async () => {

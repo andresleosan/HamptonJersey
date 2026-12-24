@@ -269,8 +269,8 @@ const notFoundHtml = () => `<section class="wrap lost"><h1>This property is no l
       <li><a href="/valuations"><b>Free valuation</b><span>For sellers and landlords</span></a></li>
       <li><a href="/contact"><b>Contact the office</b><span class="num">${OFFICE}</span></a></li></ul></section>`;
 const coverIndex = p => Math.max(0, p.photos.findIndex(f => f.src === p.image)); // open on the chosen cover
-// "Photo 2 of 11 · Kitchen": the photo's own caption, when it says something. A single photo has only that.
-const photoNote = ({photos}, i) => [photos.length > 1 && `Photo ${i + 1} of ${photos.length}`, photos[i]?.caption].filter(Boolean).join(" · ");
+// Without the photo's caption until every published one is in English (HE-R1196's are in Spanish). To show them: revert this commit.
+const photoNote = ({photos}, i) => photos.length > 1 ? `Photo ${i + 1} of ${photos.length}` : "";
 // The Photos view: the stage, its note and the thumbnails, open on photo idx.
 function photoView(p, idx) {
   const photos = p.photos.length ? p.photos : [{src: p.image, alt: p.title}], many = photos.length > 1;
