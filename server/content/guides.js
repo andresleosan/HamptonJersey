@@ -196,7 +196,7 @@ export const landlordRules = guide({
 
 const guides = [qualifications, buying, landlordRules];
 const index = {
-  path: "/guides", type: "CollectionPage", updated: "2026-12-23", parts: guides.map(g => [g.h1, g.path]),
+  path: "/guides", type: "CollectionPage", updated, parts: guides.map(g => [g.h1, g.path]),
   title: "Jersey Property Guides | Hampton Estates Jersey",
   description: "Plain guides to buying, renting and letting property in Jersey, Channel Islands, published by a St Helier family agency and linked to official sources.",
   h1: "Jersey property guides",

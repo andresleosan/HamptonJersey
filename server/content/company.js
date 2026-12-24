@@ -3,7 +3,7 @@ import team from "../team.cjs";
 import { page, link, src, crumbsNav, buttons, withToday, homesNow, homePhoto, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, REGISTER } from "./layout.js";
 import pages from "../../site/pages.js";
 
-const updated = "2026-12-23";
+const updated = "2026-12-24";
 const EMAIL = link("mailto:francopropertiesjersey@gmail.com", "francopropertiesjersey<wbr>@gmail.com"); // on a narrow phone it breaks before the @
 const phone = (label, n) => `<a href="tel:+44${n.replace(/\D/g, "").slice(1)}">${label} ${n}</a>`;
 // "About / Hampton Estates Jersey": the first word on a line of its own and, in a narrow column, the last one too (.wide).
