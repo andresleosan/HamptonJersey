@@ -160,9 +160,6 @@
 .steps li { counter-increment: step; display: grid; grid-template-columns: 2em minmax(0, 1fr); padding: 14px 0 16px; border-top: 1px solid var(--rule); font-size: var(--size-title); font-weight: 500; line-height: 1.18; letter-spacing: -.018em; text-wrap: pretty; }
 .steps li:last-child { border-bottom: 1px solid var(--rule); }
 .steps li::before { content: counter(step); color: var(--here); }
-/* the same three or more steps beside two portraits, smaller */
-.people .steps { width: 100%; margin: 0; }
-.people .steps li { font-size: var(--size-text); font-weight: 400; letter-spacing: 0; line-height: 1.4; padding: 11px 0 12px; }
 .binding { max-width: 34em; margin-top: var(--s2); }
 .copy .binding p:first-child { max-width: none; margin: 0; }
 
@@ -193,6 +190,7 @@
 .parts.quiet .btn { visibility: hidden; } /* while the one it repeats is in sight */
 .parts .btn { flex: none; width: auto; min-height: 44px; padding: 4px 18px 5px; font-size: var(--size-data); }
 .chapter { display: grid; grid-template-columns: var(--third) minmax(0, 1fr); align-content: start; margin-inline: var(--m); padding: var(--s1) 0 var(--s3); border-top: 1px solid var(--rule); scroll-margin-top: var(--bar); }
+@media (scripting: none) { .parts { position: static; } .parts ul { flex-wrap: wrap; overflow: visible; mask: none; } } /* a list that scrolls sideways brings WebKit down without JavaScript */
 .parts + .chapter { border-top: 0; padding-top: var(--s2); }
 .chapter .phrase { display: inline; } /* the third is too narrow to break only at a colon */
 .chapter > .heading { grid-column: 1; font-size: calc(var(--size-heading) * .93); align-self: first baseline; padding-right: var(--s1); }
@@ -222,6 +220,7 @@
 .voiced .shown { grid-area: photo; }
 .voiced:not(.with-photo) { padding-bottom: var(--s2); }
 .voiced:not(:has(.shown)) { grid-template: "voice voice" auto "head text" auto / minmax(0, 1fr) minmax(0, 2fr); }
+@media (min-width: 900px) { .voiced:not(:has(.shown)) > .copy { padding-left: var(--s2); } }
 /* a home of ours beside what we say: its photo, its name, where it is and its price */
 .shown { display: flex; flex-direction: column; text-decoration: none; }
 .shown .ph { flex: 1; aspect-ratio: 3 / 2; }

@@ -44,17 +44,6 @@ export const buttons = (links, more = "") => `<div class="btns">${links.map(([hr
 export const phrases = title => (title.includes(": ") ? title.split(/(?<=:) /).map(t => `<span class="phrase">${t}</span>`).join(" ") : title)
   .replace("Hampton Estates", '<span class="ours">$&</span>');
 
-const BIOS = {
-  "Gilberto Franco": "Founded Hampton Estates in 1982 and has guided generations of Jersey families through buying, selling and letting.",
-  "Joshua Franco": "Handles day-to-day sales and lettings, from first viewing to completion. Your first call for viewings, offers and rental enquiries.",
-};
-const phone = (label, n) => `<a href="tel:+44${n.replace(/\D/g, "").slice(1)}">${label} ${n}</a>`;
-// The family, beside a heading and a few words.
-export const people = (id, h2, say = "") => `<section class="people land" id="${id}" aria-labelledby="${id}-h"><div class="people-say"><h2 class="heading" id="${id}-h">${phrases(h2)}</h2>${say}</div>
-${team.map(t => `<article class="person">${pages.portrait(t)}
-<h3>${t.name}</h3><p class="role">${t.role}</p><p>${BIOS[t.name] || ""}</p>
-<div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("\n")}</section>`;
-
 // toc: [id, name] of each part. The current one is marked by the browser itself where it knows how. On a phone it is one line
 // that opens; on a wide screen, always open, beside the text (site/content.css).
 export const contents = toc => `<nav class="toc" aria-labelledby="toc-h"><h2 id="toc-h">On this page</h2><details><summary>On this page${pages.icono("down")}</summary><ul>${

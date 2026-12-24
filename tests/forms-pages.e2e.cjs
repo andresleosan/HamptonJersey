@@ -53,20 +53,22 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       const top = await form.locator("[name=address]").evaluate(e => e.getBoundingClientRect().bottom);
       assert.ok(top < 844, `the first field is in view at ${width}: ${top}`);
       await page.waitForFunction(() => !document.querySelector(".owner-form button").disabled);
-      await form.getByRole("button", { name: "Send request" }).focus(); await page.keyboard.press("Enter");
-      assert.equal(await page.evaluate(() => document.activeElement.name), "address", "the first missing answer gets the focus");
-      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter a valid telephone number", "Enter a valid email address"]);
+      await form.getByRole("button", { name: "Ask for a free valuation" }).focus(); await page.keyboard.press("Enter");
+      assert.ok(await page.evaluate(() => { const l = document.activeElement, r = l.getBoundingClientRect(); return l.matches(".form-errors") && r.top >= 0 && r.bottom <= innerHeight; }), "the list is seen and has the focus");
+      assert.deepEqual(await form.locator(".form-errors li").allTextContents(), ["Enter the property address", "Choose to sell or let", "Enter your name", "Enter your email address", "Enter your phone number"]);
       await page.shot("valuations-errors");
       const email = `Owner-${width}@example.test`;
+      await page.keyboard.press("Tab"); await page.keyboard.press("Enter"); // its first link
+      assert.equal(await page.evaluate(() => document.activeElement.name), "address");
       await page.keyboard.type("12 Example Road, St Helier"); await page.keyboard.press("Tab");
       await page.keyboard.press("Space"); await page.keyboard.press("Tab"); // Sell, the first of the two
       await page.keyboard.type("Keyboard Owner"); await page.keyboard.press("Tab");
-      await page.keyboard.type("07700 900123"); await page.keyboard.press("Tab");
       await page.keyboard.type(email); await page.keyboard.press("Tab");
+      await page.keyboard.type("07700 900123"); await page.keyboard.press("Tab");
       assert.equal(await form.locator(".form-errors").textContent(), "", "every answered field left the list");
       assert.equal(await page.evaluate(() => document.activeElement.name), "valuation_requested"); await page.keyboard.press("Tab");
       await page.keyboard.press("Tab");
-      assert.equal(await page.evaluate(() => document.activeElement.textContent), "Send request");
+      assert.equal(await page.evaluate(() => document.activeElement.textContent), "Ask for a free valuation");
       await page.shot("valuations-filled");
       const answer = page.waitForResponse(r => r.url().endsWith("/api/owner-requests"));
       await page.keyboard.press("Enter"); assert.equal((await answer).status(), 201);
@@ -122,15 +124,15 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       assert.deepEqual([await page.locator("h1").textContent(), await book.locator("[name=date]:checked, [name=time]:checked").count()], ["Contact Hampton Estates Jersey", 0]);
       await book.locator(".ts").scrollIntoViewIfNeeded(); await page.waitForFunction(() => window.widget);
       assert.equal(await page.evaluate(() => window.widgetSize), width === 320 ? "compact" : "normal"); assert.ok(await fits(page));
-      await book.getByRole("button", { name: "Request viewing" }).click();
-      assert.deepEqual(await book.locator(".form-errors li").allTextContents(), ["Choose a day", "Enter your name", "Enter a valid email address"]);
-      assert.equal(await page.evaluate(() => document.activeElement.name), "date"); await page.shot("viewing-errors");
+      await book.getByRole("button", { name: "Request appointment" }).click();
+      assert.deepEqual(await book.locator(".form-errors li").allTextContents(), ["Choose a day", "Enter your name", "Enter your email address"]);
+      assert.ok(await page.evaluate(() => document.activeElement.matches(".form-errors"))); await page.shot("viewing-errors");
       if (width === 1280) {
         await book.locator("[name=date]:not(:disabled) + span").first().click(); await book.locator("[name=time]:not(:disabled) + span").first().click();
         await book.locator("[name=name]").fill("Viewer"); await book.locator("[name=email]").fill("viewer@example.test");
         await page.shot("viewing");
         const booked = page.waitForResponse(r => r.url().endsWith("/api/viewings"));
-        await book.getByRole("button", { name: "Request viewing" }).click(); assert.equal((await booked).status(), 201);
+        await book.getByRole("button", { name: "Request appointment" }).click(); assert.equal((await booked).status(), 201);
         const [v] = sql("SELECT v.id FROM viewing_requests v JOIN events e ON e.entity_type='viewing' AND e.entity_id=CAST(v.id AS TEXT) AND e.type='viewing.requested' WHERE v.email='viewer@example.test'");
         // Where the team reads the three.
         const { signSession, COOKIE } = await import("../server/auth.js");
@@ -157,14 +159,19 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
     // The requests closed: the page says so, with the phone.
     const closed = await open(1280);
     await closed.route("**/api/owner-requests/availability", route => route.fulfill({ json: { available: false } }));
-    await closed.goto(BASE + "valuations"); await closed.getByText("Online requests are not available yet.").waitFor();
+    await closed.goto(BASE + "valuations"); await closed.getByText("Please call us on 01534 727582 and we will take the details of your property.").waitFor();
     assert.equal(await closed.locator("main form").count(), 0); await closed.shot("valuations-closed");
-    // The API does not answer, and the anti-spam key is missing.
+    // The API does not answer: the form keeps what is written and sending says so. And the anti-spam key does not come: another try.
     const down = await open(1280);
     await down.route("**/api/owner-requests/availability", route => route.abort());
-    await down.goto(BASE + "valuations"); await down.getByText("We cannot check availability right now.").waitFor();
+    await down.goto(BASE + "valuations"); await down.waitForFunction(() => !document.querySelector(".owner-form button").disabled);
+    await down.fill("[name=address]", "12 Example Road"); await down.click("[name=operation][value=sale] + span"); await down.fill("[name=name]", "Owner"); await down.fill("[name=phone]", "07700 900123"); await down.fill("[name=email]", "o@example.test");
+    await down.click(".owner-form button[type=submit]"); await down.getByText("We could not send it. Your answers are still here").waitFor();
+    assert.equal(await down.inputValue("[name=address]"), "12 Example Road"); await down.shot("valuations-down");
     await down.unroute("**/api/owner-requests/availability"); await down.route("**/api/config", route => route.abort());
-    await down.goto(BASE + "valuations"); await down.getByText("We can’t take your details online right now.").waitFor();
+    await down.goto(BASE + "valuations"); await down.getByRole("button", { name: "Try again" }).waitFor();
+    await down.unroute("**/api/config"); await down.fill("[name=name]", "Kept"); await down.getByRole("button", { name: "Try again" }).click();
+    await down.waitForFunction(() => !document.querySelector(".owner-form button[type=submit]").disabled); assert.equal(await down.inputValue("[name=name]"), "Kept");
     console.log("forms on their own pages: old addresses, keyboard, the island, D1, panel, no JavaScript, 1280/390/320 PASS");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });

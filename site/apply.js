@@ -598,8 +598,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     busy = true; const done = sending(next);
     let r, data;
     try {
-      r = await fetch("/api/applicants", { method: "POST", headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...toBody(a), turnstile: token }) });
+      r = await postForm("/api/applicants", { ...toBody(a), turnstile: token });
       data = await r.json().catch(() => ({}));
     } catch { data = null; }
     busy = false;

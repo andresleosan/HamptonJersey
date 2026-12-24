@@ -450,6 +450,10 @@ const sidePage = h => import(h === "#/demand" ? "/demand.js" : "/owner.js").then
 // from then on it shows and hides the button. Never on previews: they use the production database (C12).
 const chatBtn = $(".chat-btn");
 let chatMod = null, showChat = () => {};
+// On a listing on a phone the button is in the bar, beside the price, and nothing floats over the page; elsewhere, in its corner.
+const phone = matchMedia("(max-width: 899px)"), placeChat = () => { const bar = phone.matches && $(".mbar");
+  bar ? bar.lastElementChild.before(chatBtn) : chatBtn.parentElement !== document.body && document.body.append(chatBtn); };
+phone.addEventListener("change", placeChat);
 function bootChat(on) {
   if (location.hostname.endsWith(".pages.dev")) return;
   const opts = {btn: chatBtn, chatOn: on, tsKey: TS_KEY, tsReady, hidden: () => !!SIDE_PAGES[location.hash],
@@ -496,6 +500,7 @@ const route = () => {
   if (m || location.pathname.startsWith("/p/")) drew = detail(m?.[1]);
   else if (location.pathname === "/properties") { filter = catalogFilter(location.search, PUB.length > FEW_MAX, MAX); drew = properties(); }
   else { document.title = TITLES.home; if (served || !$("#portfolio")) drew = home(); }
+  placeChat();
   if (!drew) return; // the server's page: the browser already put it at its #section, and the visitor may have moved since
   const at = location.pathname === "/" ? HOME_SECTIONS.includes(sec) && $("#" + sec) : sec && document.getElementById(sec);
   at ? at.scrollIntoView() : first || scrollTo({top: 0, behavior: "instant"});
