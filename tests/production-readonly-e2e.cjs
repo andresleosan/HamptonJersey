@@ -60,7 +60,7 @@ if (require.main === module) (async () => {
           await choose('bedrooms_min','2');await form.locator('button[type=submit]').click();
           await choose('parking_spaces','unknown');await choose('pets','dog');
           assert.equal(await form.locator('[data-pets-mandatory]').isVisible(),true,'declared pets are essential');
-          assert.equal(await form.locator('[aria-label="Pets must-have"]').count(),0,'pet priority cannot be downgraded');
+          assert.equal(await form.locator('[aria-label="Pets must-have"], [data-must=pets]').count(),0,'pet priority cannot be downgraded');
         }
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true,
           `no horizontal overflow at ${width}px`);

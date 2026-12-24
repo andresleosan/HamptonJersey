@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { JSDOM } from "jsdom";
 import { PAGES } from "../../server/content/index.js";
+import pages from "../../site/pages.js";
 import { makeEnv, seedListing, seedMedia } from "./helpers.mjs";
 import { sitemapResponse } from "../../server/seo.js";
 import { SOURCES } from "../../server/content/sources.js";
@@ -123,6 +124,8 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
     if (u.pathname !== p.path) linked.add(u.pathname);
   }
+  // The alerts are offered only while they are open: the home page, the catalogue and the registration ask first.
+  if (pages.homeHtml({ PUB: [], TEAM: [], savedSearches: true }).includes('href="/alerts"')) linked.add("/alerts");
   for (const p of PAGES) assert.ok(linked.has(p.path), `nothing links to ${p.path}`);
 });
 
