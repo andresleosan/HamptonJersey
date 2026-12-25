@@ -569,6 +569,8 @@ test("those sold or let stay in sight but are not counted, and each kind has one
   assert.deepEqual(kinds(all).slice(0, 3), ["Homes for sale1", "Homes to rent0", "Businesses for sale1"]);
   assert.equal(front.querySelector('.lit [href="/properties#grouville"]'), null, "nothing to be had there: not lit");
   assert.ok(front.querySelector('.parishes a[href="/p/HE-R003"]'), "and still on the list");
+  const none = catalog(raw.filter(p => p.id !== "HE-R004"), {op: "business"});
+  assert.deepEqual(ids(none, "#grid .card").filter(id => id === "HE-R005"), ["HE-R005"], "premises to rent, once, though there is no business for sale");
   assert.equal(catalog(raw, {op: "sale"}).querySelector("#count").textContent, "1 property and 1 sold");
   assert.equal(catalog(raw, {op: "rent"}).querySelector("#count").textContent, "1 property, let");
 });

@@ -288,7 +288,7 @@ test('an optional answer of one choice can be taken back; a required one cannot'
 
 test('from a page of homes to rent the first questions come answered, but never over what the person chose', () => onPage(({ $, main, draw, pick, at }) => {
   const hash = main.ownerDocument.defaultView.location, chosen = () => ['search_category', 'operation'].map(n => $(`[name=${n}]:checked`)?.value);
-  for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#business', ['commercial', undefined]], ['#parishes', [undefined, undefined]]]) {
+  for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#business', ['commercial', undefined]], ['#parishes', [undefined, undefined]], ['#constructor', [undefined, undefined]]]) {
     hash.hash = from; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); assert.deepEqual([chosen(), at()], [want, 0], from);
   }
   hash.hash = ''; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); pick('search_category', 'commercial'); pick('operation', 'buy');

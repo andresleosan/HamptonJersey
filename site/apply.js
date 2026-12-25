@@ -671,7 +671,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     if (el.dataset.must!=='children') el.checked=saved.a.requirement_priorities.values[el.dataset.must]==='must';
   });
   // From a page of homes to rent, for sale or of businesses, the first questions come answered (pages.js, registerFor); never over an answer of theirs.
-  const [category, operation] = { rent: ["residential", "rent"], sale: ["residential", "buy"], business: ["commercial"] }[window.location.hash.slice(1)] ?? [];
+  const [category, operation] = { __proto__: null, rent: ["residential", "rent"], sale: ["residential", "buy"], business: ["commercial"] }[window.location.hash.slice(1)] ?? [];
   if (category && !form.querySelector(":is([name=search_category], [name=operation]):checked"))
     form.querySelectorAll(`[name=search_category][value=${category}]${operation ? `, [name=operation][value=${operation}]` : ""}`).forEach(el => { el.checked = true; });
   sync(); area = whereNow(); sayArea();

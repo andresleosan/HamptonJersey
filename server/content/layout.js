@@ -61,7 +61,7 @@ export const withToday = (entry, ...draws) => ({ ...entry, today: PUB => draws.r
 export const offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !lib.isSold(p));
 // A home of ours beside what we say, with its name, its parish and its price. Not the one that opens the front page: that photo is its own.
 export const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
-// Its name as it is painted: the dash of "Coffee Shop Opportunity - King Street" stays at the end of its line.
+// Its name as it is painted: "Coffee Shop Opportunity, King Street".
 export const nameOf = p => pages.titled(p.title);
 export const homePhoto = (p, f = pages.coverOf(p)) => `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(f, "wide", { alt: "" })}</div>
 <p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
