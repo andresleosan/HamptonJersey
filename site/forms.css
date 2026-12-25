@@ -304,7 +304,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .registering .page-head .lead, .apply-said { grid-area: 2 / 2; padding-left: 0; }
 }
 @media (max-width: 349px) { .opts.n3:not(.big) { --n: 1; } }
-@media (max-width: 374px) { .faces { grid-template-columns: 1fr 1fr; } .faces .agent-mini { flex-direction: column; align-items: flex-start; } .opts input[type=checkbox] + span { gap: var(--t1); padding-inline: var(--t1); } .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .when:empty { min-height: 356px; background-size: calc(100% / 4 - var(--t1)) 76px; } }
+@media (max-width: 374px) { .faces { grid-template-columns: 1fr 1fr; } .faces .agent-mini { flex-direction: column; align-items: flex-start; } .opts { gap: var(--t0); } .opts input[type=checkbox] + span { gap: var(--t1); padding-inline: var(--t1); } .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .agents:has(> .hint) { min-height: 170px; } .tour > .when:empty { min-height: 348px; background-size: calc(100% / 4 - var(--t0)) 76px; } }
 @media (max-width: 259px) { .slot, .step .opts:not(.n6) { grid-template-columns: minmax(0, 1fr); } .step .opts > label { grid-column: auto; } .opts.n6 { --n: 2; } .apply-actions .btn { padding-inline: var(--t1); } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- chat (chat.js draws it): the whole screen on a phone; from 600 px, a box in the corner of a page that goes on ---------- */
