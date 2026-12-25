@@ -64,7 +64,7 @@ function render(options) {
   if (!options.length) return;
   app.append(el("ul", { className: "homes" }, ...options.map(o => {
     // A home no longer offered: the server sends nothing of it.
-    if (!o.listing) return el("li", { className: "home" }, el("p", { className: "facts", textContent: "This home is no longer available." }));
+    if (!o.listing) return el("li", { className: "home" }, el("p", { className: "facts", textContent: "One of the homes we chose for you is no longer available." }));
     const l = o.listing, item = el("li", { className: "home" });
     item.setAttribute("aria-labelledby", `h${o.match_id}`);
     // A photo withdrawn or changed since the page loaded is refused by the server: it just disappears.
@@ -85,7 +85,7 @@ function render(options) {
 // VIS-13: the client's viewings and their answer (each a POST with the time shown; reading changes nothing). Absent while
 // the reminders are switched off (the server answers 404) or when there is no viewing.
 const ACTIONS = [["confirm", "I'll be there"], ["reschedule", "Ask for another time"], ["cancel", "Cancel this viewing"]];
-const SAID = { confirm: "Thank you. You confirmed you will attend.", reschedule: "Thank you. We will contact you to agree another time; "
+const SAID = { confirm: "Thank you. See you there.", reschedule: "Thank you. We will contact you to agree another time; "
   + "until then this viewing stays as it is.", cancel: "This viewing is cancelled." };
 const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/(\d) /, "$1\u00a0");
 function renderViewings(section, viewings, said) {
@@ -106,8 +106,8 @@ function renderViewings(section, viewings, said) {
       };
       const shown = ACTIONS.filter(([a]) => !(a === "confirm" && (v.status !== "confirmed" || v.confirmed)) && !(a === "reschedule" && v.reschedule_requested));
       return el("li", { className: "home" }, el("h3", { textContent: v.title || "Viewing" }),
-        el("p", { className: "facts", textContent: [v.location, `${day(v.date)} at ${v.time}`, v.kind].filter(Boolean).join(", ") }),
-        el("p", { textContent: v.status === "confirmed" ? (v.confirmed ? "Confirmed. You said you will attend." : "Confirmed.") : "Waiting for confirmation." }),
+        el("p", { className: "facts", textContent: [v.location, `${day(v.date)} at ${v.time}`, v.kind?.replace(/^./, c => c.toLowerCase())].filter(Boolean).join(", ") }),
+        el("p", { textContent: v.status === "confirmed" ? (v.confirmed ? "Confirmed. You said you will be there." : "Confirmed.") : "Waiting for confirmation." }),
         v.reschedule_requested && el("p", { textContent: "You asked for another time: we will contact you." }),
         el("div", { className: "opts" }, ...shown.map(([a, text]) => { const b = el("button", { className: "btn", type: "button", textContent: text });
           b.addEventListener("click", () => act(a, b)); return b; })), alert);

@@ -130,6 +130,7 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (/^(https:|mailto:|tel:\+44(1534727582|7797718199)$)/.test(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
     const u = new URL(href, SITE);
+    if (/^\/register#(rent|sale|business)$/.test(href)) u.hash = ""; // not a place on the page: what they come from, for its first question (site/apply.js)
     if (href === "/properties?region=international") continue; // the one kind of the catalogue without a page of its own
     assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
@@ -272,7 +273,7 @@ test("an empty category: 200, its words, the register link and noindex; out of t
   assert.equal(page.status, 200);
   assert.equal(d.querySelector("meta[name=robots]").content, "noindex");
   assert.match(d.querySelector(".empty").textContent, /We have no homes to rent in Jersey on the website today\./);
-  assert.equal(d.querySelector(".empty a").getAttribute("href"), "/register");
+  assert.equal(d.querySelector(".empty a").getAttribute("href"), "/register#rent");
   assert.ok(d.querySelector("#status .copy"), "its guide stays");
   assert.deepEqual(JSON.parse(d.querySelector("script").textContent)["@graph"][0].mainEntity.itemListElement, []);
   assert.ok(!(await map()).includes("/properties/to-rent"), "the shop to let is not a home to rent");

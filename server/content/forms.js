@@ -30,7 +30,7 @@ export const register = formPage({
   form: "apply",
   extra: `<template id="island">${pages.isla({ pick: true })}</template>`,
   after: `<h2 class="heading">After you send it</h2>
-<p>If you are new to us, we start looking straight away. We will be in touch within one working day, and will ask about anything we need to check. The right place may not be on the market yet.</p>
+<p>We will be in touch within one working day, and will ask about anything we need to check. If you have registered before, we will compare this search with your earlier one. The right place may not be on the market yet.</p>
 <p>You can also look through ${link("/properties", "the properties we have now")}.</p>`,
 });
 

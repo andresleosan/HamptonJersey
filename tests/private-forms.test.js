@@ -84,14 +84,18 @@ test("a rental application: the work, and each answer the server refuses, are sa
   assert.equal(beside(p, "work"), "Choose your work situation."); assert.equal(p.w.document.activeElement.name, "work"); assert.equal(p.asked.length, 1, "nothing sent");
   p.$("[name=work][value=employed]").click(); assert.deepEqual(p.says(), []);
   p.press("Add another income"); p.press("Add a referee");
-  p.write("amount-2", "lots"); p.write("ref-name-2", "Synthetic Referee"); // the first row is left empty: it is not sent
+  p.write("amount-2", "lots"); p.write("period-2", "annual"); p.write("ref-name-2", "Synthetic Referee"); // the first row is left empty: it is not sent
   p.$("[name=has-guarantor]").click(); p.write("guarantor-email", "g@example.test"); p.write("dependants", "x");
   await p.send();
   assert.equal(beside(p, "amount-2"), "Enter whole pounds."); assert.equal(beside(p, "ref-email-2"), "Give the referee.");
   assert.equal(beside(p, "guarantor-name"), "Give the guarantor."); assert.equal(beside(p, "dependants"), "Enter a number.");
   assert.equal(p.says().length, 4); assert.equal(p.w.document.activeElement.className, "form-errors"); assert.equal(p.$("[role=alert]").textContent, "");
   assert.deepEqual(p.asked.at(-1).sent.answers.references, [{kind: "landlord", name: "Synthetic Referee", email: ""}]);
+  assert.deepEqual(p.asked.at(-1).sent.answers.incomes.map(i => i.period), ["monthly", "annual"], "with no amount, no period is asked for");
   p.write("amount-2", "200"); assert.equal(p.says().length, 3);
+  // How often it is paid is never supposed: a year's pay would go in as a month's.
+  p.write("period-2", ""); answer = [400, {fields: {income_1: "Choose how often it is paid."}}]; await p.send();
+  assert.equal(p.asked.at(-1).sent.answers.incomes[1].period, ""); assert.equal(beside(p, "period-2"), "Choose how often it is paid.");
   answer = [400, {fields: {incomes: "Add from 1 to 4 incomes."}}]; await p.send(); // about no field in particular
   assert.equal(p.$("[role=alert]").textContent, "Add from 1 to 4 incomes.");
 });

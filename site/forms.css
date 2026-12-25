@@ -102,11 +102,8 @@ fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hi
 .with-form > :not(.ask) { grid-column: 1; }
 .with-form > .page-head { display: flex; flex-direction: column; gap: var(--t3); padding: 0; }
 .with-form .page-head > * { padding-inline: var(--m) var(--s1); }
-.with-form h1, .form-page h1 { font-size: var(--size-side, 2.5rem); font-weight: var(--weight-name); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
-/* /#/owners: nothing to keep beside the form, so the heading goes over it (and without content.css, which has the size of the others) */
-.with-form:not(:has(.asked)) { display: block; }
-.with-form:not(:has(.asked)) .page-head { padding-block: var(--s2); }
-.with-form:not(:has(.asked)) .ask { padding-left: var(--m); }
+.with-form h1:first-child { padding-top: var(--t3); } /* /#/owners, with no way back over it */
+.with-form h1, .form-page h1 { font-size: var(--size-side, clamp(2.5rem, 3.9vw, 5.25rem)); /* its own without content.css: /#/owners */ font-weight: var(--weight-name); line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
 .ask { grid-area: 1 / 2 / span 3; padding: var(--s2) var(--m) var(--s2) var(--s2); }
 .ask > h2 { margin-bottom: var(--t1); }
 .ask > .before.hint { margin-top: var(--t1); }
@@ -128,7 +125,7 @@ fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hi
 .home-name input, .named-home b { view-transition-name: home-name; } /* the name goes from one page to the other */
 /* after sending, or with nothing that can be booked, nothing over it asks for the details again */
 :is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before), .viewing:has([data-closed=all]) .before { display: none; }
-#detail-book .body > .viewing-title { margin-bottom: var(--t2); } #detail-book .body > .before { margin-bottom: var(--t4); }
+:is(#detail-book, #detail-ask) .body > .viewing-title { margin-bottom: var(--t2); } #detail-book .body > .before { margin-bottom: var(--t4); }
 #detail-book:has(.confirm) .viewing-title { display: none; } /* the thanks is the title */
 
 /* ---------- viewing (home of the block: #detail-book on a listing, /contact) ---------- */

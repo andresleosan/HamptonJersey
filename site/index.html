@@ -460,7 +460,7 @@ addEventListener("click", e => {
 const HOME_SECTIONS = ["portfolio", "team"];
 // Drawn by the browser over the home page, each from its own module, fetched only when it opens. The other forms have
 // pages of their own (moved(), at the top); /#/owners is the valuation page's form without the valuation chosen.
-const SIDE_PAGES = {"#/demand": (m, root) => m.renderDemand(root), "#/owners": (m, root) => m.renderOwner(root, {tsKey: TS_KEY, tsReady})};
+const SIDE_PAGES = {"#/demand": (m, root) => m.renderDemand(root), "#/owners": (m, root) => m.renderOwner(root, {tsKey: TS_KEY, tsReady, TEAM})};
 const sidePage = h => import(h === "#/demand" ? "/demand.js" : "/owner.js").then(m => { if (location.hash !== h) return; clearTourGate(); clearTourGate = () => {}; claim(); SIDE_PAGES[h](m, $("#app")); scrollTo({top: 0, behavior: "instant"}); })
   .catch(() => {
     if (location.hash !== h) return;

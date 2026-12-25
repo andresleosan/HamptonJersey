@@ -286,6 +286,15 @@ test('an optional answer of one choice can be taken back; a required one cannot'
   for (const b of main.querySelectorAll('[data-clear]')) assert.doesNotMatch(document.getElementById(b.closest('fieldset').getAttribute('aria-labelledby')).textContent, /Clear/, 'the name of the group is the question alone');
 }));
 
+test('from a page of homes to rent the first questions come answered, but never over what the person chose', () => onPage(({ $, main, draw, pick, at }) => {
+  const hash = main.ownerDocument.defaultView.location, chosen = () => ['search_category', 'operation'].map(n => $(`[name=${n}]:checked`)?.value);
+  for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#business', ['commercial', undefined]], ['#parishes', [undefined, undefined]]]) {
+    hash.hash = from; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); assert.deepEqual([chosen(), at()], [want, 0], from);
+  }
+  hash.hash = ''; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); pick('search_category', 'commercial'); pick('operation', 'buy');
+  hash.hash = '#rent'; draw(); assert.deepEqual(chosen(), ['commercial', 'buy']);
+}));
+
 test('on a phone the sentence is cut by whole ideas, and the rest is a press away', () => onPage(({ $, main, draw, pick, next, type }) => {
   const page = main.ownerDocument.createElement('article'); page.innerHTML = '<div class="page-head"><div></div></div>'; main.replaceWith(page); page.append(main);
   draw(); const voice = page.querySelector('.voice'), more = page.querySelector('.apply-said > button'), seen = () => [...voice.childNodes].filter(n => !n.classList?.contains('cut')).map(n => n.textContent).join('');

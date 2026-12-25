@@ -94,6 +94,8 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
   assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
   assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
+  const inLine = (...homes) => home(homes.map((o, i) => listing(i + 1, {parish: "Trinity", ...o}))).querySelector(".parishes .short").textContent, let_ = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
+  assert.deepEqual([inLine({}, {}, let_), inLine(let_, let_), inLine({}, {}, {...let_, status: "Let"})], ["2 for sale, 1 to rent", "2 to rent", "3 properties, from £600,000"], "whoever wants to rent sees that there is one");
   assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
   assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
@@ -545,9 +547,9 @@ test("three other homes close every listing: around its price or, short of three
 
 test("the only one of its kind says so and offers the register, never homes of another kind", () => {
   const near = [2, 3, 4].map(i => listing(i)), rent = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
-  for (const [o, say] of [[rent, "home to rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey"], [{use: "commercial"}, "business for sale"]]) {
+  for (const [o, say, asked] of [[rent, "home to rent", "#rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey", ""], [{use: "commercial"}, "business for sale", "#business"]]) {
     const d = drawListing(o, near);
-    assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .lead")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today. Register your search and we will look for another.`, "/register"]);
+    assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .lead")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today. Register your search and we will look for another.`, `/register${asked}`]);
     assert.deepEqual([d.querySelector(".own-home"), texts(d, ".only-one .owner a")], [null, ["Ask for a free valuation"]], "and the owner's line goes with it");
   }
   assert.equal(drawListing({status: "Sold"}).querySelector(".only-one"), null, "but not of one that is gone");

@@ -233,8 +233,11 @@
 .own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: pretty; }
 .similar + .own-home { padding-top: 0; }
 /* the only one of its kind: the agency says so, and asks for the visitor's own under it */
-.only-one { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: first baseline; gap: var(--s1) 0; padding: var(--s2) var(--m); }
-@media (min-width: 900px) { .only-one { padding-inline: 0; } .only-one > :first-child { padding-left: var(--m); } .only-one > :last-child { padding-inline: var(--s2) var(--m); } } /* the axes of the page */
+/* the ending of the other pages (.closing, in content.css, which is not loaded here): the sentence, what to do under it, and the address small */
+.only-one { display: grid; gap: var(--s1); padding: var(--s3) var(--m) var(--s2); }
+.only-one .voice { font-size: clamp(2.75rem, min(7vw, 13.5svh), 10rem); line-height: 1.14; letter-spacing: -.02em; }
+.only-one > div { max-width: 46em; }
+body:has(.only-one) .foot .office { font-size: min(var(--size-voice), calc((100vw - 2 * var(--m)) / 5.82)); }
 .only-one .btn { margin-top: calc(var(--t0) + var(--t2)); }
 .only-one .owner { margin-top: calc(var(--t0) + var(--t2)); font-size: var(--size-data); }
 :is(.only-one .owner, .own-home) a { white-space: nowrap; padding-block: calc(var(--t0) + var(--t1)); color: var(--fg); font-weight: 500; }
@@ -242,6 +245,10 @@
 .viewing:has(.this-home) > .side { padding-top: 0; }
 .viewing .stay:has(.this-home) { top: 0; }
 .this-home .ph { aspect-ratio: 3 / 2; margin: 0 calc(-1 * var(--s1)) calc(var(--t0) + var(--t2)) calc(-1 * var(--m)); }
+/* a home with no viewings to book: the agent again, beside how to reach them */
+#detail-ask .person { display: grid; grid-template-columns: 240px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--s1); margin-top: var(--t4); }
+#detail-ask .portrait { grid-row: 1 / -1; width: 100%; } #detail-ask h3 { margin-top: 0; }
+#detail-ask .body > p + p { margin-top: var(--t3); }
 .this-home .price { margin-top: calc(var(--t0) / 2); font-size: var(--size-title); letter-spacing: -.02em; line-height: 1.2; }
 .viewing:has(.this-home) .viewing-home { display: none; }
 /* no word left alone on its line */
@@ -336,7 +343,8 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .listing .again { margin-top: calc(-1 * (var(--t0) + var(--t1))); }
   .chapter, .after { padding: calc(var(--t2) + var(--t3)) var(--m); }
   .after { padding-top: var(--t3); }
-  .only-here, .details, .calc, .only-one { grid-template-columns: minmax(0, 1fr); }
+  .only-one { padding-top: var(--s2); }
+  .only-here, .details, .calc { grid-template-columns: minmax(0, 1fr); }
   .only-here p { padding: calc(var(--t2) + var(--t3)) var(--m); }
   .details { row-gap: var(--t3); padding-block: calc(var(--t2) + var(--t3)); }
   .listing:has(.fold) + .details { border-top: 0; padding-top: 0; } /* the line that closes the calculator is enough */
@@ -383,6 +391,8 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .agent-mini { flex-direction: row; align-items: flex-end; margin: 0; }
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .facts:has(> :not(.beside)) + .who { margin-top: var(--t3); }
   .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .reach-us a { align-items: flex-end; } /* on the last line of who it is */
+  .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .who:has(> .hint) { display: grid; grid-template: 1fr auto / auto minmax(0, 1fr); }
+  .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .who:has(> .hint) > .agent-mini { grid-row: 1 / span 2; }
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .again { margin-top: var(--t2); }
   .listing .agent-mini { flex-direction: column; align-items: flex-start; gap: calc(var(--t0) + var(--t1)); }
   .listing .portrait { width: 148px; }
@@ -395,7 +405,6 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .viewing .stay:has(.this-home) { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: var(--t2) var(--s2); align-items: center; }
   .viewing .stay > * { grid-column: 2; }
   .viewing .stay > .this-home { grid-area: 1 / 1 / span 2; grid-template-columns: 148px minmax(0, 1fr); }
-  .only-one { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 0 var(--s2); }
   .lb-top { gap: 0 var(--t3); } .lb-home { gap: var(--t2); } .lb-top p { gap: 0 calc(var(--t0) + var(--t1)); }
 }
 @media (min-width: 600px) and (max-width: 899px) and (orientation: portrait) { /* from edge to edge, the arrows under it */
@@ -433,10 +442,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .sheet figcaption { padding: calc(var(--t0) / 2) 0 0 var(--t1); }
   .sheet figure:first-child figcaption, .sheet figcaption { font-size: .8125rem; }
 }
-@media (max-width: 899px) { /* the agent again, beside how to reach them */
-  #detail-ask .person { display: grid; grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--s1); }
-  #detail-ask .portrait { grid-row: 1 / -1; width: 100%; } #detail-ask h3 { margin-top: 0; }
-}
+@media (max-width: 899px) { #detail-ask .person { grid-template-columns: 148px minmax(0, 1fr); } }
 @media (max-width: 599px) { /* the address needs the whole width */
   #detail-ask .person { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
   #detail-ask .portrait { grid-row: 1 / span 2; } #detail-ask .phones { grid-column: 1 / -1; }

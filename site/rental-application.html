@@ -175,7 +175,7 @@ if (location.hash) history.replaceState(null, "", location.pathname);
 const GONE = "This link is not available. Please call us on 01534\u00a0727582.";
 const ENDED = "Your session has ended. Open the link from your message again to get a new code.";
 const WORK = [["employed", "Employed"], ["self_employed", "Self-employed"], ["not_working", "Not working"], ["retired", "Retired"], ["student", "Student"]];
-const PERIOD = [["monthly", "A month"], ["weekly", "A week"], ["annual", "A year"]];
+const PERIOD = [["", "Choose one"], ["monthly", "A month"], ["weekly", "A week"], ["annual", "A year"]];
 const BASIS = [["gross", "Before tax (gross)"], ["net", "After tax (net)"]];
 const CURRENCY = [["GBP", "Pounds (GBP)"], ["other", "Another currency"]];
 const REFEREE = [["landlord", "Current or last landlord"], ["employer", "Employer"], ["personal", "Personal"]];
@@ -267,7 +267,8 @@ const incomeRow = n => {
   return { node: el("div", { className: "grid" }, field(`Income ${n}: amount in whole pounds`, amount, "Leave it empty if you prefer to discuss it."),
     field("How often", period), field("Before or after tax", basis), field("Currency", currency)),
     value: () => { const a = amount.value.replace(/[,\s£]/g, ""); return { amount: a === "" ? null : /^\d+$/.test(a) ? Number(a) : a,
-      period: period.value, basis: basis.value, currency: currency.value }; }, slips: () => [amount] };
+      period: period.value || (a === "" ? "monthly" : ""), basis: basis.value, currency: currency.value }; }, // no amount, no period to ask for
+    slips: () => [amount.value.trim() && !period.value ? period : amount] };
 };
 // The server says a name and an email are wrong together: those left empty or, with both written, the email.
 const blank = (name, email) => { const empty = [name, email].filter(c => !c.value.trim()); return empty.length ? empty : [email]; };

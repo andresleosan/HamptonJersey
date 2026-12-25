@@ -30,7 +30,7 @@ export const forSale = page({
       body: `<p>Bands from the ${src("ltt", "Government of Jersey rates page")}; the examples are our own arithmetic and leave out fixed charges. The full table is in our ${link("/guides/buying-property-in-jersey", "guide to buying property in Jersey")}.</p>` },
   ],
   sources: ["housing", "ltt"], note: notAdvice,
-  aside: [REGISTER, "Register your search"],
+  aside: [`${REGISTER}#sale`, "Register your search"],
   band: { h2: "Selling a home of your own?", text: "We will tell you what it could sell for, free of charge.", links: [["/valuations", "Ask for a free valuation"], ["/sell", "How selling works"]] },
 });
 
@@ -72,7 +72,7 @@ export const toRent = page({
   introOne: "Would you like to see it? We show homes Monday to Saturday, in person or by live video.",
   sections: [
     { id: "status", toc: "Your status", h2: "Which homes can you rent with your status?",
-      figures: [["9 in 10", "homes in Jersey are Qualified, which four of the six statuses can rent"], ["1 in 10", "is Registered, which every status can rent"]],
+      figures: [["9 in 10", "homes in Jersey are Qualified, and four of the six statuses can rent them"], ["1 in 10", "is Registered, and every status can rent it"]],
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Check the category of the home before you book a viewing.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. If you have a partner with a different status, read ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications explained")}.</p>` },
     { id: "apply", toc: "How to apply", h2: "What will you need to apply for a rental in Jersey?",
@@ -86,6 +86,6 @@ export const toRent = page({
       body: `<p>Not sure the advert is ours? Call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
   ],
   sources: ["housing", "tenancyGuide", "arrange", "landlordCards", "deposits"], note: notAdvice,
-  aside: [REGISTER, "Register your search"],
+  aside: [`${REGISTER}#rent`, "Register your search"],
   band: { h2: "Do you own a home to let?", text: "We will suggest a rent for it.", links: [[OWNERS, "Ask for a free valuation"], ["/landlords", "How letting works"]] },
 });

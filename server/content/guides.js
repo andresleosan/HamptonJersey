@@ -12,7 +12,7 @@ const GUIDES = {
     "For newcomers and first-time tenants: the six residential statuses, the two categories of home, and what each status lets you rent or buy.",
     "10&nbsp;years", "in Jersey without a break, and you can usually buy any home."],
   buying: ["/guides/buying-property-in-jersey", "Buying property in Jersey: the steps and the costs",
-    "For buyers: the steps from offer to keys, a stamp duty calculator, and the first-time buyer changes due on 1 January 2027.",
+    "For buyers: the steps from checking your status to collecting the keys, a stamp duty calculator, and the first-time buyer changes due on 1 January 2027.",
     "£8,000", "of stamp duty on a £500,000 home to live in."],
   landlords: ["/guides/jersey-landlord-rules", "Jersey landlord rules in 2026",
     "For owners who let one home or several: the licence, the tenancy law in force since 15 April 2026, notice, rent increases and deposits.",
@@ -81,7 +81,7 @@ export const qualifications = withToday(guide({
       answer: "On your own, you can rent one Registered home and you must live in it as your main home. You can also rent a Qualified home jointly with an eligible partner who has Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status. Standard status works the same way for renting alone.",
       body: `<p>An eligible partner is a spouse, a civil partner, or someone you have been in a similar relationship with for at least two years (${src("housing", "housing guidance")}).</p>` },
     { id: "who-can-buy", h2: "Who can buy property in Jersey?", toc: "Who can buy",
-      answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. A person with Standard status cannot buy a home in Jersey.",
+      answer: "People with Permanent Entitled or Entitled status can buy any number of homes. Someone with Licensed status can buy one, to live in. With Entitled for Work Only or Licensed for Lease Only, you can buy only jointly with a partner who holds one of those three. Standard status, which most newcomers have, does not let you buy.",
       body: `${WITH_MEANS}
 <p><b>How long do you have to live in Jersey before you can buy a house?</b></p>
 ${figureRow("10 years", "without a break, which brings Entitled status. You can buy sooner with a job that carries Licensed status, or jointly with a partner who can buy.")}
@@ -107,7 +107,7 @@ const buyingGuide = withToday(guide({
   key: "buying", name: "Buying property in Jersey", published: "2026-12-23",
   title: "Buying Property in Jersey: Steps and Costs | Hampton Estates",
   description: "How buying a home in Jersey works: who can buy, the steps, freehold and share transfer, a stamp duty calculator and the Royal Court on a Friday.",
-  summary: "Who can buy a home in Jersey, the steps from offer to keys, and the 2026 stamp duty bands with worked examples.",
+  summary: "Who can buy a home in Jersey, the steps from checking your status to collecting the keys, and the 2026 stamp duty bands with worked examples.",
   lead: "Buying a home in Jersey differs from buying in England in three ways: your residential status matters, the island sets its own stamp duty, and freehold sales are completed in the Royal Court.",
   first: dutyCalculator(pages),
   sections: [
@@ -122,7 +122,7 @@ const buyingGuide = withToday(guide({
 <p>Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply (${src("housing", "housing guidance")}).</p>
 <p>If you are not sure where you stand, ${link("/guides/jersey-housing-qualifications", "check your residential status")} before you make an offer.</p>` },
     homeHere(HOME),
-    { id: "steps", h2: "What are the steps from offer to keys?", toc: "The steps",
+    { id: "steps", h2: "What are the steps to buying a home in Jersey?", toc: "The steps",
       answer: "There are seven. Unless you sign a pre-sale agreement, nothing binds you or the seller until the last one: either side can still withdraw after an offer is accepted. Expect weeks or months in all, depending on finance, chains and searches. A share transfer follows the same steps, except that the papers are signed without the Royal Court.",
       body: `${steps(["Check that your residential status lets you buy.", "Speak to a lender that offers Jersey mortgages.", "Appoint a Jersey lawyer and agree the fee at the start.", "View homes and make an offer through the agent.", "Arrange a survey. Your lawyer checks the title and orders the searches.", "Agree the contract and have the stamp duty ready to pay.", "Pass the contract before the Royal Court and collect the keys."])}
 <p>A pre-sale agreement is optional and may set out what happens if someone pulls out (${src("consultation", "consultation paper, October 2026")}).</p>
@@ -199,7 +199,7 @@ export const landlordRules = withToday(guide({
     { id: "before", h2: "What must be in place before a tenant moves in?", toc: "Before move-in",
       answer: "You need your licence and the six things below. The agreement must be in writing, and the tenant must have at least one working day to read it before signing. The Government publishes a model agreement you can use. Check the tenant's registration card before they move in.",
       items: [["An electrical report (EICR)", "Valid for five years, with a copy for a new tenant when they move in."],
-        ["An annual gas inspection", "If there is a gas supply. By a Gas Safe registered engineer."],
+        ["A gas inspection", "Every year, if there is a gas supply. By a Gas Safe registered engineer."],
         ["Alarms", "A smoke alarm on every storey, and a carbon monoxide alarm in each habitable room where fuel is burned."],
         ["A condition report", "Completed at or before the start of the tenancy, with two signed copies for the tenant."],
         ["A copy of the licence", "And written details of how to raise a complaint, given within 28 days of signing."],

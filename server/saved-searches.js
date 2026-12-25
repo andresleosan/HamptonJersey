@@ -154,8 +154,8 @@ const linkToken = request => {
   const t = new URL(request.url).searchParams.get("token");
   return typeof t === "string" && /^[0-9a-f]{64}$/.test(t) ? t : null;
 };
-const GONE = () => page("Link no longer valid", "This link has expired or was already used.", null,
-  '<a href="/alerts">Save your search again</a>');
+const GONE = () => page("Link no longer valid", "This link has expired or was already used. If you have already confirmed your alert, there is nothing more to do.", null,
+  '<a href="/alerts">If not, save your search again</a>');
 
 const confirmPage = ({ request }) => linkToken(request)
   ? page("Confirm your property alert", "Press Confirm to receive new homes that match your search by email.", "Confirm") : GONE();

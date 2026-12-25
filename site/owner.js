@@ -17,10 +17,11 @@ export const ownerForm=(valuation=false)=>`<form class="form owner-form" method=
  <div class="send"><p class="hint">Read our <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</p><p class="form-status" role="alert"></p><button class="btn" type="submit" disabled>${valuation?ASK:SEND}</button></div></form>`;
 
 // /#/owners, drawn over the home page by index.html.
-export function renderOwner(root,{tsKey,tsReady}) {
+export function renderOwner(root,{tsKey,tsReady,TEAM=[]}) {
  let active=true; const alive=()=>active&&location.hash==='#/owners';
  const stop=()=>{active=false;removeEventListener('hashchange',stop)};addEventListener('hashchange',stop,{once:true});
  root.innerHTML=`<div class="with-form sea"><header class="page-head"><h1>Sell or let your property</h1><p class="lead">Tell us about your property and one of us will contact you. If you would rather talk, call ${CALL}.</p></header>
+  ${TEAM.length?`<section class="asked" aria-labelledby="people-h"><h2 id="people-h">You deal with the family directly</h2><div class="faces">${TEAM.map(t=>`<div class="agent-mini">${portrait(t,true)}<p><b>${esc(t.name)}</b><br>${esc(t.role)}</p></div>`).join('')}</div></section>`:''}
   <section class="ask land">${ownerForm()}</section></div>`;
  return mountOwner(root.querySelector('.ask'),{tsKey,tsReady,alive});
 }
