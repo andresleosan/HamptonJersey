@@ -6,7 +6,7 @@ const path = require("node:path");
 
 // MSG-02: the pure parts of site/chat.js, loaded as in apply.test.js.
 const src = fs.readFileSync(path.join(__dirname, "..", "site", "chat.js"), "utf8");
-globalThis.antiSpam = () => {}; // fields.js is in the page
+globalThis.antiSpam = globalThis.areaSlip = () => {}; // fields.js is in the page
 const load = () => import("data:text/javascript," + encodeURIComponent(src));
 
 test("polls every 5 s the first minute, 15 s to 5 minutes, 30 s to 2 hours, then stops", async () => {
@@ -164,9 +164,9 @@ test("a chat whose first reads fail keeps trying and recovers when the connectio
   assert.equal(w.keys.length, 1, "the two failed reads never reached the fake server");
 });
 
-test("a page that was open before fields.js existed gets it before the chat starts", async t => {
-  const { btn } = browser(NOW), own = globalThis.antiSpam; delete globalThis.antiSpam; t.after(() => { globalThis.antiSpam = own; });
-  const m = await import("data:text/javascript," + encodeURIComponent(src.replace('import("/fields.js")', 'import("data:text/javascript,globalThis.antiSpam=()=>{}")') + "\n// old page"));
+test("a page that was open before the last fields.js gets it before the chat starts", async t => {
+  const { btn } = browser(NOW), own = globalThis.areaSlip; delete globalThis.areaSlip; t.after(() => { globalThis.areaSlip = own; });
+  const m = await import("data:text/javascript," + encodeURIComponent(src.replace('import("/fields.js")', 'import("data:text/javascript,globalThis.areaSlip=()=>{}")') + "\n// old page"));
   await m.init({ btn, chatOn: false, hidden: () => false });
-  assert.equal(typeof globalThis.antiSpam, "function");
+  assert.equal(typeof globalThis.areaSlip, "function");
 });

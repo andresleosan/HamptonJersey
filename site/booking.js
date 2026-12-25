@@ -7,6 +7,10 @@
   const dayPart = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
   const tie = typeof nb === "function" ? nb : String; // a cached older lib.js has none
   const longDay = d => dayPart(d, {weekday: "long", day: "numeric", month: "long"});
+  // "26 and 28 December are bank holidays." The month is said once when it is the same for all.
+  const holidaysLine = days => { const months = new Set(days.map(d => d.slice(0, 7))).size;
+    const named = days.map((d, i) => dayPart(d, {day: "numeric", ...((months > 1 || i === days.length - 1) && {month: "long"})}).replace(" ", "\u00a0"));
+    return !days.length ? "" : days.length === 1 ? `${named[0]} is a bank holiday.` : `${named.slice(0, -1).join(", ")} and ${named.at(-1)} are bank holidays.`; };
   const choice = (name, value, inside, attrs = "") => `<label><input type="radio" name="${name}" value="${esc(value)}"${attrs}><span>${inside}</span></label>`;
   const words = (title, text) => `<span class="words"><b>${title}</b><small>${text}</small></span>`;
 
@@ -93,13 +97,15 @@
     const paint = (want, why) => {
       if (!A) return;
       const n = negotiator(), pick = pickSlot(A.days, n.id, want), day = A.days.find(d => d.date === pick.date);
-      let any = false, none = false;
+      let any = false, none = false; const holidays = [];
       for (const r of form.querySelectorAll("[name=date]")) {
-        const free = freeTimes(A.days.find(d => d.date === r.value), n.id).length > 0;
+        const d = A.days.find(d => d.date === r.value), free = freeTimes(d, n.id).length > 0;
         any ||= free; none ||= !free; r.disabled = !free; r.checked = r.value === pick.date;
-        r.setAttribute("aria-label", longDay(r.value) + (free ? "" : ", no free times"));
+        r.setAttribute("aria-label", longDay(r.value) + (d.holiday ? ", bank holiday" : "") + (free ? "" : ", no free times"));
+        if (d.holiday && free) holidays.push(d.date);
       }
       $("[data-dashed]").textContent = any && none ? `Dashed days have no free times with ${tie(n.name)}.` : "";
+      $("[data-holidays]").textContent = holidaysLine(holidays); // they can be chosen, and are not the first offered (nextFree)
       $(".times").innerHTML = day ? day.slots[n.id].map(s => choice("time", s.time, s.time,
         ` required${s.booked ? " disabled" : ""}${s.time === pick.time ? " checked" : ""} aria-label="${s.time}${s.booked ? ", booked" : ""}"`)).join("") : "";
       why ??= `with ${n.name}`;
@@ -119,7 +125,7 @@
       agents.innerHTML = `<fieldset class="field"><legend>Your agent</legend><div class="opts cards">${A.negotiators.map(n => { const t = teamOf(n);
         return choice("negotiator", n.id, (t ? portrait(t, true) : "") + words(esc(n.name), esc(t?.role || n.role || "")), ` data-name="${esc(n.name)}"${n === agent ? " checked" : ""}`); }).join("")}</div></fieldset>`;
       when.innerHTML = `<fieldset class="field"><legend>Day<span class="sr"> (required)</span></legend><div class="opts days">${A.days.map(({date: d}) =>
-        choice("date", d, `<small>${dayPart(d, {weekday: "short"})}</small><b class="num">${dayPart(d, {day: "numeric"})}</b><small>${dayPart(d, {month: "short"})}</small>`, " required")).join("")}</div><p class="hint" data-dashed></p></fieldset>
+        choice("date", d, `<small>${dayPart(d, {weekday: "short"})}</small><b class="num">${dayPart(d, {day: "numeric"})}</b><small>${dayPart(d, {month: "short"})}</small>`, " required")).join("")}</div><p class="hint" data-dashed></p><p class="hint" data-holidays></p></fieldset>
         <fieldset class="field"><legend>Time${away ? " in Jersey" : ""}<span class="sr"> (required)</span></legend><p class="hint" data-times role="status"></p><div class="opts times num"></div></fieldset>`;
       paint(want, why);
     };
@@ -146,6 +152,10 @@
       });
     };
     if (tsKey) load(); else down();
+    // Back to a tab open since another day: if the first day offered is no longer ahead, they are asked for again.
+    const back = () => { if (!here()) return document.removeEventListener("visibilitychange", back);
+      if (!document.hidden && A?.days[0].date <= jerseyToday() && !btn.hasAttribute("aria-busy")) load(); };
+    document.addEventListener("visibilitychange", back);
     form.addEventListener("click", e => {
       if (e.target.closest("[data-retry]")) { load(); agents.scrollIntoView({block: "center"}); }
       const next = e.target.closest("[data-next]"); if (!next) return;
@@ -164,7 +174,7 @@
       e.preventDefault();
       if (!A || btn.disabled) return;
       const n = negotiator(), t = teamOf(n), date = v("date"), time = v("time"), slips = {date: date ? "" : "Choose a day", time: !date || time ? "" : "Choose a time",
-        name: el.name.value.trim() ? "" : "Enter your name", email: emailSlip(el.email.value)};
+        name: el.name.value.trim() ? "" : "Enter your name", email: emailSlip(el.email.value), phone: el.phone.value.trim() && phoneSlip(el.phone.value)};
       status.textContent = "";
       if (errors.show(Object.fromEntries(Object.entries(slips).filter(([, text]) => text)))) return;
       const token = check().token();
@@ -188,13 +198,14 @@
         return;
       }
       const fields = data.fields ?? {};
-      // 400: the time or the agent is no longer offered (hours or exceptions changed, agent made inactive).
-      const gone = r?.status === 400 && (fields.time || fields.negotiator_id || fields.listing_id);
+      // 400: the day (a form open since yesterday), the time or the agent is no longer offered (hours or exceptions changed, agent made inactive).
+      const past = fields.date && "That day can no longer be booked online. Please choose another.";
+      const gone = r?.status === 400 && (past || fields.time || fields.negotiator_id || fields.listing_id);
       if (r?.status === 409 || gone) {
         // Taken or gone since the form opened: fresh times, the same day if it still has one free, and the time taken is not chosen again.
         // A 400 is refused before the anti-spam check, so its token is still good.
         if (!gone) check().reset();
-        done(); await load({date, time: gone ? time : null}, undefined, fields.listing_id);
+        done(); await load({date: past ? null : date, time: gone && !past ? time : null}, undefined, fields.listing_id);
         if (!A) return;
         if (!gone && unsure === slotAsked) { status.innerHTML = maybeYours; return; }
         errors.show({[v("date") ? "time" : "date"]: gone || "That time has just been taken. Please choose another: the rest of your answers are still here."});

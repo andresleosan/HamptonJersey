@@ -194,7 +194,7 @@ function startForm(note) {
   form.addEventListener("submit", async e => {
     e.preventDefault();
     const email = f.email.value.trim(), phone = f.phone.value.trim(), slips = {name: f.name.value.trim() ? "" : "Enter your name",
-      reach: email || phone ? "" : "Enter your email or your phone number", email: email && emailSlip(email), phone: phone && phoneSlip(phone),
+      reach: email || phone ? "" : "Enter your email or your phone number", email: email && emailSlip(email), phone: phone && areaSlip(phone),
       text: f.text.value.trim() ? "" : "Write your message", privacy: f.privacy.checked ? "" : "Tick the box once you have read the privacy notice"};
     status.textContent = "";
     if (btn.disabled || errors.show(Object.fromEntries(Object.entries(slips).filter(([, text]) => text)))) return;
@@ -315,7 +315,7 @@ export async function toggle() {
 // From index.html once the config is known. With a stored chat, one look for new replies (the button says so).
 export async function init(opts) {
   o = opts;
-  if (!globalThis.antiSpam) await import("/fields.js"); // a page open since before this one shared it
+  if (!globalThis.areaSlip) await import("/fields.js"); // a page open since before its last change
   addEventListener("visibilitychange", () => { if (!document.hidden) schedule(); });
   // Another tab of this site changed the stored chat (End chat, Delete chat, a new chat).
   addEventListener("storage", e => { if (e.key === STORE || e.key === null) adopt(); });

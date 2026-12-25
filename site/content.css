@@ -207,7 +207,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .parts li a:focus-visible { outline-offset: -5px; }
 .parts .home { display: none; }
 .parts .btn { flex: none; width: auto; min-height: 44px; padding: var(--t0) calc(var(--t0) + var(--t2)); font-size: var(--size-data); white-space: nowrap; }
-.parts.quiet .btn { display: none; } /* while the one it repeats is in sight */
+.parts.quiet .btn, body:has(#request .confirm) .parts .btn { display: none; } /* while the one it repeats is in sight, and once it is done */
 /* every name on one line, and the house of the logo before them once the bar holds on to the top */
 @media (min-width: 1241px) { @supports selector(::details-content) {
   .parts summary { display: none; }
@@ -548,6 +548,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .joshua .say { padding-right: var(--s1); }
   .call-us { grid-template: "crumbs crumbs" auto "title title" auto "phone phone" auto "email email" auto "two say" auto / minmax(0, 3fr) minmax(0, 2fr); }
   .phone-name { padding-block: var(--t2) 0; }
+  .call-us ~ .viewing > .side { padding-bottom: 0; } .call-us ~ .viewing > .body { padding-top: var(--t4); } /* one piece here: the colour does not change */
   .email-name { padding-bottom: var(--t1); }
   .call-us .two { width: 100%; padding: 0 0 var(--s2) var(--m); }
   .call-us .say { padding: 0 var(--m) var(--s2) var(--s1); justify-items: start; }

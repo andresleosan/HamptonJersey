@@ -154,21 +154,22 @@ Las que tienen función se pintan **solo** con ella; escapan lo que reciben.
 - **El visor** es la única agua casi negra (`#0e1b27`): no tiñe la foto. «View all» abre la hoja de contactos (`sheetHtml`); en las dos vistas, precio y reserva a mano.
 - En el teléfono, el chat es un icono dentro de la barra (`placeChat`, en `index.html`): nada flota sobre la página. Desde 600 px se abre al lado y no la bloquea.
 - En pantalla ancha, el botón del chat no aparece hasta que el nombre de la casa ha pasado: lo taparía (`.in-sight`).
-- Un elemento con `data-next-free` recibe la primera hora libre («Next free viewing: …») cuando llega la disponibilidad. Nunca un festivo de Jersey (`holiday` en `/api/availability`, de `bankHoliday()`), que sí se puede elegir en el formulario.
+- Un elemento con `data-next-free` recibe la primera hora libre («Next free viewing: …») cuando llega la disponibilidad. Nunca un festivo de Jersey (`holiday` en `/api/availability`, de `bankHoliday()`), que sí se puede elegir en el formulario: allí, una línea dice qué días con horas libres son festivos.
 - Una visita 3D o un vídeo se empiezan y se cierran; antes de empezar se dice a quién se conecta el navegador.
 
 ## Los formularios
 - Solo se marca lo que se puede dejar: `(optional)`. Lo obligatorio lo dice el campo (`required`) a quien no ve la página; en un grupo de opciones, un `.sr`.
+- Lo opcional se puede volver a dejar en blanco: un grupo de una sola opción lleva «Clear» junto a la pregunta (`group`, en `apply.js`). Tiene su sitio guardado y solo se ve con el grupo contestado: al salir no mueve nada.
 - Un error solo se dice bajo su campo; si son dos o más, también en la lista de arriba.
 - **Se ve qué es cada cosa antes de tocarla:** en lo blanco con una raya debajo se escribe; lo que lleva marco se pulsa, y con un cuadro vacío dentro admite varias. Elegido es siempre azul con la marca.
-- **Lo escrito no se pierde nunca:** un fallo se dice junto a lo que falla, con «Your answers are still here», otro intento y el teléfono. Los envíos van con `postForm` (20 segundos como mucho) y `sending`. Si no hubo respuesta, no se invita a repetir algo que quizá llegó: la tasación reutiliza su número, la reserva mira si la hora ya está cogida y el chat busca el mensaje en la conversación.
+- **Lo escrito no se pierde nunca:** un fallo se dice junto a lo que falla, con «Your answers are still here», otro intento y el teléfono. Los envíos van con `postForm` (20 segundos como mucho) y `sending`. Si no hubo respuesta, no se invita a repetir algo que quizá llegó: la tasación reutiliza su número, la reserva mira si la hora ya está cogida, el chat busca el mensaje en la conversación y el registro dice que, si ya teníamos la búsqueda, comparamos las dos (REG-12).
 - Lo que pide datos encima de un formulario lleva la clase `before` (o es la `.lead`): desaparece con el recibo.
 - Un mensaje de fallo se entiende también fuera de su campo, en la lista de arriba: nombra lo que falla («The least cannot be more than the most you would pay») y se da en el paso donde está.
-- Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`).
+- Un campo, un nombre: «Phone», «Email». Vacío y mal escrito son dos mensajes (`phoneSlip`, `emailSlip`). Donde el servidor exige el prefijo (registro y chat), `areaSlip` dice cuál falta. Un teléfono opcional se puede dejar vacío; si se da, se comprueba.
 - Las horas de una visita son las de Jersey y lo dicen a quien tiene otro reloj.
 
 ## El registro
-- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo. En el teléfono, del paso 3 al último son dos líneas y «Show it all»; en el recibo vuelve a leerse entera.
+- **La columna azul escribe la búsqueda** (`searchWords`, en `apply.js`): cada parte es un enlace a su pregunta, y la isla se enciende con las parroquias. En una columna, la frase se escribe al abrir cada paso, para que nada se mueva bajo el dedo. En el teléfono, del paso 3 al último son dos líneas y «Show it all»: lo que no cabe se quita por partes enteras, desde el final, y acaba en «…»; en el recibo vuelve a leerse entera.
 - Las respuestas de una pregunta son una rejilla con tantas columnas como respuestas (`n3`, `n5`…): ninguna queda sola y elegir no mueve nada.
 - Lo imprescindible se pregunta una vez, al final del paso 6, y solo de lo ya contestado. Los animales lo son siempre y salen los primeros en «Essential:». En la web no se dice «must-have»: esa palabra es del panel.
 - Quitar algo no pide permiso: se hace, se dice y se ofrece «Undo».

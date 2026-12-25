@@ -250,6 +250,73 @@ test('without the anti-spam key the form is closed at its door, with the phone',
   } finally { globalThis.document = old; }
 });
 
+// Runs f with the wizard on a page of its own; fetch: what the server answers.
+async function onPage(f, fetch) {
+  const { JSDOM } = require('jsdom'), { OPTIONS } = await import('../server/applicants.js'), { wizard, renderApply } = await load();
+  const names = ['window', 'document', 'sessionStorage', 'fetch'], old = Object.fromEntries(names.map(k => [k, globalThis[k]]));
+  const dom = new JSDOM('<!doctype html><main></main>', { url: 'https://example.test/' }), { document } = dom.window, main = document.querySelector('main');
+  dom.window.turnstile = { render(box) { box.innerHTML = '<input name="cf-turnstile-response" value="x">'; return 'w'; }, reset() {}, remove() {} };
+  Object.assign(globalThis, { window: dom.window, document, sessionStorage: dom.window.sessionStorage, fetch });
+  const $ = s => main.querySelector(s), type = (n, v) => { const el = $(`[name="${n}"]`); el.value = v; el.dispatchEvent(new dom.window.Event('input', { bubbles: true })); };
+  try {
+    await f({ $, main, document, renderApply, type, draw: () => wizard(main, OPTIONS, { esc: String, tsKey: 'x', tsReady: Promise.resolve() }), kept: () => JSON.parse(dom.window.sessionStorage.getItem('hampton-apply')).a,
+      at: () => [...main.querySelectorAll('.step')].findIndex(s => !s.hidden), pick: (n, v) => $(`[name="${n}"][value="${v}"]`).click(), next: () => $('[type=submit]').click() });
+  } finally { for (const k of names) old[k] === undefined ? delete globalThis[k] : globalThis[k] = old[k]; dom.window.close(); }
+}
+
+test('a phone as it is dialled inside Jersey is asked for its area code before it is sent', async () => {
+  const { checkStep } = await load(), said = phone => checkStep(6, answers({ name: 'A', email: 'a@example.test', privacy: ['yes'], phone })).phone;
+  assert.equal(said('727582'), 'Start with the area code, like 01534 or 07797');
+  assert.equal(said(' '), 'Enter your phone number'); assert.equal(said('0779'), 'Check your phone number: it looks too short');
+  // What the server takes is never stopped here.
+  const { normalizePhone } = await import('../server/applicants.js');
+  for (const phone of ['01534 727582', '(01534) 727582', '+44 1534 727582', '(+44) 1534 727582', '0033 6 12 34 56 78', ' 07797-123456'])
+    assert.ok(normalizePhone(phone) && said(phone) === undefined, phone);
+});
+
+test('an optional answer of one choice can be taken back; a required one cannot', () => onPage(({ $, main, document, draw, pick, type, kept }) => {
+  draw(); pick('search_category', 'residential'); pick('bedrooms_max', '2'); pick('bedrooms_ideal', '3');
+  $('[data-clear=bedrooms_max]').click();
+  assert.deepEqual([$('[name=bedrooms_max]:checked'), kept().bedrooms_max, kept().bedrooms_ideal], [null, '', '3']);
+  assert.equal(document.activeElement, $('[name=bedrooms_max]'), 'the keyboard goes on from the question');
+  pick('household_children_status', 'known'); type('household_children', '2'); $('[data-clear=household_children_status]').click();
+  assert.deepEqual([$('[data-children-count]').hidden, $('[name=household_children]').value], [true, '']);
+  const single = [...new Set([...main.querySelectorAll('[type=radio]')].filter(r => !r.required).map(r => r.name))];
+  assert.deepEqual([...main.querySelectorAll('[data-clear]')].map(b => b.dataset.clear).sort(), single.sort());
+  for (const b of main.querySelectorAll('[data-clear]')) assert.doesNotMatch(document.getElementById(b.closest('fieldset').getAttribute('aria-labelledby')).textContent, /Clear/, 'the name of the group is the question alone');
+}));
+
+test('on a phone the sentence is cut by whole ideas, and the rest is a press away', () => onPage(({ $, main, draw, pick, next, type }) => {
+  const page = main.ownerDocument.createElement('article'); page.innerHTML = '<div class="page-head"><div></div></div>'; main.replaceWith(page); page.append(main);
+  draw(); const voice = page.querySelector('.voice'), more = page.querySelector('.apply-said > button'), seen = () => [...voice.childNodes].filter(n => !n.classList?.contains('cut')).map(n => n.textContent).join('');
+  Object.defineProperties(voice, { clientHeight: { get: () => 40 }, scrollHeight: { get: () => seen().length > 50 ? 60 : 40 } }); // two lines of 25 letters
+  pick('search_category', 'residential'); pick('operation', 'rent'); next(); pick('area_answer', 'any'); next(); pick('bedrooms_min', '2'); next();
+  assert.deepEqual([seen(), more.hidden], ['A two-bedroom home to rent anywhere in Jersey…', true], 'it fits');
+  pick('parking_spaces', '0'); pick('pets', 'unknown'); next(); type('budget_max', '2000'); next();
+  assert.deepEqual([seen(), more.hidden], ['A two-bedroom home to rent anywhere in Jersey…', false]);
+  next(); assert.equal(seen(), 'A two-bedroom home to rent anywhere in Jersey…', 'nor a full stop where it is cut');
+  more.click(); assert.equal(seen().replaceAll('\u00a0', ' '), 'A two-bedroom home to rent anywhere in Jersey, up to £2,000 a month.');
+  more.click(); assert.equal(seen(), 'A two-bedroom home to rent anywhere in Jersey…');
+}));
+
+test('viewings are Monday to Saturday, and so are the days on offer', () => onPage(({ $, draw }) => {
+  draw(); $('[data-add-slot]').click();
+  assert.deepEqual([...$('[data-slot] select').options].map(o => `${o.value} ${o.textContent}`), ['1 Monday', '2 Tuesday', '3 Wednesday', '4 Thursday', '5 Friday', '6 Saturday']);
+  assert.equal($('[data-slot] select').value, '1');
+}));
+
+test('no answer from the server: the page does not say that the search did not arrive', () => onPage(async ({ $, draw, pick, next, type, at }) => {
+  draw(); pick('search_category', 'commercial'); pick('operation', 'rent'); next(); pick('area_answer', 'any'); next(); next(); next(); assert.equal(at(), 6);
+  type('name', 'A'); type('email', 'a@example.test'); type('phone', '07797000997'); pick('privacy', 'yes'); await new Promise(setImmediate); next(); await new Promise(setImmediate);
+  assert.equal($('.form-status').textContent, 'We could not confirm that your search arrived. Your answers are still here. Send them again, or call 01534 727582: if we already have your search, we will compare the two.');
+}, async () => { throw new TypeError(); }));
+
+test('neither of the two requests that open the form waits for ever', () => {
+  const asked = [];
+  return onPage(({ main, renderApply }) => { renderApply(main, { esc: String, tsKey: 'x', tsReady: Promise.resolve() }); assert.deepEqual(asked.map(o => !!o?.signal), [true, true]); },
+    (url, o) => { asked.push(o); return new Promise(() => {}); });
+});
+
 test('the browser keeps which steps lose their answers on a reload, never the answers, and returns there saying so', async () => {
   const { JSDOM } = require('jsdom'), { OPTIONS } = await import('../server/applicants.js'), { wizard } = await load();
   const names = ['window', 'document', 'sessionStorage'], old = Object.fromEntries(names.map(k => [k, globalThis[k]]));

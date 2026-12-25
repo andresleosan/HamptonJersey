@@ -5,6 +5,10 @@
 .field { display: block; min-width: 0; }
 .field > label, .field > span:first-child, .field > legend, .field .lbl { display: block; margin-bottom: var(--t1); font-weight: 500; font-size: 1.0625rem; line-height: 1.3; }
 .field i { font-style: normal; font-weight: 400; color: var(--soft); }
+/* Clear, beside an optional question of one choice: its room is there before it is */
+.field > legend:has([data-clear]) { display: flex; align-items: flex-start; width: 100%; gap: var(--t2); }
+[data-clear] { flex: none; margin-block: calc((1.3em - var(--hit)) / 2); }
+fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hidden; }
 .field > .hint { display: block; margin-top: var(--t1); }
 .field > legend + .hint { margin: calc(var(--t0) / -2) 0 calc(var(--t0) + var(--t1)); }
 .field :is(input:not([type=radio], [type=checkbox], [type=range]), select, textarea) { width: 100%; min-height: var(--field); margin: 0; padding: calc(var(--t0) + var(--t1)) var(--t2); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; background-color: var(--white); color: var(--ink); font: 400 1.0625rem/1.4 var(--land); appearance: none; }
@@ -122,8 +126,9 @@
 .named-home { grid-column: 1 / -1; container-type: inline-size; }
 .named-home b { display: block; font-weight: var(--weight-name); font-size: min(calc(100cqw / var(--w, 9)), 17svh, 13rem); line-height: 1; letter-spacing: -.035em; white-space: nowrap; }
 .home-name input, .named-home b { view-transition-name: home-name; } /* the name goes from one page to the other */
-/* after sending, nothing over the thanks asks for the details again */
-:is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before) { display: none; }
+/* after sending, or with nothing that can be booked, nothing over it asks for the details again */
+:is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before), .viewing:has([data-closed=all]) .before { display: none; }
+#detail-book:has(.confirm) .viewing-title { display: none; } /* the thanks is the title */
 
 /* ---------- viewing (home of the block: #detail-book on a listing, /contact) ---------- */
 .viewing .stay, .state > .side { display: flex; flex-direction: column; gap: calc(var(--t0) + var(--t2)); }
@@ -283,7 +288,8 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   /* on a phone the search is two lines from the third step on, and the rest is a press away (apply.js) */
   .apply-said.folds .voice { font-size: var(--size-title); line-height: 1.18; }
   .apply-said.folds > .linkbtn:not([hidden]) { display: inline-flex; margin-bottom: calc(-1 * var(--t1)); }
-  .apply-said.short .voice { max-height: 2.36em; overflow: hidden; margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* whole words, not an ellipsis that may cut a parish; and room for the letters that lean out */
+  .apply-said.short .voice { max-height: 2.36em; overflow: hidden; margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* room for the letters that lean out */
+  .apply-said.short .cut { display: none; } /* whole parts of the sentence (apply.js) */
   .apply-said.short .keep { display: none; }
   .faces { grid-template-columns: auto auto; justify-content: space-between; gap: var(--t1); }
   .faces .agent-mini { gap: var(--t1); }
@@ -305,6 +311,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
 }
 @media (max-width: 349px) { .opts.n3:not(.big) { --n: 1; } }
 @media (max-width: 374px) { .faces { grid-template-columns: 1fr 1fr; } .faces .agent-mini { flex-direction: column; align-items: flex-start; } .opts { gap: var(--t0); } .opts input[type=checkbox] + span { gap: var(--t1); padding-inline: var(--t1); } .opts.days { grid-template-columns: repeat(4, minmax(0, 1fr)); } .tour > .agents:has(> .hint) { min-height: 170px; } .tour > .when:empty { min-height: 348px; background-size: calc(100% / 4 - var(--t0)) 76px; } }
+@media (min-width: 350px) and (max-width: 374px) { .step .opts:is(.n3, .n5) input[type=checkbox] + span { gap: calc(3 * var(--t0) / 2); padding-inline: calc(3 * var(--t0) / 2); white-space: nowrap; } .step .opts:is(.n3, .n5) input[type=checkbox] + span::before { width: 18px; height: 18px; } } /* three in a row, each on one line */
 @media (max-width: 259px) { .slot, .step .opts:not(.n6) { grid-template-columns: minmax(0, 1fr); } .step .opts > label { grid-column: auto; } .opts.n6 { --n: 2; } .apply-actions .btn { padding-inline: var(--t1); } .opts.days { grid-template-columns: repeat(2, minmax(0, 1fr)); } .opts.tiles { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- chat (chat.js draws it): the whole screen on a phone; from 600 px, a box in the corner of a page that goes on ---------- */

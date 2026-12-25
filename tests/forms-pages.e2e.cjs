@@ -75,6 +75,8 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
       await page.getByRole("heading", { name: "Thank you. We have your request." }).waitFor(); await page.shot("valuations-sent");
       assert.ok(await page.evaluate(() => document.activeElement.matches(".confirm")), "the thanks are read out");
       assert.match(await page.locator(".confirm .facts").innerText(), /12 Example Road, St Helier/);
+      await page.evaluate(() => scrollTo(0, document.body.scrollHeight / 2)); await page.waitForTimeout(150);
+      assert.equal(await page.locator(".parts .btn:visible").count(), 0, "the bar does not ask again for what has just been asked");
       const [row] = sql(`SELECT o.id,name,phone,email,address,operation,valuation_requested,privacy_version,status,e.data,n.title FROM owner_requests o
         JOIN events e ON e.entity_id='owner-request:'||o.id AND e.type='owner.requested' JOIN notifications n ON n.event_id=e.id WHERE email='${email.toLowerCase()}'`);
       const { id, data, ...stored } = row;
@@ -133,6 +135,8 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
         await page.shot("viewing");
         const booked = page.waitForResponse(r => r.url().endsWith("/api/viewings"));
         await book.getByRole("button", { name: "Request an appointment" }).click(); assert.equal((await booked).status(), 201);
+        await page.locator("#viewing .confirm").waitFor(); await page.shot("viewing-sent");
+        assert.equal(await page.locator("#viewing .before:visible").count(), 0, "beside the thanks nothing asks for a day");
         const [v] = sql("SELECT v.id FROM viewing_requests v JOIN events e ON e.entity_type='viewing' AND e.entity_id=CAST(v.id AS TEXT) AND e.type='viewing.requested' WHERE v.email='viewer@example.test'");
         // Where the team reads the three.
         const { signSession, COOKIE } = await import("../server/auth.js");
@@ -172,6 +176,9 @@ const sql = q => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "h
     await down.goto(BASE + "valuations"); await down.getByRole("button", { name: "Try again" }).waitFor();
     await down.unroute("**/api/config"); await down.fill("[name=name]", "Kept"); await down.getByRole("button", { name: "Try again" }).click();
     await down.waitForFunction(() => !document.querySelector(".owner-form button[type=submit]").disabled); assert.equal(await down.inputValue("[name=name]"), "Kept");
+    await down.route("**/api/availability*", route => route.abort());
+    await down.goto(BASE + "contact"); await down.getByText("Online booking is unavailable right now").waitFor(); await down.shot("viewing-down");
+    assert.equal(await down.locator("#viewing .before:visible").count(), 0, "nor when no day can be picked");
     console.log("forms on their own pages: old addresses, keyboard, the island, D1, panel, no JavaScript, 1280/390/320 PASS");
   } finally { await browser.close(); }
 })().catch(e => { console.error(e); process.exitCode = 1; });
