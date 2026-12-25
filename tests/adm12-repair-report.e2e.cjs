@@ -103,7 +103,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       assert.equal(await input.evaluate(e => e === document.activeElement), true, 'focus on the code');
       assert.equal(await input.getAttribute('autocomplete'), 'one-time-code'); assert.equal(await input.getAttribute('inputmode'), 'numeric');
       await input.fill('000000'); await client.keyboard.press('Enter');
-      await says(main.getByRole('alert'), 'wrong code', ['That code is not right.']);
+      await says(main.locator('.field-err'), 'wrong code', ['That code is not right.']);
       assert.equal(await input.getAttribute('aria-invalid'), 'true');
       await input.fill(code); await main.getByRole('button', { name: 'Check code' }).click();
       await says(main, 'form', ['Your home:', address, 'What needs repairing?', 'How urgent is it?', 'Please do not send photos here.',
@@ -114,11 +114,11 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
 
       // The form checks itself first; then one report, by keyboard where it matters.
       await main.getByRole('button', { name: 'Send report' }).click();
-      await says(main.getByRole('alert'), 'title needed', ['Say what needs repairing.']);
+      await says(main.locator('.form-errors'), 'both needed', ['Please check these 2 answers', 'Say what needs repairing.', 'Choose how urgent it is.']);
       await main.getByLabel('What needs repairing?').fill(`Boiler not working ${width}`);
       await main.getByLabel('Describe the problem (optional)').fill('No hot water since yesterday evening.');
       await main.getByRole('button', { name: 'Send report' }).click();
-      await says(main.getByRole('alert'), 'urgency needed', ['Choose how urgent it is.']);
+      await says(main.locator('.field-err'), 'urgency needed', ['Choose how urgent it is.']); // the title's message left when it was answered
       await main.getByRole('radio', { name: /^Urgent/ }).focus(); await client.keyboard.press('Space');
       await main.getByRole('button', { name: 'Send report' }).click();
       await says(main, 'received', ['Thank you. Your report has been received.', 'Reference', 'no work has been ordered yet']);
@@ -153,7 +153,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       await card.getByRole('button', { name: 'Revoke link' }).click();
       await says(card, 'revoked', ['Revoked', `Revoked by ${ADMIN}`]);
       await client.reload();
-      await says(main, 'closed', ['Open the link Hampton Estates sent you again to report a repair.']);
+      await says(main, 'closed', ['Open the link we sent you again to report a repair.']);
       await fits(client, 'closed');
       await guest.close(); await ctx.close();
     }

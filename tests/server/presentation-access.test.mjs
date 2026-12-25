@@ -13,7 +13,7 @@ const rows = (env, sql, ...args) => env.DB.raw.prepare(sql).all(...args).map(r =
 const req = async (env, method, path, body) => call(env, method, path, { body, cookie: await adminCookie(ADMIN) });
 const ok = (r, status = 200) => { assert.equal(r.status, status, JSON.stringify(r.data)); return r.data; };
 const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3, 4]);
-const GONE = "This link is not available. Please contact Hampton Estates.";
+const GONE = "This link is not available. Please call us on 01534 727582.";
 
 const home = (env, id) => seedListing(env, { id, title: `Fixture ${id}`, operation: "rent", availability: "to_let", rent: 1800, rent_period: "month",
   sale_price: null, bedrooms: 2, bathrooms: 2, housing_category: "registered", matchable: 1, published: 0,

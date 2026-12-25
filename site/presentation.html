@@ -46,7 +46,7 @@ header .wrap { display: flex; align-items: center; min-height: clamp(88px, 6.2vw
 .brand svg { display: block; height: clamp(56px, 3.9vw, 80px); width: auto; max-width: 100%; }
 main { flex: 1; display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
 main > .lead { padding: 0 var(--m) var(--s1); }
-main > h1 { padding: var(--t3) var(--m) var(--s1); font-size: var(--size-side); font-weight: 430; line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
+main > h1 { padding: var(--t3) var(--m) var(--s1); font-size: min(var(--size-side), 19vw); font-weight: 430; line-height: .98; letter-spacing: -.034em; text-wrap: balance; }
 main > .lead { font-size: var(--size-lead); line-height: 1.38; letter-spacing: -.006em; }
 main > :not(h1, .lead) { padding: var(--s2) var(--m); }
 main > [role=status] { font-size: var(--size-lead); line-height: 1.38; }
@@ -78,8 +78,9 @@ input[type=radio] + span { position: relative; width: 100%; min-height: 50px; pa
 input[type=radio]:checked + span { background: var(--blue); border-color: var(--blue); color: var(--white); }
 input[type=radio]:checked + span::after { content: ""; position: absolute; right: 12px; top: 16px; width: 6px; height: 12px; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 42deg; }
 /* a few words: in the middle, the tick in the corner */
-:is(.opts, fieldset:not(:has(small)) > .opt) input[type=radio] + span { padding-inline: var(--t2); text-align: center; }
-:is(.opts, fieldset:not(:has(small)) > .opt) input[type=radio]:checked + span::after { right: 6px; top: 4px; width: 5px; height: 9px; }
+:is(.opts, fieldset:not(:has(.opt small)) > .opt) input[type=radio] + span { padding-inline: var(--t2); text-align: center; }
+:is(.opts, fieldset:not(:has(.opt small)) > .opt) input[type=radio]:checked + span::after { right: 6px; top: 4px; width: 5px; height: 9px; }
+input[type=radio][aria-invalid=true]:not(:checked) + span { border-color: var(--alert); box-shadow: inset 0 0 0 1px var(--alert); }
 input[type=radio]:focus-visible + span { outline: 3px solid var(--blue); outline-offset: 3px; }
 
 /* buttons: one is solid; the rest, words and a line */
@@ -92,7 +93,17 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--blue); outline
 .btn:disabled { background: color-mix(in srgb, var(--ink) 14%, var(--shore)); color: var(--ink); cursor: progress; }
 .btn.ghost:disabled { background: none; }
 
-/* what went wrong, over the button; empty, it takes no room and is still heard */
+/* what is wrong with an answer, beside it, and the list of them when there are several: formErrors, in fields.js */
+.field-err { display: flex; gap: var(--t1); color: var(--alert); font-size: 1rem; font-weight: 500; line-height: 1.35; }
+.field-err::before { content: "!"; flex: none; width: 1.35em; height: 1.35em; background: var(--alert); color: var(--white); text-align: center; line-height: 1.35; }
+fieldset > .field-err { order: -1; } /* between the question and its choices: under them, large letters push it off a phone */
+.form-errors { padding: var(--t2) 0 var(--t1); border-block: 2px solid var(--alert); scroll-margin: 24px 0; }
+.form-errors:empty { display: none; }
+.form-errors p { font-weight: 600; }
+.form-errors ul { display: flex; flex-wrap: wrap; gap: 0 var(--t4); }
+.form-errors a { display: inline-block; padding: calc(var(--t3) / 2) 0; color: var(--alert); font-weight: 500; line-height: 1.5; }
+:is(input, textarea, select) { scroll-margin: 6rem 0 4rem; } /* its question stays in view */
+/* what went wrong with the request, over the button; empty, it takes no room and is still heard */
 .err { position: relative; padding: var(--t2) 0 var(--t2) 2.1em; border-block: 2px solid var(--alert); font-weight: 500; line-height: 1.35; }
 .err::before { content: "!"; position: absolute; left: 0; width: 1.35em; background: var(--alert); color: var(--white); text-align: center; }
 .err:empty { position: absolute; padding: 0; border: 0; }
@@ -110,7 +121,7 @@ input[type=radio]:focus-visible + span { outline: 3px solid var(--blue); outline
   footer .wrap { padding: 0; border-top: 1pt solid; }
   main > * { padding-right: 0 !important; padding-left: 0 !important; }
   .btn { display: none; }
-  .err::before { background: none; color: var(--alert); }
+  :is(.err, .field-err)::before { background: none; color: var(--alert); }
   input[type=radio]:checked + span { background: none; border: 2pt solid; color: var(--ink); }
   h1, h2, h3, legend { break-after: avoid; } .field, .opt { break-inside: avoid; }
 }
@@ -126,6 +137,7 @@ h2, h3 { font-size: var(--size-title); font-weight: 500; line-height: 1.12; lett
 .price { font-size: var(--size-lead); font-weight: 600; line-height: 1.2; }
 form { display: grid; grid-template-columns: minmax(0, 1fr); gap: calc(var(--t0) + var(--t3)); margin-top: var(--t1); }
 legend { margin-bottom: var(--t1); }
+fieldset { display: grid; gap: var(--t1); }
 .opts { display: flex; flex-wrap: wrap; gap: var(--t1); }
 .note { display: grid; gap: var(--t1); }
 form .btn { justify-self: start; }
@@ -155,6 +167,7 @@ main > .lead:last-child { background: none; color: var(--ink); padding-block: va
 <main class="wrap" id="app" aria-live="polite"><h1>Your selection</h1><p role="status">Loading your selection…</p></main>
 <footer><div class="wrap"><p>Questions, or a request about your personal data: call <a href="tel:+441534727582">+44 1534 727582</a> or read our
   <a href="/privacy" rel="noopener noreferrer">privacy notice</a>.</p></div></footer>
+<script src="/fields.js"></script>
 <script type="module" src="/presentation.js"></script>
 </body>
 </html>
