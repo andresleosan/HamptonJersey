@@ -41,7 +41,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   else say(`${html} What you have written is still here, so you can read it to us.`);
  };
  button.disabled=!tsKey;
- if(given){address.value=given;form.querySelector('#h-address').textContent='Carried over from the last page. Please complete the address.';}
+ if(given){address.value=given;const hint=form.querySelector('#h-address');if(hint)hint.textContent='Carried over from the last page. Please complete the address.';}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
  // New details are a new request: the team sees both.
  status.addEventListener('click',e=>{if(e.target.closest('[data-new]')){requestId=crypto.randomUUID();frozen=null;form.requestSubmit(button);}});

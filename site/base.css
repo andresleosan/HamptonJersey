@@ -104,7 +104,7 @@ p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
    its lines, and --lsb, the white before its first letter: taken back, the ink starts on the margin. */
 .named h1, .name { --size: max(1.75rem, calc((100vw - 2 * var(--m)) / var(--w, 6.6))); font-size: var(--size); font-weight: var(--weight-name); line-height: .9; letter-spacing: -.035em; text-wrap: balance; }
 .named.long h1 { --size: var(--size-voice); line-height: 1.04; letter-spacing: -.025em; max-width: 26em; }
-.named[style] h1, .named h1 span, .flush { margin-left: calc(-1em * var(--lsb, 0)); }
+.named[style] h1, .named h1 span:not(.whole), .flush { margin-left: calc(-1em * var(--lsb, 0)); }
 @media (min-width: 900px) { .named:not(.long) h1 { white-space: nowrap; } } /* its breaks are written */
 /* A parish. ss20 raises the t of "St", as on old charts; the text stays "St Martin". Any large word of one line takes the style of
    fitLine and .flush: it starts on the margin, and set at (width there is) / --w it ends on the other. */

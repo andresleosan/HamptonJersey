@@ -72,7 +72,7 @@ export const toRent = page({
   introOne: "Would you like to see it? We show homes Monday to Saturday, in person or by live video.",
   sections: [
     { id: "status", toc: "Your status", h2: "Which homes can you rent with your status?",
-      figures: [["90%", "About nine homes in ten are Qualified, for four of the six statuses."], ["10%", "About one in ten is Registered, for every status."]],
+      figures: [["9 in 10", "homes in Jersey are Qualified, which four of the six statuses can rent"], ["1 in 10", "is Registered, which every status can rent"]],
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Check the category of the home before you book a viewing.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. If you have a partner with a different status, read ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications explained")}.</p>` },
     { id: "apply", toc: "How to apply", h2: "What will you need to apply for a rental in Jersey?",
@@ -83,7 +83,7 @@ export const toRent = page({
       answer: "Your deposit is typically one month's rent, and it has to go into a protection scheme, MyDeposits Jersey. The scheme confirms the amount to you, returns the money at the end if you have kept to the agreement, and settles disputes free of charge. It covers self-contained homes.",
       body: `<p>Source: ${src("deposits", "Government of Jersey, deposit protection")}.</p>${list(["Ask for a receipt when you pay.", "Read the condition report and mark anything you disagree with.", "Keep your own photographs of the home on the day you move in."])}` },
     { id: "adverts", toc: "Adverts", h2: "If you see one of our homes advertised elsewhere",
-      body: `<p>If you see one of our homes advertised somewhere else and are not sure the advert is ours, call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
+      body: `<p>Not sure the advert is ours? Call <a class="num" href="${TEL}">${PHONE}</a> before you pay anything or send any documents.</p>` },
   ],
   sources: ["housing", "tenancyGuide", "arrange", "landlordCards", "deposits"], note: notAdvice,
   aside: [REGISTER, "Register your search"],

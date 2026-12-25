@@ -54,7 +54,7 @@ export const qualifications = withToday(guide({
     ["Standard", mark("part", "One Registered home"), mark("no", "No")]])}
 <p>${link("#statuses", "The conditions of each status")}</p></div>`,
   sections: [
-    inOneMinute([["categories", "90%", "About nine homes in ten are Qualified, for four of the six statuses. Any status can rent the rest."],
+    inOneMinute([["categories", "9 in 10", "homes are Qualified, and four of the six statuses can rent them. Any status can rent the rest."],
       ["who-can-buy", "10 years", "in Jersey without a break, and you can usually buy any home."],
       ["change", "25 years", "without a break brings a status you keep even if you move away."]]),
     { id: "statuses", h2: "What are Jersey's residential statuses?", toc: "The statuses",
@@ -95,7 +95,7 @@ ${list(["If you lose Licensed status, a home you bought with it has to be sold o
   ],
   sources: ["statuses", "housing", "housingNeeds", "chwNews", "individuals", "highValue", "arrange"],
   aside: [REGISTER, "Register your search"],
-  band: { h2: "Tell us your status and what you need", text: "Register your search and we will look for it.",
+  band: { h2: "Tell us your status and what you need.", text: "Register your search and we will look for it.",
     links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(2)]);
 
@@ -152,7 +152,7 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First home", "A
   ],
   sources: ["housing", "highValue", "mortgages", "consultation", "searches", "ltt", "lttFacts", "stampLaw", "budget2027", "finance2027", "registry", "chambers", "mourantSale"],
   aside: [FOR_SALE, "Homes for sale"],
-  band: { id: "next", h2: "Tell us what you are looking for", text: `Tell us your budget and the parishes you prefer, and we will look for it. Or start with our ${link(FOR_SALE, "homes for sale")}.`,
+  band: { id: "next", h2: "What are you hoping to find?", text: `Tell us your budget and the parishes you prefer, and we will look for it. Or start with our ${link(FOR_SALE, "homes for sale")}.`,
     links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(0)], [HOME_2, homeForSale(1)]);
 // The calculator opens on the price in the address, ?price=: a listing's, or the one typed in the list of guides.
@@ -196,7 +196,7 @@ export const landlordRules = withToday(guide({
       body: `<p>If the index has fallen, the limit is zero. In most private lets, you can go above the limit only if you have improved the home to the tenant's benefit or the rent has fallen well below the market. The notice must then say so and show how you reached the figure.</p>
 <p>The index changes through the year, so look it up at ${src("rpi", "Statistics Jersey")} on the day you write the notice. A tenant who disagrees has two months and two weeks from receiving it to apply to the Rent Tribunal (${src("tenancyGuide", "official guide")}).</p>` },
     homeHere(HOME),
-    { id: "before", h2: "What must be in place before a tenant moves in?", toc: "Before they move in",
+    { id: "before", h2: "What must be in place before a tenant moves in?", toc: "Before move-in",
       answer: "You need your licence and the six things below. The agreement must be in writing, and the tenant must have at least one working day to read it before signing. The Government publishes a model agreement you can use. Check the tenant's registration card before they move in.",
       items: [["An electrical report (EICR)", "Valid for five years, with a copy for a new tenant when they move in."],
         ["An annual gas inspection", "If there is a gas supply. By a Gas Safe registered engineer."],
@@ -212,7 +212,7 @@ export const landlordRules = withToday(guide({
   ],
   sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
-  band: { id: "help", h2: "Letting a home in Jersey?", text: `As ${link("/landlords", "letting agents in Jersey")}, we can suggest a rent for yours, free of charge.`,
+  band: { id: "help", h2: "Letting a home in Jersey?", text: `We can suggest a rent for yours, free of charge. See ${link("/landlords", "how letting works")}.`,
     links: [[OWNERS, "Ask for a free valuation"]] },
 }), [HOME, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 1))]);
 

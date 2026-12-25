@@ -13,14 +13,17 @@ const nb = text => String(text).replace(/\b42 Bath Street\b/g, "42\u00a0Bath\u00
   .replace(/\b(Le|La|Les) (?=\p{L})/gu, "$1\u00a0")
   .replace(/\bover (?=\d)/g, "over\u00a0").replace(/\b(JE\d|0\d{4}) (?=\d)/g, "$1\u00a0")
   .replace(/\p{L}+(?:-(?:du|de|des|la|le|les|sur|en))+-\p{L}+/gu, place => place.replace(/-/g, "\u2011"));
-// The same on a page's markup: only its words, never an attribute, a script or what a form sends. And in a paragraph or a heading a
-// short word with a hyphen stays whole; not in a link or a button, which are often a row (flex): a span there would lose its spaces.
+// A short word with a hyphen in one piece, in markup that is alone in its box: in a row (flex) the span would lose the spaces beside it.
+const unbroken = html => html.replace(/<[^>]*>|[^<]+/g, piece => piece[0] === "<" ? piece
+  : piece.replace(/(?<![@\w.&#])[\p{L}\d]+(?:-[\p{L}\d]+)+(?![@\w-]|\.\w)/gu, word => word.length < 16 ? `<span class="whole">${word}</span>` : word));
+// The same as nb on a page's markup: only its words, never an attribute, a script or what a form sends. And unbroken in
+// paragraphs and headings, but not in a link or a button, which are often a row.
 const nbHtml = html => { let text = false, row = false;
   return html.replace(/<(script|style|option|textarea)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/g, piece => {
     const [, end, tag] = piece.match(/^<(\/?)(p|h[1-3]|a|button|label)\b/) || [];
     if (tag) /^[ph]/.test(tag) ? text = !end : row = !end;
     if (piece[0] === "<") return piece;
-    return !text || row ? nb(piece) : nb(piece).replace(/(?<![@\w.&#])[\p{L}\d]+(?:-[\p{L}\d]+)+(?![@\w-]|\.\w)/gu, word => word.length < 16 ? `<span class="whole">${word}</span>` : word);
+    return !text || row ? nb(piece) : unbroken(nb(piece));
   }); };
 
 // Only https URLs under a known prefix are allowed into src/href attributes.
@@ -162,4 +165,4 @@ function searchAction(f, visible, loaded) {
 // Only for a cached older page, whose categories still had a photo (tests/search-compat.e2e.cjs).
 const buttonPhoto = (pub, op) => { const p = [...pub].sort(newestFirst).find(p => op === "international" ? p.region === op : catalogOp(p) === op); return p?.thumb || p?.image || null; };
 
-if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, nb, nbHtml, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};
+if (typeof module === "object") module.exports = {catalogOp, searchAction, newestFirst, homePicks, readCatalogQuery, catalogQuery, catalogFilter, buttonPhoto, shownOnSite, jerseyToday, liveSummary, freeTimes, pickSlot, parseAvailability, esc, nb, nbHtml, unbroken, safeUrl, safeTeamPhoto, safeMedia, safeHttps, embedUrl, EMBED_HOSTS, IMG_HOST, money, priceOperation, amount, priceLabel, isSold, canBook, matches, comparables, pmt};

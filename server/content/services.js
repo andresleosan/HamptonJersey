@@ -49,7 +49,7 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
     { id: "ready", h2: "What should you have ready for a valuation?", toc: "What to have ready",
       answer: "You do not need any papers to ask for a valuation. We need your name, phone and email, the property's address and whether you want to sell or let. If you have them to hand, the four things below help us too.",
       items: [["How you own it", "Papers that show whether it is freehold, flying freehold or share transfer"], ["Guarantees", "Any the building has"], ["Service charge", "If you pay one"], ["Tenancy agreement", "If someone rents it"]] },
-    { id: "rental-business", h2: "Can you value a rental or a business?", toc: "Rentals and businesses",
+    { id: "rental-business", h2: "Can you value a rental or a business?", toc: "Rent or business",
       answer: "Yes, and property outside the island too. We can suggest a rent for a home you plan to let, as well as a sale price. We also value cafés, restaurants, shops, lodging houses and other business premises. Tell us whether you own the building, hold a lease or run the business from it.",
       body: list([link("/sell", "How selling a home works"), link("/landlords", "Letting your property"), link("/sell-a-business", "Selling a business")]) },
   ],
@@ -94,7 +94,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   aside: ["/valuations", "Free valuation"],
   sections: [
     { id: "hampton", h2: "What will we do for you?", toc: "What we do",
-      answer: "You agree the asking price with us before your home is advertised. Viewings can be in person or by live video, which helps when a buyer is not in Jersey yet. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
+      answer: "We look after the sale ourselves, so you deal with the family directly. One of us shows your home, in person or by live video if a buyer is not in Jersey yet. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
       body: `<div class="duo">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
 <p class="proof">You will find us on the ${src("agents", "Government of Jersey's list of estate agents")}, as Hampton Estates.</p>
 <p>${link("/about", "More about us")}</p>` },
@@ -149,14 +149,14 @@ const landlordsEntry = {
   h1: "Let your property in Jersey",
   summary: "How to let a home in Jersey through Hampton Estates, and what a landlord needs in place first.",
   crumbs: [["Home", "/"], ["Let", "/landlords"]],
-  lead: "We suggest a rent free of charge, advertise your property on our website and show it to tenants.",
+  lead: "We tell you, free of charge, what rent to ask. Then we advertise your property on our website and show it to tenants.",
 };
 export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chapters: true,
   opening: joshuaFirst(landlordsEntry),
   aside: ["/valuations", "Free valuation"],
   sections: [
     { id: "how", h2: "How does letting with us work?", toc: "How it works",
-      answer: "In five steps, shared between you and us. We suggest the rent and show the home from Monday to Saturday, in person or by live video. You choose the tenant and you sign the agreement. Joshua Franco handles day-to-day lettings.",
+      answer: "In five steps, shared between you and us. Joshua Franco handles lettings day to day and is the one to call. We show the home from Monday to Saturday, in person or by live video if a tenant is not in Jersey yet.",
       body: `${steps(["You tell us about the home, with our form or by telephone.", "We suggest a rent, and you agree it and a start date with us.", "You check that your licence and safety reports are in order.", "We advertise the home and show it.", "You choose the tenant, check their registration card and sign."])}
 <p>At the start, ask us which parts of the work we do and which stay with you, and ask for the cost in writing.</p>` },
     { h2: "", full: HOMES },

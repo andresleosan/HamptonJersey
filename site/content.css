@@ -61,18 +61,18 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .copy thead th { text-wrap: balance; }
 /* A link to another website says so, and a document that is not a page: a mark to see and a word to hear. An image for each ground and
    not one mask: Safari paints the mask of a piece of a line as a full box. */
-:is(.copy, .friday, .figures, .closing-say) a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .54em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23566274' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
+:is(.copy, .names, .friday, .figures, .closing-say) a[href^="http"]::after { content: "\a0" / " (another website)"; padding-right: .54em; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23566274' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E") no-repeat .16em 38% / .5em; } /* the space that does not break keeps it by the last word */
 .sea a[href^="http"][href]::after { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='%23fff' stroke-width='1.5'%3E%3Cpath d='M2 .8h7.2V8M9 1 .8 9.2'/%3E%3C/svg%3E"); }
 
-:is(.copy, .friday, .figures, .closing-say) a small { font-size: .8125rem; }
+:is(.copy, .names, .friday, .figures, .closing-say) a small { font-size: .8125rem; }
 
 /* what a guide comes down to: a figure and what it means, each leading to its part */
 .minute { margin-top: var(--s1); } .copy div.minute { margin-top: var(--t1); } .copy .minute p { max-width: none; margin: 0; border-block: 1px solid var(--rule); }
 .minute li { border-top: 1px solid var(--rule); }
 .minute :is(a, p) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: var(--t0) var(--t4); align-items: start; padding: var(--t2) 0 calc(var(--t0) + var(--t2)); text-decoration: none; font-size: var(--size-lead); line-height: 1.38; text-wrap: pretty; }
 .minute b { font-weight: var(--weight-name); font-size: clamp(2.5rem, 1.4rem + 3vw, 5rem); line-height: 1; letter-spacing: -.035em; color: var(--here); white-space: nowrap; }
-.minute span { padding-top: .2em; } /* its first line by the top of the figure */
-.minute a:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
+.minute b + span { padding-top: .2em; } /* its first line by the top of the figure */
+.minute a:hover b + span { text-decoration: underline 1px; text-underline-offset: .22em; }
 
 /* residence, on a scale of years */
 .ladder { display: flex; gap: calc(var(--t0) / 2); margin-top: var(--s1); }
@@ -118,7 +118,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .answers .minute { --here: var(--white); }
 .answers .minute a { grid-template-columns: minmax(0, 1fr); gap: var(--t1); height: 100%; padding: calc(var(--t0) + var(--t2)) 0 var(--s1); align-content: start; font-size: var(--size-text); line-height: 1.42; }
 .answers .minute b { font-size: 6.4vw; line-height: .95; white-space: nowrap; }
-.answers .minute span { max-width: 24em; padding: 0; }
+.answers .minute b + span { max-width: 24em; padding: 0; }
 
 /* ---------- the list of guides: each by its figure ---------- */
 .page-head.beside { align-items: end; padding-bottom: var(--s1); grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
@@ -246,7 +246,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
   .figures:has(> li + li) { grid-area: 2 / 2; grid-template-columns: 1fr 1fr; margin: var(--s2) 0 0; padding-left: var(--s2); }
   .figures > li:nth-child(n):not(:only-child) b { font-size: min(calc(44cqw / var(--most)), 15rem); }
 }
-.figures span { display: block; max-width: 22em; margin-top: var(--t1); font-size: var(--size-data); line-height: 1.4; }
+.figures b + span { display: block; max-width: 22em; margin-top: var(--t1); font-size: var(--size-data); line-height: 1.4; }
 /* list: names in large type, across the page */
 /* the second starts on the axis of the text, the last ends on the margin and the words under the names start together */
 .columns { grid-column: 1 / -1; display: grid; grid-template-columns: calc(var(--third) + var(--s2) - var(--s1)) repeat(calc(var(--n) - 1), minmax(0, 1fr)); gap: 0 var(--s1); margin: var(--s2) 0 calc(-1 * var(--s1)); }
@@ -378,6 +378,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 .names article { padding-right: var(--s1); }
 .names .role { color: var(--soft); }
 .names p:not(.role) { margin-top: var(--t1); max-width: 26em; }
+.names p.proof { grid-column: 1 / -1; max-width: none; margin-top: var(--s1); padding-right: var(--m); font-size: var(--size-title); font-weight: 500; line-height: 1.16; letter-spacing: -.02em; text-wrap: balance; }
 .names .phones { margin-top: var(--t1); }
 
 /* ---------- the titles of these pages, and one of us at the size of a person: /landlords, /sell-a-business ---------- */
@@ -637,6 +638,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 }
 @media (max-width: 899px) { body:has(.phone-name) .top .tel { display: none; } } /* the same number is the headline under it */
 @media (max-width: 374px) {
+  .at-a-glance table.stack :is(th, td):first-child { width: 28%; } .at-a-glance table.stack :is(th, td):nth-child(2) { width: 41%; } .at-a-glance table.stack .mark { margin-right: 0; } /* air before "Buy" */
   .duo .face h3 { font-size: 1.25rem; } /* "Gilberto Franco" fits in its half */
   .email-name { font-size: 0; } .email-name a { font-size: var(--size-text); } /* the address says what it is */
 }
@@ -670,7 +672,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .copy > section { padding: 6mm 0 3mm; }
   .copy > section + section { border-top: 0; }
   .copy :is(h2, h3) { break-inside: avoid; break-after: avoid; }
-  :is(.copy, .friday, .figures, .closing-say) a[href^="http"]::after { content: none; }
+  :is(.copy, .names, .friday, .figures, .closing-say) a[href^="http"]::after { content: none; }
   .copy .sources a[href^="http"]::after { content: " " attr(href); padding: 0; background: none; }
   .table, .steps li, .person, .foot { break-inside: avoid; }
   .friday { padding: 6mm 0; }

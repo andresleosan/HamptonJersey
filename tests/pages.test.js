@@ -470,9 +470,9 @@ test("one photo from edge to edge, only among six landscape ones, never the last
 });
 
 test("its own words open the page and are not seen twice; without any, the text keeps its heading", () => {
-  const said = o => { const d = drawListing(o); return [texts(d, ".opening .said"), texts(d, ".body h2.heading"), texts(d, ".body .what"), texts(d, ".opening .place")]; };
-  assert.deepEqual(said({summary: ["Newly built, single-storey bungalow near La Haye-du-Puits"]}), [["Newly built, single-storey bungalow near La Haye-du-Puits"], ["Newly built, single-storey bungalow near La Haye-du-Puits"], ["3-bed house for sale in Jersey"], ["For sale"]]);
-  assert.deepEqual(said({summary: ["Retirement Sale"], parish: "Trinity"}), [[], ["3-bed house in Trinity"], [], ["3-bed house for sale in Trinity, Jersey"]]);
+  const said = o => { const d = drawListing(o); return [texts(d, ".opening .said"), texts(d, ".body h2.heading"), texts(d, ".opening .place"), texts(d, ".this-home > div > p:not([class])")]; };
+  assert.deepEqual(said({summary: ["Newly built, single-storey bungalow near La Haye-du-Puits"]}), [["Newly built, single-storey bungalow near La Haye-du-Puits"], ["Newly built, single-storey bungalow near La Haye-du-Puits"], ["For sale"], ["3-bed house for sale in Jersey"]]);
+  assert.deepEqual(said({summary: ["Retirement Sale"], parish: "Trinity"}), [[], ["3-bed house in Trinity"], ["3-bed house for sale in Trinity, Jersey"], ["3-bed house for sale in Trinity, Jersey"]]);
   assert.deepEqual(said({summary: ["A house of such a size, with so many rooms and gardens, that no line could hold all of it"]}).slice(0, 1), [[]], "too long for three lines");
   strict.equal(drawListing({summary: ["House near La Haye-du-Puits, Normandy"]}).querySelector(".said").textContent.includes("\u2011"), false, "the letter of the voice has no such hyphen");
 });

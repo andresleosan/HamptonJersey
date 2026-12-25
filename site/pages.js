@@ -2,7 +2,7 @@
 // server/seo.js. One source, so the page the server sends is the one the browser would draw and it can keep it.
 (function (root, L) {
 const {esc, money, amount, priceLabel, isSold, canBook, comparables, pmt, homePicks, matches, newestFirst, shownOnSite,
-  safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG, nb, nbHtml} = L;
+  safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG, nb, nbHtml, unbroken} = L;
 // Compatibility for a failed measurement resource, including when a cached older lib.js is used.
 // The catalogue values below must match the canonical module; the parity test protects updates.
 const UI_DIMENSIONS = L.SEARCH_DIMENSIONS || {
@@ -268,7 +268,7 @@ const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "ba
 function card(p, {place = "half", parish = false, first = false} = {}) {
   const f = coverOf(p), size = sizeOf(f), status = statusOf(p), keys = keysOf(p);
   return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: "", first})}</div>
-    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>${keys && `<p class="keys">${keys}</p>`}
+    ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${unbroken(esc(cardLine(p)))}</p>${keys && `<p class="keys">${keys}</p>`}
     <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}</p></a>`;
 }
 
@@ -513,7 +513,7 @@ function chapters(p) {
   lines.forEach((l, i) => !(l.length <= 40 && !ends(l) && lines[i + 1]?.length >= 100) ? out.at(-1).lines.push(l) : i ? out.push({title: l, lines: []}) : out[0].title = l);
   return out;
 }
-const bullets = (lines, cls = "") => lines.length ? `<ul class="bullets${cls}">${lines.map(l => `<li>${esc(l.replace(/^[-•]\s*/, ""))}</li>`).join("")}</ul>` : "";
+const bullets = (lines, cls = "") => lines.length ? `<ul class="bullets${cls}">${lines.map(l => `<li>${unbroken(esc(l.replace(/^[-•]\s*/, "")))}</li>`).join("")}</ul>` : "";
 // Paragraphs; two or more notes in a row (short lines without a full stop) are a list. lead: the first paragraph opens the text.
 function linesHtml(lines, lead) {
   const note = l => /^[-•]/.test(l) || l.length < 120 && !ends(l);
@@ -601,7 +601,7 @@ const LOAN = {deposit: 25, rate: 4.6, years: 25}; // what the calculator starts 
 const monthly = (price, {deposit, rate, years} = LOAN) => `About ${money(Math.round(pmt(price * (1 - deposit / 100), rate / 100, years) / 10) * 10, "GBP")} a month`;
 const OWNER = 'Do you have a property of your own to sell or let? <a href="/valuations">Ask for a free valuation</a>';
 // The home itself, small, where it is asked for: nobody has to remember which one it was.
-const thisHome = p => `<div class="this-home"><div class="ph${isSold(p) ? " ink" : ""}">${foto(coverOf(p), "half", {alt: ""})}</div><div><p class="title">${titled(p.title)}</p><p class="price num">${esc(priceText(p))}</p></div></div>`;
+const thisHome = p => `<div class="this-home"><div class="ph${isSold(p) ? " ink" : ""}">${foto(coverOf(p), "half", {alt: ""})}</div><div><p class="title">${titled(p.title)}</p><p>${esc(headline(p))}</p><p class="price num">${esc(priceText(p))}</p></div></div>`;
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`, photos = photosOf(p), at = coverIndex(p), view = photoView(p, at), name = nameFit(p.title);
   const agent = agentFor(p, TEAM), status = statusOf(p), count = (n, word) => n && `${n} ${word}${n === 1 ? "" : "s"}`, trade = isTrade(p), thing = trade ? "business" : "home";
@@ -634,14 +634,14 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   // Its own words open the page too, in our voice, where they fit; there, those over the text are only read aloud. The hyphen as a
   // reference: nb() would change it for one the letter of the voice does not have.
   const said = own.length > 80 ? "" : esc(nb(own)).replace(/[\p{L}\d]+(?:[-\u2011][\p{L}\d]+)+/gu, word => `<span class="whole">${word.replace(/[-\u2011]/g, "&#45;")}</span>`);
-  // What it is and where: under the name or, when its own words are there, over the text.
+  // What it is and where: under the name or, when its own words are there, only by the booking.
   const place = said ? state(p).replace(/^./, c => c.toUpperCase()) : headline(p);
   const besideIt = saidBeside([["Floor area", `${size?.text ?? ""} ${floors.length || ""} floors`], ...key.map(s => [s.label, s.value])], p.description);
   if (few) points.push(...left.filter(isYes).map(s => s.label));
   const others = photos.filter((_, i) => i !== at), edge = edgePhoto(photos, others), inRows = others.filter(f => f !== edge), rows = photoRows(inRows.slice(0, 12), !edge);
   const noText = text.length === 1 && !text[0].lines.length;
-  const about = `${said && `<p class="what">${esc(headline(p))}</p>`}<h2 class="heading${said && " told"}">${said || esc(own || [kind(p), area(p)].filter(Boolean).join(" in "))}</h2>`;
-  const body = text.map((c, i) => `<div class="chapter">${!i && noText ? about + (points.length ? `<ul class="ways">${points.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "<p>Call us and we will tell you all about it.</p>")
+  const about = `<h2 class="heading${said && " told"}">${said || esc(own || [kind(p), area(p)].filter(Boolean).join(" in "))}</h2>`;
+  const body = text.map((c, i) => `<div class="chapter">${!i && noText ? about + (points.length ? `<ul class="ways">${points.map(l => `<li>${unbroken(esc(l))}</li>`).join("")}</ul>` : "<p>Call us and we will tell you all about it.</p>")
     : `<div class="prose">${i ? `<h3 class="title">${esc(c.title)}</h3>` : about}${linesHtml(c.lines, !i)}${i ? "" : bullets(points.filter(l => !besideIt(l)), " points")}</div>`}</div>
     ${rowsHtml(p, i < text.length - 1 ? rows.slice(i + 1, i + 2) : rows.slice(i + 1), i < text.length - 1)}`).join("\n");
 
@@ -747,7 +747,7 @@ if (typeof module === "object") module.exports = api; else Object.assign(root, a
   : {esc, money, amount, priceLabel, isSold, canBook, comparables, pmt, homePicks, matches, newestFirst, shownOnSite,
     safeMedia, safeHttps, liveSummary, jerseyToday, CATALOG,
     SEARCH_DIMENSIONS: typeof SEARCH_DIMENSIONS === "undefined" ? null : SEARCH_DIMENSIONS,
-    nb: typeof nb === "function" ? nb : String, nbHtml: typeof nbHtml === "function" ? nbHtml : String,
+    nb: typeof nb === "function" ? nb : String, nbHtml: typeof nbHtml === "function" ? nbHtml : String, unbroken: typeof unbroken === "function" ? unbroken : String,
     safeTeamPhoto: typeof safeTeamPhoto === "function" ? safeTeamPhoto : () => null,
     catalogOp: typeof catalogOp === "function" ? catalogOp : p => p.use === "commercial" ? "business" : p.operation,
     listingVideoUrl: typeof listingVideoUrl === "function" ? listingVideoUrl : () => null});

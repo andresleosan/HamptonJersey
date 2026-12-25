@@ -54,7 +54,7 @@ export const contactBox = more => `<aside class="contact-box" aria-labelledby="a
 <a class="btn ghost" href="${more[0]}">${more[1]}</a>` : ""}</aside>`;
 // What a guide comes down to: [the part that explains it, the figure, what it means].
 export const inOneMinute = rows => ({ id: "in-one-minute", h2: "In one minute", body: `<ul class="minute">${rows.map(([id, figure, text]) =>
-  `<li><a href="#${id}"><b class="num">${figure}</b> <span>${text}</span></a></li>`).join("")}</ul>` });
+  `<li><a href="#${id}"><b class="num">${figure}</b> <span>${lib.unbroken(text)}</span></a></li>`).join("")}</ul>` });
 // A page that shows something of today's listings, drawn in place of its marks when the page is served. Without any, or without
 // D1, the page says the same without it. draws: [[mark, PUB => HTML], …].
 export const withToday = (entry, ...draws) => ({ ...entry, today: PUB => draws.reduce((html, [mark, draw]) => html.replace(mark, () => draw(PUB)), entry.html) });
@@ -98,7 +98,7 @@ export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo 
   return `<section class="chapter${kind}" id="${id}">
 ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
 <div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
-  figures ? `\n<ul class="figures" style="--most:${Math.max(...figures.map(([n]) => parseFloat(pages.fitLine(n).slice(4))))}">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${text.replace(/\.$/, "")}</span></li>`).join("")}</ul>` : ""}${
+  figures ? `\n<ul class="figures" style="--most:${Math.max(...figures.map(([n]) => parseFloat(pages.fitLine(n).slice(4))))}">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${lib.unbroken(text.replace(/\.$/, ""))}</span></li>`).join("")}</ul>` : ""}${
   items ? `\n<ul class="columns" style="--n:${items.length % 3 ? 2 : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
   photo && `\n${photo}`}
 </section>`;
