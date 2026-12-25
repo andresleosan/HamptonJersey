@@ -68,20 +68,21 @@
 .catalog .empty { padding-inline: var(--start) var(--m); }
 .body:has(.empty) .ask-us { display: none; } /* it says the same */
 /* more than twelve homes: smaller words, and one alone in its parish has its photo beside it; on a phone, all of them do */
-.many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
-.many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
-.many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
-.many .homes > li.one .card > :not(.ph) { padding-left: var(--s1); } /* its words are beside the photo, not on the edge of the page */
+.many .group .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
+.many .group .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
+.many .group .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
+.many .group .homes > li.one .card > :not(.ph) { padding-left: var(--s1); } /* its words are beside the photo, not on the edge of the page */
 @media (min-width: 600px) { /* two thirds for the photo, and the words where the third card of a row has its own */
-  .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(3, minmax(0, 1fr)); }
-  .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 3; aspect-ratio: 2 / 1; }
+  .many .group .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(3, minmax(0, 1fr)); }
+  .many .group .homes > li.one .ph { grid-area: 1 / 1 / 5 / 3; aspect-ratio: 2 / 1; }
 }
-.many .card :is(h3, .price) { font-size: var(--size-lead); }
+.many .group .card :is(h3, .price) { font-size: var(--size-lead); }
 .many .group > .parish { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
 
 .near { padding-top: var(--s2); }
 .near > h2 { padding: 0 var(--m) .6em var(--start); }
 .near .card .parish { font-size: var(--size-heading); }
+.near .homes > li.one .card > :is(.parish, h3, .meta) { grid-column: 1; } /* one line more than in the list: the words stay on their side */
 .catalog .empty .btns { gap: calc(var(--t0) + var(--t1)) var(--t4); }
 .ask-us { display: grid; gap: calc(var(--t0) + var(--t2)); margin: var(--s2) var(--m) 0 var(--start); padding-top: var(--s1); border-top: 1px solid var(--rule); }
 
@@ -122,17 +123,16 @@
   .group > h2, .homes .card > :not(.ph), .homes > li.one .card > :not(.ph), .catalog .empty { padding-inline: var(--m); }
   .three .card :is(h3, .price) { font-size: var(--size-title); }
   .kinds a { font-size: min(1.0625rem, 4.36vw); }
-  .many .homes { gap: var(--t2); }
-  .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: var(--t2); padding-inline: var(--m); }
-  .many .homes .card > :not(.ph) { padding: 0 !important; }
-  .many .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
-  .many .homes .card :is(h3, .price) { font-size: var(--size-lead); }
+  .many .group .homes { gap: var(--t2); }
+  .many .group .homes .card, .many .group .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: var(--t2); padding-inline: var(--m); }
+  .many .group .homes .card > :not(.ph) { padding: 0 !important; }
+  .many .group .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
 }
 @media (max-width: 299px) {
   .kinds { grid-template-columns: minmax(0, 1fr); }
   .narrow { flex-direction: column; gap: var(--t2); }
-  .many .homes .card, .many .homes > li.one .card { display: block; }
-  .many .homes .ph { margin-bottom: var(--t2); }
+  .many .group .homes .card, .many .group .homes > li.one .card { display: block; }
+  .many .group .homes .ph { margin-bottom: var(--t2); }
 }
 @media print {
   .guide, .strip, .near, .kinds, .narrow, .ask-us, .count .linkbtn { display: none; }

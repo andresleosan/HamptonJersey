@@ -326,7 +326,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const has = Object.fromEntries(inJersey.map(g => [g.name, g.homes.filter(p => !isSold(p)).length]).filter(([, n]) => n)); // what the island lights and counts
   const line = (g, href, inside) => `<li><a href="${href}"${has[g.name] ? ` data-p="${g.key}"` : ""}>${inside}</a></li>`;
   const lines = g => { const some = g.homes.length > 5 ? g.homes.slice(0, 3) : g.homes, more = g.homes.length - some.length;
-    return some.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p)}</span>`)).join("")
+    return some.map(p => line(g, `/p/${p.id}`, `<span>${titled(p.title)}</span><span class="num">${withStatus(p).replace("\u2002", " ")}</span>`)).join("")
       + (more ? line(g, `/properties#${g.key}`, `<span class="more">${more} more ${g.name === "Outside Jersey" ? "outside Jersey" : `in ${esc(g.name)}`}</span>`) : ""); };
   const bios = ["Founded the firm in 1982.", "Your first call for viewings, offers and rental enquiries."]; // the whole of it, in /about
   return `<section class="hero sea">
@@ -677,7 +677,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   </div>
   <div class="summary"><h1>${name.html.replace(/\u00a0[-\u2013](?= <br>)/, '<span class="sr">$&</span>')}</h1>
     <div class="summary-data"><div class="tell"><p class="place">${esc(place)}</p>
-      <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}</p>
+      <p class="price num">${esc(priceText(p))}${status && `\u2002<span class="status">${esc(status)}</span>`}</p>
       ${rooms.length || size?.short ? `<p class="keys">${esc([...rooms, size?.short].filter(Boolean).join(", "))}</p>` : ""}
       ${said && `<p class="voice said" style="--v:${Math.ceil(own.length / 34)}">${said}</p>`}
       ${restriction ? `<p class="restrict"><b>${esc(restriction)}</b></p>` : ""}
