@@ -450,6 +450,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
 @media (max-width: 299px) {
   .where, .stage-bar, .mbar, .lb-top, .lb-home { flex-wrap: wrap; }
   .stage-bar :is(.num, .linkbtn) { margin-left: var(--t2); }
+  .viewing .this-home { grid-template-columns: minmax(0, 1fr); }
 }
 @media print { /* one sheet, two for the longest: the photo, the name, what an agent is asked first, and the text */
   .opening, .opening.upright, .details { display: block; }
