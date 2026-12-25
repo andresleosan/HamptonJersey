@@ -63,7 +63,7 @@
 .homes .card > :not(.ph) { padding-inline: var(--s1) var(--t2); }
 .homes .meta { text-wrap: pretty; }
 @media (min-width: 600px) { .homes > .starts .card > :not(.ph, .keys, .price), .homes > .starts:not(.one) .card > :not(.ph) { padding-left: var(--start); } }
-@media (min-width: 600px) { .homes > :is(:has(+ .starts), :last-child):not(.one) .card > :not(.ph) { padding-right: var(--m); } } /* the last of a row ends on the margin */
+@media (min-width: 600px) { .homes > :is(:has(+ .starts), :last-child):not(.one) .card > :not(.ph, .parish) { padding-right: var(--m); } } /* the last of a row ends on the margin; the name of a parish, large and on one line, needs the room */
 .three .card :is(h3, .price) { font-size: var(--size-lead); } /* the letter goes with the card */
 .homes .card:visited h3 { color: var(--soft); }
 .catalog .empty { padding-inline: var(--start) var(--m); }

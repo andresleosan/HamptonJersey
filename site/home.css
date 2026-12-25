@@ -77,7 +77,7 @@
   @media (min-width: 900px) { .latest .card > :not(.ph), .flip > .latest-say { padding-left: var(--s2); } } /* the axis of the page: a third and --s2 */
   /* what touches the left edge of the page */
   .latest-row:not(.flip) > .small .card > :not(.ph), .flip > .large .card > :not(.ph) { padding-left: var(--m); }
-  .latest-row:not(.flip) > .large .card > :not(.ph), .flip > .small .card > :not(.ph) { padding-right: var(--m); } /* and the right */
+  .latest-row:not(.flip) > .large .card > :not(.ph, .parish), .flip > .small .card > :not(.ph, .parish) { padding-right: var(--m); } /* and the right */
 }
 
 :is(.hero-does, .latest .card, #guides, #team) p { text-wrap: pretty; }
