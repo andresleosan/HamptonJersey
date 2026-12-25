@@ -13,8 +13,9 @@ const nb = text => String(text).replace(/\b42 Bath Street\b/g, "42\u00a0Bath\u00
   .replace(/\b(Le|La|Les) (?=\p{L})/gu, "$1\u00a0")
   .replace(/\bover (?=\d)/g, "over\u00a0").replace(/\b(JE\d|0\d{4}) (?=\d)/g, "$1\u00a0")
   .replace(/\p{L}+(?:-(?:du|de|des|la|le|les|sur|en))+-\p{L}+/gu, place => place.replace(/-/g, "\u2011"));
-// The same on a page's markup: only its words, never an attribute, a script or what a form sends.
-const nbHtml = html => html.replace(/<(script|style|option|textarea)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/g, piece => piece[0] === "<" ? piece : nb(piece));
+// The same on a page's markup: only its words, never an attribute, a script or what a form sends. And a short word with a hyphen stays whole.
+const nbHtml = html => html.replace(/<(script|style|option|textarea)\b[\s\S]*?<\/\1>|<[^>]*>|[^<]+/g, piece => piece[0] === "<" ? piece
+  : nb(piece).replace(/(?<![@\w.&#])[\p{L}\d]+(?:-[\p{L}\d]+)+(?![@\w-]|\.\w)/gu, word => word.length < 16 ? `<span class="whole">${word}</span>` : word));
 
 // Only https URLs under a known prefix are allowed into src/href attributes.
 const IMG_HOST = "https://static.wixstatic.com/media/";

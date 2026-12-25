@@ -222,4 +222,7 @@ test("words that do not part at the end of a line, in what is read and never in 
   assert.equal(L.nb(L.nb("St Helier")), "St\u00a0Helier");
   const html = '<a href="/x?q=St Helier" title="St Helier">St Helier</a><option>St Helier</option><script>"St Helier"</script>';
   assert.equal(L.nbHtml(html), html.replace(">St Helier</a>", ">St\u00a0Helier</a>"));
+  const whole = word => `<span class="whole">${word}</span>`;
+  assert.equal(L.nbHtml('<p title="a-b">day-to-day. a-b@x.com x@a-b.com hampton-estates.com first-time, single-storey-extension</p>'),
+    `<p title="a-b">${whole("day-to-day")}. a-b@x.com x@a-b.com hampton-estates.com ${whole("first-time")}, single-storey-extension</p>`, "a short word with a hyphen, never an address");
 });

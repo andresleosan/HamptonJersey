@@ -16,7 +16,6 @@
 .where { order: -2; display: flex; flex-direction: column; gap: var(--t1); } /* after the price for whoever reads the page aloud */
 /* its own line, in our voice, over the price; the same words over the text (.told) are then only read aloud */
 .said { order: -1; margin-top: auto; padding-top: calc(var(--t0) + var(--t2)); font-size: clamp(1.5rem, 2.1vw, 2.5rem); line-height: 1.08; }
-.whole { white-space: nowrap; }
 .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .told + * { margin-top: 0; }
 @media (min-width: 900px) {
@@ -231,14 +230,14 @@
 .fine button:hover { background: var(--chart); }
 .calc .fine input[type=text] { width: 4em; min-height: var(--hit); padding: var(--t0) var(--t1); text-align: right; font-weight: 500; }
 
-.own-home { display: flex; flex-wrap: wrap; gap: 0 calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); }
+.own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: balance; }
 .similar + .own-home { padding-top: 0; }
 /* the only one of its kind: the agency says so, and asks for the visitor's own under it */
 .only-one { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: var(--s1) 0; padding: var(--s2) var(--m); }
 @media (min-width: 900px) { .only-one { padding-inline: 0; } .only-one > :first-child { padding-left: var(--m); } .only-one > :last-child { padding-inline: var(--s2) var(--m); } } /* the axes of the page */
 .only-one .btn { margin-top: calc(var(--t0) + var(--t2)); }
 .only-one .owner { margin-top: calc(var(--t0) + var(--t2)); font-size: var(--size-data); }
-.only-one .owner a { display: inline-flex; align-items: center; min-height: var(--hit); font-weight: 500; }
+.only-one .owner { text-wrap: balance; } :is(.only-one .owner, .own-home) a { padding-block: calc(var(--t0) + var(--t1)); color: var(--fg); font-weight: 500; }
 /* the booking keeps the home beside whoever is writing */
 .viewing:has(.this-home) > .side { padding-top: 0; }
 .viewing .stay:has(.this-home) { top: 0; }
@@ -250,7 +249,6 @@
 .listing .facts dd { text-wrap: pretty; }
 .if-shut, .viewing:has([data-closed]) .if-open { display: none; }
 .viewing:has([data-closed]) .if-shut { display: block; }
-.own-home a { display: inline-flex; align-items: center; min-height: var(--hit); color: var(--fg); font-weight: 500; }
 
 /* price and button, always at hand on a phone */
 .mbar { display: none; }
@@ -379,12 +377,13 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .listing .stay { grid-template-rows: auto 1fr; }
   .listing .facts { grid-row: 1 / span 2; }
   .listing .again { grid-column: 2; margin-top: var(--t0); }
-  /* nothing to list, or one line: who shows it, and how to reach them, side by side */
-  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) { display: block; }
-  .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .who { display: flex; align-items: flex-end; gap: 0 var(--s2); }
-  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .agent-mini { flex-direction: row; align-items: flex-end; margin: 0; }
-  .listing .facts:has(> :not(.beside)) + .who { margin-top: var(--t3); }
-  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .again { margin-top: var(--t2); }
+  /* a short list: under it, who shows it, and how to reach them, side by side */
+  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) { display: block; }
+  .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .who { display: flex; align-items: flex-end; gap: 0 var(--s2); }
+  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .agent-mini { flex-direction: row; align-items: flex-end; margin: 0; }
+  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .facts:has(> :not(.beside)) + .who { margin-top: var(--t3); }
+  .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .reach-us a { align-items: flex-end; } /* on the last line of who it is */
+  .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside) ~ :not(.beside) ~ :not(.beside))) .again { margin-top: var(--t2); }
   .listing .agent-mini { flex-direction: column; align-items: flex-start; gap: calc(var(--t0) + var(--t1)); }
   .listing .portrait { width: 148px; }
   .prose, .chapter:has(> h2) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); column-gap: var(--t4); max-width: none; }
@@ -434,6 +433,14 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .sheet { --h: 74px; gap: var(--t1) var(--gap); }
   .sheet figcaption { padding: calc(var(--t0) / 2) 0 0 var(--t1); }
   .sheet figure:first-child figcaption, .sheet figcaption { font-size: .8125rem; }
+}
+@media (max-width: 899px) { /* the agent again, beside how to reach them */
+  #detail-ask .person { display: grid; grid-template-columns: 148px minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: var(--s1); }
+  #detail-ask .portrait { grid-row: 1 / -1; width: 100%; } #detail-ask h3 { margin-top: 0; }
+}
+@media (max-width: 599px) { /* the address needs the whole width */
+  #detail-ask .person { grid-template-columns: 104px minmax(0, 1fr); grid-template-rows: auto 1fr auto; }
+  #detail-ask .portrait { grid-row: 1 / span 2; } #detail-ask .phones { grid-column: 1 / -1; }
 }
 @media (max-width: 899px) and (max-height: 480px) { .stage, .upright .stage { max-height: 74svh; } } /* a phone on its side */
 @media (max-width: 374px) {

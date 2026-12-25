@@ -188,7 +188,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
 .pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 .pick input:checked + span { background: var(--here); color: var(--here-fg); margin-inline: calc(var(--t3) / -2); padding-inline: calc(var(--t3) / 2); }
-.duty .pick input + span { margin: 0; padding-inline: var(--t2); }
+.duty .pick input + span { margin: 0; padding: var(--t1) var(--t2); }
 .pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
 
 /* ---------- pages in chapters: a bar that stays, and one part after another on land (layout.js, chapters: true) ---------- */
@@ -556,6 +556,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .joshua h1 { font-size: clamp(2.5rem, 11.6vw, 4rem); padding: var(--t0) var(--m) var(--t2); }
   .joshua .face { order: 1; padding: 0 var(--m); } .joshua .portrait { aspect-ratio: 1; } .joshua .portrait img { object-position: 50% 20%; }
   .joshua .say { order: 2; padding: 0 var(--m) var(--s2); }
+  @media (max-height: 780px) { .joshua .portrait { aspect-ratio: 5 / 4; } } /* the button, on the first screen */
   .call-us { display: flex; flex-direction: column; }
   .call-us .two { padding: 0 var(--m); }
   .call-us .say { padding: var(--t2) var(--m) var(--s2); justify-items: stretch; }
@@ -648,7 +649,6 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .home-name input { min-height: var(--hit); }
   .parts .btn { display: none; } /* the name needs the line; the button is in the page */
   .duo { grid-template-columns: minmax(0, 1fr); }
-  .duty .pick input + span { padding-block: var(--t1); }
   .duty-bands li { grid-template-columns: minmax(0, 1fr) auto; }
   .duty-bands li > :first-child { grid-column: 1 / -1; }
   .copy table, .copy table :is(caption, tbody, tr, th, td) { display: block; }
