@@ -51,9 +51,11 @@ test("the calculator opens on an example of the table, drawn by the server, and 
   assert.ok(!box.querySelector(".duty-answer [role=status]") && box.querySelector("[role=status]"), "what is said aloud is never replaced");
 });
 
-test("the calculator opens on the price in the address, and on its example with anything that is not one", async () => {
+test("the calculator opens on the price in the address, and on its example with anything that is not one", async t => {
+  t.mock.method(console, "error", () => {});
   const buying = PAGES.find(p => p.path === "/guides/buying-property-in-jersey"), SITE = "https://www.hamptonestatesjersey.com";
-  const box = async query => new JSDOM((await contentPage(new Request(SITE + buying.path + query), { SITE_URL: SITE }, buying)).main).window.document.querySelector("#calculator");
+  // The page is drawn with today's homes: without a database it says the same, without them.
+  const box = async query => new JSDOM(await (await contentPage(new Request(SITE + buying.path + query), { SITE_URL: SITE }, buying)).main()).window.document.querySelector("#calculator");
   for (const query of ["?price=675000", "?price=675%2C000", "?price=675000.00"]) {
     const d = await box(query);
     assert.deepEqual([d.querySelector("input").value, d.querySelector(".duty-sum b").textContent], ["675,000", "£13,250"], query);
