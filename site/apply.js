@@ -423,7 +423,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     if (a.requirement_priorities) delete a.requirement_priorities.values.children;
     // Which steps lose something on a reload; never what.
     const lost = STEPS.flatMap((s, i) => (s.fields.some(k => PRIVATE.includes(k) && all[k]?.length) ? [i] : []));
-    try { sessionStorage.setItem(STORE, JSON.stringify({ step, a, byPage: byPage && !step, gone: [...new Set([...gone, ...lost])] })); } catch { /* storage off: nothing is kept */ }
+    try { sessionStorage.setItem(STORE, JSON.stringify({ step, a, byPage, gone: [...new Set([...gone, ...lost])] })); } catch { /* storage off: nothing is kept */ }
   };
   const trade = () => $("[name=search_category]:checked", form)?.value === "commercial";
   const path = () => STEPS.map((_, i) => i).filter(i => !(trade() && STEPS[i].home));
@@ -524,7 +524,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   const go = (i, { focus = true, how = "push" } = {}) => {
     if (how) place(i, how);
     if (i !== step) tell("");
-    step = i; gone = gone.filter(x => x > i);
+    step = i; if (i) byPage = false; gone = gone.filter(x => x > i);
     const steps = path(), a = snapshot();
     sets.forEach((s, j) => { s.hidden = j !== i; });
     body.dataset.step = i + 1;

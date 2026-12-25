@@ -299,6 +299,7 @@ test('from a page of homes to rent the first questions come answered, but never 
   main.ownerDocument.defaultView.sessionStorage.clear();
   for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#sale', ['residential', 'buy']], ['', [undefined, undefined]], ['#premises', ['commercial', 'rent']], ['#rent', ['residential', 'rent']]]) { hash.hash = from; draw(); assert.deepEqual(chosen(), want, from); }
   next(); assert.equal(at(), 1); hash.hash = '#sale'; draw(); assert.deepEqual([chosen(), at()], [['residential', 'rent'], 1], 'gone on with: theirs');
+  $('.apply-actions [type=button]').click(); assert.equal(at(), 0); hash.hash = '#sale'; draw(); assert.deepEqual([chosen(), at()], [['residential', 'rent'], 0], 'and back at the first step too');
 }));
 
 test('on a phone the sentence is cut by whole ideas, and the rest is a press away', () => onPage(({ $, main, draw, pick, next, type }) => {
