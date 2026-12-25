@@ -242,7 +242,7 @@ test("each category shows its Jersey listings: a lodging house for sale is comme
   assert.deepEqual(cards((await show(live, "business")).d), ["HE-C004", "HE-C005", "HE-C006", "HE-R002"]);
   // Premises to rent are not for sale: under them, with their own heading, and out of the count.
   const lets = (await show(live, "business")).d.querySelector("#grid .near");
-  assert.deepEqual([lets.querySelector("h2").textContent, cards(lets)], ["Business premises to rent", ["HE-C006"]]);
+  assert.deepEqual([lets.querySelector("h2").textContent, cards(lets)], ["Commercial property to rent", ["HE-C006"]]);
   assert.deepEqual(cards((await show(live, "rent")).d), ["HE-R003"]);
   // Beside each kind, how many its page shows.
   const { d } = await show(live, "business");
@@ -359,6 +359,28 @@ test("/sell-a-business lists what we sell today and /landlords shows what we let
   t.mock.method(console, "error", () => {});
   for (const env of [live, { ...live, DB: { prepare: () => { throw new Error("D1 is down"); } } }]) for (const path of ["/sell-a-business", "/landlords", "/about"])
     assert.equal((await page(env, path)).querySelector("#now, .board, .shown, .showing"), null, path);
+});
+
+// The same slip came back in four reviews, each time on another page: so, on all of them at once.
+test("no page gives a price without its state, or a name with the dash as it was typed", () => {
+  const photos = [1, 2, 3].map(i => ({ src: `/media/M${i}`, thumb: `/media/M${i}?thumb`, alt: "", width: 1600, height: 1000, caption: i === 2 ? "Garden" : "" }));
+  const at = (i, o = {}) => ({ id: `HE-R00${i}`, title: `Offered ${i} - King Street`, region: "jersey", parish: "St Helier", place: "St Helier", operation: "sale", use: "residential", status: "Under offer",
+    beds: 3, baths: 1, type: "House", salePrice: 611000 + i, currency: "GBP", image: photos[0].src, thumb: photos[0].thumb, photos, summary: ["Near the sea"], description: ["It is a home."], specs: [], floorplans: [], viewingsEnabled: true, ...o });
+  const shop = { use: "commercial", type: "Coffee Shop", beds: null, baths: null }, let_ = i => ({ operation: "rent", salePrice: null, rent: 3710 + i, rentPeriod: "month" });
+  const PUB = pages.publicProps([at(1), at(2), at(3), at(4, shop), at(5, shop), at(6, let_(6)), at(7, { ...shop, ...let_(7) })]), state = { PUB, TEAM: [], savedSearches: false, site: SITE, categories: {} };
+  const drawn = [["/", pages.homeHtml(state)], ["not found", pages.notFoundHtml(PUB)], ...PUB.map(p => [`/p/${p.id}`, pages.detailHtml(state, p)]),
+    ...["all", "sale", "rent", "business"].map(op => [`list: ${op}`, pages.catalogHtml({ ...state, filter: { ...pages.NO_FILTER, op } })]), ["nothing found", pages.catalogHtml({ ...state, filter: { ...pages.NO_FILTER, op: "sale", beds: 4 } })],
+    ...PAGES.filter(p => p.today).map(p => [p.path, p.today(PUB, new URL(SITE + p.path))])];
+  let seen = 0;
+  for (const [where, html] of drawn) {
+    const main = new JSDOM(`<main>${html}</main>`).window.document.querySelector("main");
+    for (const e of main.querySelectorAll(".num")) if (/^£(611,00\d|3,71\d)/.test(e.textContent)) { seen++; assert.match(e.textContent, /Under offer$/, `${where}: ${e.outerHTML.slice(0, 120)}`); }
+    assert.doesNotMatch(main.textContent, / - King Street/, where);
+  }
+  assert.ok(seen > 50, `${seen}`);
+  // On /sell, the two that can still be had, though they come last in the panel's order or first.
+  const sell = PAGES.find(p => p.path === "/sell"), shown = list => [...new JSDOM(sell.today(pages.publicProps(list), new URL(SITE))).window.document.querySelectorAll(".showing .shown")].map(a => a.getAttribute("href")).sort();
+  for (const free of [[2, 3], [3, 4], [2, 4]]) assert.deepEqual(shown([1, 2, 3, 4].map(i => at(i, { status: free.includes(i) || i === 1 ? "For sale" : "Under offer" }))), free.map(i => `/p/HE-R00${i}`));
 });
 
 test("the buying guide: homes of ours between its parts, the price of the address in its calculator, and the same words without either", async () => {

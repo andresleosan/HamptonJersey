@@ -118,8 +118,7 @@ function checkStep(i, a) {
     missing("household_children", "Enter how many children will live with you");
   if (has("name")) {
     missing("name", "Enter your name");
-    missing("email", "Enter your email address");
-    if (!e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())) e.email = "Enter a valid email address";
+    if (emailSlip(a.email ?? "")) e.email = emailSlip(a.email ?? "");
     if (areaSlip(a.phone)) e.phone = areaSlip(a.phone);
     if (!(a.privacy ?? []).length) e.privacy = "Tick the box once you have read the privacy notice";
   }

@@ -6,6 +6,8 @@
   const getJSON = (url, wait = 20000) => fetch(url, {signal: AbortSignal.timeout(wait)}).then(r => { if (!r.ok) throw new Error(`${url} ${r.status}`); return r.json(); });
   const dayPart = (d, o) => new Date(d + "T12:00:00Z").toLocaleDateString("en-GB", {timeZone: "UTC", ...o});
   const tie = typeof nb === "function" ? nb : String; // a cached older lib.js has none
+  const plain = typeof named === "function" ? named : String; // and an older pages.js
+  const state = p => typeof statusOf === "function" && statusOf(p) ? ` (${statusOf(p).toLowerCase()})` : "";
   const longDay = d => dayPart(d, {weekday: "long", day: "numeric", month: "long"});
   // "26 and 28 December are bank holidays." The month is said once when it is the same for all.
   const holidaysLine = days => { const months = new Set(days.map(d => d.slice(0, 7))).size;
@@ -30,7 +32,7 @@
     return `<form class="form tour" method="post" novalidate>
     ${home ? `<input type="hidden" name="prop" value="${esc(home.id)}"><p class="viewing-home"><b>${typeof titled === "function" ? titled(home.title) : esc(home.title)}</b> <span class="num">${esc(priceText(home))}</span></p>`
       : `<div class="field"><label for="v-prop">Property</label><select id="v-prop" name="prop"><option value="">General enquiry or valuation</option>${PUB.filter(canBook).map(p =>
-        `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(p.title)}, ${esc(priceText(p))}</option>`).join("")}</select>
+        `<option value="${esc(p.id)}"${p.id === chosen ? " selected" : ""}>${esc(plain(p.title))}, ${esc(priceText(p))}${state(p)}</option>`).join("")}</select>
         <small class="hint">Only have a question? Call ${CALL}: there is no need to book a time.</small></div>`}
     <p class="hint" data-viewing-summary role="status"></p>
     <p class="next-free" role="status"></p>
@@ -191,7 +193,7 @@
         const prop = PUB.find(p => p.id === sent.listing_id), own = yours(date, time), again = {...(home ? {prop: home.id} : {chosen: el.prop.value}), agent: n.name};
         done(); over(prop ? "Your viewing" : "Your appointment");
         thanks(slot, {title: "Thank you. We\u00a0have your request.", lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
-          facts: {[prop ? "Property" : "About"]: prop ? prop.title : "General enquiry or valuation",
+          facts: {[prop ? "Property" : "About"]: prop ? plain(prop.title) : "General enquiry or valuation",
             When: `${longDay(date)}, ${time}${own || sent.kind !== "In person" ? " in Jersey" : ""}${own ? ` (${own} where you are)` : ""}`, How: sent.kind},
           reach: [sent.email.trim(), sent.phone?.trim()].filter(Boolean),
           who: [t || n], next: `<button class="btn ghost" type="button" data-again>Book another ${prop ? "viewing" : "time"}</button>`}, "h3");

@@ -22,7 +22,7 @@ const status = text => app.replaceChildren(el("h1", { textContent: "Your selecti
 const money = (amount, currency = "GBP") => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 0,
   ...(/^[A-Z]{3}$/.test(currency ?? "GBP") && { style: "currency", currency: currency ?? "GBP" }) }).format(amount);
 function price(l) {
-  if (l.operation === "rent" && l.rent != null) return `${money(l.rent, l.currency)}${l.rent_period ? ` per ${l.rent_period}` : ""}`;
+  if (l.operation === "rent" && l.rent != null) return `${money(l.rent, l.currency)}${{ month: "\u00a0pcm", year: "\u00a0p.a." }[l.rent_period] ?? (l.rent_period ? ` per ${l.rent_period}` : "")}`;
   return l.sale_price != null ? money(l.sale_price, l.currency) : null;
 }
 const facts = l => [l.location, l.bedrooms != null && `${l.bedrooms}\u00a0${l.bedrooms === 1 ? "bedroom" : "bedrooms"}`,

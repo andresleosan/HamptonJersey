@@ -97,7 +97,7 @@ test("saving queues one confirmation through the pipeline; the token is only has
   assert.equal(out.recipient, EMAIL);
   assert.equal(out.entity_id, String(s.id));
   assert.equal(out.approved_by, "admin@example.test");
-  assert.match(out.text, /To Let · 2\+ bedrooms · up to £2,500 a month · St Helier/);
+  assert.match(out.text, /To rent, 2\+ bedrooms, up to £2,500 a month, St Helier/);
   assert.ok(!out.text.includes(s.confirm_hash));
   assert.equal(rows(env, "SELECT data FROM events WHERE data LIKE ?", `%${EMAIL}%`).length, 0);
   // The pipeline sends it (transactional) while AUT-17 is on; off, nothing goes.
@@ -227,7 +227,7 @@ test("the clock queues one daily email of new fitting homes, as marketing.proper
   assert.equal(out.length, 1);
   assert.equal(out[0].entity_id, String(s.contact_id));
   assert.equal(out[0].recipient, EMAIL);
-  assert.match(out[0].text, /Synthetic flat\n£2,000 a month · 2 bedrooms · St Helier\nhttps:\/\/www\.hamptonestatesjersey\.com\/p\/HE-R101/);
+  assert.match(out[0].text, /Synthetic flat\n£2,000 a month, 2 bedrooms, St Helier\nhttps:\/\/www\.hamptonestatesjersey\.com\/p\/HE-R101/);
   assert.ok(!/Elsewhere|Too dear|Old news|Not on the website/.test(out[0].text));
   assert.ok(out[0].text.includes(`unsubscribe?token=${s.unsubscribe_token}`));
   assert.equal(one(env, "SELECT alerted_through FROM saved_searches").alerted_through, LATER);

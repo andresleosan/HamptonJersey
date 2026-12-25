@@ -266,6 +266,7 @@ async function onPage(f, fetch) {
 
 test('a phone as it is dialled inside Jersey is asked for its area code before it is sent', async () => {
   const { checkStep } = await load(), said = phone => checkStep(6, answers({ name: 'A', email: 'a@example.test', privacy: ['yes'], phone })).phone;
+  assert.equal(checkStep(6, answers({ name: 'A', email: 'a@example', privacy: ['yes'], phone: '01534 727582' })).email, emailSlip('a@example'), 'the words of the other forms');
   assert.equal(said('727582'), 'Start with the area code, like 01534 or 07797');
   assert.equal(said(' '), 'Enter your phone number'); assert.equal(said('0779'), 'Check your phone number: it looks too short');
   // What the server takes is never stopped here.

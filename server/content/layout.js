@@ -58,13 +58,14 @@ export const inOneMinute = rows => ({ id: "in-one-minute", h2: "In one minute", 
 // A page that shows something of today's listings, drawn in place of its marks when the page is served. Without any, or without
 // D1, the page says the same without it. draws: [[mark, PUB => HTML], …].
 export const withToday = (entry, ...draws) => ({ ...entry, today: PUB => draws.reduce((html, [mark, draw]) => html.replace(mark, () => draw(PUB)), entry.html) });
-export const offered = (PUB, op) => PUB.filter(p => pages.inCategory(p, op) && !lib.isSold(p));
+// One under offer, after the ones that can still be had.
+export const offered = (PUB, op) => pages.freeFirst(PUB.filter(p => pages.inCategory(p, op) && !lib.isSold(p)));
 // A home of ours beside what we say, with its name, its parish and its price. Not the one that opens the front page: that photo is its own.
 export const homesNow = (PUB, op) => offered(PUB, op).filter(p => !pages.isTrade(p) && p !== pages.leadHome(PUB) && pages.fillsPage(p));
 // Its name as it is painted: "Coffee Shop Opportunity, King Street".
 export const nameOf = p => pages.titled(p.title);
 export const homePhoto = (p, f = pages.coverOf(p)) => `<a class="shown" href="/p/${p.id}"><div class="ph">${pages.foto(f, "wide", { alt: "" })}</div>
-<p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${lib.esc(pages.priceText(p))}</span></p></a>`;
+<p><b>${nameOf(p)}</b> <span>${lib.esc(pages.placeOf(p))}</span> <span class="num">${pages.withStatus(p)}</span></p></a>`;
 // Over them, why they are here. kind: "selling" or "letting".
 export const showing = (kind, homes) => !homes.length ? "" : `<section class="showing" aria-labelledby="showing-${homes[0].id}"><h2 id="showing-${homes[0].id}">${homes.length > 1 ? "Homes" : "A home"} we are ${kind} now</h2>${homes.map(p => homePhoto(p)).join("")}</section>`;
 // A garden of one of the homes we sell, by the name staff gave the photo; of several, the largest file. Nothing without one: a cover is

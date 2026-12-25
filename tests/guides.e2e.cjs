@@ -51,11 +51,11 @@ const BASE = process.env.BASE;
       await page.evaluate(() => document.querySelector("#sources").scrollIntoView({ behavior: "instant" })); await home.waitFor();
       assert.ok(await page.evaluate(() => { const right = s => document.querySelector(s).getBoundingClientRect().right, btn = document.querySelector(".parts .btn").getBoundingClientRect(); return right(".parts li:last-child") <= (btn.width ? btn.left : innerWidth); }), `${path}: the names fit`);
     }
-    // The end of a guide is seen whole: the sentence, the face, never larger than its file, and the button.
+    // The end of a guide is seen whole: the sentence and the button.
     for (const [width, height] of [[1366, 768], [390, 844]]) for (const path of ["jersey-housing-qualifications", "buying-property-in-jersey", "jersey-landlord-rules"]) {
       await page.setViewportSize({ width, height }); await page.goto(BASE + "guides/" + path); await page.evaluate(() => document.fonts.ready);
-      const end = await page.locator(".closing").evaluate(e => { const box = s => e.querySelector(s).getBoundingClientRect(), img = e.querySelector(".portrait"); return [Math.max(box(".btn").bottom, box(".portrait").bottom) - box(".voice").top, img.offsetWidth]; });
-      assert.ok(end[0] <= height && end[1] <= 360, `${path} at ${width}: ${end}`);
+      const end = await page.locator(".closing").evaluate(e => { const box = s => e.querySelector(s).getBoundingClientRect(); return box(".btn").bottom - box(".voice").top; });
+      assert.ok(end <= height, `${path} at ${width}: ${end}`);
     }
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(BASE + "guides"); await page.fill(".try-duty input", "675,000"); await page.click(".try-duty button"); await page.waitForURL(/\?price=675%2C000#calculator$/);

@@ -22,7 +22,7 @@ test("a price in a currency that is not an ISO code shows the number alone inste
   const code = js.slice(js.indexOf("const money"), js.indexOf("const facts"));
   const price = new Function(`${code}; return price;`)();
   assert.equal(price({ operation: "sale", sale_price: 900000, currency: "GBP" }), "£900,000");
-  assert.equal(price({ operation: "rent", rent: 1800, rent_period: "month", currency: "EUR" }), "€1,800 per month");
+  assert.equal(price({ operation: "rent", rent: 1800, rent_period: "month", currency: "EUR" }), "€1,800\u00a0pcm");
   assert.equal(price({ operation: "sale", sale_price: 900000, currency: "pounds" }), "900,000");
   assert.equal(price({ operation: "sale", sale_price: 900000, currency: "XX" }), "900,000");
   assert.equal(price({ operation: "sale", sale_price: 900000, currency: null }), "£900,000");

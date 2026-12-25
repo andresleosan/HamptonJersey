@@ -61,12 +61,12 @@ export function alertFits(criteria, listing) {
 }
 
 export function describe(c) {
-  const parts = [label(OPTIONS.operation, c.operation)];
+  const parts = [{ rent: "To rent", buy: "To buy" }[c.operation]];
   if (c.property_types.length) parts.push(c.property_types.map(t => label(OPTIONS.property_types, t)).join(", "));
   if (c.bedrooms_min) parts.push(`${c.bedrooms_min}+ bedrooms`);
   if (c.budget_max) parts.push(`up to £${c.budget_max.toLocaleString("en-GB")}${c.operation === "rent" ? " a month" : ""}`);
   parts.push(c.parishes.length ? c.parishes.join(", ") : "anywhere in Jersey");
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 // PUB-10's pattern: the form is open only while app_settings.saved_searches is enabled, with the privacy notice version
@@ -220,7 +220,7 @@ const availability = async ({ env }) => {
 
 const alertText = (criteria, homes, unsubscribeToken) => ["New homes for your saved search:", describe(criteria), "",
   ...homes.flatMap(({ row, pub, fit }) => [pub.title, [fit.checks.find(c => c.key === "budget")?.evidence,
-    row.bedrooms != null && `${row.bedrooms} bedroom${row.bedrooms === 1 ? "" : "s"}`, row.parish].filter(Boolean).join(" · "),
+    row.bedrooms != null && `${row.bedrooms} bedroom${row.bedrooms === 1 ? "" : "s"}`, row.parish].filter(Boolean).join(", "),
   `${SITE}/p/${row.id}`, ""]),
   "You receive this because you asked Hampton Estates for property alerts by email.",
   `Stop these alerts: ${SITE}/api/saved-searches/unsubscribe?token=${unsubscribeToken}`, ...FOOTER].join("\n");

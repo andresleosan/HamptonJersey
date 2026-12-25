@@ -404,6 +404,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 .board li a { align-items: baseline; padding: calc(var(--t0) + var(--t1)) 0 var(--t2); text-decoration: none; }
 .board b { font-weight: 460; font-size: var(--size-heading); line-height: 1.06; letter-spacing: -.026em; text-wrap: balance; }
 .board li .num { text-align: right; font-size: var(--size-title); letter-spacing: -.02em; white-space: nowrap; }
+.board .status { display: block; } /* the prices keep their column */
 .board li a:hover b { text-decoration: underline 2px; text-underline-offset: .14em; }
 @media (max-width: 1240px) { /* the parish under the name, which needs the room */
   .board ul { grid-template-columns: minmax(0, 1fr) auto; }

@@ -134,7 +134,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
     big: `<p class="and-yours"><span class="flush" style="${pages.fitLine("And yours?")}">And yours?</span></p>`,
     text: `That was in the third quarter of 2026 (${src("prices", "Statistics Jersey")}). We will tell you what yours could sell for.`,
     links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See prices for other homes"]] },
-}), [HOMES, PUB => showing("selling", homesNow(PUB, "sale").slice(-2))]);
+}), [HOMES, PUB => showing("selling", pages.freeFirst(homesNow(PUB, "sale").reverse()).slice(0, 2).reverse())]);
 
 // /landlords opens with Joshua, whom the page is about, at the size of a person.
 const joshuaFirst = ({ h1, crumbs, lead }) => { const t = team.find(x => x.name === "Joshua Franco");
@@ -185,7 +185,7 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
 // /sell-a-business opens with what we are selling, as a price list: no photos there, a business may not want to be seen.
 const BOARD = 6; // more than these do not fit the first screen
 const board = homes => !homes.length ? "" : `<div class="board" id="now"><h2>Businesses we are selling now</h2><ul>${homes.slice(0, BOARD).map(p =>
-  `<li><a href="/p/${p.id}"><b>${nameOf(p)}</b><span>${lib.esc(pages.placeOf(p))}</span><span class="num">${lib.esc(pages.priceText(p))}</span></a></li>`).join("")}</ul>
+  `<li><a href="/p/${p.id}"><b>${nameOf(p)}</b><span>${lib.esc(pages.placeOf(p))}</span><span class="num">${pages.withStatus(p)}</span></a></li>`).join("")}</ul>
 <p>${link(BUSINESSES, homes.length > BOARD ? `See all ${homes.length}, with photos` : "See them with photos")}</p></div>`;
 const businessEntry = {
   path: "/sell-a-business", type: "Service", service: "Sale of businesses and commercial premises", updated,
