@@ -97,8 +97,8 @@ test("the photos that wait do so only with JavaScript: without it, WebKit goes d
   for (const line of waits) assert.match(line, /^@media [^{]*\(scripting: enabled\)/);
   assert.match(read("site/catalog.css"), /\(scripting: none\) \{[^\n]*\.strip \.icon \{ transition: none; \}/, "nor the arrow of the bar of parishes");
 });
-test("the spaces of the base, the home page and the catalogue come from the scale", () => {
-  for (const f of ["site/base.css", "site/home.css", "site/catalog.css"]) {
+test("the spaces of every sheet come from the scale", () => {
+  for (const f of SHEETS) {
     const loose = [...code(read(f)).matchAll(/(?<![\w-])(?:margin|padding|gap|row-gap|column-gap)[\w-]*:\s*[^;}]+/g)].map(m => m[0]).filter(d => /(?<![\w.])-?(?!0px)[\d.]+px/.test(d));
     assert.deepEqual(loose, [], `${f}: a variable of :root (--t0 to --t4, --s1 to --s3) or a sum of two`);
   }
