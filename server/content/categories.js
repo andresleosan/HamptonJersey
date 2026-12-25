@@ -48,7 +48,7 @@ export const commercial = page({
       body: `${table("t-tenure", "What to ask before you buy a business in Jersey", ["If you are buying", "Ask about"], [["A freehold", "Title, planning use and any tenants"], ["A lease", "Years left, rent reviews and the landlord's consent"], ["The business", "Accounts, staff, equipment and licences"]])}
 <p>Most commercial leases need the landlord's consent before they can pass to you, and there is no automatic right to stay when the term ends (${src("leasesOgier", "Ogier")}).</p>` },
     { id: "lodging-houses", toc: "Lodging houses", h2: "What should you check before buying a lodging house in Jersey?",
-      items: [["Lodgers", "How many the registration allows."], ["Income", "What each unit brings in."], ["Shared rooms", "Which units share a kitchen or bathroom."], ["Condition", "The state of the building."]],
+      items: [["Lodgers", "How many the registration allows."], ["Income", "What each unit brings in, and which are empty."], ["Shared rooms", "Which units share a kitchen or bathroom."], ["Condition", "What needs repair, and what it would cost."]],
       answer: "A registered lodging house has a limit on numbers in each room, has to meet set standards and must have an appointed keeper to look after it. Before you buy one, check the four things below, and ask your lawyer what you would need to do to take over the registration.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}.</p>` },
     { id: "licence", toc: "Licence", h2: "Do you need a licence to run a business in Jersey?",

@@ -247,12 +247,15 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
   .figures > li:nth-child(n):not(:only-child) b { font-size: min(calc(44cqw / var(--most)), 15rem); }
 }
 .figures b + span { display: block; max-width: 22em; margin-top: var(--t1); font-size: var(--size-data); line-height: 1.4; }
-/* list: names in large type, across the page */
+/* list: names, across the page */
 /* the second starts on the axis of the text, the last ends on the margin and the words under the names start together */
 .columns { grid-column: 1 / -1; display: grid; grid-template-columns: calc(var(--third) + var(--s2) - var(--s1)) repeat(calc(var(--n) - 1), minmax(0, 1fr)); gap: 0 var(--s1); margin: var(--s2) 0 calc(-1 * var(--s1)); }
 .columns li { display: grid; grid-template-rows: subgrid; grid-row: span 2; padding: var(--t2) 0 var(--s1); border-top: 2px solid var(--here); }
-.columns b { display: block; font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; }
+.columns b { display: block; text-wrap: balance; }
 .columns p { margin-top: var(--t1); max-width: 26em; }
+@media (min-width: 900px) { .columns.even { grid-column: 2; grid-template-columns: repeat(2, minmax(0, 1fr)); padding-left: var(--s2); } } /* two or four: equals, under the text */
+/* a name in a list is smaller than the question it answers */
+.columns b, .chapter .ledger :is(h3, b) { font-weight: 500; font-size: var(--size-title); line-height: 1.14; letter-spacing: -.02em; }
 /* say: our voice across the page, on the sea; under it the question, and a home of ours */
 .voiced { margin: 0; border: 0; grid-template: "voice voice" auto "head photo" auto "text photo" 1fr / minmax(0, 1fr) minmax(0, 2fr); padding: var(--s2) 0 0; }
 .voiced > .voice { grid-area: voice; padding: 0 var(--m) var(--s2); font-size: clamp(2.75rem, 7.4vw, 10rem); line-height: 1.14; letter-spacing: -.02em; }
@@ -471,7 +474,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 @media (max-width: 899px) {
   .chapters { --third: calc(30% + var(--t1)); --bar: 56px; }
   .chapter > .copy { padding-left: var(--s1); }
-  .chapter > .heading { font-size: var(--size-title); font-weight: 500; }
+  .chapter > .heading { font-size: var(--size-title); font-weight: 500; } .columns b, .chapter .ledger :is(h3, b) { font-size: var(--size-lead); }
   .duo { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .duo .face { grid-template-columns: minmax(0, 1fr); grid-column: auto; gap: var(--t2); align-content: start; }
   .columns { grid-template-columns: repeat(var(--n), minmax(0, 1fr)); }

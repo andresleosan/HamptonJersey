@@ -100,7 +100,7 @@ export const chapter = ({ id, h2, answer, body = "", figures, items, say, photo 
 ${say ? `<p class="voice">${say}</p>\n` : ""}<h2 class="heading">${phrases(h2)}</h2>
 <div class="copy">${answer ? `<p class="answer">${answer}</p>\n` : ""}${body && `<div class="more">${body}</div>`}</div>${
   figures ? `\n<ul class="figures" style="--most:${Math.max(...figures.map(([n]) => parseFloat(pages.fitLine(n).slice(4))))}">${figures.map(([n, text]) => `<li><b class="num flush" style="${pages.fitLine(n)}">${n}</b> <span>${lib.unbroken(text.replace(/\.$/, ""))}</span></li>`).join("")}</ul>` : ""}${
-  items ? `\n<ul class="columns" style="--n:${items.length % 3 ? 2 : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
+  items ? `\n<ul class="columns${items.length % 3 ? " even" : ""}" style="--n:${items.length % 3 ? 2 : 3}">${items.map(x => typeof x === "string" ? `<li><b>${x}</b></li>` : `<li><b>${x[0]}</b><p>${x[1]}</p></li>`).join("")}</ul>` : ""}${
   photo && `\n${photo}`}
 </section>`;
 };

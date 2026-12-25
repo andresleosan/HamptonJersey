@@ -71,8 +71,8 @@
 /* more than twelve homes: smaller words, and one alone in its parish has its photo beside it; on a phone, all of them do */
 .many .group .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
 .many .group .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
-.many .group .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
-.many .group .homes > li.one .card > :not(.ph) { padding-left: var(--s1); } /* its words are beside the photo, not on the edge of the page */
+.many .group .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); text-align: left; }
+.many .group .homes > li.one .card > :not(.ph) { padding-inline: var(--s1) var(--m); } /* its words are beside the photo, not on the edge of the page */
 @media (min-width: 600px) { /* two thirds for the photo, and the words where the third card of a row has its own */
   .many .group .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(3, minmax(0, 1fr)); }
   .many .group .homes > li.one .ph { grid-area: 1 / 1 / 5 / 3; aspect-ratio: 2 / 1; }

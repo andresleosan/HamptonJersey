@@ -59,7 +59,7 @@ Contraste AA medido en las dos paletas (mar y negocio) por la prueba. Dos letras
 | `--size-parish`, `--size-group` | 204 / 66, 101 / 58 | Parroquia como titular; sobre sus casas en el listado |
 | `--size-voice` | 58 / 36 | La agencia hablando |
 | `--size-page`, `--size-side` | 78 / 36, 56 / 40 | El título de una página de texto (en `content.css`): cuando la cruza y cuando vive en una parte de ella |
-| `--size-heading`, `--size-title` | 42 / 30, 31 / 24 | Capítulo; nombre en una tarjeta |
+| `--size-heading`, `--size-title` | 42 / 30, 31 / 24 | Capítulo; nombre en una tarjeta o en una lista (siempre menor que la pregunta que contesta) |
 | `--size-lead`, `--size-text`, `--size-data` | 23 / 19, 18 / 17, 17 / 16 | Entradilla; texto; datos y tablas |
 | `--size-hint`, `--size-small` | 15, 14 | Ayudas; línea legal. Nada baja de 13 px |
 
