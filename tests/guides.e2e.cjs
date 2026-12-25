@@ -15,7 +15,7 @@ const BASE = process.env.BASE;
     // isVisible() takes any closed <details> for hidden in WebKit: what the visitor would touch there is asked of the page.
     const listShown = () => page.locator(".toc a").first().evaluate(a => { a.scrollIntoView({ block: "center", behavior: "instant" }); const r = a.getBoundingClientRect(); return r.height > 0 && a.contains(document.elementFromPoint(r.left + 9, r.top + r.height / 2)); });
     const examples = await page.locator("table:has(#t-examples) tbody tr").evaluateAll(rows => rows.map(r => [...r.children].map(c => c.textContent)));
-    for (const [price, ...sums] of examples) for (const [i, label] of ["I will live in it", "first home", "not be my main home"].entries()) {
+    for (const [price, ...sums] of examples) for (const [i, label] of ["I will live in it", "never owned a home", "not be my main home"].entries()) {
       await page.fill("#duty-price", price.replace(/\D/g, "")); await page.locator(".duty .pick label", { hasText: label }).click();
       const sum = sums[i] === "No relief" ? sums[0] : sums[i];
       await page.waitForFunction(s => document.querySelector(".duty-sum b")?.textContent === s, sum);
