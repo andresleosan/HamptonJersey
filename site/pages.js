@@ -711,7 +711,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="plans">${p.floorplans.map(f => `<a href="${esc(f.src)}" target="_blank" rel="noopener">${foto(f, "half")}</a>`).join("")}</div></section>` : ""}
   ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Mon&nbsp;to&nbsp;Sat" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
   ${book ? `<section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay">${thisHome(p)}
-    <p><span class="if-open">Or call </span><a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p>
+    <p><span class="if-open">Call </span><a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p>
     ${rent && p.housingCategory === "qualified" && p.region === "jersey" && !trade ? `<p class="hint before">This home is Qualified. Check that <a href="${RULES}#categories">your status lets you rent it</a> before you book.</p>` : ""}${
       homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
     <div class="body"><h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
