@@ -267,9 +267,11 @@ const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) +
 // What can still be had comes first, in the order it came.
 const freeFirst = list => [...list].sort((a, b) => !!statusOf(a) - !!statusOf(b));
 const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
-// What rules a home in or out before opening it: its rooms and, to rent, who may live there. Nothing where the panel says nothing.
+// What rules a home in or out before opening it: its rooms, to rent, who may live there and, among the homes, that one is a lodging
+// house. Nothing where the panel says nothing.
 const LETS = {qualified: "Qualified", registered: "Registered, open to every status"};
-const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(", ");
+const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory],
+  /lodging house/i.test(p.type || "") && !/lodging house/i.test(cardLine(p)) && kind({...p, beds: 0})].filter(Boolean).join(", ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
 // the name, where the list is not already by parish. note: a few words after the price ("9% less"). The photo is silent: the link says its name.
 function card(p, {place = "half", parish = false, first = false} = {}) {
@@ -307,9 +309,11 @@ const fillsPage = p => { const size = sizeOf(coverOf(p)); return !size || size[0
 const OUTSIDE = /exterior|front|fa[cç]ade|fachada|garden/i;
 const showing = p => 4 * fillsPage(p) + 2 * (p.operation === "sale" && !isTrade(p)) + (!!p.featured || OUTSIDE.test(coverOf(p).caption || "")) - 8 * !!statusOf(p);
 const bestFirst = list => [...list].sort((a, b) => showing(b) - showing(a) || (b.region === "jersey") - (a.region === "jersey"));
+// The one home of a parish that its line on a phone names, and leads to.
+const onlyHome = homes => { const free = homes.filter(p => !isSold(p)); return homes.length === 1 ? homes[0] : free.length === 1 && free[0]; };
 // A parish in one line, for a phone: its only home, or how many: from what price or, with one to rent, how many of each.
 function inShort(homes) {
-  const free = homes.filter(p => !isSold(p)), one = homes.length === 1 ? homes[0] : free.length === 1 && free[0];
+  const free = homes.filter(p => !isSold(p)), one = onlyHome(homes);
   if (one) return `${titled(one.title)}, ${withStatus(one)}`;
   if (!free.length) return countText(homes);
   const lets = free.filter(p => p.operation === "rent").length;
@@ -350,7 +354,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
     ${lead ? `<div class="index sea lights">
       <h2 class="voice">On our books today, parish by parish</h2>
       <ul class="parishes">${groups.map(g => { const best = bestFirst(g.homes)[0];
-        return `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}><a href="/properties#${g.key}"${has[g.name] ? ` data-p="${g.key}"` : ""}>${esc(g.name)}</a></h3>
+        return `<li><h3${PARISHES[g.name] ? ' class="st"' : ""}><a href="${onlyHome(g.homes) ? `/p/${onlyHome(g.homes).id}` : `/properties#${g.key}`}"${has[g.name] ? ` data-p="${g.key}"` : ""}>${esc(g.name)}</a></h3>
           <div class="ph${isSold(best) ? " ink" : ""}">${foto(coverOf(best), "150px", {alt: ""})}</div><p class="short num">${inShort(g.homes)}</p><ul>${lines(g)}</ul></li>`; }).join("")}
         <li class="yours"><h3><a href="/valuations"><span>And yours?</span><span class="free">Free valuation</span></a></h3>
           <p class="owners"><a href="/sell">Selling your home</a><a href="/landlords">Letting your property</a><a href="/sell-a-business">Selling a business</a></p></li></ul>
@@ -411,7 +415,7 @@ const inOrder = list => inGroups(list).flatMap(g => g.homes);
 // one of those on their own knows it before the photo. The rule is the guide's (/guides/jersey-housing-qualifications).
 const noRegistered = PUB => { const lets = PUB.filter(p => inCategory(p, "rent") && !isSold(p));
   return lets.length && lets.every(p => LETS[p.housingCategory] && p.housingCategory !== "registered")
-    ? `<p class="whose"><b>Entitled for Work Only or Standard status?</b> Unless you will share the home with someone whose own status lets them rent it, you need a Registered home, and we have none today. <a href="${registerFor("rent")}">Register your search</a> and we will look for one.</p>` : ""; };
+    ? `<p class="whose"><b>Entitled for Work Only or Standard status?</b> Unless you will share the home with someone whose own status lets them rent it, you need a Registered home, and we have none today. <a href="${registerFor("rent")}">Register your search</a> and we will look for one. Not sure of your status? <a href="/guides/jersey-housing-qualifications">See what each one allows</a>.</p>` : ""; };
 // One parish after another. How many homes go in a row is homesHtml's; here, the width that gives each photo.
 // On a phone and a tablet, a low bar stays on top as the parishes go by: the island, the one being read (site/catalog.js) and,
 // opened, the way to the others. Without JavaScript it opens and leads there all the same.

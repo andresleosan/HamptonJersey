@@ -32,8 +32,9 @@
 .parishes :is(.ph, .short) { display: none; } /* a phone's: one line and one photo for each parish */
 .parishes a { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: var(--t0) calc(var(--t0) + var(--t2)); min-height: var(--hit); padding: var(--row-pad) 0; line-height: 1.35; text-decoration: none; }
 .parishes li li a > :first-child { flex: 1 1 7em; } /* where both do not fit, the price goes under the name */
+.parishes li li .phrase { display: inline-block; } /* a name breaks at its comma, as in the cards */
 .parishes li li + li { border-top: 1px solid var(--rule); }
-.parishes a:hover span:first-child, .parishes h3 a:hover { text-decoration: underline 2px; text-underline-offset: .22em; }
+.parishes a:hover :is(span:first-child, .phrase), .parishes h3 a:hover { text-decoration: underline 2px; text-underline-offset: .22em; }
 .parishes .num { flex: none; }
 .parishes li li .num { text-align: right; } .parishes li li .status { display: block; } /* the prices keep their column */
 .parishes .more { font-weight: 500; text-decoration: underline 1px; text-underline-offset: .22em; }

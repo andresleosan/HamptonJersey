@@ -6,8 +6,8 @@ import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
 
 export const PHONE = "01534 727582", TEL = "tel:+441534727582";
-// OWNERS: the form for owners, for a valuation, a sale or a letting.
-export const OWNERS = "/valuations#request", REGISTER = "/register";
+// OWNERS: the form for owners, for a valuation, a sale or a letting. The other two, from a page about one of them, answer that (site/owner.js).
+export const OWNERS = "/valuations#request", OWNERS_SELL = "/valuations#sell", OWNERS_LET = "/valuations#let", REGISTER = "/register";
 export const FORM_SCRIPT = '<script type="module" data-shell src="/form-page.js"></script>';
 const CHAPTERS_SCRIPT = '<script type="module" data-shell src="/chapters.js"></script>';
 export const FOR_SALE = "/properties/for-sale", TO_RENT = "/properties/to-rent", BUSINESSES = "/properties/commercial";

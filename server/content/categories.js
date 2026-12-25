@@ -1,7 +1,7 @@
 // The property categories: /properties with one kind chosen and, under its list, what to know before asking about them. Which
 // listings each one shows is inCategory in site/pages.js. The words must stay true with any number of listings, none included.
 import pages from "../../site/pages.js";
-import { page as contentPage, table, list, link, src, OWNERS, REGISTER, PHONE, TEL, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
+import { page as contentPage, table, list, link, src, OWNERS_LET, OWNERS_SELL, REGISTER, PHONE, TEL, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
 const categories = { sale: FOR_SALE, rent: TO_RENT, business: BUSINESSES };
 const draw = (p, PUB) => `<script src="/catalog.js" defer></script>\n${pages.catalogHtml({ PUB, categories, filter: { ...pages.NO_FILTER, op: p.op } }, p)}`;
@@ -31,7 +31,7 @@ export const forSale = page({
   ],
   sources: ["housing", "ltt"], note: notAdvice,
   aside: [`${REGISTER}#sale`, "Register your search"],
-  band: { h2: "Selling a home of your own?", text: "We will tell you what it could sell for, free of charge.", links: [["/valuations", "Ask for a free valuation"], ["/sell", "How selling works"]] },
+  band: { h2: "Selling a home of your own?", text: "We will tell you what it could sell for, free of charge.", links: [[OWNERS_SELL, "Ask for a free valuation"], ["/sell", "How selling works"]] },
 });
 
 export const commercial = page({
@@ -74,7 +74,7 @@ export const toRent = page({
     { id: "status", toc: "Your status", h2: "Which homes can you rent with your status?",
       figures: [["9 in 10", "homes in Jersey are Qualified, and four of the six statuses can rent them"], ["1 in 10", "is Registered, and every status can rent it"]],
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Check the category of the home before you book a viewing.",
-      body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. If you have a partner with a different status, read ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications explained")}.</p>` },
+      body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. Not sure which status you have, or have a partner with a different one? ${link("/guides/jersey-housing-qualifications", "See what each status allows")}.</p>` },
     { id: "apply", toc: "How to apply", h2: "What will you need to apply for a rental in Jersey?",
       answer: "You will need a valid registration card showing your status and photo identification. Landlords and agents usually also ask for proof of what you earn and for references. Get the card before you sign anything: it comes from the Customer Hub in Union Street, St Helier, and the landlord has to check it.",
       body: `<p>You must be given at least one working day to read the tenancy agreement before you sign it (${src("tenancyGuide", "official guide")}). Sources for the rest: ${src("arrange", "arranging accommodation")} and ${src("landlordCards", "landlords and registration cards")}.</p>` },
@@ -87,5 +87,5 @@ export const toRent = page({
   ],
   sources: ["housing", "tenancyGuide", "arrange", "landlordCards", "deposits"], note: notAdvice,
   aside: [`${REGISTER}#rent`, "Register your search"],
-  band: { h2: "Do you own a home to let?", text: "We will suggest a rent for it.", links: [[OWNERS, "Ask for a free valuation"], ["/landlords", "How letting works"]] },
+  band: { h2: "Do you own a home to let?", text: "We will suggest a rent for it.", links: [[OWNERS_LET, "Ask for a free valuation"], ["/landlords", "How letting works"]] },
 });

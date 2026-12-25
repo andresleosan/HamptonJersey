@@ -1,6 +1,6 @@
 // The guides. Every figure and rule was read again in its official source on the date in `updated`. When a rule changes
 // on a known date, both dates are given. Before editing: the rent cap has no fixed figure here because it follows RPI.
-import { page, byline, phrases, closing, crumbsNav, inOneMinute, table, percent, bar, mark, steps, list, link, src, withToday, homesNow, offered, showing, OWNERS, REGISTER, FOR_SALE } from "./layout.js";
+import { page, byline, phrases, closing, crumbsNav, inOneMinute, table, percent, bar, mark, steps, list, link, src, withToday, homesNow, offered, showing, OWNERS_LET, REGISTER, FOR_SALE, TO_RENT } from "./layout.js";
 import { dutyCalculator, dutyPrice } from "../../site/duty.js";
 import pages from "../../site/pages.js";
 
@@ -95,7 +95,7 @@ ${list(["If you lose Licensed status, a home you bought with it has to be sold o
   ],
   sources: ["statuses", "housing", "housingNeeds", "chwNews", "individuals", "highValue", "arrange"],
   aside: [REGISTER, "Register your search"],
-  band: { h2: "Tell us your status and what you need.", text: "Register your search and we will look for it.",
+  band: { h2: "Tell us your status and what you need.", text: `Register your search and we will look for it. Or start with our ${link(TO_RENT, "homes to rent")} or our ${link(FOR_SALE, "homes for sale")}.`,
     links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(2)]);
 
@@ -213,7 +213,7 @@ export const landlordRules = withToday(guide({
   sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
   band: { id: "help", h2: "Letting a home in Jersey?", text: `We can suggest a rent for yours, free of charge. See ${link("/landlords", "how letting works")}.`,
-    links: [[OWNERS, "Ask for a free valuation"]] },
+    links: [[OWNERS_LET, "Ask for a free valuation"]] },
 }), [HOME, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 1))]);
 
 const guides = [qualifications, buying, landlordRules];

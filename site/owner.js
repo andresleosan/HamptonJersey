@@ -21,7 +21,7 @@ export function renderOwner(root,{tsKey,tsReady,TEAM=[]}) {
  let active=true; const alive=()=>active&&location.hash==='#/owners';
  const stop=()=>{active=false;removeEventListener('hashchange',stop)};addEventListener('hashchange',stop,{once:true});
  root.innerHTML=`<div class="with-form sea"><header class="page-head"><h1>Sell or let your property</h1><p class="lead">Tell us about your property and one of us will contact you. If you would rather talk, call ${CALL}.</p></header>
-  ${TEAM.length?`<section class="asked" aria-labelledby="people-h"><h2 id="people-h">You deal with the family directly</h2><div class="faces">${TEAM.map(t=>`<div class="agent-mini">${portrait(t,true)}<p><b>${esc(t.name)}</b><br>${esc(t.role)}</p></div>`).join('')}</div></section>`:''}
+  ${TEAM.length?`<section class="asked" aria-labelledby="people-h"><h2 id="people-h">You speak to one of us</h2><div class="faces">${TEAM.map(t=>`<div class="agent-mini">${portrait(t,true)}<p><b>${esc(t.name)}</b><br>${esc(t.role)}</p></div>`).join('')}</div></section>`:''}
   <section class="ask land">${ownerForm()}</section></div>`;
  return mountOwner(root.querySelector('.ask'),{tsKey,tsReady,alive});
 }
@@ -42,6 +42,8 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   else say(`${html} What you have written is still here, so you can read it to us.`);
  };
  button.disabled=!tsKey;
+ // From a page about selling, or about letting, that is answered: layout.js.
+ const from={__proto__:null,'#sell':'sale','#let':'rent'}[location.hash];if(from&&!form.elements.operation.value)form.elements.operation.value=from;
  if(given){address.value=given;const hint=form.querySelector('#h-address');if(hint)hint.textContent='Carried over from the last page. Please complete the address.';}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
  // New details are a new request: the team sees both.

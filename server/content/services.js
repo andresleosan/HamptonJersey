@@ -1,6 +1,6 @@
 // What Hampton Estates does for owners. Facts about the agency are the ones the website already states; anything about
 // Jersey law or the market carries its source.
-import { page, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS, BUSINESSES } from "./layout.js";
+import { page, crumbsNav, buttons, table, bar, steps, list, link, src, withToday, offered, homesNow, nameOf, showing, face, portraitFirst, FORM_SCRIPT, PHONE, TEL, OWNERS_LET, OWNERS_SELL, BUSINESSES } from "./layout.js";
 import { ownerForm } from "../../site/owner.js";
 import lib from "../../site/lib.js";
 import pages from "../../site/pages.js";
@@ -21,9 +21,9 @@ export const valuations = page({
   // Who answers, beside the form from the first moment; the form, drawn here so that it is in view before any script runs
   // (site/form-page.js makes it work); and what comes after sending it, under the faces or, on a phone, under the button. Over the
   // form, only for whoever comes from /sell, the home they named there (site/arrival.js).
-  form: `<section class="asked" id="people" aria-labelledby="people-h"><h2 id="people-h">You deal with the family directly</h2>
+  form: `<section class="asked" id="people" aria-labelledby="people-h"><h2 id="people-h">You speak to one of us</h2>
 <div class="faces">${team.map(t => `<div class="agent-mini">${pages.portrait(t, true)}<p><b>${t.name}</b><br>${t.role}</p></div>`).join("")}</div></section>
-<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner">
+<section class="ask land" id="request" aria-labelledby="request-h" data-form="owner"><i id="sell"></i><i id="let"></i>
 <div class="your-place sea" hidden><p class="voice"></p>${pages.isla({ pick: true })}<p class="named-home"><b class="flush"></b></p></div><script data-shell src="/arrival.js"></script>
 <h2 class="title" id="request-h">Tell us about your property</h2>
 <noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
@@ -71,7 +71,7 @@ const yourHome = ({ h1, crumbs, lead }) => `<header class="your-home lights sea"
 <div class="home-name"><label for="home-name">Write its name, or number and street</label>
 <input id="home-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Your home" style="${pages.fitLine("Your home")}"></div>
 <div class="home-go"><p class="lead" aria-live="polite">For sale in <span id="home-parish">Jersey</span></p>
-<a class="btn" href="${OWNERS}">Ask for a free valuation</a>
+<a class="btn" href="${OWNERS_SELL}">Ask for a free valuation</a>
 <p class="hint">Nothing here is published. We only see it if you send us the form.</p></div>
 <script type="module" data-shell src="/cover.js"></script></header>`;
 
@@ -91,10 +91,10 @@ const sellEntry = {
 };
 export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true,
   opening: yourHome(sellEntry),
-  aside: ["/valuations", "Free valuation"],
+  aside: [OWNERS_SELL, "Free valuation"],
   sections: [
     { id: "hampton", h2: "What will we do for you?", toc: "What we do",
-      answer: "We look after the sale ourselves, so you deal with the family directly. One of us shows your home, in person or by live video if a buyer is not in Jersey yet. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
+      answer: "We look after the sale ourselves. One of us shows your home, in person or by live video if a buyer is not in Jersey yet. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
       body: `<div class="duo">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
 <p class="proof">You will find us, as <span class="whole">Hampton Estates,</span> on the ${src("agents", "Government of Jersey's list of estate agents.")}</p>
 <p>${link("/about", "More about us")}</p>` },
@@ -133,14 +133,14 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   band: { h2: "The median 3-bedroom house in Jersey sold for £709,000.",
     big: `<p class="and-yours"><span class="flush" style="${pages.fitLine("And yours?")}">And yours?</span></p>`,
     text: `That was in the third quarter of 2026 (${src("prices", "Statistics Jersey")}). We will tell you what yours could sell for.`,
-    links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See prices for other homes"]] },
+    links: [[OWNERS_SELL, "Ask for a free valuation"], ["/valuations#value", "See prices for other homes"]] },
 }), [HOMES, PUB => showing("selling", pages.freeFirst(homesNow(PUB, "sale").reverse()).slice(0, 2).reverse())]);
 
 // /landlords opens with Joshua, whom the page is about, at the size of a person.
 const joshuaFirst = ({ h1, crumbs, lead }) => { const t = team.find(x => x.name === "Joshua Franco");
   return `<header class="joshua sea" style="${pages.fitLine(h1.split(" in ")[0])}">${crumbsNav(crumbs)}
 <h1>${h1.replace(" in ", " <br>in ")}</h1>
-<div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
+<div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS_SELL, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
 <div class="face">${portraitFirst(t)}<p><b>${t.name}</b><br>${t.role}. Your first call for rental enquiries.</p></div></header>`; };
 const landlordsEntry = {
   path: "/landlords", type: "Service", service: "Residential lettings", updated,
@@ -153,7 +153,7 @@ const landlordsEntry = {
 };
 export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chapters: true,
   opening: joshuaFirst(landlordsEntry),
-  aside: ["/valuations", "Free valuation"],
+  aside: [OWNERS_LET, "Free valuation"],
   sections: [
     { id: "how", h2: "How does letting with us work?", toc: "How it works",
       answer: "In five steps, shared between you and us. Joshua Franco handles lettings day to day and is the one to call. We show the home from Monday to Saturday, in person or by live video if a tenant is not in Jersey yet.",
@@ -179,7 +179,7 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
   ],
   sources: ["prices", "tenancyGuide", "landlordCards", "licence", "deposits"], note: notAdvice,
   band: { id: "talk", h2: "Call and ask for Joshua.", text: "We will suggest a rent, free of charge, and tell you what to put in place first.",
-    links: [[TEL, `Call ${PHONE}`], [OWNERS, "Ask for a free valuation"]] },
+    links: [[TEL, `Call ${PHONE}`], [OWNERS_LET, "Ask for a free valuation"]] },
 }), [HOMES, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 2))]);
 
 // /sell-a-business opens with what we are selling, as a price list: no photos there, a business may not want to be seen.
@@ -199,7 +199,7 @@ const businessEntry = {
 export const sellABusiness = withToday(page({ ...businessEntry, signed: "end", chapters: true,
   opening: `<header class="for-trade sea">${crumbsNav(businessEntry.crumbs)}
 <h1>${businessEntry.h1}</h1>
-<div class="say"><p class="lead">${businessEntry.lead}</p>${buttons([[TEL, `Call ${PHONE}`], [OWNERS, "Ask for a free valuation"]])}</div>
+<div class="say"><p class="lead">${businessEntry.lead}</p>${buttons([[TEL, `Call ${PHONE}`], [OWNERS_SELL, "Ask for a free valuation"]])}</div>
 ${ON_OFFER}</header>`,
   aside: [TEL, "Call us"],
   sections: [
@@ -232,5 +232,5 @@ ${list(["the last few years of accounts", "the lease", "a list of the equipment 
   ],
   sources: ["leasesOgier", "leasesMourant", "togc", "businessLicence", "food", "housing"], note: notAdvice,
   band: { h2: "Talk to us before you advertise.", text: "Call and ask for Gilberto or Joshua. Advice and valuations are free.",
-    who: ["Gilberto Franco", "Joshua Franco"], links: [[TEL, `Call ${PHONE}`], [OWNERS, "Ask for a free valuation"]] },
+    who: ["Gilberto Franco", "Joshua Franco"], links: [[TEL, `Call ${PHONE}`], [OWNERS_SELL, "Ask for a free valuation"]] },
 }), [ON_OFFER, PUB => board(offered(PUB, "business"))]);

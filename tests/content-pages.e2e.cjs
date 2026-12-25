@@ -71,11 +71,12 @@ const broken = root => {
     assert.ok(await field.evaluate(e => e.scrollWidth <= e.clientWidth + 1), "and it fits"); assert.equal(await y(), before, "nothing moves");
     assert.equal(await page.locator(".and-yours").textContent(), "And La <b>Vieille</b> Maison des Landes?", "as text");
     assert.deepEqual([asked, await page.evaluate(() => sessionStorage.length)], [[], 0], "nothing is asked for, and nothing is kept until the owner goes on");
-    await page.locator(".home-go .btn").click(); await page.waitForURL("**/valuations#request");
+    await page.locator(".home-go .btn").click(); await page.waitForURL("**/valuations#sell");
     // There it opens the form, whole and as text, and nothing of it stays in the browser.
     const name = page.locator(".named-home b"); await name.waitFor();
     assert.deepEqual([await name.textContent(), await page.evaluate(() => sessionStorage.getItem("hampton-home"))], ["La <b>Vieille</b> Maison des Landes", null]);
     assert.equal(await page.locator(".your-place").getAttribute("data-home"), "La <b>Vieille</b> Maison des Landes, St Ouen");
+    assert.equal(await page.locator(".owner-form [name=operation]:checked").inputValue(), "sale", "whoever comes from Sell is not asked whether to sell or let");
     for (const width of [1280, 320]) {
       await page.setViewportSize({ width, height: 900 });
       assert.ok(await name.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right <= innerWidth - 8; }), `the name fits at ${width}`);

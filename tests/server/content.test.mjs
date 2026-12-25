@@ -290,7 +290,7 @@ test("/sell opens with the owner's home, no parish chosen for them; the homes we
   const full = await page(live), top = full.querySelector(".your-home");
   assert.equal(top.querySelector("img, [checked], option"), null);
   assert.deepEqual([...top.querySelectorAll("[type=radio]")].map(i => i.value).length, 12);
-  assert.equal(top.querySelector("a.btn").getAttribute("href"), "/valuations#request", "and without JavaScript the button leads to the form");
+  assert.equal(top.querySelector("a.btn").getAttribute("href"), "/valuations#sell", "and without JavaScript the button leads to the form");
   const lead = new JSDOM(`<main>${await homePage(req("/"), live).main()}</main>`).window.document.querySelector(".hero-home").getAttribute("href");
   assert.ok(shown(full).length && !shown(full).includes(lead), "not the home that opens the front page");
   assert.ok(shown(full).every(h => /HE-R0(01|10)$/.test(h)), "nor a lodging house, a café or one abroad");
