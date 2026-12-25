@@ -205,7 +205,7 @@
         // Taken or gone since the form opened: fresh times, the same day if it still has one free, and the time taken is not chosen again.
         // A 400 is refused before the anti-spam check, so its token is still good.
         if (!gone) check().reset();
-        done(); await load({date: past ? null : date, time: gone ? time : null}, undefined, fields.listing_id);
+        done(); await load({date: past ? null : date, time: gone && !past ? time : null}, undefined, fields.listing_id);
         if (!A) return;
         if (!gone && unsure === slotAsked) { status.innerHTML = maybeYours; return; }
         errors.show({[v("date") ? "time" : "date"]: gone || "That time has just been taken. Please choose another: the rest of your answers are still here."});

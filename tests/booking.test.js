@@ -180,6 +180,7 @@ test("a tab open since yesterday: a day that no longer counts is said, others ar
   press("[data-next]"); write("name", "Alex"); write("email", "alex@example.test"); await send();
   assert.deepEqual([$(".field-err").textContent, $("[name=date]").value, $("[name=name]").value], ["That day can no longer be booked online. Please choose another.", "2027-01-06", "Alex"]);
   assert.ok($("[name=date]").closest("fieldset").contains($(".field-err")));
+  assert.equal($("[data-times]").textContent, "Choose a day to see the free times.", "nothing is said of its time");
   const back = async today => { w.eval(`jerseyMoment; globalThis.Date = class extends Date { constructor(...a) { a.length ? super(...a) : super("${today}T12:00:00Z"); } }`); const n = asked.length; w.document.dispatchEvent(new w.Event("visibilitychange")); await tick(); return asked.length - n; };
   assert.equal(await back("2027-01-05"), 0, "still ahead");
   assert.equal(await back("2027-01-06"), 1); assert.equal($("[name=name]").value, "Alex");
