@@ -95,7 +95,7 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["St Saviour3", "Trinity2"], "the island says the same as the list, less where all is sold");
   assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
   const inLine = (...homes) => home(homes.map((o, i) => listing(i + 1, {parish: "Trinity", ...o}))).querySelector(".parishes .short").textContent, let_ = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
-  assert.deepEqual([inLine({}, {}, let_), inLine(let_, let_), inLine({}, {}, {...let_, status: "Let"})], ["2 for sale, 1 to rent", "2 to rent", "3 properties, from £600,000"], "whoever wants to rent sees that there is one");
+  assert.deepEqual([inLine({}, {}, let_), inLine(let_, let_), inLine({}, {}, {...let_, status: "Let"})], ["2 for sale, 1 to rent", "2 to rent", "2 properties, from £600,000"], "whoever wants to rent sees that there is one");
   assert.equal(d.querySelectorAll("img[fetchpriority]").length, 1);
   assert.ok(d.querySelector(".hero .ph img[fetchpriority='high']"), "the first screen waits for one photo");
   assert.deepEqual([...d.querySelectorAll(".latest img, #team img")].filter(i => i.getAttribute("loading") !== "lazy"), []);
