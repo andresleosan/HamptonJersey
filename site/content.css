@@ -409,7 +409,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 @media (max-width: 1240px) { /* the parish under the name, which needs the room */
   .board ul { grid-template-columns: minmax(0, 1fr) auto; }
   .board li a > span:not(.num) { grid-area: 2 / 1; font-size: var(--size-data); }
-  .board li .num { grid-area: 1 / 2; }
+  .board li .num { grid-area: 1 / 2 / 3; }
 }
 .board > p { border-top: 1px solid var(--rule); }
 .board > p a { display: inline-flex; align-items: center; min-height: var(--hit); }

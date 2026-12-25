@@ -185,7 +185,7 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
 // /sell-a-business opens with what we are selling, as a price list: no photos there, a business may not want to be seen.
 const BOARD = 6; // more than these do not fit the first screen
 const board = homes => !homes.length ? "" : `<div class="board" id="now"><h2>Businesses we are selling now</h2><ul>${homes.slice(0, BOARD).map(p =>
-  `<li><a href="/p/${p.id}"><b>${nameOf(p)}</b><span>${lib.esc(pages.placeOf(p))}</span><span class="num">${pages.withStatus(p)}</span></a></li>`).join("")}</ul>
+  `<li><a href="/p/${p.id}"><b>${nameOf(p)}</b><span>${lib.esc(pages.placeOf(p))}</span><span class="num">${pages.withStatus(p).replace("\u2002", " ")}</span></a></li>`).join("")}</ul>
 <p>${link(BUSINESSES, homes.length > BOARD ? `See all ${homes.length}, with photos` : "See them with photos")}</p></div>`;
 const businessEntry = {
   path: "/sell-a-business", type: "Service", service: "Sale of businesses and commercial premises", updated,
