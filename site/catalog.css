@@ -129,6 +129,7 @@
   .many .group .homes .card > :not(.ph) { padding: 0 !important; }
   .many .group .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
 }
+@media (max-width: 899px) and (max-height: 480px) { #grid:not(.many) .homes > li.one .ph { aspect-ratio: auto; height: 78svh; } } /* a phone on its side: under the bar, the photo is seen whole */
 @media (max-width: 299px) {
   .kinds { grid-template-columns: minmax(0, 1fr); }
   .narrow { flex-direction: column; gap: var(--t2); }

@@ -534,7 +534,7 @@ const moreHtml = (p, left) => { const six = Array.from({length: 6}, (_, i) => le
   return left.length < 6 ? "" : `<div class="rows more">${[six.slice(0, 3), six.slice(3)].map(three => rowHtml(p, [three], "(max-width: 599px) 34vw, 22vw")).join("\n")}</div>`; };
 // The viewer's contact sheet: all of them small, whole and numbered, to choose from.
 const sheetHtml = photos => `<div class="sheet">${photos.map((f, i) => `<figure style="--r:${shape(f).toFixed(3)}"><a href="${esc(f.src)}" data-photo="${i}">${
-  foto(f, "(max-width: 599px) 34vw, 320px")}</a><figcaption class="num" aria-hidden="true">${i + 1}</figcaption></figure>`).join("")}</div>`;
+  foto(f, "(max-width: 599px) 34vw, 320px")}</a><figcaption class="num" aria-hidden="true">${i + 1}</figcaption></figure>`).join("")}${'<i style="--r:1.5" aria-hidden="true"></i>'.repeat(8)}</div>`;
 // A listing's text, typed by hand as lines, in chapters: [{title, lines}], the first with one only if the text starts with it. A line that starts in lower
 // case carries on the one before. A chapter's title is a short line without a full stop over a whole paragraph.
 const ends = l => /[.!?:;…]["'”’)]*$/.test(l);
@@ -752,7 +752,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}</div></div>
     <div class="body">${isSold(p)
-      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>${asked === "international" ? "Call us" : "Register your search"} and we will look for one.</p><p>${askUs(asked, "btn")}</p><p>Do you have a ${thing} like it? <a href="/valuations">Ask for a free valuation</a></p>`
+      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>${asked === "international" ? "Call us" : "Register your search"} and we will look for one.</p><p>${askUs(asked, "btn")}</p><p>Do you have a ${thing} like it? <a href="/valuations#${rent ? "let" : "sell"}">Ask for a free valuation</a></p>`
       : `<h2 class="viewing-title" id="detail-ask-h">Ask about this ${thing}</h2><p>We are not taking online bookings for this ${thing}. Call or email us and we will tell you more.</p>`}
     <div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
       <div class="phones">${telLink(agent?.office || OFFICE)}<a href="${mailAbout(p)}">${EMAIL}</a></div></div></div></section>`}

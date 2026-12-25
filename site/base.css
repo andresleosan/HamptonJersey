@@ -395,6 +395,7 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
   .similar-homes .card:nth-child(2) > :not(.ph) { padding-left: calc(var(--s2) - var(--gap) / 3); }
   .similar-homes .card:nth-child(3) > :not(.ph) { padding-left: calc(var(--s2) - var(--gap) * 2 / 3); }
 }
+@media (min-width: 600px) { .similar-homes .card:last-child > :not(.ph) { padding-right: var(--m); } } /* the last one ends on the margin */
 @media (min-width: 600px) { /* their prices on one line, whatever their words take */
   .similar-homes .card { display: flex; flex-direction: column; }
   .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */

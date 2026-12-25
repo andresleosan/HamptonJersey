@@ -639,8 +639,9 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .at-a-glance table.stack td::before { content: none; }
 }
 @media (max-width: 899px) { body:has(.phone-name) .top .tel { display: none; } } /* the same number is the headline under it */
+@media (max-width: 899px) and (max-height: 480px) { .family .portrait { aspect-ratio: auto; height: 78svh; } .family .portrait img { object-position: 50% 20%; } } /* a phone on its side */
 @media (max-width: 374px) {
-  .at-a-glance table.stack :is(th, td):first-child { width: 28%; } .at-a-glance table.stack :is(th, td):nth-child(2) { width: 41%; } .at-a-glance table.stack .mark { margin-right: 0; } /* air before "Buy" */
+  .at-a-glance table.stack :is(th, td):first-child { width: 31%; } .at-a-glance table.stack :is(th, td):nth-child(2) { width: 35%; } /* "Permanent" and "Any home", whole */ .at-a-glance table.stack .mark { margin-right: 0; } /* air before "Buy" */
   .duo .face h3 { font-size: 1.25rem; } /* "Gilberto Franco" fits in its half */
   .email-name { font-size: 0; } .email-name a { font-size: var(--size-text); } /* the address says what it is */
 }

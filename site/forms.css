@@ -255,6 +255,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .faces { max-width: 38rem; margin-top: 0; }
   .faces .agent-mini { flex-direction: row; align-items: center; gap: calc(var(--t0) + var(--t1)); line-height: 1.25; }
   .faces .portrait.small { width: 56px; }
+  .form, .apply-progress, .apply-note { max-width: none; }
   .ask .form { max-width: 38rem; }
   .with-form .page-head > *, .form-page .page-head :is(h1, .lead) { padding-inline: var(--m); }
   .form-page .page-head > div { gap: var(--t1); }

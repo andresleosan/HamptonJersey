@@ -77,6 +77,7 @@
   @media (min-width: 900px) { .latest .card > :not(.ph), .flip > .latest-say { padding-left: var(--s2); } } /* the axis of the page: a third and --s2 */
   /* what touches the left edge of the page */
   .latest-row:not(.flip) > .small .card > :not(.ph), .flip > .large .card > :not(.ph) { padding-left: var(--m); }
+  .latest-row:not(.flip) > .large .card > :not(.ph), .flip > .small .card > :not(.ph) { padding-right: var(--m); } /* and the right */
 }
 
 :is(.hero-does, .latest .card, #guides, #team) p { text-wrap: pretty; }
@@ -147,6 +148,7 @@
   .latest .small .card > :not(.ph) { grid-column: 1; }
   .latest .small .parish { font-size: min(2rem, 8.2vw); }
 }
+@media (max-width: 899px) and (max-height: 480px) { .hero .ph { aspect-ratio: auto; height: 78svh; } } /* a phone on its side: the photo is seen whole */
 @media (max-width: 299px) {
   .latest .small .card { display: block; padding-right: var(--m); }
   .latest .small .parish { font-size: 1.75rem; } .latest .small .ph { margin-bottom: var(--t2); }
