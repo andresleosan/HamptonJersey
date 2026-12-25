@@ -120,7 +120,7 @@ function checkStep(i, a) {
     missing("name", "Enter your name");
     missing("email", "Enter your email address");
     if (!e.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a.email.trim())) e.email = "Enter a valid email address";
-    missing("phone", "Enter your phone number");
+    if (areaSlip(a.phone)) e.phone = areaSlip(a.phone);
     if (!(a.privacy ?? []).length) e.privacy = "Tick the box once you have read the privacy notice";
   }
   for (const k of STEPS[i].fields) {
@@ -259,8 +259,9 @@ export function renderApply(body, { esc, tsKey, tsReady }) {
   if (!tsKey) return closed("We can’t take your search online right now", () => location.reload());
   body.innerHTML = '<p class="hint" role="status">Loading the form…</p>';
   // The settings were asked for a moment ago by form-page.js: the browser still has them.
-  Promise.all([fetch("/api/applicants/options").then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
-    fetch("/api/config").then(r => (r.ok ? r.json() : null)).catch(() => null)])
+  const wait = { signal: AbortSignal.timeout(20000) };
+  Promise.all([fetch("/api/applicants/options", wait).then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }),
+    fetch("/api/config", wait).then(r => (r.ok ? r.json() : null)).catch(() => null)])
     .then(([options, config]) => { if (document.contains(body)) wizard(body, options, { esc, tsKey, tsReady, alerts: config?.savedSearches === true }); })
     .catch(() => { if (document.contains(body)) closed("We couldn’t load the form", () => renderApply(body, { esc, tsKey, tsReady })); });
 }
@@ -274,8 +275,10 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   // Every group of choices is a grid with as many columns as it has answers (n3, n5…), so none is left alone on a line (forms.css).
   const pills = (name, items, type = "radio", req = false, cls = "") => `<div class="opts n${items.length}${cls}">${items.map(([v, l]) =>
     `<label><input type="${type}" name="${name}" value="${esc(v)}"${req ? " required" : ""}><span>${esc(l)}</span></label>`).join("")}</div>`;
-  const group = (name, legend, inner, only = "", hint = "") =>
-    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}><legend>${asks(legend)}</legend>${hint ? `<p class="hint">${hint}</p>` : ""}${inner}</fieldset>`;
+  // An optional answer of one choice can be taken back: its button has its room kept and is seen once there is an answer (forms.css).
+  const clears = (name, legend) => `<span id="l-${name}">${asks(legend)}</span><button class="linkbtn" type="button" data-clear="${name}">Clear<span class="sr"> ${legend.replace(" (optional)", "")}</span></button>`;
+  const group = (name, legend, inner, only = "", hint = "", clear = legend.endsWith("(optional)") && inner.includes('type="radio"')) =>
+    `<fieldset class="field"${only ? ` data-only="${only}"` : ""}${clear ? ` aria-labelledby="l-${name}"` : ""}><legend>${clear ? clears(name, legend) : asks(legend)}</legend>${hint ? `<p class="hint">${hint}</p>` : ""}${inner}</fieldset>`;
   // label: the words, or {rent, buy} when they follow To Let or To Buy (sync).
   const input = (name, label, attrs = "", only = "", hint = "") => `<div class="field"${only ? ` data-only="${only}"` : ""}><label for="f-${name}"${label.rent ? ` data-rent="${label.rent}" data-buy="${label.buy}"` : ""}>${opt(label.rent || label)}</label>
     ${MONEY.includes(name) && !name.startsWith("area_") ? `<div class="money"><input id="f-${name}" name="${name}" ${attrs}></div>` : `<input id="f-${name}" name="${name}" ${attrs}>`}${hint ? `<small class="hint" id="h-${name}">${hint}</small>` : ""}</div>`;
@@ -371,12 +374,21 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   words.innerHTML = `<p class="sr">Your search so far. Each part leads back to its question.</p><p class="voice" id="said"></p><p class="keep"></p><button class="linkbtn" type="button" aria-controls="said" hidden>Show it all</button>${island && `<div class="pick-isle">${island}</div>`}`;
   side?.append(words);
   // On a phone, from the third step on, the search is two lines, so that the question comes first; the rest is behind a button (forms.css).
-  const more = $("button", words), unfold = open => { words.classList.toggle("short", !open); more.setAttribute("aria-expanded", open); more.textContent = open ? "Show less" : "Show it all"; };
-  const fold = () => {
-    const folds = step > 1 && !sent, voice = $(".voice", words);
-    words.classList.toggle("folds", folds); unfold(!folds);
-    more.hidden = !folds || (voice.scrollHeight <= voice.clientHeight + 4 && !$(".keep", words).textContent);
+  const more = $("button", words), unfold = open => {
+    const voice = $(".voice", words), parts = [...voice.children];
+    parts.forEach(p => p.classList.remove("cut"));
+    words.classList.toggle("short", !open); more.setAttribute("aria-expanded", open); more.textContent = open ? "Show less" : "Show it all";
+    // What does not fit goes by whole parts, from the last: never half an idea, and the dots say there is more.
+    while (!open && voice.scrollHeight > voice.clientHeight + 4 && parts.length > 1) parts.pop().classList.add("cut");
+    if (voice.lastChild) voice.lastChild.data = sent || (step === last && !$(".cut", voice)) ? "." : "…";
   };
+  const fold = () => {
+    const folds = step > 1 && !sent;
+    words.classList.toggle("folds", folds); unfold(!folds);
+    more.hidden = !folds || !($(".cut", words) || $(".keep", words).textContent);
+  };
+  const refold = () => { if (words.classList.contains("short")) fold(); }; // the phone turned, or the letter came late
+  window.addEventListener("resize", refold); document.fonts?.ready.then(refold);
   more.addEventListener("click", () => unfold(words.classList.contains("short")));
   words.addEventListener("focusin", e => { if (e.target !== more) unfold(true); }); // the keyboard never goes to a part that cannot be seen
   page?.classList.add("registering", "lights"); // a parish lights on the island from its button, wherever the island is
@@ -421,7 +433,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       if (!sent) { el.href = "#"; el.dataset.go = at; }
       if (!before.has(text)) el.className = "new";
       return el;
-    }), sent || step === last ? "." : "…");
+    }), "");
     const keep = Object.keys(KEEP).concat("furnished").filter(k => k === "pets" ? (a.pets ?? []).some(x => PETS[x]) : $(`[data-must="${k}"]`, form)?.checked).map(k => KEEP[k] ?? NEED.furnished(a).toLowerCase());
     $(".keep", words).textContent = keep.length ? `Essential: ${listed(keep, "and")}.` : "";
     const long = voice.textContent.length;
@@ -483,7 +495,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     if (slots.children.length >= 21) return;
     const row = document.createElement("fieldset");
     row.className = "field"; row.dataset.slot = "";
-    row.innerHTML = `<legend></legend><div class="slot"><label><span>Day</span><select>${["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => `<option value="${i}"${i === 1 ? " selected" : ""}>${d}</option>`).join("")}</select></label>
+    row.innerHTML = `<legend></legend><div class="slot"><label><span>Day</span><select>${["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((d, i) => `<option value="${i + 1}">${d}</option>`).join("")}</select></label>
       <label><span>From</span><input type="time" data-start></label><label><span>Until</span><input type="time" data-end></label><button type="button" class="linkbtn" data-remove></button></div>`;
     $("[data-remove]", row).addEventListener("click", () => { errors.clear("viewing_availability"); row.remove(); numberSlots(); addSlot.disabled = false; addSlot.focus(); save(); });
     slots.append(row); numberSlots(); addSlot.disabled = slots.children.length >= 21; $("select", row).focus();
@@ -587,6 +599,13 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     sync(); save();
     if (t.name === "search_category") go(step, { focus: false, how: "" }); // the number of steps may be another
   });
+  form.addEventListener("click", e => {
+    const name = e.target.closest("[data-clear]")?.dataset.clear;
+    if (!name) return;
+    controls(name).forEach(x => { x.checked = false; });
+    if (name === "household_children_status") $("[name=household_children]", form).value = "";
+    errors.clear(name); sync(); save(); controls(name)[0].focus();
+  });
   // A parish pressed on the island is its checkbox pressed. The keyboard and screen readers use the checkboxes.
   (page ?? form).addEventListener("click", e => {
     const key = step === 1 && e.target.closest(".pick-isle use")?.getAttribute("href").replace("#isle-", "");
@@ -631,7 +650,10 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     // What the server refuses brings the visitor back to the first step with something to put right.
     const fields = data?.fields && typeof data.fields === "object" ? data.fields : {}, at = STEPS.findIndex(s => s.fields.some(k => fields[k]));
     if (at >= 0 && at !== step) go(at, { focus: false });
-    const marked = errors.show(fields), sorry = !data ? "We couldn’t reach our server." : marked ? "Please check the marked answers." : Object.values(fields).join(". ") || String((r.status < 500 && data.error) || "We could not send it.");
+    const marked = errors.show(fields);
+    // It may have arrived. A search sent twice is compared with the first by one of us (REG-12), never lost or doubled.
+    if (!data) { status.innerHTML = `We could not confirm that your search arrived. Your answers are still here. Send them again, or call ${CALL}: if we already have your search, we will compare the two.`; return; }
+    const sorry = marked ? "Please check the marked answers." : Object.values(fields).join(". ") || String((r.status < 500 && data.error) || "We could not send it.");
     status.textContent = `${sorry.replace(/\.?$/, ".")} Your answers are still here.`;
     if (!marked) status.insertAdjacentHTML("beforeend", ` Please try again, or call ${CALL}.`);
   });

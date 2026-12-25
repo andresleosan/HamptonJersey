@@ -62,8 +62,8 @@ export const contact = { ...contactPage, html: `<header class="call-us sea">${cr
 ${buttons([["#viewing", "Book a viewing"], [OWNERS, "Ask for a free valuation"]])}</div></header>
 <section class="split viewing land" id="viewing" tabindex="-1" aria-labelledby="viewing-h">
 <div class="side"><div class="stay"><h2 class="viewing-title" id="viewing-h">Book a viewing</h2>
-<p>Choose the property, or leave it as a general enquiry, then pick a day and a time. We show homes Monday to Saturday, in person or by live video.</p>
-<p class="hint">Start with ${link("/properties", "our properties")}. If you plan to rent, check ${link("/guides/jersey-housing-qualifications", "which homes your residential status allows")} first, and have your registration card to hand.</p></div></div>
+<p class="before">Choose the property, or leave it as a general enquiry, then pick a day and a time. We show homes Monday to Saturday, in person or by live video.</p>
+<p class="hint before">Start with ${link("/properties", "our properties")}. If you plan to rent, check ${link("/guides/jersey-housing-qualifications", "which homes your residential status allows")} first, and have your registration card to hand.</p></div></div>
 <div class="body" id="book-slot" data-form="booking"><p class="notice">Call <a class="num" href="${TEL}">${PHONE}</a> or email ${EMAIL} to book a viewing, Monday to Saturday.</p></div>
 </section>
 <div class="trio land copy"><section id="where"><h2>Before you come&nbsp;in</h2>

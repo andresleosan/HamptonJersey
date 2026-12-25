@@ -178,6 +178,11 @@ test("chat: an email or a phone is enough, what is missing is said before sendin
   assert.deepEqual([p.$("form").method, p.$("[name=text]").value], ["post", "Is it still available?"]);
 });
 
+test("chat: a phone without its area code is said before sending", async () => {
+  const p = await chatPage(down); p.start(); p.pick("[name=privacy]"); p.write("phone", "727582"); await p.send();
+  assert.deepEqual([p.$(".field-err").textContent, p.posts().length], ["Start with the area code, like 01534 or 07797", 0]);
+});
+
 test("chat: a chat that ends while the visitor writes leaves what was written in the new form", async () => {
   let alive = true;
   const p = await chatPage(() => alive ? [200, {listing: null, messages: [said(1, "visitor", "Hello")]}] : [401, {error: "This chat has ended. Start a new one."}], {stored: true});

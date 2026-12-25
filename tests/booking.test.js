@@ -106,6 +106,18 @@ test("a bank holiday is never offered as the next free time, and can still be ch
   assert.deepEqual([$(".next-free").textContent, w.document.querySelector("[data-next-free]").textContent], Array(2).fill("Next free viewing: Tuesday 29 December, 11:00"));
   assert.deepEqual([...w.document.querySelectorAll("[name=date]")].map(r => [r.value, r.disabled]), [["2026-12-26", false], ["2026-12-29", false]]);
   assert.equal((await open({}, {free})).$(".next-free").textContent, "Next free time: Tuesday 29 December, 11:00");
+  assert.equal($("[name=date]").getAttribute("aria-label"), "Saturday 26 December, bank holiday");
+});
+
+test("the bank holidays with a free time are said in one line, and only those", async () => {
+  const day = (date, holiday, booked = false) => ({date, holiday, slots: {1: [{time: "10:00", booked}], 2: []}});
+  const said = async days => (await open({}, {free: () => ({negotiators: slots().negotiators, days})})).$("[data-holidays]").textContent.replaceAll("\u00a0", " ");
+  assert.equal(await said([day("2026-12-26", true), day("2026-12-28", true), day("2026-12-29")]), "26 and 28 December are bank holidays.");
+  assert.equal(await said([day("2026-12-28", true), day("2027-01-01", true)]), "28 December and 1 January are bank holidays.");
+  assert.equal(await said([day("2026-12-26", true, true), day("2026-12-28", true)]), "28 December is a bank holiday.");
+  assert.equal(await said([day("2026-12-26", true, true), day("2026-12-29")]), "");
+  const {$, press} = await open({}, {free: () => ({negotiators: slots().negotiators, days: [day("2026-12-26", true)]})});
+  press("[name=negotiator][value='2']"); assert.equal($("[data-holidays]").textContent, "", "nothing free with this agent");
 });
 
 test("another agent or another home keeps the day and the time while they are free, and says it when they are not", async () => {
@@ -152,6 +164,26 @@ test("while the request travels, choosing another day does not let a second one 
   press("[name=date]"); press("[name=time][value='10:30']");
   assert.equal($("button[type=submit]").disabled, true);
   await send(); assert.equal(sent.length, 1);
+});
+
+test("a phone is optional but, given, it has to be one", async () => {
+  const {$, sent, press, write, send} = await open({prop: "HE-R001", agent: "Joshua Franco"}, {answer: () => [201, {ok: true}]});
+  press("[data-next]"); write("name", "Alex"); write("email", "alex@example.test"); write("phone", "0779"); await send();
+  assert.deepEqual([$("#e-phone").textContent, sent.length], ["Check your phone number: it looks too short", 0]);
+  write("phone", " "); await send(); assert.equal(sent.length, 1);
+});
+
+test("a tab open since yesterday: a day that no longer counts is said, others are asked for, and so they are on coming back to it", async () => {
+  let days = slots().days;
+  const {w, $, asked, press, write, send} = await open({prop: "HE-R001", agent: "Joshua Franco"}, {free: () => ({...slots(), days}),
+    answer: () => { days = [{...days[0], date: "2027-01-06"}]; return [400, {fields: {date: "Choose a date from tomorrow, within 60 days"}}]; }});
+  press("[data-next]"); write("name", "Alex"); write("email", "alex@example.test"); await send();
+  assert.deepEqual([$(".field-err").textContent, $("[name=date]").value, $("[name=name]").value], ["That day can no longer be booked online. Please choose another.", "2027-01-06", "Alex"]);
+  assert.ok($("[name=date]").closest("fieldset").contains($(".field-err")));
+  const back = async today => { w.eval(`jerseyMoment; globalThis.Date = class extends Date { constructor(...a) { a.length ? super(...a) : super("${today}T12:00:00Z"); } }`); const n = asked.length; w.document.dispatchEvent(new w.Event("visibilitychange")); await tick(); return asked.length - n; };
+  assert.equal(await back("2027-01-05"), 0, "still ahead");
+  assert.equal(await back("2027-01-06"), 1); assert.equal($("[name=name]").value, "Alex");
+  w.document.querySelector("#slot").remove(); assert.equal(await back("2027-01-06"), 0, "it has left the page");
 });
 
 test("a form that has left the page stops asking for the availability", async () => {

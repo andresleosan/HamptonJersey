@@ -57,6 +57,8 @@
   // What is wrong with an email address or a phone number as it was typed; "" when nothing is. The server has the last word.
   globalThis.emailSlip = text => !text.trim() ? "Enter your email address" : /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(text.trim()) ? "" : "Check your email address: it should look like name@example.com";
   globalThis.phoneSlip = text => !text.trim() ? "Enter your phone number" : text.replace(/\D/g, "").length < 5 ? "Check your phone number: it looks too short" : "";
+  // Where the server keeps the number whole (the registration and the chat), one dialled as inside Jersey, 727582, needs its area code.
+  globalThis.areaSlip = text => phoneSlip(text) || (/^[\s\-.()]*[+0]/.test(text) ? "" : "Start with the area code, like 01534 or 07797");
 
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
   // What nb() of lib.js keeps together, which not every form page loads: St and its saint, a number and its street or month, a phone number.
