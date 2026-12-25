@@ -131,7 +131,7 @@ header{display:flex;align-items:center;min-height:clamp(88px,6.2vw,128px)}
 svg{display:block;height:clamp(56px,3.9vw,80px);max-width:100%}
 main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);padding-top:22px}
 h1,p{margin:0}
-h1{font-size:clamp(2.5rem,3.9vw,5.25rem);font-weight:430;line-height:.98;letter-spacing:-.034em;text-wrap:balance}
+h1{font-size:min(clamp(2.5rem,3.9vw,5.25rem),19vw);font-weight:430;line-height:.98;letter-spacing:-.034em;text-wrap:balance}
 p{max-width:38rem;text-wrap:pretty}
 button{min-height:54px;padding:8px 26px;border:0;border-radius:0;background:#f0c7b8;color:#323644;font:500 1.0625rem/1.2 Land,"Land fallback",Arial,sans-serif;cursor:pointer}
 @media (hover:hover){button:hover{background:#fff}}
@@ -143,10 +143,10 @@ button:focus-visible{outline-color:#fff}
 @media (min-width:56.25em){main{grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:0;padding-top:var(--s2)}
 h1{grid-row:1/span 3;padding-right:calc(var(--s1) + var(--m)/3)}main>:not(h1){grid-column:2;margin-left:calc(var(--s2) - var(--m)/3)}}
 @media print{body{padding:0;background:none;color:#323644}header{color:#2b6ca3}button{display:none}}`;
-const page = (title, text, action) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+const page = (title, text, action, link = '<a href="/properties">See our properties</a>') => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b6ca3"><title>${title} · Hampton Estates</title>
 <style>${STYLE}</style></head><body><header>${LOGO}</header><main><h1>${title}</h1><p>${text}</p>${action
-  ? `<form method="post"><button type="submit">${action}</button></form>` : ""}<p><a href="/">Hampton Estates</a></p></main></body></html>`,
+  ? `<form method="post"><button type="submit">${action}</button></form>` : ""}<p>${link}</p></main></body></html>`,
 { status: 200, headers: { "content-type": "text/html; charset=utf-8", ...NO_STORE, "referrer-policy": action ? "strict-origin" : "no-referrer",
   "x-robots-tag": "noindex", "x-frame-options": "DENY",
   "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'" } });
@@ -154,7 +154,8 @@ const linkToken = request => {
   const t = new URL(request.url).searchParams.get("token");
   return typeof t === "string" && /^[0-9a-f]{64}$/.test(t) ? t : null;
 };
-const GONE = () => page("Link no longer valid", "This link has expired or was already used. You can save your search again on our website.");
+const GONE = () => page("Link no longer valid", "This link has expired or was already used.", null,
+  '<a href="/alerts">Save your search again</a>');
 
 const confirmPage = ({ request }) => linkToken(request)
   ? page("Confirm your property alert", "Press Confirm to receive new homes that match your search by email.", "Confirm") : GONE();
@@ -192,7 +193,7 @@ async function confirm({ request, env }) {
 }
 
 const unsubscribePage = ({ request }) => linkToken(request)
-  ? page("Stop property alerts", "Press Stop to receive no more property alerts from Hampton Estates.", "Stop alerts") : GONE();
+  ? page("Stop property alerts", "Press Stop to receive no more property alerts from us.", "Stop alerts") : GONE();
 
 // The objection (PRE-10) also cancels queued alerts; the contact's saved searches are deleted.
 async function unsubscribe({ request, env }) {
@@ -208,7 +209,7 @@ async function unsubscribe({ request, env }) {
   }
   await env.DB.prepare(`DELETE FROM saved_searches WHERE id = ? OR (contact_id IS NOT NULL AND contact_id = ?)`)
     .bind(s.id, s.contact_id).run();
-  return page("Property alerts stopped", "You will not receive property alerts from Hampton Estates any more.");
+  return page("Property alerts stopped", "You will not receive property alerts from us any more.");
 }
 
 const availability = async ({ env }) => {

@@ -4,7 +4,7 @@
 const token = location.hash.slice(1);
 if (location.hash) history.replaceState(null, "", location.pathname);
 
-const GONE = "This link is not available. Please contact Hampton Estates.";
+const GONE = "This link is not available. Please call us on 01534\u00a0727582.";
 const CHOICES = [["interested", "I'm interested"], ["request_viewing", "I'd like to view it"], ["not_for_me", "Not for me"], ["call_me", "Please call me"]];
 const DONE = { interested: "Thank you. You said you are interested: we will contact you about the next step.",
   request_viewing: "Thank you. We will arrange a viewing with the times you already gave us and confirm it with you before anything is booked.",
@@ -25,8 +25,8 @@ function price(l) {
   if (l.operation === "rent" && l.rent != null) return `${money(l.rent, l.currency)}${l.rent_period ? ` per ${l.rent_period}` : ""}`;
   return l.sale_price != null ? money(l.sale_price, l.currency) : null;
 }
-const facts = l => [l.location, l.bedrooms != null && `${l.bedrooms} ${l.bedrooms === 1 ? "bedroom" : "bedrooms"}`,
-  l.bathrooms != null && `${l.bathrooms} ${l.bathrooms === 1 ? "bathroom" : "bathrooms"}`].filter(Boolean).join(" · ");
+const facts = l => [l.location, l.bedrooms != null && `${l.bedrooms}\u00a0${l.bedrooms === 1 ? "bedroom" : "bedrooms"}`,
+  l.bathrooms != null && `${l.bathrooms}\u00a0${l.bathrooms === 1 ? "bathroom" : "bathrooms"}`].filter(Boolean).join(", ");
 
 function answerForm(o, item) {
   const id = `h${o.match_id}`, form = el("form", { noValidate: true }), alert = el("p", { className: "err", role: "alert" });
@@ -34,14 +34,16 @@ function answerForm(o, item) {
     el("label", {}, el("input", { type: "radio", name: `choice-${o.match_id}`, value }), el("span", { textContent: text }))));
   const note = el("textarea", { name: "reason", maxLength: 500, id: `${id}-note` });
   const button = el("button", { className: "btn", type: "submit", textContent: "Send answer" });
-  form.append(el("fieldset", {}, el("legend", { textContent: "Your answer" }), choices),
+  form.append(el("fieldset", { className: "field" }, el("legend", { textContent: "Your answer" }), choices),
     el("label", { className: "note", htmlFor: note.id }, "Anything to add? (optional, up to 500 characters)", note), alert, button);
+  const errors = formErrors(form);
+  form.addEventListener("input", () => { alert.textContent = ""; });
   let busy = false;
   form.addEventListener("submit", async e => {
     e.preventDefault();
     if (busy) return;
     const choice = form.querySelector("input:checked")?.value;
-    if (!choice) { alert.textContent = "Choose an answer first."; return; }
+    if (errors.show(choice ? {} : { [`choice-${o.match_id}`]: "Choose an answer first." })) return;
     busy = true; button.disabled = true; alert.textContent = ""; button.textContent = "Sending…";
     try {
       const r = await fetch("/api/presentation/respond", { method: "POST", headers: { "content-type": "application/json" }, cache: "no-store",
@@ -57,7 +59,7 @@ function answerForm(o, item) {
 
 function render(options) {
   app.replaceChildren(el("h1", { textContent: "Your selection" }),
-    el("p", { className: "lead", textContent: options.length ? "Homes Hampton Estates selected for your search. Tell us what you think of each one: "
+    el("p", { className: "lead", textContent: options.length ? "We chose these homes for your search. Tell us what you think of each one: "
       + "your search details stay as they are." : "There are no homes in this selection." }));
   if (!options.length) return;
   app.append(el("ul", { className: "homes" }, ...options.map(o => {
@@ -73,7 +75,7 @@ function render(options) {
     price(l) && el("p", { className: "price", textContent: price(l) }),
     // AGE-11: the date of the availability confirmation approved with the presentation, only while it still stands.
     l.availability_confirmed_at && el("p", { className: "facts", textContent: `Availability confirmed on ${new Date(l.availability_confirmed_at)
-      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" })}` }), l.summary && el("p", { textContent: l.summary }),
+      .toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/London" }).replace(" ", "\u00a0")}` }), l.summary && el("p", { textContent: l.summary }),
     o.choice ? el("p", { className: "answered", textContent: `You answered: ${CHOICES.find(c => c[0] === o.choice)[1]}.` })
       : answerForm(o, item)].filter(Boolean));
     return item;
@@ -85,7 +87,7 @@ function render(options) {
 const ACTIONS = [["confirm", "I'll be there"], ["reschedule", "Ask for another time"], ["cancel", "Cancel this viewing"]];
 const SAID = { confirm: "Thank you. You confirmed you will attend.", reschedule: "Thank you. We will contact you to agree another time; "
   + "until then this viewing stays as it is.", cancel: "This viewing is cancelled." };
-const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
+const day = d => new Date(`${d}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }).replace(/(\d) /, "$1\u00a0");
 function renderViewings(section, viewings, said) {
   section.replaceChildren(...[el("h2", { id: "viewings-h", textContent: "Your viewings" }), said && el("p", { role: "status", textContent: said }),
     viewings.length ? el("ul", { className: "homes" }, ...viewings.map(v => {
@@ -104,7 +106,7 @@ function renderViewings(section, viewings, said) {
       };
       const shown = ACTIONS.filter(([a]) => !(a === "confirm" && (v.status !== "confirmed" || v.confirmed)) && !(a === "reschedule" && v.reschedule_requested));
       return el("li", { className: "home" }, el("h3", { textContent: v.title || "Viewing" }),
-        el("p", { className: "facts", textContent: [v.location, `${day(v.date)} at ${v.time}`, v.kind].filter(Boolean).join(" · ") }),
+        el("p", { className: "facts", textContent: [v.location, `${day(v.date)} at ${v.time}`, v.kind].filter(Boolean).join(", ") }),
         el("p", { textContent: v.status === "confirmed" ? (v.confirmed ? "Confirmed. You said you will attend." : "Confirmed.") : "Waiting for confirmation." }),
         v.reschedule_requested && el("p", { textContent: "You asked for another time: we will contact you." }),
         el("div", { className: "opts" }, ...shown.map(([a, text]) => { const b = el("button", { className: "btn", type: "button", textContent: text });

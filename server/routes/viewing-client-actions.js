@@ -18,7 +18,7 @@ const MINE = `v.id = ?1 AND EXISTS (SELECT 1 FROM presentation_grants g WHERE g.
   AND g.applicant_id = ${LINKED}) AND v.date = ?4 AND v.time = ?5 AND ${START} > ?6`;
 const once = type => `NOT EXISTS (SELECT 1 FROM events e WHERE e.entity_type = 'viewing' AND e.entity_id = CAST(v.id AS TEXT)
   AND e.type = '${type}' AND json_extract(e.data, '$.slot') = ${SLOT})`;
-const GONE = "This link is not available. Please contact Hampton Estates.";
+const GONE = "This link is not available. Please call us on 01534 727582.";
 const on = handler => client(async ctx => {
   if (!remindersReady(ctx.env) || !(await migrated(ctx.env))) fail(404, GONE);
   return handler(ctx);
@@ -41,7 +41,7 @@ async function answer({ request, env, grant, params: [id, action], waitUntil }) 
   const b = (await readJson(request, 256)) ?? {};
   if (!/^\d{4}-\d\d-\d\d$/.test(b.date ?? "") || !/^\d\d:\d\d$/.test(b.time ?? "")) fail(400, "Reload the page and try again.");
   // Only a viewing of this client's own search is touched at all (and each write asks again, inside the statement).
-  if (!(await mine(env, grant)).some(x => x.id === Number(id))) fail(404, "This viewing is not available. Please contact Hampton Estates.");
+  if (!(await mine(env, grant)).some(x => x.id === Number(id))) fail(404, "This viewing is not available. Please call us on 01534 727582.");
   const v = await env.DB.prepare("SELECT id, name FROM viewing_requests WHERE id = ?").bind(Number(id)).first();
   const ts = now(), args = [Number(id), grant.id, ts, b.date, b.time, local(Date.now()), ts];
   const ref = { entity_type: "viewing", entity_id: String(Number(id)) };
@@ -75,7 +75,7 @@ async function answer({ request, env, grant, params: [id, action], waitUntil }) 
   }
   if (!done?.meta.changes) {
     const shown = (await mine(env, grant)).find(x => x.id === Number(id));
-    if (!shown) fail(404, "This viewing is not available. Please contact Hampton Estates.");
+    if (!shown) fail(404, "This viewing is not available. Please call us on 01534 727582.");
     if (shown.date !== b.date || shown.time !== b.time) fail(409, "This viewing has changed. Reload the page to see it.");
     if (action === "confirm" ? !shown.confirmed : action !== "reschedule" || !shown.reschedule_requested)
       fail(409, action === "confirm" ? "This viewing is not confirmed yet: we will contact you." : "Reload the page and try again.");

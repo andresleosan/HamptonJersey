@@ -17,7 +17,7 @@ import { ensureChanged } from "./routes/rentals.js";
 
 export const caseAccessReady = env => env?.ADM12_CASE_ACCESS_READY === "1";
 export const COOKIE = "__Host-hampton-case";
-export const GONE = "This link is not available. Please contact Hampton Estates.";
+export const GONE = "This link is not available. Please call us on 01534 727582.";
 export const gone = () => fail(404, GONE);
 const NOT_READY = "Tenant links are not available yet.";
 const EXPIRED = "This code has expired or has been used. Ask for a new code.";
@@ -158,7 +158,7 @@ export async function verifyCaseChallenge(env, { challenge_id, code } = {}) {
   const g = await grantInForce(env, "g.id = ?", c.grant_id, ts);
   if (!g) gone();
   if (c.key_id !== await keyId(secret) || !(await verifyDigest(secret, c.digest, challenge_id, c.grant_id, code))) {
-    if (c.attempts < MAX_TRIES) fail(400, "That code is not right. Check the latest email from Hampton Estates.");
+    if (c.attempts < MAX_TRIES) fail(400, "That code is not right. Check our latest email.");
     await env.DB.prepare("UPDATE case_challenges SET status = 'failed' WHERE id = ? AND status = 'open'").bind(challenge_id).run();
     fail(410, EXPIRED);
   }

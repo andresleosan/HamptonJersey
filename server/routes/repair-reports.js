@@ -92,7 +92,7 @@ async function submit({ request, env }) {
     const again = await receipt();
     if (again) return json({ receipt: again });
     if (!(await actor(env, request, "submit"))) gone();
-    if (await sentToday(env, g) >= PER_DAY) fail(429, "You have sent 10 reports today with this link. For anything else, please call Hampton Estates.");
+    if (await sentToday(env, g) >= PER_DAY) fail(429, "You have sent 10 reports today with this link. For anything else, please call us on 01534 727582.");
     throw e;
   }
   return json({ receipt: { id, at: ts } }, 201);

@@ -19,7 +19,7 @@ import { reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STI
 
 const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
 const missingTable = e => /no such table/.test(e?.message ?? "");
-const GONE = "This link is not available. Please contact Hampton Estates.";
+const GONE = "This link is not available. Please call us on 01534 727582.";
 const gone = () => fail(404, GONE);
 const COOKIE = "__Host-hp", SESSION_MS = 7 * 86400e3, MAX_HOMES = 10, TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const OFFERED = "l.archived_at IS NULL AND l.availability IN ('for_sale','to_let','lease')";
@@ -119,7 +119,7 @@ async function respond({ request, env, grant }) {
   const o = await env.DB.prepare(`SELECT o.listing_id, o.choice, ${OFFERED} AS offered FROM presentation_options o JOIN listings l
     ON l.id = o.listing_id WHERE o.grant_id = ? AND o.match_id = ?`).bind(grant.id, b.match_id).first();
   if (!o) fail(404, "This home is not in your selection.");
-  if (o.choice) fail(409, "You have already answered for this home. To change it, please contact Hampton Estates.");
+  if (o.choice) fail(409, "You have already answered for this home. To change it, please call us on 01534 727582.");
   const p = await presented(env, grant.id); // AGE-11: a home of the approved snapshot still presentable, checked again in the write
   if (!o.offered || (p && !p.shown.has(b.match_id))) fail(409, "This home is no longer available.");
   const ts = now(), [title, why] = TASK[b.choice];
@@ -135,8 +135,8 @@ async function respond({ request, env, grant }) {
   ]);
   if (!written.meta.changes) {
     if (!(await granted(env, request))) gone();
-    fail(409, p ? "This home is no longer available, or you have already answered for it. Please contact Hampton Estates."
-      : "You have already answered for this home. To change it, please contact Hampton Estates.");
+    fail(409, p ? "This home is no longer available, or you have already answered for it. Please call us on 01534 727582."
+      : "You have already answered for this home. To change it, please call us on 01534 727582.");
   }
   return json({ option: { match_id: b.match_id, choice: b.choice, answered_at: ts } });
 }

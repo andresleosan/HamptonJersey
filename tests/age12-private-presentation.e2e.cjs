@@ -79,7 +79,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    client.on('pageerror',e=>errors.push(e.message));client.setDefaultTimeout(15000);
    client.on('request',r=>{if(new URL(r.url()).origin!==origin)thirdParty.push(r.url());});
    await client.goto(link);
-   await says(client.locator('main'),'dormant link',['This link is not available. Please contact Hampton Estates.']);
+   await says(client.locator('main'),'dormant link',['This link is not available. Please call us on 01534 727582.']);
    assert.equal(new URL(client.url()).hash,''); // the token left the address bar
    await card.getByRole('button',{name:'I have sent it'}).click();
    await says(card,'sent',['Working',`Sent by ${ADMIN}`]);
@@ -92,7 +92,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.equal(res.headers()['cache-control'],'no-store');assert.equal(res.headers()['x-robots-tag'],'noindex');
    assert.equal(res.headers()['referrer-policy'],'no-referrer');
    const home=client.locator('li.home');
-   await says(home,'client view',[title,'St Helier · 3 bedrooms · 2 bathrooms','£900,000',"I'm interested","I'd like to view it",'Not for me',
+   await says(home,'client view',[title,'St Helier, 3 bedrooms, 2 bathrooms','£900,000',"I'm interested","I'd like to view it",'Not for me',
     'Please call me','Anything to add?']);
    assert.equal(new URL(client.url()).hash,'');
    // Only the suitable photo, loaded through the private route; never the branded one or the public /media.
@@ -107,7 +107,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
 
    // An answer needs a choice; then one explicit POST, and a viewing request books nothing.
    await home.getByRole('button',{name:'Send answer'}).click();
-   await says(home.getByRole('alert'),'choice needed',['Choose an answer first.']);
+   await says(home.locator('.field-err'),'choice needed',['Choose an answer first.']);
    await home.getByText("I'd like to view it").click();
    await home.getByRole('button',{name:'Send answer'}).click();
    await says(home.getByRole('status'),'answered',['We will arrange a viewing with the times you already gave us']);
@@ -133,9 +133,9 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await card.getByRole('button',{name:'Revoke link'}).click();
    await says(card,'revoked',['Revoked',`Revoked by ${ADMIN}`]);
    await client.reload();
-   await says(client.locator('main'),'revoked',['This link is not available. Please contact Hampton Estates.']);
+   await says(client.locator('main'),'revoked',['This link is not available. Please call us on 01534 727582.']);
    await client.goto('about:blank');await client.goto(link);
-   await says(client.locator('main'),'link revoked',['This link is not available. Please contact Hampton Estates.']);
+   await says(client.locator('main'),'link revoked',['This link is not available. Please call us on 01534 727582.']);
    await fits(client,'revoked');
    await guest.close();await page.close();
   }
