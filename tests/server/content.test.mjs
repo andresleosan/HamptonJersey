@@ -239,7 +239,10 @@ const cards = d => [...d.querySelectorAll("a.card")].map(a => a.getAttribute("hr
 test("each category shows its Jersey listings: a lodging house for sale is commercial too; nothing abroad, to let as for sale, or hidden", async () => {
   const live = world();
   assert.deepEqual(cards((await show(live, "sale")).d), ["HE-R001", "HE-R002"]);
-  assert.deepEqual(cards((await show(live, "business")).d), ["HE-C004", "HE-C005", "HE-R002"]);
+  assert.deepEqual(cards((await show(live, "business")).d), ["HE-C004", "HE-C005", "HE-C006", "HE-R002"]);
+  // Premises to rent are not for sale: under them, with their own heading, and out of the count.
+  const lets = (await show(live, "business")).d.querySelector("#grid .near");
+  assert.deepEqual([lets.querySelector("h2").textContent, cards(lets)], ["Business premises to rent", ["HE-C006"]]);
   assert.deepEqual(cards((await show(live, "rent")).d), ["HE-R003"]);
   // Beside each kind, how many its page shows.
   const { d } = await show(live, "business");
@@ -260,7 +263,7 @@ test("a category with listings: one h1, cards that work without the app, an Item
     const [node] = JSON.parse(d.querySelector("script").textContent)["@graph"];
     assert.equal(node["@type"], "CollectionPage");
     assert.deepEqual(node.mainEntity.itemListElement.map(x => [x.url, x.name]),
-      [...d.querySelectorAll("a.card")].map(a => [SITE + a.getAttribute("href"), a.querySelector("h3").textContent]));
+      [...d.querySelectorAll(".group a.card")].map(a => [SITE + a.getAttribute("href"), a.querySelector("h3").textContent]));
   }
 });
 

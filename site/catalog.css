@@ -64,7 +64,6 @@
 .homes .meta { text-wrap: pretty; }
 @media (min-width: 600px) { .homes > .starts .card > :not(.ph, .keys, .price), .homes > .starts:not(.one) .card > :not(.ph) { padding-left: var(--start); } }
 .three .card :is(h3, .price) { font-size: var(--size-lead); } /* the letter goes with the card */
-.homes .status { white-space: nowrap; }
 .homes .card:visited h3 { color: var(--soft); }
 .catalog .empty { padding-inline: var(--start) var(--m); }
 .body:has(.empty) .ask-us { display: none; } /* it says the same */
@@ -72,7 +71,11 @@
 .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
 .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
 .many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
-.many .homes > li.one .card > :not(.ph) { padding-left: 0; } /* its words are beside the photo, not on the edge of the page */
+.many .homes > li.one .card > :not(.ph) { padding-left: var(--s1); } /* its words are beside the photo, not on the edge of the page */
+@media (min-width: 600px) { /* two thirds for the photo, and the words where the third card of a row has its own */
+  .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(3, minmax(0, 1fr)); }
+  .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 3; aspect-ratio: 2 / 1; }
+}
 .many .card :is(h3, .price) { font-size: var(--size-lead); }
 .many .group > .parish { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
 
@@ -123,6 +126,7 @@
   .many .homes .card, .many .homes > li.one .card { display: grid; grid-template: auto auto auto 1fr / 38% minmax(0, 1fr); column-gap: var(--t2); padding-inline: var(--m); }
   .many .homes .card > :not(.ph) { padding: 0 !important; }
   .many .homes .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; }
+  .many .homes .card :is(h3, .price) { font-size: var(--size-lead); }
 }
 @media (max-width: 299px) {
   .kinds { grid-template-columns: minmax(0, 1fr); }

@@ -51,6 +51,8 @@
   globalThis.bookViewing = (slot, pre, {PUB, TEAM, tsKey, tsReady}) => {
     const home = PUB.find(p => p.id === pre.prop);
     slot.innerHTML = formHtml(home, pre.chosen, PUB);
+    const over = text => { const h = document.getElementById("viewing-h"); if (h) h.textContent = text; }; // the title beside it, on /contact
+    over("Book a viewing");
     const $ = s => form.querySelector(s), form = slot.querySelector("form"), el = form.elements;
     const agents = $(".agents"), when = $(".when"), summary = $("[data-viewing-summary]"), first = $(".next-free"), status = $(".form-status"), btn = $("button[type=submit]");
     const v = n => $(`[name=${n}]:checked`)?.value, here = () => form.isConnected;
@@ -187,12 +189,12 @@
       if (!here()) return;
       if (r?.ok) {
         const prop = PUB.find(p => p.id === sent.listing_id), own = yours(date, time), again = {...(home ? {prop: home.id} : {chosen: el.prop.value}), agent: n.name};
-        done();
+        done(); over(prop ? "Your viewing" : "Your appointment");
         thanks(slot, {title: "Thank you. We\u00a0have your request.", lead: `${esc(n.name)} will contact you to confirm the ${prop ? "viewing" : "appointment"}.`,
           facts: {[prop ? "Property" : "About"]: prop ? prop.title : "General enquiry or valuation",
             When: `${longDay(date)}, ${time}${own || sent.kind !== "In person" ? " in Jersey" : ""}${own ? ` (${own} where you are)` : ""}`, How: sent.kind},
           reach: [sent.email.trim(), sent.phone?.trim()].filter(Boolean),
-          who: [t || n], call: true, next: `<button class="btn ghost" type="button" data-again>Book another ${prop ? "viewing" : "time"}</button>`}, "h3");
+          who: [t || n], next: `<button class="btn ghost" type="button" data-again>Book another ${prop ? "viewing" : "time"}</button>`}, "h3");
         slot.querySelector("[data-again]").addEventListener("click", () => { bookViewing(slot, again, {PUB, TEAM, tsKey, tsReady});
           const next = slot.querySelector("form"); next.tabIndex = -1; next.focus(); });
         return;

@@ -34,7 +34,7 @@ const fixtures=[listing(1,'Sold'),listing(2,'Let agreed'),listing(3,'Let'),listi
         await page.waitForSelector('#app[data-ready]', {state: 'attached'});
         await page.waitForSelector('.summary');
         assert.equal(await page.locator('#detail-book').count(),0,id);
-        const contact=page.locator('.summary').getByRole('link',{name:'Contact us'});
+        const contact=page.locator('.summary').getByRole('link',{name:'Find something like it'});
         assert.equal(await contact.count(),1,id);
         assert.equal(await contact.getAttribute('href'),'#detail-ask');
         await contact.focus();

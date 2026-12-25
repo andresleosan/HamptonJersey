@@ -96,6 +96,7 @@ const shownOnSite = p => safeMedia(p.image) != null;
 // pages, an operation alone means in Jersey, and a lodging house for sale is commercial too. "international" is anywhere else.
 function matches(p, f) {
   if (f.region === "all" ? f.op !== "all" && p.region !== "jersey" : f.region === "international" ? p.region === "jersey" : p.region !== f.region) return false;
+  if (f.op === "business" && p.operation === "rent") return false; // businesses for sale: premises to rent have a place under them (pages.js)
   if (f.op !== "all" && catalogOp(p) !== f.op && !(f.op === "business" && p.operation === "sale" && /lodging house/i.test(p.type || ""))) return false;
   if (f.beds && !(p.beds >= f.beds)) return false;
   if (f.max && f.op !== "all") {

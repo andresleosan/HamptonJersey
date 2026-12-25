@@ -89,10 +89,10 @@ test("home: one home opens it, every home has its line by parish, and up to four
   assert.equal(d.querySelector(".hero .parish").textContent, "Trinity");
   assert.deepEqual([...d.querySelectorAll(".parishes h3 a")].map(a => [a.textContent, a.getAttribute("href")]), [["Trinity", "/properties#trinity"], ["Grouville", "/properties#grouville"], ["St Saviour", "/properties#st-saviour"],
     ["Jersey", "/properties#elsewhere-in-jersey"], ["Normandy", "/properties#outside-jersey"], ["And yours?Free valuation", "/valuations"]]);
-  assert.deepEqual([...d.querySelectorAll(".parishes .short")].map(p => p.textContent), ["2 properties, from £600,000", "Home \"9\" <b>, £1,400,000 Sold", "3 properties, from £800,000", "2 properties, from £700,000", "Home \"8\" <b>, £1,300,000"], "and in one line, for a phone");
+  assert.deepEqual([...d.querySelectorAll(".parishes .short")].map(p => p.textContent), ["2 properties, from £600,000", "Home \"9\" <b>, £1,400,000\u2002Sold", "3 properties, from £800,000", "2 properties, from £700,000", "Home \"8\" <b>, £1,300,000"], "and in one line, for a phone");
   assert.deepEqual(ids(d, ".parishes li li a").sort(), raw.map(p => p.id), "all of them, once");
   assert.match(d.querySelector('.parishes a[href="/p/HE-R009"]').textContent, /Sold$/);
-  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["Grouville1", "St Saviour3", "Trinity2"], "the island says the same as the list");
+  assert.deepEqual([...d.querySelectorAll(".index .lit a")].map(large).sort(), ["St Saviour3", "Trinity2"], "the island says the same as the list, less where all is sold");
   assert.deepEqual(ids(d, ".latest .card").sort(), ["HE-R002", "HE-R006", "HE-R007", "HE-R008"], "the other star and the newest still on the market, without the one that opens the page");
   const inLine = (...homes) => home(homes.map((o, i) => listing(i + 1, {parish: "Trinity", ...o}))).querySelector(".parishes .short").textContent, let_ = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
   assert.deepEqual([inLine({}, {}, let_), inLine(let_, let_), inLine({}, {}, {...let_, status: "Let"})], ["2 for sale, 1 to rent", "2 to rent", "3 properties, from £600,000"], "whoever wants to rent sees that there is one");
@@ -122,7 +122,7 @@ test("home: the large places go to photos that can fill them, and it holds with 
   assert.deepEqual([none.querySelectorAll("h1").length, none.querySelectorAll(".hero .ph, .hero-here, .index, .card, .island").length, rows(none)], [1, 0, ["words, words"]]);
   assert.match(none.querySelector("#team").textContent, /Our details could not be loaded\. Call the office on 01534 727582/);
   const bare = home([listing(1, {title: 'Rose & "Cottage" <b>', parish: null, beds: null, baths: 1, salePrice: null, status: "Under offer"})]).querySelector(".hero-here");
-  assert.deepEqual([...bare.querySelectorAll("p, h2")].map(e => e.textContent), ["Jersey", 'Rose & "Cottage" <b>', "Ask us for the price Under offer"], "without bedrooms, no line for them");
+  assert.deepEqual([...bare.querySelectorAll("p, h2")].map(e => e.textContent), ["Jersey", 'Rose & "Cottage" <b>', "Ask us for the price\u2002Under offer"], "without bedrooms, no line for them");
   // The large places: homes for sale before the rest, and among them a star or a caption that says it is the outside.
   const big = (i, o, label = "Living room") => listing(i, {featured: null, publishedAt: `2026-12-1${i}`, ...o, image: "/media/M1", photos: [{...photo(1), alt: label, width: 1600, height: 1200}]});
   const chosen = home([lead, big(9, {operation: "rent", rent: 2000}), big(8, {use: "commercial"}), big(7), big(6, {}, "Front Exterior")]);
@@ -538,11 +538,39 @@ test("the calculator is for homes for sale in Jersey", () => {
 
 test("three other homes close every listing: around its price or, short of three, others of its kind", () => {
   const near = [2, 3, 4].map(i => listing(i)), title = d => texts(d, ".similar h2")[0];
-  assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .price")], ["Around £600,000 in Jersey", ["£700,000", "£800,000", "£900,000"]], "the price alone: a percentage beside it would read as a rise");
+  assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .price")], ["Other homes for sale", ["£700,000", "£800,000", "£900,000"]], "half as much again is not around its price");
+  const around = drawListing({}, [listing(2), listing(3, {salePrice: 6.5e5}), listing(4, {salePrice: 5e5})]);
+  assert.deepEqual([title(around), texts(around, ".similar .price")], ["Around £600,000 in Jersey", ["£650,000", "£700,000", "£500,000"]], "the price alone: a percentage beside it would read as a rise");
   const far = drawListing({}, [listing(2), listing(3, {salePrice: 9e6}), listing(4, {status: "Sold"})]);
   assert.deepEqual([title(far), texts(far, ".similar .card h3").length, texts(far, ".similar .price")], ["Other homes for sale", 2, ["£700,000", "£9,000,000"]]);
   const order = drawListing({salePrice: 4.5e6}, [listing(2), listing(3), listing(4), listing(5, {type: "Registered Lodging House", salePrice: 4e6})]);
   assert.deepEqual(texts(order, ".similar .price"), ["£900,000", "£800,000", "£700,000"], "the nearest in price first, and no business among homes");
+});
+
+test("a home sold or let offers nothing of one that can be had, and its state is said once", () => {
+  const sold = drawListing({status: "Sold", summary: ["Granite cottage near the beach at Rozel"]}, [listing(2)]), once = d => [texts(d, ".place")[0], texts(d, ".opening .status")];
+  assert.deepEqual([sold.querySelector("#mortgage"), sold.querySelector(".mbar"), sold.querySelector(".own-home")], [null, null, null]);
+  assert.deepEqual(once(sold), ["3-bed house", ["Sold"]]);
+  assert.deepEqual(texts(sold, ".opening .btn"), ["Find something like it"]);
+  assert.deepEqual(texts(sold, "#detail-ask .body a").slice(0, 2), ["Register your search", "Ask for a free valuation"], "for whoever wanted it and for the neighbour with one like it");
+  const let_ = drawListing({status: "Let agreed", operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"}, []);
+  assert.doesNotMatch(let_.querySelector(".who").textContent, /furniture/);
+  const offer = drawListing({status: "Under offer", summary: ["Granite cottage near the beach at Rozel"]}, []);
+  assert.deepEqual(once(offer), ["3-bed house", ["Under offer"]]); assert.ok(offer.querySelector("#mortgage"));
+  assert.match(offer.querySelector("#detail-book .body .before").textContent, /^This home is under offer, but you can still ask to see it\. Pick a day/);
+});
+
+test("those sold or let stay in sight but are not counted, and each kind has one figure on every page", () => {
+  const raw = [listing(1), listing(2, {status: "Sold"}), listing(3, {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month", parish: "Grouville", status: "Let agreed"}),
+    listing(4, {use: "commercial"}), listing(5, {use: "commercial", operation: "rent", salePrice: null, rent: 24000, rentPeriod: "year"})];
+  const catalog = (raw, filter = {}) => new JSDOM(pages.catalogHtml({PUB: pages.publicProps(raw), savedSearches: false, categories, filter: {...pages.NO_FILTER, ...filter}})).window.document;
+  const front = home(raw), all = catalog(raw), kinds = d => [...d.querySelectorAll(".kinds a")].map(a => a.textContent);
+  assert.deepEqual([...front.querySelectorAll(".ways-in a")].map(a => a.textContent), ["Homes for sale1", "Homes to rent", "Businesses for sale1"]);
+  assert.deepEqual(kinds(all).slice(0, 3), ["Homes for sale1", "Homes to rent0", "Businesses for sale1"]);
+  assert.equal(front.querySelector('.lit [href="/properties#grouville"]'), null, "nothing to be had there: not lit");
+  assert.ok(front.querySelector('.parishes a[href="/p/HE-R003"]'), "and still on the list");
+  assert.equal(catalog(raw, {op: "sale"}).querySelector("#count").textContent, "1 property and 1 sold");
+  assert.equal(catalog(raw, {op: "rent"}).querySelector("#count").textContent, "1 property, let");
 });
 
 test("the only one of its kind says so and offers the register, never homes of another kind", () => {

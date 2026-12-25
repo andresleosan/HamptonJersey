@@ -281,8 +281,8 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .card .parish { font-size: clamp(2.25rem, 1.2rem + 2.9vw, 4.25rem); color: var(--blue); margin-bottom: .16em; }
 .sea .card .parish { color: inherit; }
 .price small { font-size: .66em; letter-spacing: 0; }
-.status { font-size: var(--size-data); font-weight: 600; letter-spacing: 0; }
-.status::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .4em; background: currentColor; border-radius: 50%; }
+.status { font-size: var(--size-data); font-weight: 600; letter-spacing: 0; white-space: nowrap; }
+.status::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .35em; background: currentColor; border-radius: 50%; }
 
 /* ---------- a ruled list of links ---------- */
 .ledger li { border-top: 1px solid var(--rule); }
@@ -398,6 +398,11 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
   .similar-homes .card { display: flex; flex-direction: column; }
   .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */
   .similar-homes .price { margin-top: auto; padding-top: var(--t0, .25rem); }
+  /* only one: its words beside it, not two thirds of nothing */
+  .similar-homes .card:only-child { grid-column: 1 / -1; display: grid; grid-template: repeat(3, auto) 1fr / minmax(0, 1fr) minmax(0, 2fr); }
+  .similar-homes .card:only-child > .ph { grid-area: 1 / 1 / -1 / 2; }
+  .similar-homes .card:only-child > :not(.ph) { grid-column: 2; padding-left: var(--s2, 2.5rem); }
+  .similar-homes .card:only-child .price { margin-top: 0; }
 }
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */

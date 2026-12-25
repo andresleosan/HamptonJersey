@@ -63,18 +63,18 @@
   const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"})[c]);
   // What nb() of lib.js keeps together, which not every form page loads: St and its saint, a number and its street or month, a phone number.
   const together = text => String(text).replace(/\b(St|\d{1,3}[a-z]?) (?=[A-Z])/g, "$1\u00a0").replace(/(\d) (?=\d)/g, "$1\u00a0");
-  // Who answers: a small portrait, the name and what they do. people: from data/team.json. call: with the office's number.
-  globalThis.whoAnswers = (people, call = false) => `<div class="who-answers">${people.map(t => `<div class="agent-mini">${/^\/assets\/team\/[\w-]+\.jpg$/.test(t.photo) ?
-    `<div class="ink portrait small"><img src="${t.photo}" alt="" width="400" height="500"></div>` : ""}<p><b>${esc(t.name)}</b>${t.role ? `<br>${esc(t.role)}` : ""}${call ? `<br>${CALL}` : ""}</p></div>`).join("")}</div>`;
+  // Who answers: a small portrait, the name and what they do. people: from data/team.json.
+  globalThis.whoAnswers = people => `<div class="who-answers">${people.map(t => `<div class="agent-mini">${/^\/assets\/team\/[\w-]+\.jpg$/.test(t.photo) ?
+    `<div class="ink portrait small"><img src="${t.photo}" alt="" width="400" height="500"></div>` : ""}<p><b>${esc(t.name)}</b>${t.role ? `<br>${esc(t.role)}` : ""}</p></div>`).join("")}</div>`;
   // The one ending of every form, in place of it: thanks, what comes next, what was asked for and who answers. title and facts are plain
   // text; lead and next, our own HTML. reach: the phone and the email they gave, said back so that a slip is seen in time. who: the
-  // people, or "team", everyone in the office, who appear once their file comes. call: with the telephone under them.
-  globalThis.thanks = (box, {title, lead, facts = {}, reach = [], who = [], call = false, next = ""}, tag = "h2") => {
+  // people, or "team", everyone in the office, who appear once their file comes.
+  globalThis.thanks = (box, {title, lead, facts = {}, reach = [], who = [], next = ""}, tag = "h2") => {
     const rows = Object.entries({...facts, ...(reach.length && {"Your contact details": reach.join(", ")})});
     box.innerHTML = `<div class="confirm" role="status" tabindex="-1"><${tag} class="heading">${esc(title)}</${tag}><p class="lead">${lead}</p>${
       rows.length ? `<dl class="facts">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(together(v))}</dd></div>`).join("")}</dl>` : ""}${
       reach.length ? `<p>Not right? Call ${CALL} and we will correct it.</p>` : ""}${next && `<div class="btns">${next}</div>`}${
-      who.length && who !== "team" ? whoAnswers(who, call) : ""}</div>`;
+      who.length && who !== "team" ? whoAnswers(who) : ""}</div>`;
     const said = box.firstElementChild;
     said.focus();
     if (who === "team") fetch("/data/team.json").then(r => r.json()).then(team => { if (Array.isArray(team)) said.insertAdjacentHTML("beforeend", whoAnswers(team)); }).catch(() => {});

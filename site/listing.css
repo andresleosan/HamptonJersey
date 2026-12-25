@@ -108,6 +108,7 @@
 }
 .chapter { padding: var(--s2) var(--m) var(--s2) var(--s2); }
 .chapter + .chapter, .after + .chapter { padding-top: 0; }
+@media (min-width: 900px) { .listing > .side:first-child .first { display: none; } } /* with no row of photos before it, the price is just above */
 @media (min-width: 900px) { .listing .stay:not(:has(.facts > :nth-child(6))) .portrait { width: 124px; } } /* the less there is to list, the larger who shows it */
 @media (max-width: 899px) { .facts > .beside { display: none; } } /* in one column, it was said a moment ago */
 .listing .stay { gap: var(--t3); }
@@ -171,7 +172,7 @@
 .edge { position: relative; isolation: isolate; background: var(--chart); }
 .edge a { display: block; }
 .edge img { width: 100%; height: min(78svh, 56vw); object-fit: cover; object-position: 50% 42%; }
-@media (min-width: 900px) { .edge + .mbar + .viewing { margin-top: var(--gap); } } /* the home again, in the booking: two photos never touch */
+@media (min-width: 900px) { .edge + .viewing, .edge + .mbar + .viewing { margin-top: var(--gap); } } /* the home again, in the booking: two photos never touch */
 @media (max-width: 899px) { .edge img { height: min(78svh, 75vw); } }
 @media (max-width: 599px) { .edge img { height: min(78svh, 100vw); } } /* square: larger than any other */
 .after { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--t0) var(--t4); padding: var(--s1) var(--m) var(--s2) var(--s2); }
@@ -335,6 +336,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .tell { display: flex; flex-direction: column; gap: var(--t1); min-height: calc(var(--place) + 30px + var(--free)); }
   .tell:not(:has(.said)) { --isle: 122px; min-height: calc(var(--place) + 30px + clamp(0px, 999 * (var(--isle) - var(--free)), var(--free))); }
   .tell:not(:has(.said)):has(.keys) { --isle: 157px; }
+  .detail:not(:has(.mbar)) .tell { min-height: 0; } .detail:not(:has(.mbar)) .said { margin-top: 0; } /* sold: no bar to wait under */
   .where { order: 0; margin-top: var(--t3); flex-direction: row; align-items: center; gap: calc(var(--t0) + var(--t2)); }
   .where .island { flex: none; width: 128px; height: auto; }
   .where .parish { font-size: 2rem; }
@@ -367,6 +369,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   /* the booking opens with the home in one line; the bar, already empty, is the air over it */
   .viewing .this-home { display: grid; grid-template-columns: 7.5rem minmax(0, 1fr); gap: var(--t2); align-items: center; }
   .viewing .this-home .ph { margin: 0; }
+  :not(.mbar) + .viewing:has(.this-home) > .side { padding-top: var(--t4); } /* sold: no bar over it to give it air */
 }
 /* a tablet: the first cut stays inside the page, a third for what it is and two for what it says */
 @media (min-width: 600px) and (max-width: 899px) {

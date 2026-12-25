@@ -127,6 +127,7 @@ fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hi
 :is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before), .viewing:has([data-closed=all]) .before { display: none; }
 :is(#detail-book, #detail-ask) .body > .viewing-title { margin-bottom: var(--t2); } #detail-book .body > .before { margin-bottom: var(--t4); }
 #detail-book:has(.confirm) .viewing-title { display: none; } /* the thanks is the title */
+.detail:has(#detail-book .confirm) :is(.again, .mbar .btn) { visibility: hidden; } /* asked for: not offered again */
 
 /* ---------- viewing (home of the block: #detail-book on a listing, /contact) ---------- */
 .viewing .stay, .state > .side { display: flex; flex-direction: column; gap: calc(var(--t0) + var(--t2)); }
