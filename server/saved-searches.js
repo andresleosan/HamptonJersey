@@ -120,14 +120,36 @@ async function create({ request, env }) {
 // A link from an email opens this page; only its button (a POST) changes anything, as mail scanners open links.
 // no-referrer makes a form POST send Origin: null. strict-origin keeps the origin check working
 // without ever including the token-bearing URL in Referer, even on the same site.
+// The website's look (DESIGN.md), all sea like its not-found page: the values of site/base.css, the logo of site/index.html
+// and the website's own letter, the one thing its policy lets it fetch.
+const LOGO = `<svg viewBox="0 0 2153 666" fill="currentColor" role="img" aria-label="Hampton Estates"><path fill-rule="evenodd" d="M505 125l-3 0-12-36-30 9-2 0-24-74 1-1 74-24 1 1 12 36 29-9 3 0 24 74-2 1zM639 289l-321-250-4-2-4 2-291 250-19-22 293-252 13-6 11-1 11 3 8 5 321 250 0 1zM465 88l21-7 2-1-9-27 0-3 33-11 2-1-10-28-59 19 18 56 1 3zM509 115l58-19-19-60-23 8 9 30-2 1-33 11 8 27 1 2zM499 77l25-8-8-22-27 9 6 21 1 1zM326 326l-15 1-10-2-9-3-11-6-11-9-6-9-6-12-3-12 0-14 2-10 4-11 7-11 9-9 7-5 10-5 12-3 12-1 12 2 9 3 11 6 11 9 7 9 4 10 3 10 1 11-1 13-3 10-6 12-5 7-11 9-11 6zM325 305l5-2 9-5 6-5 5-7 5-14 1-10-2-7-3-7-5-8-11-9-7-3-8-2-6 0-8 1-13 6-6 5-6 8-5 14 0 10 1 7 6 13 6 6 6 4 13 5 11 1zM481 666l-420-1 0-387 28 0 1 1 0 357 391 0zM596 414l-66-1 0-15 1-1 48 0 1-1 0-118 15 0 1 1z"/><path class="logo-letters" fill-rule="evenodd" d="M404 592l-28 0 0-83-1-1-87 0-1 84-28 0 1-183 27 1 1 73 88 0 0-73 28 0zM1481 592l-138 0 0-182 134 0-1 24-105 1 0 50 99 1 0 24-1 0-98 1 0 55 1 1 108 0 1 1zM969 595l-15 1-8-2-8-4-7-7-2-6-2-13 0-84-16-1 0-20 15-1 1-31 25-15 1 0 0 46 22 1 0 20-22 1 1 84 1 3 3 3 3 0 13 0 1 1 3 22zM1678 595l-15 1-8-2-8-4-7-7-2-6-2-13 0-84-16-1 0-20 15-1 1-31 25-15 1 0 0 46 22 1 0 20-22 1 0 84 2 3 3 3 3 0 13 0 1 1 3 22zM1886 595l-15 1-8-2-8-4-7-7-2-6-2-13 0-84-16-1 0-20 15-1 1-31 25-15 1 0 0 46 22 1 0 20-22 1 0 84 2 3 3 3 3 0 13 0 1 1 3 22zM486 595l-16 1-9-2-11-4-9-6-5-6-5-11-1-15 1-7 4-9 4-6 6-5 8-5 12-4 37-6 17-4 1-9-3-8-4-5-7-4-10-2-11 0-10 2-7 4-6 7-4 12-24-3-1-2 3-10 6-12 6-7 9-6 11-4 16-3 17 0 11 1 13 4 11 7 5 7 3 8 2 13 1 73 2 11 5 12-27 0-3-6-2-6-1-1-18 11zM755 592l-25 0 0-84-2-15-3-7-3-3-6-3-7-1-9 1-10 5-6 6-3 9-2 14 0 78-26 0-1-95-2-8-4-6-6-3-8-2-8 2-10 5-6 7-3 7-3 21 0 72-26 0 0-133 23-1 1 13 9-7 12-6 9-2 15 0 11 3 6 3 7 6 5 7 6-6 8-7 10-4 8-2 13 0 8 1 13 5 5 5 5 7 3 8 2 9zM810 642l-26 0 0-183 24 0 1 11 10-8 11-5 13-2 14 2 13 5 10 7 9 11 5 10 4 12 2 13 0 17-2 15-6 17-8 12-10 9-13 7-12 3-14 0-11-3-13-8-1 0zM1057 595l-15 1-9-2-11-3-11-6-10-9-6-8-5-10-4-16-1-10 1-23 3-13 6-13 7-10 11-8 12-6 14-3 17 0 10 2 9 3 10 6 8 7 7 9 6 13 3 12 1 15-1 19-3 14-5 11-7 10-12 9-13 6zM1241 592l-26 0 0-84-1-11-2-6-4-6-9-5-9-1-9 1-9 4-7 6-4 8-3 19 0 75-26 0 0-133 23-1 1 1 0 12 1 0 7-6 7-5 11-3 8-1 13 0 9 2 8 3 10 7 5 7 3 6 3 16zM1566 595l-17 1-11-2-8-2-9-4-9-7-5-6-5-10-3-10-1-5 25-4 4 12 5 8 9 5 10 2 9 0 10-2 8-5 4-6 1-5-1-5-4-5-7-3-34-10-14-5-11-7-7-10-3-10 0-8 4-14 5-8 8-6 8-4 10-3 9-1 15 0 11 2 11 4 7 4 7 7 4 7 3 10 1 6-25 4-4-12-5-6-8-3-10-1-12 1-6 2-4 3-3 5 0 7 5 6 7 3 34 10 17 6 5 3 6 5 6 11 2 10-1 10-3 9-5 8-7 7-6 4-10 4zM1750 595l-16 1-9-2-11-4-9-6-5-6-5-11-1-15 1-7 4-9 4-6 6-5 8-5 12-4 37-6 17-4 1-9-3-8-4-5-7-4-10-2-11 0-10 2-7 4-6 7-4 12-24-3-1-2 3-10 6-12 6-7 9-6 11-4 16-3 17 0 11 1 13 4 11 7 5 7 3 8 2 13 1 73 2 11 5 12-27 0-3-6-2-6-1-1-18 11zM1977 595l-16 1-10-2-13-4-9-5-11-9-6-9-4-9-4-14-2-13 2-22 3-12 7-15 7-9 10-8 12-6 14-3 14 0 12 2 11 4 9 6 8 8 7 11 4 10 3 13 1 22-1 2-95 0 3 15 6 11 10 9 5 2 9 2 13-1 10-5 7-8 7-13 26 4-6 16-6 9-6 7-13 8-9 3zM2108 595l-17 1-11-2-8-2-9-4-9-7-5-6-5-10-3-10-1-5 25-4 4 12 5 8 9 5 10 2 9 0 10-2 8-5 4-6 1-5-1-5-4-5-7-3-34-10-14-5-11-7-7-10-3-10 0-8 4-14 5-8 8-6 8-4 10-3 9-1 15 0 11 2 11 4 7 4 7 7 4 7 3 10 1 6-25 4-4-12-5-6-8-3-10-1-12 1-6 2-4 3-3 5 0 7 5 6 7 3 34 10 17 6 5 3 6 5 6 11 2 10-1 10-3 9-5 8-7 7-6 4-10 4zM845 573l6-2 7-4 7-7 3-5 3-8 2-10 1-23-5-17-7-11-10-7-7-2-6 0-8 2-5 3-10 11-6 15-2 22 3 18 3 8 4 6 5 5 7 4 7 2zM1053 573l7-2 7-4 9-10 3-6 3-11 1-23-3-17-5-8-4-5-11-7-9-2-7 0-13 4-9 7-4 6-5 15-1 23 4 18 4 8 4 5 11 7 9 2zM1998 511l-3-14-5-8-5-5-7-4-13-2-12 2-11 7-7 10-4 13 1 1zM487 574l8-2 9-4 5-4 5-6 4-10 2-10-1-10-16 4-34 7-4 2-5 5-2 5-1 5 2 7 3 5 9 5 6 1zM1751 574l8-2 9-4 5-4 5-6 4-10 2-10-1-10-16 4-30 6-8 3-5 5-2 5-1 5 2 7 3 5 9 5 6 1z"/></svg>`;
+const STYLE = `@font-face { font-family: Land; src: url(/assets/fonts/land-2.woff2) format("woff2"); font-weight: 400 600; font-display: swap; }
+@font-face { font-family: "Land fallback"; src: local("Arial"), local("Liberation Sans"); size-adjust: 95%; ascent-override: 105.8%; descent-override: 31%; line-gap-override: 0%; }
+*{box-sizing:border-box}
+body{--m:max(clamp(20px,3.2vw,64px),env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));--s1:clamp(20px,2.2vw,36px);--s2:clamp(40px,4.6vw,80px);margin:0;padding:0 var(--m) var(--s2);background:#2b6ca3;color:#fff;font:400 clamp(1.1875rem,1.05rem + .42vw,1.5625rem)/1.38 Land,"Land fallback",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-wrap:break-word}
+header{display:flex;align-items:center;min-height:clamp(88px,6.2vw,128px)}
+svg{display:block;height:clamp(56px,3.9vw,80px);max-width:100%}
+main{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);padding-top:22px}
+h1,p{margin:0}
+h1{font-size:clamp(2.5rem,3.9vw,5.25rem);font-weight:430;line-height:.98;letter-spacing:-.034em;text-wrap:balance}
+p{max-width:38rem;text-wrap:pretty}
+button{min-height:54px;padding:8px 26px;border:0;border-radius:0;background:#f0c7b8;color:#323644;font:500 1.0625rem/1.2 Land,"Land fallback",Arial,sans-serif;cursor:pointer}
+@media (hover:hover){button:hover{background:#fff}}
+button:active{background:#323644;color:#fff}
+a{display:inline-flex;align-items:center;min-height:44px;color:inherit;font-size:1.0625rem;font-weight:500;text-underline-offset:.22em}
+:focus-visible{outline:3px solid;outline-offset:3px}
+button:focus-visible{outline-color:#fff}
+@media (max-width:599px){button{width:100%}}
+@media (min-width:56.25em){main{grid-template-columns:minmax(0,1fr) minmax(0,2fr);column-gap:0;padding-top:var(--s2)}
+h1{grid-row:1/span 3;padding-right:calc(var(--s1) + var(--m)/3)}main>:not(h1){grid-column:2;margin-left:calc(var(--s2) - var(--m)/3)}}
+@media print{body{padding:0;background:none;color:#323644}header{color:#2b6ca3}button{display:none}}`;
 const page = (title, text, action) => new Response(`<!doctype html><html lang="en"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>${title} · Hampton Estates</title>
-<style>body{font:16px/1.6 Arial,sans-serif;color:#141414;max-width:36rem;margin:3rem auto;padding:0 16px}
-button{font:inherit;padding:.6rem 1.2rem;cursor:pointer}</style></head><body><h1>${title}</h1><p>${text}</p>${action
-  ? `<form method="post"><button type="submit">${action}</button></form>` : ""}<p><a href="/">Hampton Estates</a></p></body></html>`,
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#2b6ca3"><title>${title} · Hampton Estates</title>
+<style>${STYLE}</style></head><body><header>${LOGO}</header><main><h1>${title}</h1><p>${text}</p>${action
+  ? `<form method="post"><button type="submit">${action}</button></form>` : ""}<p><a href="/">Hampton Estates</a></p></main></body></html>`,
 { status: 200, headers: { "content-type": "text/html; charset=utf-8", ...NO_STORE, "referrer-policy": action ? "strict-origin" : "no-referrer",
   "x-robots-tag": "noindex", "x-frame-options": "DENY",
-  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'" } });
+  "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; font-src 'self'; form-action 'self'; frame-ancestors 'none'" } });
 const linkToken = request => {
   const t = new URL(request.url).searchParams.get("token");
   return typeof t === "string" && /^[0-9a-f]{64}$/.test(t) ? t : null;
