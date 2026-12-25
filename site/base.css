@@ -114,7 +114,7 @@ p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
 .heading { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; }
 .title { font-weight: 500; font-size: var(--size-title); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .lead { font-size: var(--size-lead); line-height: 1.38; letter-spacing: -.006em; text-wrap: pretty; }
-.hint { font-size: var(--size-hint); line-height: 1.45; color: var(--soft); }
+.hint { font-size: var(--size-hint); line-height: 1.45; color: var(--soft); text-wrap: pretty; }
 .phone-lg { display: inline-flex; align-items: center; min-height: var(--hit); font-size: var(--size-title); font-weight: 500; letter-spacing: -.02em; text-decoration: none; }
 .phone-lg:hover { text-decoration: underline 2px; text-underline-offset: .16em; }
 .osm { font-size: var(--size-small); line-height: 1.4; color: var(--soft); }

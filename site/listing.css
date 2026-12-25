@@ -383,6 +383,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) { display: block; }
   .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .who { display: flex; align-items: flex-end; gap: 0 var(--s2); }
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .agent-mini { flex-direction: row; align-items: flex-end; margin: 0; }
+  .listing .facts:has(> :not(.beside)) + .who { margin-top: var(--t3); }
   .listing .stay:not(:has(.facts > :not(.beside) ~ :not(.beside))) .again { margin-top: 14px; }
   .listing .agent-mini { flex-direction: column; align-items: flex-start; gap: 12px; }
   .listing .portrait { width: 148px; }
