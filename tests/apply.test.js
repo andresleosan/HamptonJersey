@@ -212,6 +212,7 @@ test('the wizard gives new, repeated and commercial submissions the same one-day
       assert.equal(form.querySelectorAll('fieldset.step')[6].hidden,false); fill('name','Synthetic Person'); fill('email','synthetic@example.test'); fill('phone','07797000997');
       choice('privacy','yes'); await new Promise(setImmediate); next(); await new Promise(setImmediate);
       const receipt=dom.window.document.querySelector('.confirm'); assert.ok(receipt,'valid fixture reaches receipt');
+      const on=receipt.querySelector('.btn'); assert.equal(on.getAttribute('href'),commercial?'/properties/commercial':'/properties','the way on is to what they asked for'); on.remove();
       receipts.push(receipt.textContent.replace(/\s+/g,' ').trim());
       dom.window.close();
     }

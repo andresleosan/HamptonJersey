@@ -42,8 +42,8 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   else say(`${html} What you have written is still here, so you can read it to us.`);
  };
  button.disabled=!tsKey;
- // From a page about selling, or about letting, that is answered: layout.js.
- const from={__proto__:null,'#sell':'sale','#let':'rent'}[location.hash];if(from&&!form.elements.operation.value)form.elements.operation.value=from;
+ // From a page about selling, or about letting, that is answered: layout.js. A home named on /sell is for sale.
+ const from={__proto__:null,'#sell':'sale','#let':'rent'}[location.hash]??(given&&'sale');if(from&&!form.elements.operation.value)form.elements.operation.value=from;
  if(given){address.value=given;const hint=form.querySelector('#h-address');if(hint)hint.textContent='Carried over from the last page. Please complete the address.';}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
  // New details are a new request: the team sees both.

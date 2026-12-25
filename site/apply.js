@@ -10,10 +10,12 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // The receipt is intentionally independent of the person's answers and of any matching result. REG-12: a new search
 // is active as soon as it is saved, but the same words must stay true for a repeat and for someone whose phone or
 // email is already on another contact: both only go to the team.
-export function showRegistrationConfirmation(body) {
+// kind: what they look for, "rent", "sale" or "business", for the way on; the words are the same for everybody.
+export function showRegistrationConfirmation(body, kind) {
+  const [path, what] = { __proto__: null, rent: ["/to-rent", "homes to rent"], sale: ["/for-sale", "homes for sale"], business: ["/commercial", "commercial property"] }[kind] ?? ["", "properties"];
   thanks(body, { title: "Thank you. We\u00a0have your search.", who: "team",
     lead: "We will be in touch within one working day, and will ask about anything we need to check. If you are new to us, we start looking straight away. If you have registered before, we will compare this search with your earlier one before we start.",
-    next: '<a class="btn ghost" href="/properties">See our properties</a>' });
+    next: `<a class="btn ghost" href="/properties${path}">See our ${what}</a>` });
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
 const PRIVATE = ["name", "email", "phone", "preferred_channel", "best_time", "requirements", "housing_status", "privacy",
@@ -641,7 +643,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       check.remove(); write(a);
       a.parishes_wanted.forEach(p => $(`use[href="#isle-${p.toLowerCase().replace(/ /g, "-")}"]`, words)?.classList.add("on")); // the buttons that lit them go
       const deep = past()?.deep;
-      showRegistrationConfirmation(body);
+      showRegistrationConfirmation(body, a.search_category === "commercial" ? "business" : { rent: "rent", buy: "sale" }[a.operation]);
       if (deep) window.history.go(-deep); // Back leaves from here, not through the steps
       return;
     }
@@ -670,7 +672,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
     if (el.dataset.must!=='children') el.checked=saved.a.requirement_priorities.values[el.dataset.must]==='must';
   });
   // From a page of homes to rent, for sale or of businesses, the first questions come answered (pages.js, registerFor); never over an answer of theirs.
-  const [category, operation] = { __proto__: null, rent: ["residential", "rent"], sale: ["residential", "buy"], business: ["commercial"] }[window.location.hash.slice(1)] ?? [];
+  const [category, operation] = { __proto__: null, rent: ["residential", "rent"], sale: ["residential", "buy"], business: ["commercial"], premises: ["commercial", "rent"] }[window.location.hash.slice(1)] ?? [];
   if (category && !form.querySelector(":is([name=search_category], [name=operation]):checked"))
     form.querySelectorAll(`[name=search_category][value=${category}]${operation ? `, [name=operation][value=${operation}]` : ""}`).forEach(el => { el.checked = true; });
   sync(); area = whereNow(); sayArea();

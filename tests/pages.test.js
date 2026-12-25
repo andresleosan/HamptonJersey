@@ -589,15 +589,24 @@ test("those sold or let stay in sight but are not counted, and each kind has one
   const near = catalog([listing(1, {beds: 6, salePrice: 2.35e6, status: "Under offer"}), listing(2, {beds: 14, salePrice: 4.5e6}), listing(3, {beds: 5, salePrice: 1.195e6}), listing(4, {beds: 2, salePrice: 7e5}), listing(5, {beds: 2, salePrice: 6.75e5}), listing(6)], {op: "sale", beds: 4, max: 6e5});
   assert.deepEqual(ids(near, ".near .card"), ["HE-R005", "HE-R004", "HE-R003"]);
   assert.equal(catalog(raw, {op: "rent"}).querySelector("#count").textContent, "1 property, let");
+  // Nobody is asked whether they would like to see what is let.
+  const own = {op: "rent", h1: "Homes to rent", crumbs: [], intro: "INTRO", introOne: "ONE"}, let_ = i => listing(i, {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"}), gone = {...let_(1), status: "Let agreed"};
+  const says = list => new JSDOM(pages.catalogHtml({PUB: pages.publicProps(list), categories, filter: {...pages.NO_FILTER, op: "rent"}}, own)).window.document.querySelector(".ask-us .lead").textContent;
+  assert.deepEqual([[gone], [gone, let_(2)], [let_(2), let_(3)]].map(list => says(list).slice(0, 5)), ["If th", "ONE", "INTRO"]);
 });
 
 test("the only one of its kind says so and offers the register, never homes of another kind", () => {
   const near = [2, 3, 4].map(i => listing(i)), rent = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
-  for (const [o, say, asked] of [[rent, "home to rent", "#rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey", ""], [{use: "commercial"}, "business for sale", "#business"]]) {
+  for (const [o, say, asked] of [[rent, "home to rent", "#rent"], [{use: "commercial"}, "business for sale", "#business"], [{use: "commercial", ...rent}, "commercial property to rent", "#premises"]]) {
     const d = drawListing(o, near);
     assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .lead")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today. Register your search and we will look for another.`, `/register${asked}`]);
     assert.deepEqual([d.querySelector(".own-home"), texts(d, ".only-one .owner a")], [null, ["Ask for a free valuation"]], "and the owner's line goes with it");
   }
+  // The register is for Jersey: whoever looks elsewhere calls, there, in the list and where nothing is found.
+  const away = {region: "international", place: "La Haye, Normandy"}, abroad = raw => new JSDOM(pages.catalogHtml({PUB: pages.publicProps(raw), savedSearches: true, categories, filter: {...pages.NO_FILTER, region: "international"}})).window.document;
+  assert.equal(texts(drawListing(away, near), ".only-one .lead")[0], "This is our only property outside Jersey today. Call us and we will look for another.");
+  for (const block of [drawListing(away, near).querySelector(".only-one"), drawListing({...away, status: "Sold"}, near).querySelector("#detail-ask .body"), abroad([listing(1, away)]).querySelector(".ask-us"), abroad([listing(1)]).querySelector(".empty")])
+    assert.deepEqual([block.querySelector(".btn").getAttribute("href"), block.querySelector('[href^="/register"], [href^="/alerts"]')], ["tel:+441534727582", null]);
   assert.equal(drawListing({status: "Sold"}).querySelector(".only-one"), null, "but not of one that is gone");
 });
 

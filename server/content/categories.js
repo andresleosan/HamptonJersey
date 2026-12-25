@@ -4,10 +4,10 @@ import pages from "../../site/pages.js";
 import { page as contentPage, table, list, link, src, OWNERS_LET, OWNERS_SELL, REGISTER, PHONE, TEL, FOR_SALE, TO_RENT, BUSINESSES } from "./layout.js";
 
 const categories = { sale: FOR_SALE, rent: TO_RENT, business: BUSINESSES };
-const draw = (p, PUB) => `<script src="/catalog.js" defer></script>\n${pages.catalogHtml({ PUB, categories, filter: { ...pages.NO_FILTER, op: p.op } }, p)}`;
+const draw = (p, PUB, savedSearches) => `<script src="/catalog.js" defer></script>\n${pages.catalogHtml({ PUB, categories, savedSearches, filter: { ...pages.NO_FILTER, op: p.op } }, p)}`;
 const page = p => contentPage({ ...p, chapters: true, opening: draw(p, []) });
 // PUB: every listing the website shows, for the counts of the other kinds too.
-export const withListings = (p, PUB) => p.html.replace(draw(p, []), () => draw(p, PUB));
+export const withListings = (p, PUB, savedSearches) => p.html.replace(draw(p, []), () => draw(p, PUB, savedSearches));
 const updated = "2026-12-24";
 const notAdvice = "This page is general information, not legal or tax advice.";
 
@@ -58,7 +58,7 @@ export const commercial = page({
   ],
   sources: ["leasesOgier", "housing", "businessLicence", "food"], note: notAdvice,
   aside: [TEL, "Call us"],
-  band: { h2: "Selling a business?", text: "Tell us about it before you advertise. Valuations are free.", links: [["/sell-a-business", "How selling a business works"], ["/contact", "Contact us"]] },
+  band: { h2: "Selling a business?", text: "Tell us about it before you advertise. Valuations are free.", links: [[OWNERS_SELL, "Ask for a free valuation"], ["/sell-a-business", "How selling a business works"]] },
 });
 
 export const toRent = page({

@@ -29,6 +29,8 @@ export async function renderAlerts(wrap, { esc, tsKey, tsReady }) {
   const form = wrap.querySelector("form"), status = form.querySelector(".form-status"), button = form.querySelector("button");
   const errors = formErrors(form), check = antiSpam(form.querySelector(".ts"), { tsKey, tsReady }, html => { status.innerHTML = html; });
   form.addEventListener("change", e => { if (e.target.name === "operation") form.querySelector("[data-price]").textContent = PRICE[e.target.value] ?? PRICE.buy; });
+  // From a page of homes to rent, or for sale, that is answered (pages.js, savedSearchLink).
+  form.querySelector({ __proto__: null, "#rent": "[name=operation][value=rent]", "#sale": "[name=operation][value=buy]" }[location.hash] ?? "nothing")?.click();
   const amount = text => text.replace(/[£,\s]/g, "");
   form.elements.budget_max.addEventListener("change", e => { const n = amount(e.target.value); if (/^[1-9]\d*$/.test(n)) e.target.value = Number(n).toLocaleString("en-GB"); });
   // The form waits behind the thanks, for whoever sees that the address was wrong.

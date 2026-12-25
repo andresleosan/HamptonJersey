@@ -110,13 +110,22 @@ test("valuation: the home named on /sell opens the form, is already in its addre
   const shown = p => p.$(".your-place").hidden ? null : [p.$(".your-place .voice").textContent, p.$(".named-home").textContent, p.$(".your-place .on")?.getAttribute("class") ?? ""];
   const p = await open(JSON.stringify({parish: "St Saviour", name: "La <b>Rocque</b>"}));
   assert.deepEqual(shown(p), ["Your home in St Saviour", "La <b>Rocque</b>", "p-st-saviour on"]);
-  assert.equal(p.$("[name=address]").value, "La <b>Rocque</b>, St Saviour");
+  assert.deepEqual([p.$("[name=address]").value, p.$("[name=operation]:checked").value], ["La <b>Rocque</b>, St Saviour", "sale"], "and it is for sale");
   const only = await open(JSON.stringify({parish: "St Ouen", name: ""}));
   assert.deepEqual(shown(only), ["Your home in", "St Ouen", "p-st-ouen on"]);
   only.pick("[name=operation][value=sale]"); only.write("name", "Alex"); only.write("phone", "07797 123456"); only.write("email", "alex@example.test"); await only.send();
   assert.equal(only.$(".field-err").textContent, "Complete the address: name or number, street and parish", "a parish alone is not an address");
   assert.deepEqual(shown(await open(JSON.stringify({parish: "", name: "Joy"}))), ["Your home in Jersey", "Joy", ""]);
   for (const odd of ["{oops", "null", "7", '{"name":{},"parish":3}']) { const q = await open(odd); assert.deepEqual([shown(q), q.$("[name=address]").value], [null, ""], odd); }
+});
+
+test("valuation and alerts: whoever comes from a page about selling, or letting, finds that answered; nobody else does", async () => {
+  const chosen = p => p.$("[name=operation]:checked")?.value ?? null, from = hash => w => { w.location.hash = hash; };
+  for (const [hash, answer] of [["#sell", "sale"], ["#let", "rent"], ["#request", null], ["#constructor", null]]) { const p = await valuation(() => OPEN, from(hash)); await p.mount(); assert.equal(chosen(p), answer, hash); }
+  for (const [hash, answer, price] of [["#rent", "rent", "Maximum rent per month"], ["#sale", "buy", "Maximum price"], ["", null, "Maximum price"]]) {
+    const p = page("alerts.js", () => [200, {available: true, privacy_version: "v1", options: OPTIONS}], {before: from(hash)}); await p.w.renderAlerts(p.$("#box"), {...O, esc: s => s});
+    assert.deepEqual([chosen(p), p.$("[data-price]").textContent], [answer, price], hash);
+  }
 });
 
 test("an empty answer and a wrong one are two messages; the list gets the focus and says how many", async () => {

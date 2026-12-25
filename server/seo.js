@@ -32,7 +32,7 @@ const categories = () => Object.fromEntries(PAGES.filter(p => p.op).map(p => [p.
 const liveShapes = async env => (await readLive(env)).map(x => x.pub);
 // The listings the website shows, ready for site/pages.js.
 export const publicListings = async env => pages.publicProps(await liveShapes(env));
-const savedSearchesOn = env => savedSearchPolicy(env).then(Boolean, () => false); // as /api/config; failing, not offered
+export const savedSearchesOn = env => savedSearchPolicy(env).then(Boolean, () => false); // as /api/config; failing, not offered
 
 // The home page: always 200, as when it was a static file. If D1 fails, without listings; the browser asks again itself.
 export function homePage(request, env) {

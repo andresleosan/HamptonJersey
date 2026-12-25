@@ -55,7 +55,7 @@ ${table("t-median", "Median sale prices in Jersey, third quarter of 2026", ["Typ
   ],
   sources: ["prices", "consultation"], note: notAdvice,
   band: { h2: "Would you rather talk first?", text: "Call the office and ask for Gilberto or Joshua Franco. The valuation is free either way.",
-    links: [[TEL, `Call ${PHONE}`], ["/contact", "Find our office"]] },
+    links: [[TEL, `Call ${PHONE}`], ["/contact#where", "Find our office"]] },
 });
 
 // ---------- /sell opens with the owner's own home: its parish on the island, and its name as large as those of our listings ----------
@@ -140,7 +140,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
 const joshuaFirst = ({ h1, crumbs, lead }) => { const t = team.find(x => x.name === "Joshua Franco");
   return `<header class="joshua sea" style="${pages.fitLine(h1.split(" in ")[0])}">${crumbsNav(crumbs)}
 <h1>${h1.replace(" in ", " <br>in ")}</h1>
-<div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS_SELL, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
+<div class="say"><p class="lead">${lead}</p>${buttons([[OWNERS_LET, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]])}</div>
 <div class="face">${portraitFirst(t)}<p><b>${t.name}</b><br>${t.role}. Your first call for rental enquiries.</p></div></header>`; };
 const landlordsEntry = {
   path: "/landlords", type: "Service", service: "Residential lettings", updated,
@@ -163,7 +163,7 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
     { id: "rent", h2: "How much rent could you ask in Jersey?", toc: "Rent",
       answer: "It depends on the home's size, condition, parish and housing category, and on what else is available that month. Across Jersey, advertised rents were 1% higher in the year to September 2026 than in the year before. We can suggest a figure for your own property, free of charge.",
       body: `<p>That rise comes from ${src("prices", "Statistics Jersey")} and measures advertised rents, which may not be the rents finally agreed.</p>
-<p>Set the first rent with care. You are free to agree it at the start of a new tenancy, but the law limits later increases to once a year and, in most cases, to the rise in the Jersey Retail Prices Index (${src("tenancyGuide", "official tenancy guide")}). Start with a ${link("/valuations", "free rental valuation")}.</p>` },
+<p>Set the first rent with care. You are free to agree it at the start of a new tenancy, but the law limits later increases to once a year and, in most cases, to the rise in the Jersey Retail Prices Index (${src("tenancyGuide", "official tenancy guide")}). Start with a ${link(OWNERS_LET, "free rental valuation")}.</p>` },
     { id: "who", h2: "Who can rent a Qualified or a Registered home?", toc: "Who can rent",
       answer: "Every home in Jersey is either Qualified or Registered, and that decides who can rent it. You must check the tenant's registration card before they move in, and that it is in date. If you do not know which category your home is in, the Employment, Social Security and Housing department can tell you.",
       body: `<p>Source: ${src("landlordCards", "landlords and registration cards")}, Government of Jersey. Our guide explains ${link("/guides/jersey-housing-qualifications", "what each status can rent")}.</p>`,

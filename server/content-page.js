@@ -2,7 +2,7 @@
 // D1, for their listings, and the pages with a `today`, for what they show of them. An address that is not in PAGES goes on to the static files, which answer 404.
 import { PAGES } from "./content/index.js";
 import { withListings } from "./content/categories.js";
-import { headTags, publicListings, seoHeaders } from "./seo.js";
+import { headTags, publicListings, savedSearchesOn, seoHeaders } from "./seo.js";
 import { publicPage } from "./public-page.js";
 import { agencyId, crumbsLd, itemListLd } from "./ld.js";
 import lib from "../site/lib.js";
@@ -32,10 +32,10 @@ export async function contentPage(request, env, p) {
   const siteUrl = env.SITE_URL.replace(/\/+$/, ""), headers = seoHeaders(request, env);
   // A listing can be withdrawn at any moment; the words can wait five minutes.
   headers.set("cache-control", p.op || p.today ? "no-store" : "public, max-age=300");
-  const PUB = p.op ? await publicListings(env) : [], listings = pages.inOrder(PUB.filter(x => pages.inCategory(x, p.op)));
+  const [PUB, savedSearches] = p.op ? await Promise.all([publicListings(env), savedSearchesOn(env)]) : [[]], listings = pages.inOrder(PUB.filter(x => pages.inCategory(x, p.op)));
   // The two pages of businesses are in their darker blue, as each of their listings is.
   return { status: 200, headers, siteUrl, title: p.title, shell: true, trade: p.op === "business" || p.path === "/sell-a-business", sheets: p.op ? ["/catalog.css"] : [],
-    main: !p.today ? lib.nbHtml(p.op ? withListings(p, PUB) : p.html)
+    main: !p.today ? lib.nbHtml(p.op ? withListings(p, PUB, savedSearches) : p.html)
     // Without D1 it says the same, without them.
     : async () => lib.nbHtml(p.today(await publicListings(env).catch(err => { console.error(p.path, err); return []; }), new URL(request.url))),
     // An empty category still answers, but a search result should not lead to it.

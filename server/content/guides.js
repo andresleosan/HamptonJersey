@@ -153,7 +153,7 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First home", "A
   sources: ["housing", "highValue", "mortgages", "consultation", "searches", "ltt", "lttFacts", "stampLaw", "budget2027", "finance2027", "registry", "chambers", "mourantSale"],
   aside: [FOR_SALE, "Homes for sale"],
   band: { id: "next", h2: "What are you hoping to find?", text: `Tell us your budget and the parishes you prefer, and we will look for it. Or start with our ${link(FOR_SALE, "homes for sale")}.`,
-    links: [[REGISTER, "Register your search"]] },
+    links: [[`${REGISTER}#sale`, "Register your search"]] },
 }), [HOME, homeForSale(0)], [HOME_2, homeForSale(1)]);
 // The calculator opens on the price in the address, ?price=: a listing's, or the one typed in the list of guides.
 export const buying = { ...buyingGuide, today: (PUB, url) => { const price = dutyPrice(url.searchParams.get("price")), html = buyingGuide.today(PUB);

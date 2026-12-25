@@ -50,10 +50,10 @@ const BASE=process.env.BASE, shots=process.env.E2E_SHOTS || '/tmp/reg08-captures
       const text=await receipt.innerText();
       assert.match(text,/We will be in touch within one working day, and will ask about anything we need to check\. If you are new to us, we start looking straight away\. If you have registered before, we will compare this search with your earlier one before we start\./);
       assert.doesNotMatch(text,/Synthetic REG12|\d|match|found|already|on file|viewing/i);
-      receipts.push(text);
+      receipts.push(text.replace(/See our .*/,'')); // the way on is to what each asked for
       assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-      await receipt.getByRole('link',{name:'See our properties'}).focus();
-      assert.equal(await receipt.getByRole('link',{name:'See our properties'}).evaluate(el=>document.activeElement===el),true);
+      await receipt.getByRole('link',{name:/^See our /}).focus();
+      assert.equal(await receipt.getByRole('link',{name:/^See our /}).evaluate(el=>document.activeElement===el),true);
       if (width===390) {
         await page.evaluate(()=>document.documentElement.style.zoom='2');
         const reflow=await page.evaluate(()=>{

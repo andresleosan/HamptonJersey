@@ -78,10 +78,10 @@ async function publicSite(browser) {
     return true;
   }), "home facts are separate items");
   // The home page opens with one property and has a line for every other, by parish.
-  const hrefs = await page.$$eval('.parishes a[href^="/p/"]', as => as.map(a => a.getAttribute("href")));
+  const hrefs = await page.$$eval('.parishes li li a[href^="/p/"]', as => as.map(a => a.getAttribute("href")));
   assert.ok(!hrefs.includes("/p/HE-R003"), "drafts are not public");
   assert.deepEqual([...hrefs].sort(), ["/p/HE-C001", "/p/HE-R001", "/p/HE-R002", "/p/HE-R018", "/p/HE-R050"]);
-  assert.match(await page.textContent('.parishes a[href="/p/HE-R002"]'), /£1,900 pcm/);
+  assert.match(await page.textContent('.parishes li li a[href="/p/HE-R002"]'), /£1,900 pcm/);
   assert.match(await page.textContent(".hero h2"), /Le Bernage/);
   // PUB-22: the home's section is Properties with at most five cards and View all; the menu opens /properties.
   assert.equal(await page.textContent("#portfolio h2"), "On our books today, parish by parish");

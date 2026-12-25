@@ -41,6 +41,8 @@ const area = p => p.region === "jersey" ? p.parish || "Jersey"
   : String(p.place ?? "").split(",").at(-1).trim().match(/^\p{Lu}[\p{L}'’-]*( \p{Lu}[\p{L}'’-]*)*$/u)?.[0];
 const inPlace = p => (area(p) ? ` in ${area(p)}` : "") + (p.region === "jersey" && p.parish ? ", Jersey" : "");
 const headline = p => `${kind(p)} ${state(p)}${inPlace(p)}`;
+// The same on a page, where a price says if it is under offer or gone: "Coffee shop in St Helier, Jersey".
+const plainLine = p => statusOf(p) ? kind(p) + inPlace(p) : headline(p);
 // The page's title: that line and the price, with the listing's own name while it all fits in what a search result shows.
 // ponytail: two listings alike in kind, parish and price whose names don't fit share a title; add the name anyway if it happens.
 function listingTitle(p) {
@@ -254,16 +256,17 @@ const bookByPhone = `<p>Call ${telLink(OFFICE)} to book a viewing, Monday to Sat
 const agentFor = (p, TEAM) => TEAM[(amount(p) ?? 0) > 1e6 ? 0 : 1] || TEAM[0] || null;
 
 // REG-15: «Save this search» is offered only while /api/config says so.
-const savedSearchLink = on => on ? '<a class="btn ghost" href="/alerts">Email me new homes</a>' : "";
+const savedSearchLink = (on, kind) => on && !["business", "international"].includes(kind) ? `<a class="btn ghost" href="/alerts${kind ? `#${kind}` : ""}">Email me new homes</a>` : "";
 // A ruled list of links, each with a line that says what is behind it: [path, title, text].
 const ledger = rows => `<ul class="ledger">${rows.map(([href, title, text]) => `<li><a href="${href}"><h3>${title}</h3><p>${text}</p></a></li>`).join("")}</ul>`;
 // The line under a home's name: the first of its summary, unless there is none, it shouts or it only repeats the name.
 const cardLine = p => { const line = (p.summary[0] || "").replace(/^[-•]\s*/, "").trim();
-  return line && line !== line.toUpperCase() && line.toLowerCase() !== p.title.toLowerCase() ? line : headline(p); };
+  return line && line !== line.toUpperCase() && line.toLowerCase() !== p.title.toLowerCase() ? line : plainLine(p); };
 // "Under offer", "Sold", "Let agreed": said beside the price. "For sale" and "To let" go without saying.
 const statusOf = p => { const s = String(p.status ?? "").trim(); return isSold(p) || /offer/i.test(s) ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : ""; };
 // A price is never painted without it (there is a test).
-const withStatus = p => { const status = statusOf(p); return esc(priceText(p)) + (status && `\u2002<span class="status">${esc(status)}</span>`); };
+const withStatus = p => { const status = statusOf(p) && `<span class="status">${esc(statusOf(p))}</span>`;
+  return isSold(p) && amount(p) == null ? status : esc(priceText(p)) + (status && `\u2002${status}`); }; // nobody asks the price of what is gone
 // What can still be had comes first, in the order it came.
 const freeFirst = list => [...list].sort((a, b) => !!statusOf(a) - !!statusOf(b));
 const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
@@ -296,7 +299,9 @@ const KINDS = [["sale", "Homes for sale"], ["rent", "Homes to rent"], ["business
 // A business is not asked for bedrooms: none stays chosen out of sight.
 const kindFilter = op => op === "international" ? {op: "all", region: op} : {op, region: "all", ...(op === "business" && {beds: 0})};
 // The register, with its first question answered by the page the person comes from (site/apply.js).
-const registerFor = kind => `/register${["sale", "rent", "business"].includes(kind) ? `#${kind}` : ""}`;
+const registerFor = kind => `/register${["sale", "rent", "business", "premises"].includes(kind) ? `#${kind}` : ""}`;
+// The register is for Jersey: whoever looks elsewhere, calls.
+const askUs = (kind, cls = "btn ghost") => kind === "international" ? `<a class="${cls}" href="tel:+441534727582">Call ${OFFICE}</a>` : `<a class="${cls}" href="${registerFor(kind)}">Register your search</a>`;
 const kindPath = (op, categories = {}) => categories[op] || `/properties?${op === "international" ? "region" : "op"}=${op}`;
 
 // ---------- home ----------
@@ -404,8 +409,8 @@ function emptyHtml(PUB, filter, categories) {
   const op = kindOf(filter), free = PUB.filter(p => !isSold(p) && !(op === "business" && isPremises(p))), same = free.filter(p => op && matches(p, {...NO_FILTER, ...kindFilter(op)}));
   const over = p => filter.max && amount(p) > filter.max ? 4 * Math.log(amount(p) / filter.max) : 0;
   const far = p => (same.includes(p) ? 0 : 100) + 50 * !!statusOf(p) + Math.max(0, filter.beds - (p.beds || 0)) + over(p), near = [...free].sort((a, b) => far(a) - far(b)).slice(0, 3);
-  return `<div class="empty"><p class="title">${emptyText(filter)}</p><p>Tell us what you are hoping to find and we will look for it.</p>
-      <div class="btns"><a class="btn ghost" href="${registerFor(op)}">Register your search</a>${(filter.beds || filter.max) && same.length ? `<a class="btn ghost" href="${esc(kindPath(op, categories))}">All our ${KINDS.find(([k]) => k === op)[1].replace(/^./, c => c.toLowerCase())}</a>` : ""}</div></div>
+  return `<div class="empty"><p class="title">${emptyText(filter)}</p><p>${op === "international" ? "Call us and tell" : "Tell"} us what you are hoping to find and we will look for it.</p>
+      <div class="btns">${askUs(op)}${(filter.beds || filter.max) && same.length ? `<a class="btn ghost" href="${esc(kindPath(op, categories))}">All our ${KINDS.find(([k]) => k === op)[1].replace(/^./, c => c.toLowerCase())}</a>` : ""}</div></div>
     ${near.length ? `<section class="near" aria-labelledby="near-h"><h2 class="heading" id="near-h">On our books today</h2>${homesHtml(near.map(p => card(p, {place: "(max-width: 599px) 75vw, 34vw", parish: true})))}</section>` : ""}`;
 }
 // The order of the list, on the page and in its ItemList: by parish and, in each, homes before businesses.
@@ -440,7 +445,7 @@ const premises = PUB => { const list = PUB.filter(p => isPremises(p) && !isSold(
 // with more than a few, and stay in sight while something is chosen in them.
 function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
   const shows = op => own && op !== "international" ? p => inCategory(p, op) : p => matches(p, {...filter, ...kindFilter(op), max: opPressed(op, filter) ? filter.max : 0}); // another kind has other prices
-  const list = PUB.filter(own ? shows(own.op) : p => matches(p, filter)), op = own?.op || kindOf(filter), narrowed = !!(filter.beds || filter.max);
+  const list = PUB.filter(own ? shows(own.op) : p => matches(p, filter)), free = list.filter(p => !isSold(p)), op = own?.op || kindOf(filter), narrowed = !!(filter.beds || filter.max);
   const mine = PUB.filter(p => matches(p, {...NO_FILTER, op: filter.op, region: filter.region}));
   const current = op => !opPressed(op, filter) ? "" : own ? ' aria-current="page"' : ' aria-current="true"';
   return `<div class="split catalog land" id="catalog">
@@ -455,8 +460,8 @@ function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
       <div class="guide">${isla({on: [...new Set(list.map(groupOf))]})}${OSM}</div>
     </div></div>
     <div class="body">${catalogGrid(list, () => emptyHtml(PUB, filter, categories), op === "rent" ? noRegistered(PUB) : "", op === "business" ? premises(PUB) : "")}
-      <div class="ask-us">${own && list.length ? `<p class="lead">${list.length === 1 && own.introOne || own.intro}</p>` : ""}<p class="lead">If the right ${own?.op === "business" ? "business" : "home"} is not here, tell us what you are hoping to find and we will look for it.</p>
-        <div class="btns"><a class="btn ghost" href="${registerFor(op)}">Register your search</a>${savedSearchLink(savedSearches)}</div></div></div>
+      <div class="ask-us">${own && free.length ? `<p class="lead">${free.length === 1 && own.introOne || own.intro}</p>` : ""}<p class="lead">If the right ${own?.op === "business" ? "business" : "home"} is not here, tell us what you are hoping to find and we will look for it.</p>
+        <div class="btns">${askUs(op)}${savedSearchLink(savedSearches, op)}</div></div></div>
   </div>`;
 }
 
@@ -628,7 +633,7 @@ const LOAN = {deposit: 25, rate: 4.6, years: 25}; // what the calculator starts 
 const monthly = (price, {deposit, rate, years} = LOAN) => `About ${money(Math.round(pmt(price * (1 - deposit / 100), rate / 100, years) / 10) * 10, "GBP")} a month`;
 const OWNER = 'Do you have a property of your own to sell or let? <a href="/valuations">Ask for a free valuation</a>';
 // The home itself, small, where it is asked for: nobody has to remember which one it was.
-const thisHome = p => `<div class="this-home"><div class="ph${isSold(p) ? " ink" : ""}">${foto(coverOf(p), "half", {alt: ""})}</div><div><p class="title">${titled(p.title)}</p><p>${esc(statusOf(p) ? kind(p) + inPlace(p) : headline(p))}</p><p class="price num">${withStatus(p)}</p></div></div>`;
+const thisHome = p => `<div class="this-home"><div class="ph${isSold(p) ? " ink" : ""}">${foto(coverOf(p), "half", {alt: ""})}</div><div><p class="title">${titled(p.title)}</p><p>${esc(plainLine(p))}</p><p class="price num">${withStatus(p)}</p></div></div>`;
 function detailHtml({PUB, TEAM, site, categories}, p) {
   const shareUrl = `${site}/p/${p.id}`, photos = photosOf(p), at = coverIndex(p), view = photoView(p, at), name = nameFit(p.title);
   const agent = agentFor(p, TEAM), status = statusOf(p), count = (n, word) => n && `${n} ${word}${n === 1 ? "" : "s"}`, trade = isTrade(p), thing = !trade ? "home" : p.operation === "rent" ? "property" : "business";
@@ -662,7 +667,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   // reference: nb() would change it for one the letter of the voice does not have.
   const said = own.length > 80 ? "" : esc(nb(own)).replace(/[\p{L}\d]+(?:[-\u2011][\p{L}\d]+)+/gu, word => `<span class="whole">${word.replace(/[-\u2011]/g, "&#45;")}</span>`);
   // What it is and where: under the name or, when its own words are there, only by the booking.
-  const place = said ? (status ? kind({...p, beds: 0}) : state(p)).replace(/^./, c => c.toUpperCase()) : headline(p); // its status is said by the price
+  const place = said ? (status ? kind({...p, beds: 0}) : state(p)).replace(/^./, c => c.toUpperCase()) : plainLine(p); // its status is said by the price
   const besideIt = saidBeside([["Floor area", `${size?.text ?? ""} ${floors.length || ""} floors`], ...key.map(s => [s.label, s.value])], p.description);
   if (few) points.push(...left.filter(isYes).map(s => s.label));
   const others = photos.filter((_, i) => i !== at), edge = edgePhoto(photos, others), inRows = others.filter(f => f !== edge), rows = photoRows(inRows.slice(0, 12), !edge);
@@ -676,8 +681,9 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const near = comparables(p, PUB), rent = p.operation === "rent", far = x => amount(x) == null || amount(p) == null || x.currency !== p.currency ? Infinity : Math.abs(Math.log(amount(x) / amount(p)));
   const similar = PUB.filter(x => x.id !== p.id && !isSold(x) && isTrade(x) === trade && (x.operation === "rent") === rent && (x.region === "jersey") === (p.region === "jersey")).sort((a, b) => !!statusOf(a) - !!statusOf(b) || far(a) - far(b) || 0).slice(0, 3);
   const similarTitle = similar.every(x => near.includes(x) && far(x) <= Math.log(1.25)) ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : `Other ${!trade ? "homes" : rent ? "commercial property" : "businesses"} ${rent ? "to rent" : "for sale"}`;
+  const asked = p.region !== "jersey" ? "international" : isPremises(p) ? "premises" : trade ? "business" : p.operation;
   const only = similar.length || isSold(p) ? "" : `<section class="only-one sea"><p class="voice">Tell us what you are hoping to find.</p>
-    <div><p class="lead">This is our only ${p.region === "jersey" ? `${trade && rent ? "commercial property" : thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today. Register your search and we will look for another.</p><a class="btn" href="${registerFor(p.region === "jersey" && (trade ? "business" : p.operation))}">Register your search</a>
+    <div><p class="lead">This is our only ${p.region === "jersey" ? `${trade && rent ? "commercial property" : thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today. ${asked === "international" ? "Call us" : "Register your search"} and we will look for another.</p>${askUs(asked, "btn")}
       <p class="owner">${OWNER}</p></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;
@@ -746,7 +752,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div id="detail-slot">${bookByPhone}</div></div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}</div></div>
     <div class="body">${isSold(p)
-      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will look for one.</p><p><a class="btn" href="${registerFor(p.region === "jersey" && (trade ? "business" : p.operation))}">Register your search</a></p><p>Do you have a ${thing} like it? <a href="/valuations">Ask for a free valuation</a></p>`
+      ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>${asked === "international" ? "Call us" : "Register your search"} and we will look for one.</p><p>${askUs(asked, "btn")}</p><p>Do you have a ${thing} like it? <a href="/valuations">Ask for a free valuation</a></p>`
       : `<h2 class="viewing-title" id="detail-ask-h">Ask about this ${thing}</h2><p>We are not taking online bookings for this ${thing}. Call or email us and we will tell you more.</p>`}
     <div class="person">${agent ? `${portrait(agent)}<h3>${esc(agent.name)}</h3><p class="role">${esc(agent.role)}</p>` : `<h3>Hampton Estates</h3>`}
       <div class="phones">${telLink(agent?.office || OFFICE)}<a href="${mailAbout(p)}">${EMAIL}</a></div></div></div></section>`}
@@ -760,7 +766,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   </dialog>
   </article>
   ${otherHomes(similarTitle, similar, s => card(s, similar.length === 2 ? {place: "(max-width: 599px) 75vw, 50vw"} : {}))}${only}
-  ${only || isSold(p) ? "" : `<p class="own-home land"><span>Looking for something else? <a href="/register">Register your search</a></span> <span>${OWNER}</span></p>`}`;
+  ${only || isSold(p) ? "" : `<p class="own-home land"><span>Looking for something else? <a href="${registerFor(asked)}">Register your search</a></span> <span>${OWNER}</span></p>`}`;
 }
 
 // What the pages say leaves with its words tied (nb), wherever they come from.

@@ -130,7 +130,7 @@ test("internal links and anchors exist, and every page is linked from another", 
     if (/^(https:|mailto:|tel:\+44(1534727582|7797718199)$)/.test(href)) continue;
     if (href.startsWith("#")) { assert.ok(doc(p).getElementById(href.slice(1)), `${p.path} ${href}`); continue; }
     const u = new URL(href, SITE);
-    if (/^\/register#(rent|sale|business)$/.test(href)) u.hash = ""; // not a place on the page: what they come from, for its first question (site/apply.js)
+    if (/^\/register#(rent|sale|business|premises)$/.test(href)) u.hash = ""; // not a place on the page: what they come from, for its first question (site/apply.js)
     if (href === "/properties?region=international") continue; // the one kind of the catalogue without a page of its own
     assert.ok(href.startsWith("/") && !u.search && paths.has(u.pathname), `${p.path} links to ${href}`);
     if (u.hash) assert.ok(ids[u.pathname].has(u.hash.slice(1)), `${p.path} links to ${href}`);
@@ -375,12 +375,23 @@ test("no page gives a price without its state, or a name with the dash as it was
   for (const [where, html] of drawn) {
     const main = new JSDOM(`<main>${html}</main>`).window.document.querySelector("main");
     for (const e of main.querySelectorAll(".num")) if (/^£(611,00\d|3,71\d)/.test(e.textContent)) { seen++; assert.match(e.textContent, /Under offer$/, `${where}: ${e.outerHTML.slice(0, 120)}`); }
-    assert.doesNotMatch(main.textContent, / - King Street/, where);
+    assert.doesNotMatch(main.textContent, / - King Street|under offer in /i, where);
   }
   assert.ok(seen > 50, `${seen}`);
+  // Of what is gone nobody asks the price, and without a summary it is still said in English.
+  const gone = pages.publicProps([at(1, { status: "Sold", salePrice: null, summary: [] }), at(2, { ...shop, status: "Sold", salePrice: null, summary: [] }), at(3, { ...let_(3), status: "Let agreed", rent: null, summary: [] })]);
+  for (const html of [pages.homeHtml({ ...state, PUB: gone }), pages.catalogHtml({ ...state, PUB: gone, filter: pages.NO_FILTER }), ...gone.map(p => pages.detailHtml({ ...state, PUB: gone }, p))])
+    assert.doesNotMatch(new JSDOM(`<main>${html}</main>`).window.document.querySelector("main").textContent, /Ask us for the price|sold in |let agreed in /i);
   // On /sell, the two that can still be had, though they come last in the panel's order or first.
   const sell = PAGES.find(p => p.path === "/sell"), shown = list => [...new JSDOM(sell.today(pages.publicProps(list), new URL(SITE))).window.document.querySelectorAll(".showing .shown")].map(a => a.getAttribute("href")).sort();
   for (const free of [[2, 3], [3, 4], [2, 4]]) assert.deepEqual(shown([1, 2, 3, 4].map(i => at(i, { status: free.includes(i) || i === 1 ? "For sale" : "Under offer" }))), free.map(i => `/p/HE-R00${i}`));
+});
+
+test("a page about selling, or about letting, opens the valuation form with that answered, from every one of its links", () => {
+  for (const [to, paths] of [["#sell", ["/sell", "/sell-a-business", "/properties/for-sale", "/properties/commercial"]], ["#let", ["/landlords", "/properties/to-rent", "/guides/jersey-landlord-rules"]]]) for (const path of paths) {
+    const links = [...doc(PAGES.find(p => p.path === path)).querySelectorAll('a[href^="/valuations"]')].map(a => a.getAttribute("href")).filter(h => h !== "/valuations#value");
+    assert.ok(links.length, path); assert.deepEqual([...new Set(links)], [`/valuations${to}`], path);
+  }
 });
 
 test("the buying guide: homes of ours between its parts, the price of the address in its calculator, and the same words without either", async () => {
