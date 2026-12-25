@@ -128,6 +128,7 @@ fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hi
 .home-name input, .named-home b { view-transition-name: home-name; } /* the name goes from one page to the other */
 /* after sending, or with nothing that can be booked, nothing over it asks for the details again */
 :is(.with-form, .form-page, .viewing):has(.confirm) :is(.lead:not(.confirm .lead), .before), .viewing:has([data-closed=all]) .before { display: none; }
+#detail-book .body > .viewing-title { margin-bottom: var(--t2); } #detail-book .body > .before { margin-bottom: var(--t4); }
 #detail-book:has(.confirm) .viewing-title { display: none; } /* the thanks is the title */
 
 /* ---------- viewing (home of the block: #detail-book on a listing, /contact) ---------- */
