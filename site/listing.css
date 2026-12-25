@@ -19,7 +19,7 @@
 .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .told + * { margin-top: 0; }
 .what { font-size: var(--size-data); font-weight: 500; }
-.what + .told + * { margin-top: var(--t2); }
+.what + .told { margin-top: var(--t2); } .what + .told + * { margin-top: var(--t2); }
 @media (min-width: 900px) {
   .summary-data:has(.said) .place { margin-top: 0; padding-top: var(--t1); }
   .opening h1 .thin { display: none; }

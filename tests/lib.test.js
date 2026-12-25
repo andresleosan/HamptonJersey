@@ -225,4 +225,6 @@ test("words that do not part at the end of a line, in what is read and never in 
   const whole = word => `<span class="whole">${word}</span>`;
   assert.equal(L.nbHtml('<p title="a-b">day-to-day. a-b@x.com x@a-b.com hampton-estates.com first-time, single-storey-extension</p>'),
     `<p title="a-b">${whole("day-to-day")}. a-b@x.com x@a-b.com hampton-estates.com ${whole("first-time")}, single-storey-extension</p>`, "a short word with a hyphen, never an address");
+  const row = '<a href="#x">First-time buyers</a><button>First-time buyers</button>';
+  assert.equal(L.nbHtml("<li>First-time buyers</li>" + row + "<p>A " + row + " for first-time buyers</p>"), "<li>First-time buyers</li>" + row + "<p>A " + row + ` for ${whole("first-time")} buyers</p>`, "where the text may be a row, a span would lose its spaces");
 });

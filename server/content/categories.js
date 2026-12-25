@@ -72,7 +72,7 @@ export const toRent = page({
   introOne: "Would you like to see it? We show homes Monday to Saturday, in person or by live video.",
   sections: [
     { id: "status", toc: "Your status", h2: "Which homes can you rent with your status?",
-      figures: [["90%", "About nine homes in ten are Qualified. Four of the six statuses can rent them."], ["10%", "About one in ten is Registered. Every status can rent it."]],
+      figures: [["90%", "About nine homes in ten are Qualified, for four of the six statuses."], ["10%", "About one in ten is Registered, for every status."]],
       answer: "With Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status you can rent Qualified or Registered homes. With Entitled for Work Only or Standard status, you can rent a Registered home on your own. Check the category of the home before you book a viewing.",
       body: `<p>Source: ${src("housing", "Government of Jersey housing guidance")}. If you have a partner with a different status, read ${link("/guides/jersey-housing-qualifications", "Jersey housing qualifications explained")}.</p>` },
     { id: "apply", toc: "How to apply", h2: "What will you need to apply for a rental in Jersey?",
