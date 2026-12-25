@@ -271,7 +271,7 @@ const count = (n, word) => n > 0 && `${n}\u00a0${word}${n === 1 ? "" : "s"}`;
 // house. Nothing where the panel says nothing.
 const LETS = {qualified: "Qualified", registered: "Registered, open to every status"};
 const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory],
-  /lodging house/i.test(p.type || "") && !/lodging house/i.test(cardLine(p)) && kind({...p, beds: 0})].filter(Boolean).join(", ");
+  /lodging house/i.test(p.type || "") && !/lodging house/i.test(cardLine(p)) && esc(kind({...p, beds: 0}))].filter(Boolean).join(", ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
 // the name, where the list is not already by parish. note: a few words after the price ("9% less"). The photo is silent: the link says its name.
 function card(p, {place = "half", parish = false, first = false} = {}) {

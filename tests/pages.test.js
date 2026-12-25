@@ -86,6 +86,10 @@ test("a lodging house says so on its card, once: among the homes for sale it wou
   assert.match(card({summary: ["Well-maintained town property"]}), /<p class="keys">Registered lodging house<\/p>/);
   assert.equal(card({summary: ["Registered lodging house on Ann Street"]}).match(/lodging house/gi).length, 1);
   assert.doesNotMatch(card({type: "House"}), /class="keys"/);
+  const hostile = {type: "Lodging house <img src=x onerror=alert(1)>", summary: ["A town property"]};
+  for (const html of [card(hostile), pages.homeHtml({PUB: pages.publicProps([listing(1, {beds: null, baths: null, ...hostile})]), TEAM: [], savedSearches: false})]) {
+    assert.match(html, /&lt;img src=x/i); assert.doesNotMatch(html, /<img src=x/i, "as text");
+  }
 });
 
 test("home: one home opens it, every home has its line by parish, and up to four others are shown, none of them twice", () => {
