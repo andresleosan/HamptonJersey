@@ -303,7 +303,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .closing .face:not(:only-child) .portrait { width: min(360px, 46svh, 20.5vw); }
 .closing .face { flex: 0 1 auto; }
 .closing .face p { padding: calc(var(--t0) + var(--t1)) 0 0; font-size: var(--size-data); line-height: 1.4; }
-body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office { font-size: var(--size-voice); } /* one ending is enough */
+body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office { font-size: min(var(--size-voice), calc((100vw - 2 * var(--m)) / 5.82)); } /* one ending is enough */
 
 /* ---------- /sell opens with the owner's home: its parish on the island, its name as large as it fits ---------- */
 /* the name is as tall as leaves its button in sight, on a laptop too: 207 px of 900, 157 of 768, 112 of 650 */
