@@ -29,6 +29,7 @@ export const valuations = page({
 <noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
 <p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
 <p class="before hint">Selling a business? When we contact you, tell us first what you want kept private.</p>
+<p class="before hint">More than one property? Put all the addresses in the first box.</p>
 ${ownerForm(true)}
 </section>
 <section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
@@ -72,7 +73,8 @@ const yourHome = ({ h1, crumbs, lead }) => `<header class="your-home lights sea"
 <div class="home-name"><label for="home-name">Write its name, or number and street</label>
 <input id="home-name" type="text" maxlength="40" autocomplete="off" autocapitalize="words" enterkeyhint="done" spellcheck="false" placeholder="Your home" style="${pages.fitLine("Your home")}"></div>
 <div class="home-go"><p class="lead" aria-live="polite">For sale in <span id="home-parish">Jersey</span></p>
-<a class="btn" href="${OWNERS}">Ask for a free valuation</a></div>
+<a class="btn" href="${OWNERS}">Ask for a free valuation</a>
+<p class="hint">Nothing here is published. We only see it if you send us the form.</p></div>
 <script type="module" data-shell src="/cover.js"></script></header>`;
 
 const friday = `<section class="friday sea" id="royal-court" aria-labelledby="rc-h"><p class="friday-word flush" style="${pages.fitLine("Friday")}" aria-hidden="true">Friday</p><div class="split"><div class="side"><h2 class="heading" id="rc-h">What happens at the Royal Court when you sell?</h2></div>
@@ -133,7 +135,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   band: { h2: "The median 3-bedroom house in Jersey sold for £709,000.",
     big: `<p class="and-yours"><span class="flush" style="${pages.fitLine("And yours?")}">And yours?</span></p>`,
     text: `That was in the third quarter of 2026 (${src("prices", "Statistics Jersey")}). We will tell you what yours could sell for.`,
-    links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See the other sizes"]] },
+    links: [[OWNERS, "Ask for a free valuation"], ["/valuations#value", "See prices for other homes"]] },
 }), [HOMES, PUB => showing("selling", homesNow(PUB, "sale").slice(-2))]);
 
 // /landlords opens with Joshua, whom the page is about, at the size of a person.
@@ -169,8 +171,8 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
       body: `<p>Source: ${src("landlordCards", "landlords and registration cards")}, Government of Jersey. Our guide explains ${link("/guides/jersey-housing-qualifications", "what each status can rent")}.</p>`,
       items: [["Qualified", "Can be let to people with Permanent Entitled, Entitled, Licensed or Licensed for Lease Only status."], ["Registered", "Can be let to anyone with a residential status."]] },
     { id: "before", h2: "What do you need in place before you let?", toc: "Before you let",
-      answer: "You need a Rented Dwellings Licence for the property, a current electrical report, an annual gas inspection if there is a gas supply, and smoke alarms on every storey. You also need a written tenancy agreement and a condition report. The deposit must go into the island's protection scheme within 30 days.",
-      body: `${table("t-before", "Before you let a home in Jersey", ["What", "Detail"], [["Rented Dwellings Licence", "£61.50, valid for two years, one for each home"], ["Electrical report (EICR)", "Valid for five years. A new tenant gets a copy when they move in"], ["Gas inspection", "By a Gas Safe registered engineer"], ["Carbon monoxide alarm", "In each habitable room where fuel is burned"], ["Deposit", "With MyDeposits Jersey"]])}
+      answer: "Each home you let needs its own licence, and its safety checks have to be up to date. You also need a written tenancy agreement and a condition report. The deposit must go into the island's protection scheme within 30 days.",
+      body: `${table("t-before", "Before you let a home in Jersey", ["What", "Detail"], [["Rented Dwellings Licence", "£61.50, valid for two years, one for each home"], ["Electrical report (EICR)", "Valid for five years. A new tenant gets a copy when they move in"], ["Gas inspection", "Every year, if there is a gas supply. By a Gas Safe registered engineer"], ["Smoke alarms", "On every storey"], ["Carbon monoxide alarm", "In each habitable room where fuel is burned"], ["Deposit", "With MyDeposits Jersey"]])}
 <p>Sources: ${src("licence", "Rented Dwellings Licence")} and ${src("deposits", "deposit protection")}, both Government of Jersey.</p>` },
     { id: "april-2026", h2: "What changed for landlords in April 2026?", toc: "The 2026 law",
       figures: [["1 year", "of notice to end a periodic tenancy without a reason"], ["2 months", "of notice before the rent goes up"]],
@@ -179,7 +181,7 @@ export const landlords = withToday(page({ ...landlordsEntry, signed: "end", chap
   ],
   sources: ["prices", "tenancyGuide", "landlordCards", "licence", "deposits"], note: notAdvice,
   band: { id: "talk", h2: "Call and ask for Joshua.", text: "We will suggest a rent, free of charge, and tell you what to put in place first.",
-    links: [[OWNERS, "Ask for a free valuation"], [TEL, `Call ${PHONE}`]] },
+    links: [[TEL, `Call ${PHONE}`], [OWNERS, "Ask for a free valuation"]] },
 }), [HOMES, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 2))]);
 
 // /sell-a-business opens with what we are selling, as a price list: no photos there, a business may not want to be seen.
@@ -204,7 +206,7 @@ ${ON_OFFER}</header>`,
   aside: [TEL, "Call us"],
   sections: [
     // The first thing its owner asks, said once and whole. No photos of other businesses on this page either: see board().
-    { id: "confidential", h2: "Can you keep the sale of a business confidential?", toc: "Keeping it private", say: "Let them hear it from you first.",
+    { id: "confidential", h2: "Can you keep the sale of a business confidential?", toc: "Keeping it private", say: "Let your staff hear it from you.",
       answer: "To a large extent, if you tell us before anything is advertised. We can give the type of business, the part of town and the price without naming it, and ask buyers to come to us for the rest in confidence. Staff, suppliers and customers can then hear about it from you.",
       body: `<p>Decide early who may see the accounts and at what point. You could release them only once a buyer has viewed and shown how they would pay.</p>` },
     { id: "what", h2: "What are you selling: the lease, the freehold or the business?", toc: "What you sell",

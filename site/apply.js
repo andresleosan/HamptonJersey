@@ -12,7 +12,7 @@ const jerseyToday = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/J
 // email is already on another contact: both only go to the team.
 export function showRegistrationConfirmation(body) {
   thanks(body, { title: "Thank you. We\u00a0have your search.", who: "team",
-    lead: "We will be in touch within one working day, and will ask about anything we need to check. If this is your first search with us, it starts straight away. If you have registered before, we look at it with your earlier one first.",
+    lead: "We will be in touch within one working day, and will ask about anything we need to check. If you are new to us, we start looking straight away. If you have registered before, we will compare this search with your earlier one before we start.",
     next: '<a class="btn ghost" href="/properties">See our properties</a>' });
 }
 // Answers kept in this tab so a reload loses nothing; personal details and consents never are (DESIGN.md).
@@ -334,11 +334,11 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
         <div data-viewing-slots></div><button class="btn ghost" type="button" name="viewing_availability" data-add-slot>Add a day and time</button></fieldset>`,
     `<p class="hint">${forgets("these answers")}</p>`
       + group("housing_status", "Which residential status do you have? (optional)", pills("housing_status", list("housing_status")), "",
-        'It decides which homes you can rent or buy in Jersey. <a href="/guides/jersey-housing-qualifications" target="_blank" rel="noopener">What each status means</a> (opens in a new tab).')
+        'It decides which homes you can rent or buy in Jersey. <a href="/guides/jersey-housing-qualifications" target="_blank" rel="noopener">What each status means</a> (opens in a new tab). If you have a partner, choose your own status here and tell us theirs in the last step, under “Anything else that matters?”')
       + input("household_adults", "How many adults will live there? (optional)", count, "", "Everyone aged 18 or over, you included.")
       + group("household_children_status", "Will children live with you? (optional)", pills("household_children_status", [["known", "Yes"], ["unknown", "Not sure yet"], ["not_applicable", "No"]]))
       + `<div data-children-count>${input("household_children", "How many children?", `${count} required`)}<div class="field" data-ages><p class="hint">Their ages help us suggest homes that suit all of you.</p><div class="children-ages" data-children-ages></div></div></div>
-        <fieldset class="field essentials"><legend>What could you not do without? <i>(optional)</i></legend><p class="hint">These are your answers so far. Mark only what is essential: we treat the rest as nice to have.</p>
+        <fieldset class="field essentials"><legend>Which of these are essential? <i>(optional)</i></legend><p class="hint">These are your answers so far. We treat anything you leave unmarked as nice to have.</p>
         <div class="needs">${Object.keys(NEED).map(k => must(k)).join("")}</div></fieldset>`,
     `<p class="hint">${forgets("your details")}</p>`
       + input("name", "Full name (required)", `autocomplete="name" autocapitalize="words" maxlength="120" required`)
@@ -349,7 +349,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       + `<div class="row-2">${input("best_time", "Best time to reach you (optional)", `maxlength="200" placeholder="Weekday mornings"`)
       + input("preferred_language", "Preferred language (optional)", `maxlength="80"`)}</div>`
       + `<div class="field"><label for="f-requirements">Anything else that matters? <i>(optional)</i></label>
-        <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea><span data-category="residential">${must("requirements", "I could not do without this")}</span></div>
+        <textarea id="f-requirements" name="requirements" maxlength="2000" rows="4" placeholder="A garden for the dog, close to a bus route"></textarea><span data-category="residential">${must("requirements", "This is essential")}</span></div>
       <div class="consent">
         <label class="check"><input type="checkbox" name="privacy" value="yes" required><span>I have read the
           <a href="/privacy" target="_blank" rel="noopener noreferrer">privacy notice</a> (opens in a new tab).</span></label>

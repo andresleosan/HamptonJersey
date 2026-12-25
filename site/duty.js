@@ -2,7 +2,7 @@
 // the address (?price=, from a listing), and this script works out the rest in the page: nothing is sent or kept. The bands are
 // those of pages.js, which these pages do not carry: it comes, with the lib.js it needs, at the first press or key.
 const pounds = n => `£${Math.round(n).toLocaleString("en-GB")}`;
-const KINDS = { main: ["I will live in it", p => `on a ${p} home you will live in`], first: ["It is my first home, to live in", p => `on a first home of ${p}`],
+const KINDS = { main: ["I will live in it", p => `on a ${p} home you will live in`], first: ["I have never owned a home, and will live in it", p => `on a first home of ${p}`],
   other: ["It will not be my main home", p => `on a ${p} home that will not be your main one`] };
 const EXAMPLE = 500000, NO_PRICE = "Type the price of the home.";
 const digits = text => text.replace(/\.\d{0,2}$/, "").replace(/\D/g, ""); // 500000.00 is not fifty million

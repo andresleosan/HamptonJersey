@@ -452,6 +452,11 @@ test("on a phone a row is cut in lines of two or three, and one of an odd row ta
   assert.deepEqual(lines([wide, wide, tall, wide, tall, tall, tall]), [[2], [2, 3]], "upright ones share a line");
 });
 
+test("a home in a list takes nothing from the sheet of a listing: /properties loads both", () => {
+  const sheet = read("listing.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  for (const n of ["homes", "one", "pair", "three", "starts"]) assert.doesNotMatch(sheet, new RegExp(`\\.${n}(?![\\w-])`), n);
+});
+
 test("one photo from edge to edge, only among six landscape ones, never the last nor a bathroom; and six of those left over the button", () => {
   const home = (n, o = {}) => drawListing({photos: Array.from({length: n}, (_, i) => ({...photo(i), alt: "", width: 1200, height: 900, ...o[i]})), image: "/media/M0"});
   const at = (d, s) => [...d.querySelectorAll(`${s} a[data-photo]`)].map(a => +a.dataset.photo);

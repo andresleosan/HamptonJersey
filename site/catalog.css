@@ -61,9 +61,8 @@
 .homes > li.one .price { grid-area: 2 / 2; margin: 0; padding-right: var(--m); text-align: right; }
 .homes > li.one .keys { grid-area: 3 / 2; padding-right: var(--m); text-align: right; }
 .homes .card > :not(.ph) { padding-inline: var(--s1) var(--t2); }
-.homes .ph img { scale: 1.012; } /* some photos carry a grey line on their edge */
 .homes .meta { text-wrap: pretty; }
-@media (min-width: 600px) { .homes > .edge .card > :not(.ph, .keys, .price), .homes > .edge:not(.one) .card > :not(.ph) { padding-left: var(--start); } }
+@media (min-width: 600px) { .homes > .starts .card > :not(.ph, .keys, .price), .homes > .starts:not(.one) .card > :not(.ph) { padding-left: var(--start); } }
 .three .card :is(h3, .price) { font-size: var(--size-lead); } /* the letter goes with the card */
 .homes .status { white-space: nowrap; }
 .homes .card:visited h3 { color: var(--soft); }

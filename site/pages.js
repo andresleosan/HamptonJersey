@@ -314,7 +314,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
   const kinds = KINDS.slice(0, 3).map(([op, word]) => [kindPath(op, categories), word, PUB.filter(p => matches(p, {...NO_FILTER, ...kindFilter(op)})).length]);
   const now = `<div class="latest-say">${lead ? '<p class="lead">We show homes Monday to Saturday, in person or by live video.</p>' : ""}
     <ul class="ways-in">${kinds.map(([path, word, n]) => `<li><a href="${esc(path)}"><span>${word}</span><span class="num">${n || ""}</span></a></li>`).join("")}</ul></div>`;
-  const wanted = `<div class="latest-say wanted"><p class="lead">Not seeing the right home? Tell us what you want and we will look for it.</p>
+  const wanted = `<div class="latest-say wanted"><p class="lead">If the right home is not here, tell us what you are hoping to find and we will look for it.</p>
     <div class="btns"><a class="btn ghost" href="/register">Register your search</a><a class="btn ghost" href="/properties">See our properties</a>${savedSearchLink(savedSearches)}</div></div>`;
   const row = (cls, ...parts) => `<div class="latest land"><div class="latest-row ${cls}">${parts.join("")}</div></div>`;
   // A parish with many homes shows three and says how many more; the list has them all.
@@ -328,7 +328,7 @@ function homeHtml({PUB, TEAM, savedSearches, categories}) {
     ${lead ? `<a class="ph${fillsPage(lead) ? "" : " tall"}" href="/p/${lead.id}" tabindex="-1" aria-hidden="true">${foto(coverOf(lead), "wide", {alt: lead.title, first: true})}</a>
     <div class="hero-here"><p class="parish flush" style="${fitLine(placeOf(lead), true)}">${esc(placeOf(lead))}</p>
       <a class="hero-home" href="/p/${lead.id}"><h2>${titled(lead.title)}</h2><p class="price num">${withStatus(lead)}</p>${keys && `<p class="meta">${keys}</p>`}<span class="see">See this ${isTrade(lead) ? "property" : "home"}</span></a></div>` : ""}
-    <div class="hero-does"><p>We sell and let homes across Jersey, and we sell businesses too. Come and see us at 42&nbsp;Bath&nbsp;Street, St&nbsp;Helier. Valuations are free.</p>
+    <div class="hero-does"><p>We sell and let homes across Jersey, and we sell businesses too. You will find us at 42&nbsp;Bath&nbsp;Street, St&nbsp;Helier. Valuations are free.</p>
       <a class="btn" href="/valuations">Ask for a free valuation</a></div>
   </section>
 
@@ -376,14 +376,14 @@ const kindOf = filter => KINDS.map(([op]) => op).find(op => opPressed(op, filter
 const emptyText = filter => !kindOf(filter) && filter.region !== "all" ? "Nothing on the website matches this search today."
   : `We have no ${NONE[kindOf(filter)] || (filter.beds ? "homes" : "property")}${filter.beds ? ` with ${filter.beds} or more bedrooms` : ""}${filter.max ? ` for ${short(filter.max, filter.op).replace(" ", "\u00a0")} or less` : ""} on the website today.`;
 // How the homes of a list are set on a wide page: one, wide; the rest in threes, after the one or two pairs that it takes to close
-// every row (2, 4, 5 = 2 + 3, 7 = 2 + 2 + 3). edge: the first of its row.
+// every row (2, 4, 5 = 2 + 3, 7 = 2 + 2 + 3). starts: the first of its row.
 const homesHtml = cards => { const n = cards.length, pairs = [0, 4, 2][n % 3];
-  return `<ul class="homes">${cards.map((html, i) => `<li class="${n === 1 ? "one" : i < pairs ? "pair" : "three"}${(i < pairs ? i % 2 : (i - pairs) % 3) ? "" : " edge"}">${html}</li>`).join("")}</ul>`; };
+  return `<ul class="homes">${cards.map((html, i) => `<li class="${n === 1 ? "one" : i < pairs ? "pair" : "three"}${(i < pairs ? i % 2 : (i - pairs) % 3) ? "" : " starts"}">${html}</li>`).join("")}</ul>`; };
 // Under those words, the way to the same kind without what narrowed it, and the three homes nearest to what was asked.
 function emptyHtml(PUB, filter, categories) {
   const op = kindOf(filter), free = PUB.filter(p => !isSold(p)), same = free.filter(p => op && matches(p, {...NO_FILTER, ...kindFilter(op)}));
   const far = p => (same.includes(p) ? 0 : 100) + Math.abs((p.beds || 0) - filter.beds) * !!filter.beds, near = [...free].sort((a, b) => far(a) - far(b)).slice(0, 3);
-  return `<div class="empty"><p class="title">${emptyText(filter)}</p><p>Tell us what you want and we will look for it.</p>
+  return `<div class="empty"><p class="title">${emptyText(filter)}</p><p>Tell us what you are hoping to find and we will look for it.</p>
       <div class="btns"><a class="btn ghost" href="/register">Register your search</a>${(filter.beds || filter.max) && same.length ? `<a class="btn ghost" href="${esc(kindPath(op, categories))}">All our ${KINDS.find(([k]) => k === op)[1].replace(/^./, c => c.toLowerCase())}</a>` : ""}</div></div>
     ${near.length ? `<section class="near" aria-labelledby="near-h"><h2 class="heading" id="near-h">On our books today</h2>${homesHtml(near.map(p => card(p, {place: "(max-width: 599px) 75vw, 34vw", parish: true})))}</section>` : ""}`;
 }
@@ -394,7 +394,7 @@ const inOrder = list => inGroups(list).flatMap(g => g.homes);
 // one of those on their own knows it before the photo. The rule is the guide's (/guides/jersey-housing-qualifications).
 const noRegistered = PUB => { const lets = PUB.filter(p => inCategory(p, "rent"));
   return lets.length && lets.every(p => LETS[p.housingCategory] && p.housingCategory !== "registered")
-    ? '<p class="whose"><b>Entitled for Work Only or Standard status?</b> On your own you need a Registered home, and we have none today. <a href="/register">Register your search</a> and we will look for one.</p>' : ""; };
+    ? '<p class="whose"><b>Entitled for Work Only or Standard status?</b> Unless you rent jointly with a partner who can rent other homes, you need a Registered home, and we have none today. <a href="/register">Register your search</a> and we will look for one.</p>' : ""; };
 // One parish after another. How many homes go in a row is homesHtml's; here, the width that gives each photo.
 // On a phone and a tablet, a low bar stays on top as the parishes go by: the island, the one being read (site/catalog.js) and,
 // opened, the way to the others. Without JavaScript it opens and leads there all the same.
@@ -428,7 +428,7 @@ function catalogHtml({PUB, savedSearches, filter, categories}, own = null) {
       <div class="guide">${isla({on: [...new Set(list.map(groupOf))]})}${OSM}</div>
     </div></div>
     <div class="body">${catalogGrid(list, () => emptyHtml(PUB, filter, categories), op === "rent" ? noRegistered(PUB) : "")}
-      <div class="ask-us">${own && list.length ? `<p class="lead">${list.length === 1 && own.introOne || own.intro}</p>` : ""}<p class="lead">Not seeing the right ${own?.op === "business" ? "business" : "home"}? Tell us what you want and we will look for it.</p>
+      <div class="ask-us">${own && list.length ? `<p class="lead">${list.length === 1 && own.introOne || own.intro}</p>` : ""}<p class="lead">If the right ${own?.op === "business" ? "business" : "home"} is not here, tell us what you are hoping to find and we will look for it.</p>
         <div class="btns"><a class="btn ghost" href="/register">Register your search</a>${savedSearchLink(savedSearches)}</div></div></div>
   </div>`;
 }
@@ -647,7 +647,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const similarTitle = similar.every(x => near.includes(x)) ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : `Other ${trade ? "businesses" : "homes"} ${rent ? "to rent" : "for sale"}`;
   const gap = s => { const n = Math.round((amount(s) / amount(p) - 1) * 100); return n ? `${Math.abs(n)}% ${n < 0 ? "less" : "more"}` : "same price"; };
   const only = similar.length || isSold(p) ? "" : `<section class="only-one sea"><p class="voice">This is our only ${p.region === "jersey" ? `${thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today.</p>
-    <div><p class="lead">Tell us what you want and we will look for one.</p><a class="btn" href="/register">Register your search</a>
+    <div><p class="lead">Tell us what you are hoping to find and we will look for it.</p><a class="btn" href="/register">Register your search</a>
       <p class="owner">${OWNER}</p></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;

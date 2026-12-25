@@ -159,6 +159,7 @@
 /* /alerts: how they work is read beside the form, under the heading */
 @media (min-width: 900px) {
   .form-page.beside > .page-head { grid-area: 1 / 1; padding-bottom: var(--s1); }
+  .form-page.beside:not(:has(> .copy)) > .page-head { grid-row: 1 / span 2; } /* paused: nothing under it */
   .form-page.beside > .apply-body { grid-area: 1 / 2 / span 2; }
   .form-page.beside > .copy { grid-area: 2 / 1; padding: 0 var(--s1) var(--s2) var(--m); }
   .form-page.beside .heading { font-weight: 600; font-size: var(--size-data); letter-spacing: 0; }
@@ -182,6 +183,7 @@
 .opts.n7 > :last-child { grid-column: 1 / -1; }
 @media (max-width: 1099px) { .opts.n12 { --n: 3; } .opts.n5 { --n: 6; } .opts.n5 > * { grid-column: span 2; } .opts.n5 > :nth-child(n+4) { grid-column: span 3; } } /* room for the square and the name */
 .step .opts.big input + span { min-height: 84px; font-size: var(--size-lead); letter-spacing: -.012em; }
+@media (min-width: 900px) { .step .opts.big input + span { padding-inline: 36px; text-wrap: balance; } } /* the room of the tick, whichever is chosen */
 @media (min-width: 600px) { .step .field:not(.row-2 > *) > input:is([inputmode=numeric], [type=date]) { max-width: 15rem; } }
 .pet-count { margin-top: 18px; }
 .sums > legend { margin-bottom: 16px; font-weight: 600; }
@@ -260,7 +262,7 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .apply-progress { margin-bottom: 28px; }
   .registering .page-head { padding-bottom: 26px; }
   .registering[data-step="1"] .apply-said, .apply-said .pick-isle { display: none; }
-  .apply-said { padding: 0 var(--m); scroll-margin-top: 16px; }
+  .apply-said { padding: 0 var(--m); scroll-margin-top: 48px; }
   .pick-isle { padding: 22px; }
   .pick-map { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); gap: 6px; }
   .pick-map .pick-isle { display: grid; align-items: center; }

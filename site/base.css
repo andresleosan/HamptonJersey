@@ -257,6 +257,7 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 /* ---------- photographs ---------- */
 .ph { display: block; overflow: clip; background: var(--chart); }
 .ph img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 42%; }
+.ph img { scale: 1.012; } .stage .ph img { scale: none; } /* some photos carry a grey line on their edge */
 .ph.tall img { object-position: 50% 24%; }
 /* a photo that did not load: index.html's first script marks its frame */
 .noimg { display: grid; place-items: center; padding: var(--t1); background: var(--chart); text-align: center; }
@@ -359,8 +360,8 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: var(--t2); }
 .foot .legal a { display: inline-flex; align-items: center; min-height: var(--hit); }
 .foot .legal a:last-child { margin-left: auto; }
 /* Low, on a page with an island beside the text: one on a screen, and the address takes its place, from margin to margin. */
-body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .foot-place .island { display: none; }
-body:has(:is(.side, .apply-said) .island):not(:has(#team, #viewing)) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
+body:has(:is(.side, .apply-said) .island):not(:has(:where(#team, #viewing))) .foot-place .island { display: none; }
+body:has(:is(.side, .apply-said) .island):not(:has(:where(#team, #viewing))) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
 body:has(:where(#team, #viewing)) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
 body:has(:where(#team, #viewing)) .foot-place { height: calc(var(--isle) * var(--h)); margin-bottom: var(--s1); padding-block: 0; }
 body:has(:where(#team, #viewing)) .foot-place .island { position: absolute; max-width: none; left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }

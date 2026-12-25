@@ -85,7 +85,7 @@ export const qualifications = withToday(guide({
       body: `${WITH_MEANS}
 <p><b>How long do you have to live in Jersey before you can buy a house?</b></p>
 ${figureRow("10 years", "without a break, which brings Entitled status. You can buy sooner with a job that carries Licensed status, or jointly with a partner who can buy.")}
-<p><b>Can you buy a holiday home in Jersey?</b> Yes, with Permanent Entitled or Entitled status, at the ${link("/guides/buying-property-in-jersey#stamp-duty", "higher rate of stamp duty")}. A Licensed buyer cannot, because the one home they buy must be their main home. Nor can a couple buying jointly because one of them has Entitled for Work Only or Licensed for Lease Only status.</p>
+<p><b>Can you buy a holiday home in Jersey?</b> Yes, with Permanent Entitled or Entitled status, at the ${link("/guides/buying-property-in-jersey#stamp-duty", "higher rate of stamp duty")}. A Licensed buyer cannot, because the one home they buy must be their main home. Neither can a couple who have to buy jointly because one of them has Entitled for Work Only or Licensed for Lease Only status.</p>
 ${list(["If you lose Licensed status, a home you bought with it has to be sold or transferred to someone whose status allows it.", "Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply.", "A company needs the Minister's permission to buy or rent a home."])}
 <p>Source: ${src("housing", "housing guidance")}.</p>` },
     homeHere(HOME),
@@ -183,7 +183,7 @@ export const landlordRules = withToday(guide({
       body: `${pairs(table("t-notice", "Minimum notice to end a tenancy in Jersey", ["Who and why", "First fixed term", "Periodic tenancy"], [
         ["Tenant, no reason needed", "1 month before the term ends", "1 month"],
         ["Landlord, no reason given", "3 months before the term ends", "1 year"],
-        ["Landlord is selling the home, has planning permission to change its use, is renovating it so that no one could live there, or needs it for themselves or family for 6 months or more", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
+        ["Landlord is selling the home, has planning permission to change its use, is renovating it and no one could reasonably live there during the work, or needs it for themselves or family for 6 months or more", "Not available", "3 months, or 6 if the tenancy has lasted 5 years or more"],
         ["Tenant's status does not allow them to live there", "3 months", "3 months"],
         ["Serious breach the tenant has not put right after notice", "1 month", "1 month"],
         ["Home cannot be lived in", "1 month", "1 month"],
