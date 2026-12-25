@@ -28,10 +28,11 @@ const broken = root => {
   const browser = await chromium.launch({ executablePath: process.env.CHROME });
   try {
     const page = await (await browser.newContext({ viewport: { width: 195, height: 422 }, reducedMotion: "reduce" })).newPage();
+    // A photo is a little larger than its frame, which cuts it: the frame is what is measured.
     for (const width of [195, 320]) for (const path of PATHS) {
       await page.setViewportSize({ width, height: 640 });
       await page.goto(BASE + path); await page.evaluate(() => document.fonts.ready);
-      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => !e.closest(".sr, .island, .parts ul") && e.checkVisibility()
+      assert.deepEqual(await page.evaluate(() => [...document.querySelectorAll("main *")].filter(e => !e.closest(".sr, .island, .parts ul") && !e.matches(".ph img") && e.checkVisibility()
         && getComputedStyle(e.closest("thead") || e).clipPath === "none" && e.getBoundingClientRect().right > document.documentElement.clientWidth + 1)
         .map(e => `${e.tagName} ${e.textContent.trim().slice(0, 30)}`)), [], `/${path} at ${width}`);
     }
