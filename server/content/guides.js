@@ -85,7 +85,7 @@ export const qualifications = withToday(guide({
       body: `${WITH_MEANS}
 <p><b>How long do you have to live in Jersey before you can buy a house?</b></p>
 ${figureRow("10 years", "without a break, which brings Entitled status. You can buy sooner with a job that carries Licensed status, or jointly with a partner who can buy.")}
-<p><b>Can you buy a holiday home in Jersey?</b> Yes, with Permanent Entitled or Entitled status, at the ${link("/guides/buying-property-in-jersey#stamp-duty", "higher rate of stamp duty")}. A Licensed buyer cannot, because the one home they buy must be their main home. Neither can a couple who have to buy jointly because one of them has Entitled for Work Only or Licensed for Lease Only status.</p>
+<p><b>Can you buy a holiday home in Jersey?</b> Yes, with Permanent Entitled or Entitled status, at the ${link("/guides/buying-property-in-jersey#stamp-duty", "higher rate of stamp duty")}. A Licensed buyer cannot, because the one home they buy must be their main home. A couple buying jointly cannot either, if one of them has Entitled for Work Only or Licensed for Lease Only status.</p>
 ${list(["If you lose Licensed status, a home you bought with it has to be sold or transferred to someone whose status allows it.", "Anyone can buy the shares in a share transfer property, but the rules on who can live in it still apply.", "A company needs the Minister's permission to buy or rent a home."])}
 <p>Source: ${src("housing", "housing guidance")}.</p>` },
     homeHere(HOME),

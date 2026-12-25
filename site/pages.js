@@ -394,7 +394,7 @@ const inOrder = list => inGroups(list).flatMap(g => g.homes);
 // one of those on their own knows it before the photo. The rule is the guide's (/guides/jersey-housing-qualifications).
 const noRegistered = PUB => { const lets = PUB.filter(p => inCategory(p, "rent"));
   return lets.length && lets.every(p => LETS[p.housingCategory] && p.housingCategory !== "registered")
-    ? '<p class="whose"><b>Entitled for Work Only or Standard status?</b> Unless you rent jointly with a partner who can rent other homes, you need a Registered home, and we have none today. <a href="/register">Register your search</a> and we will look for one.</p>' : ""; };
+    ? '<p class="whose"><b>Entitled for Work Only or Standard status?</b> Unless you will share the home with someone whose own status lets them rent it, you need a Registered home, and we have none today. <a href="/register">Register your search</a> and we will look for one.</p>' : ""; };
 // One parish after another. How many homes go in a row is homesHtml's; here, the width that gives each photo.
 // On a phone and a tablet, a low bar stays on top as the parishes go by: the island, the one being read (site/catalog.js) and,
 // opened, the way to the others. Without JavaScript it opens and leads there all the same.

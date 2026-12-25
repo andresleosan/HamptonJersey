@@ -16,7 +16,7 @@ const answer = ({ dutyBands, dutyRelief, homeDuty }, { price, kind }) => {
   return `<p class="duty-sum num"><b style="--n:${sum.length}">${sum}</b> <span class="lead">${KINDS[kind][1](pounds(price))}</span></p>
 <ul class="duty-bands num">${dutyBands(price, kind).map(b => row(b.from ? `${pounds(b.from)} to ${pounds(b.to)}` : `Up to ${pounds(b.to)}`, `at ${b.rate.toFixed(1)}%`, pounds(b.duty))).join("")}${
   relief ? row("First-time buyer relief", "", `−${pounds(relief)}`) : ""}</ul>${kind !== "first" ? "" :
-  `<p class="hint">${price >= 700000 ? "First-time buyers pay the main home rate from £700,000 up." : 'If you qualify: see <a href="#first-time">who can claim</a>.'}</p>`}`;
+  `<p class="hint">${price >= 700000 ? "First-time buyers pay the main home rate from £700,000 up." : 'Only if neither you nor your spouse or civil partner has ever owned a home: see <a href="#first-time">who can claim</a>.'}</p>`}`;
 };
 export const dutyCalculator = (pages, price = EXAMPLE) => `<div class="duty" id="calculator"><h2 class="title">Stamp duty calculator</h2>
 <div class="duty-ask"><label class="duty-price"><span>Price of the home</span><input id="duty-price" type="text" inputmode="numeric" maxlength="11" autocomplete="off" value="${price.toLocaleString("en-GB")}"></label>
