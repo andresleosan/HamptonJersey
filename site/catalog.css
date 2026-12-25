@@ -72,6 +72,7 @@
 .many .homes > li.one .ph { grid-area: 1 / 1 / 5 / 2; margin: 0; aspect-ratio: 3 / 2; }
 .many .homes > li.one .card { grid-template: auto auto auto 1fr / repeat(2, minmax(0, 1fr)); column-gap: var(--gap); }
 .many .homes > li.one :is(.price, .keys) { grid-area: auto; margin-top: var(--t0); padding-right: var(--t2); text-align: left; }
+.many .homes > li.one .card > :not(.ph) { padding-left: 0; } /* its words are beside the photo, not on the edge of the page */
 .many .card :is(h3, .price) { font-size: var(--size-lead); }
 .many .group > .parish { font-size: clamp(2.25rem, 1.4rem + 2.6vw, 4rem); }
 
