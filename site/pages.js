@@ -534,7 +534,7 @@ const moreHtml = (p, left) => { const six = Array.from({length: 6}, (_, i) => le
   return left.length < 6 ? "" : `<div class="rows more">${[six.slice(0, 3), six.slice(3)].map(three => rowHtml(p, [three], "(max-width: 599px) 34vw, 22vw")).join("\n")}</div>`; };
 // The viewer's contact sheet: all of them small, whole and numbered, to choose from.
 const sheetHtml = photos => `<div class="sheet">${photos.map((f, i) => `<figure style="--r:${shape(f).toFixed(3)}"><a href="${esc(f.src)}" data-photo="${i}">${
-  foto(f, "(max-width: 599px) 34vw, 320px")}</a><figcaption class="num" aria-hidden="true">${i + 1}</figcaption></figure>`).join("")}${'<i style="--r:1.5" aria-hidden="true"></i>'.repeat(8)}</div>`;
+  foto(f, "(max-width: 599px) 34vw, 320px")}</a><figcaption class="num" aria-hidden="true">${i + 1}</figcaption></figure>`).join("")}${`<i style="--r:${shape(photos.at(-1)).toFixed(3)}" aria-hidden="true"></i>`.repeat(8)}</div>`;
 // A listing's text, typed by hand as lines, in chapters: [{title, lines}], the first with one only if the text starts with it. A line that starts in lower
 // case carries on the one before. A chapter's title is a short line without a full stop over a whole paragraph.
 const ends = l => /[.!?:;…]["'”’)]*$/.test(l);
