@@ -395,7 +395,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 .board li a:hover b { text-decoration: underline 2px; text-underline-offset: .14em; }
 @media (max-width: 1240px) { /* the parish under the name, which needs the room */
   .board ul { grid-template-columns: minmax(0, 1fr) auto; }
-  .board li span:not(.num) { grid-area: 2 / 1; font-size: var(--size-data); }
+  .board li a > span:not(.num) { grid-area: 2 / 1; font-size: var(--size-data); }
   .board li .num { grid-area: 1 / 2; }
 }
 .board > p { border-top: 1px solid var(--rule); }
