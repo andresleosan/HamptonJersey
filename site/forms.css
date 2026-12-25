@@ -128,6 +128,7 @@ fieldset:not(:has(> .opts input:checked)) > legend [data-clear] { visibility: hi
 :is(#detail-book, #detail-ask) .body > .viewing-title { margin-bottom: var(--t2); } #detail-book .body > .before { margin-bottom: var(--t4); }
 #detail-book:has(.confirm) .viewing-title { display: none; } /* the thanks is the title */
 .detail:has(#detail-book .confirm) :is(.again, .mbar .btn) { visibility: hidden; } /* asked for: not offered again */
+@media (max-width: 899px) { #viewing:has(.confirm) > .side { display: none; } } /* one title over another */
 
 /* ---------- viewing (home of the block: #detail-book on a listing, /contact) ---------- */
 .viewing .stay, .state > .side { display: flex; flex-direction: column; gap: calc(var(--t0) + var(--t2)); }
@@ -284,10 +285,10 @@ summary.linkbtn::-webkit-details-marker { display: none; }
   .slot { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .slot > :is(:first-child, :last-child) { grid-column: 1 / -1; }
   .slot .linkbtn { min-height: var(--hit); }
-  /* on a phone the search is two lines from the third step on, and the rest is a press away (apply.js) */
+  /* on a phone the search is three lines at most from the third step on, and the rest is a press away (apply.js) */
   .apply-said.folds .voice { font-size: var(--size-title); line-height: 1.18; }
   .apply-said.folds > .linkbtn:not([hidden]) { display: inline-flex; margin-bottom: calc(-1 * var(--t1)); }
-  .apply-said.short .voice { max-height: 2.36em; overflow: hidden; margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* room for the letters that lean out */
+  .apply-said.short .voice { max-height: 3.54em; overflow: hidden; margin-inline: calc(-1 * var(--t1)); padding-inline: var(--t1); } /* room for the letters that lean out */
   .apply-said.short .cut { display: none; } /* whole parts of the sentence (apply.js) */
   .apply-said.short .keep { display: none; }
   .faces { grid-template-columns: auto auto; justify-content: space-between; gap: var(--t1); }

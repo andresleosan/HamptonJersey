@@ -550,13 +550,13 @@ test("three other homes close every listing: around its price or, short of three
 test("a home sold or let offers nothing of one that can be had, and its state is said once", () => {
   const sold = drawListing({status: "Sold", summary: ["Granite cottage near the beach at Rozel"]}, [listing(2)]), once = d => [texts(d, ".place")[0], texts(d, ".opening .status")];
   assert.deepEqual([sold.querySelector("#mortgage"), sold.querySelector(".mbar"), sold.querySelector(".own-home")], [null, null, null]);
-  assert.deepEqual(once(sold), ["3-bed house", ["Sold"]]);
+  assert.deepEqual(once(sold), ["House", ["Sold"]]);
   assert.deepEqual(texts(sold, ".opening .btn"), ["Find something like it"]);
   assert.deepEqual(texts(sold, "#detail-ask .body a").slice(0, 2), ["Register your search", "Ask for a free valuation"], "for whoever wanted it and for the neighbour with one like it");
   const let_ = drawListing({status: "Let agreed", operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"}, []);
   assert.doesNotMatch(let_.querySelector(".who").textContent, /furniture/);
   const offer = drawListing({status: "Under offer", summary: ["Granite cottage near the beach at Rozel"]}, []);
-  assert.deepEqual(once(offer), ["3-bed house", ["Under offer"]]); assert.ok(offer.querySelector("#mortgage"));
+  assert.deepEqual(once(offer), ["House", ["Under offer"]]); assert.ok(offer.querySelector("#mortgage"));
   assert.match(offer.querySelector("#detail-book .body .before").textContent, /^This home is under offer, but you can still ask to see it\. Pick a day/);
 });
 
@@ -572,6 +572,11 @@ test("those sold or let stay in sight but are not counted, and each kind has one
   const none = catalog(raw.filter(p => p.id !== "HE-R004"), {op: "business"});
   assert.deepEqual(ids(none, "#grid .card").filter(id => id === "HE-R005"), ["HE-R005"], "premises to rent, once, though there is no business for sale");
   assert.equal(catalog(raw, {op: "sale"}).querySelector("#count").textContent, "1 property and 1 sold");
+  const dear = catalog([listing(1), listing(2, {salePrice: 3e5})], {op: "sale", max: 4e5});
+  assert.deepEqual([dear.querySelector("#count").textContent, kinds(dear)[0]], ["1 property", "Homes for sale1"], "with a highest price too");
+  // With nothing to show, what comes nearest to what was asked: first what can be had, then the price.
+  const near = catalog([listing(1, {beds: 6, salePrice: 2.35e6, status: "Under offer"}), listing(2, {beds: 14, salePrice: 4.5e6}), listing(3, {beds: 5, salePrice: 1.195e6}), listing(4, {beds: 2, salePrice: 7e5}), listing(5, {beds: 2, salePrice: 6.75e5}), listing(6)], {op: "sale", beds: 4, max: 6e5});
+  assert.deepEqual(ids(near, ".near .card"), ["HE-R005", "HE-R004", "HE-R003"]);
   assert.equal(catalog(raw, {op: "rent"}).querySelector("#count").textContent, "1 property, let");
 });
 

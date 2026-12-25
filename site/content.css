@@ -502,7 +502,8 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
   .copy table.stack td:only-of-type::before { content: none; } /* with two columns the name of the second says nothing */
   .chapter > .figures, .chapter > .columns { margin: var(--s1) 0 0; }
   .figures b { font-size: min(calc(100cqw / var(--most)), 22cqw); } /* on a phone, one size for all: "£350,000" just fits */
-  .figure > .figures { order: 1; } .figure > .copy { order: 2; margin-top: var(--s1); }
+  /* the answer goes with its question; then the figure, and the rest */
+  .figure > .copy { display: contents; } .figure.chapter .copy > .answer { order: 1; margin-top: var(--t2); } .figure > .figures { order: 2; } .figure .more { order: 3; }
   .columns { grid-template-columns: minmax(0, 1fr); gap: 0; }
   .columns li { display: block; padding: calc(var(--t0) + var(--t1)) 0 var(--t2); border-top: 1px solid var(--rule); }
   .duo { gap: var(--gap); }

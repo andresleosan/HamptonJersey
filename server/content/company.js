@@ -30,7 +30,7 @@ export const about = withToday(page({ ...aboutEntry, chapters: true, index: fals
 <div class="two">${team.map(portraitFirst).join("")}</div></header>
 <section class="names land" id="team" aria-label="The two of us">${team.map((t, i) => `<article><h2 class="title">${t.name}</h2><p class="role">${t.role}</p><p>${BIOS[i]}</p>
 <div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("")}
-<p class="proof">You will find us, as Hampton Estates, on the ${src("agents", "Government of Jersey's list of estate agents.")}</p></section>`,
+<p class="proof">You will find us, as Hampton&nbsp;Estates, on the ${src("agents", "Government of Jersey's list of estate agents.")}</p></section>`,
   sections: [
     { id: "work", h2: "How do we work?", say: "You deal with the family directly.", photo: PHOTO,
       answer: `We show homes from Monday to Saturday, in person, or by live video if you are not in Jersey. If nothing suits you today, ${link(REGISTER, "register your search")} and we will look for it. For owners, it starts with a free valuation of the home, the rental or the business.`,

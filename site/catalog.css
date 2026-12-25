@@ -85,6 +85,7 @@
 .near .homes > li.one .card > :is(.parish, h3, .meta) { grid-column: 1; } /* one line more than in the list: the words stay on their side */
 .catalog .empty .btns { gap: calc(var(--t0) + var(--t1)) var(--t4); }
 .ask-us { display: grid; gap: calc(var(--t0) + var(--t2)); margin: var(--s2) var(--m) 0 var(--start); padding-top: var(--s1); border-top: 1px solid var(--rule); }
+.ask-us p { text-wrap: balance; }
 
 /* On a phone the photos under the first screen wait a second, out of their frames, while the page opens: a photo out of sight is
    not asked for, and the first one gets the line to itself. Only with JavaScript: without it, moving them brings WebKit down. */

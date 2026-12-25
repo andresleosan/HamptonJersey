@@ -6,15 +6,17 @@ let reading;
 function lightIsland() {
   reading?.disconnect();
   const maps = document.querySelectorAll(".guide, .strip"), says = document.querySelector(".strip .reading"), groups = [...document.querySelectorAll("#grid [data-parish]")];
+  // The line where a parish is being read: a third down or, in the small cards of a phone with many homes, where two would fit, higher.
+  const line = innerWidth < 900 && document.querySelector("#grid.many") ? .18 : .35;
   reading = new IntersectionObserver(() => {
-    // The last one that has reached the upper third; before any has, the first. A jump over several of them lands right too.
-    const at = groups.filter(group => group.getBoundingClientRect().top < innerHeight * .35).at(-1) || groups[0];
+    // The last one that has reached it; before any has, the first. A jump over several of them lands right too.
+    const at = groups.filter(group => group.getBoundingClientRect().top < innerHeight * line).at(-1) || groups[0];
     for (const map of maps) {
       map.querySelectorAll(".on").forEach(p => p.classList.toggle("now", p.classList.contains(`p-${at.dataset.parish}`)));
       map.classList.toggle("elsewhere", !map.querySelector(".now")); // homes with no parish, or abroad: none is lit
     }
     if (says) says.textContent = at.querySelector("h2").textContent;
-  }, {rootMargin: "-30% 0px -65%"});
+  }, {rootMargin: `-${Math.round((line - .05) * 100)}% 0px -${Math.round((1 - line) * 100)}%`});
   for (const el of [document.querySelector("#catalog > .side"), ...groups]) reading.observe(el); // the filters: back at the top at one jump
 }
 // The bar's list closes when a parish is chosen, on a press outside it and with Escape.

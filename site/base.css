@@ -272,7 +272,8 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 /* ---------- a home in a list: one link, its name in an h3 ---------- */
 .card { display: block; text-decoration: none; }
 .card h3 { font-weight: 500; font-size: var(--size-title); line-height: 1.1; letter-spacing: -.02em; text-wrap: balance; }
-.card:hover h3 { text-decoration: underline 2px; text-underline-offset: .16em; }
+:is(.card h3, .title) .phrase { display: inline-block; } /* a name breaks at its comma before anywhere else: titled, in pages.js */
+.card:hover :is(h3, h3 .phrase) { text-decoration: underline 2px; text-underline-offset: .16em; }
 .card:focus-visible { outline-offset: 5px; }
 .card .ph { aspect-ratio: 3 / 2; margin-bottom: var(--t2); }
 .card .meta { text-wrap: pretty; margin-top: var(--t0); font-size: var(--size-data); line-height: 1.4; color: var(--soft); }
@@ -403,7 +404,12 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
   .similar-homes .card:only-child > .ph { grid-area: 1 / 1 / -1 / 2; }
   .similar-homes .card:only-child > :not(.ph) { grid-column: 2; padding-left: var(--s2, 2.5rem); }
   .similar-homes .card:only-child .price { margin-top: 0; }
+  /* two: half the page each */
+  .similar-homes:has(> .card:nth-child(2):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .similar-homes > .card:nth-child(2):last-child > :not(.ph) { padding-left: var(--s1); }
+  .similar-homes:has(> .card:nth-child(2):last-child) .ph { aspect-ratio: 2 / 1; }
 }
+@media (min-width: 600px) and (max-width: 899px) { .similar-homes .card:nth-child(n+3) .price, .similar-homes .card:has(~ .card:nth-child(3)) .price { font-size: var(--size-lead); } } /* so that a state fits beside it */
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */
 .btn.chat-btn { position: fixed; right: var(--m); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); z-index: 15; --btn: var(--ink); --btn-fg: var(--white); --btn-over: var(--blue-deep); width: auto; min-height: 48px; }

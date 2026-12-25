@@ -50,6 +50,7 @@
 /* ---------- four homes, two before the island and two after it: small and large, then large and small ---------- */
 .latest { container-type: inline-size; padding: var(--s3) 0 var(--s2); }
 .latest .ph { contain: layout; } /* the words of a photo that failed are not that baseline */
+.latest-say > .lead { text-wrap: balance; }
 .latest-say .btns { margin-top: var(--t3); }
 .latest-say .btn { text-align: left; text-wrap: balance; }
 /* the ways in: whoever buys, rents or looks for a business finds their own word */
@@ -67,7 +68,7 @@
   .flip > .small { grid-column: 2; }
   .latest-say { grid-area: 1 / 1; align-self: start; padding: 0 var(--s1) var(--s2) var(--m); }
   .flip > .latest-say { grid-column: 2; padding-left: var(--s1); }
-  .latest-say > .lead { margin-top: -.3em; text-wrap: balance; } /* the first line starts where the large photo does */
+  .latest-say > .lead { margin-top: -.3em; } /* the first line starts where the large photo does */
   .latest-say .btns { margin-right: calc(-1 * var(--s1)); } /* a long link takes the margin before it breaks */
   .latest-row:not(.flip) > .wanted { grid-area: 2 / 1; align-self: baseline; } /* one home only: the second words go beside its name */
   .latest-row:not(:has(.card)) > .wanted { grid-area: 1 / 2; align-self: start; } /* and with none, beside the first ones */

@@ -231,7 +231,7 @@
 .fine button:hover { background: var(--chart); }
 .calc .fine input[type=text] { width: 4em; min-height: var(--hit); padding: var(--t0) var(--t1); text-align: right; font-weight: 500; }
 
-.own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: pretty; }
+.own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: balance; }
 .similar + .own-home { padding-top: 0; }
 /* the only one of its kind: the agency says so, and asks for the visitor's own under it */
 /* the ending of the other pages (.closing, in content.css, which is not loaded here): the sentence, what to do under it, and the address small */
@@ -239,6 +239,7 @@
 .only-one .voice { font-size: clamp(2.75rem, min(7vw, 13.5svh), 10rem); line-height: 1.14; letter-spacing: -.02em; }
 .only-one > div { max-width: 46em; }
 body:has(.only-one) .foot .office { font-size: min(var(--size-voice), calc((100vw - 2 * var(--m)) / 5.82)); }
+.only-one p { text-wrap: balance; }
 .only-one .btn { margin-top: calc(var(--t0) + var(--t2)); }
 .only-one .owner { margin-top: calc(var(--t0) + var(--t2)); font-size: var(--size-data); }
 :is(.only-one .owner, .own-home) a { white-space: nowrap; padding-block: calc(var(--t0) + var(--t1)); color: var(--fg); font-weight: 500; }
@@ -332,11 +333,12 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .summary-data .btns { margin-top: var(--t1); }
   .summary-data .place { max-width: none; margin-top: 0; padding-top: 0; }
   /* what the bar would cut waits under it: the voice (--v lines) and the island are seen whole, or not yet */
-  .said { order: 0; padding-top: var(--t2); margin-top: clamp(0px, 999 * (var(--t3) + 2 * var(--t2) + var(--v) * 1.65rem - var(--free)), max(var(--t2), var(--free) - 5 * var(--t0))); }
+  .said { --room: calc(var(--free) + var(--spare, 0px)); order: 0; padding-top: var(--t2); margin-top: clamp(0px, 999 * (var(--t3) + 2 * var(--t2) + var(--v) * 1.65rem - var(--room)), max(var(--t2), var(--room) - 5 * var(--t0))); }
+  .tell:not(:has(.keys)) { --spare: 30px; } /* the line of bedrooms, when there is none */
   .tell { display: flex; flex-direction: column; gap: var(--t1); min-height: calc(var(--place) + 30px + var(--free)); }
   .tell:not(:has(.said)) { --isle: 122px; min-height: calc(var(--place) + 30px + clamp(0px, 999 * (var(--isle) - var(--free)), var(--free))); }
   .tell:not(:has(.said)):has(.keys) { --isle: 157px; }
-  .detail:not(:has(.mbar)) .tell { min-height: 0; } .detail:not(:has(.mbar)) .said { margin-top: 0; } /* sold: no bar to wait under */
+  .detail:not(:has(.mbar)) .tell { min-height: 0; } .detail:not(:has(.mbar)) .tell .said { margin-top: 0; } /* sold: no bar to wait under */
   .where { order: 0; margin-top: var(--t3); flex-direction: row; align-items: center; gap: calc(var(--t0) + var(--t2)); }
   .where .island { flex: none; width: 128px; height: auto; }
   .where .parish { font-size: 2rem; }
@@ -359,6 +361,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .mbar .btn { width: auto; min-height: 48px; padding: var(--t0) calc(var(--t0) + var(--t2)); white-space: nowrap; }
   .mbar .price { font-weight: 500; font-size: clamp(1.0625rem, 4.6vw, 1.5rem); letter-spacing: -.02em; line-height: 1.1; }
   /* while the price is in sight under the name, the bar says when one can come */
+  :is(.mbar, .lb-home) .price .status { display: block; font-size: var(--size-hint); line-height: 1.3; }
   .say { display: grid; align-items: center; min-height: 48px; }
   .say > * { grid-area: 1 / 1; }
   .mbar:not(.past) .price, .mbar.past .hint { visibility: hidden; }
