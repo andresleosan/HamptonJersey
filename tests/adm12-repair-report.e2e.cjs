@@ -106,7 +106,7 @@ const { chromium, webkit } = require(process.env.PW || 'playwright-core');
       await says(main.getByRole('alert'), 'wrong code', ['That code is not right.']);
       assert.equal(await input.getAttribute('aria-invalid'), 'true');
       await input.fill(code); await main.getByRole('button', { name: 'Check code' }).click();
-      await says(main, 'form', ['Your home:', address, 'WHAT NEEDS REPAIRING?', 'HOW URGENT IS IT?', 'Please do not send photos here.',
+      await says(main, 'form', ['Your home:', address, 'What needs repairing?', 'How urgent is it?', 'Please do not send photos here.',
         'You can send 10 more reports today with this link.']);
       assert.equal(await main.locator('input[type=file]').count(), 0);
       await fits(client, 'form');

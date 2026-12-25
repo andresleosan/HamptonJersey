@@ -32,6 +32,7 @@ Dos superficies, dos aspectos: la **web pública** (parte 1) y el **panel** `/ad
 | `site/lost.js` | En `404.html`, las tres casas más nuevas debajo. Sin él, la página está entera |
 | `site/booking.js` | El formulario de visitas: en la ficha, para esa casa; en `/contact#viewing`, para cualquiera |
 | `site/index.html` | La cabecera, el pie y el dibujo único del logotipo, la isla (la costa va en curva: aguanta cualquier tamaño) y los iconos. `404.html` lleva una copia; una prueba exige que sea igual |
+| `site/presentation.html`, `rental-application.html`, `repair-report.html`; `page()` en `server/saved-searches.js` | Lo que se abre por enlace privado o desde un correo de alertas. Van sueltas: llevan dentro una copia de los valores, los campos y el logotipo (hay prueba de los colores y del logotipo). Si cambian en `base.css` o `forms.css`, cámbialos también aquí |
 | `site/pages.js` | Las piezas en HTML. Las usan el servidor y el navegador, y tienen que dar **el mismo HTML**: nada de hora, azar ni ancho de pantalla |
 
 `server/seo.js` mete las hojas dentro de la página al servirla: son archivos aparte para trabajar, no peticiones. Una zona no toca `:root`, `.btn`, `.card` ni otra pieza de la base; sus selectores empiezan por su raíz (`.hero …`, `.catalog …`).

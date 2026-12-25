@@ -82,6 +82,15 @@ test("the not-found page is a copy of the website's sprite, header and footer, o
   }
   assert.deepEqual([...lost.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)].map(m => m[1]), ["/base.css"]);
 });
+test("the private pages and the alert pages, which stand alone, wear the website's logo and colours", () => {
+  const logo = index.match(/<symbol id="logo"[^>]*>(.*?)<\/symbol>/s)[1], site = { ...tokens(base), "--white": "#ffffff" };
+  for (const f of ["site/presentation.html", "site/rental-application.html", "site/repair-report.html", "server/saved-searches.js"]) {
+    const page = read(f);
+    assert.ok(page.includes(logo), `${f}: the logo of index.html`);
+    assert.doesNotMatch(page, /border-radius:\s*[1-9]|text-transform|Tenor|Montserrat/, f);
+    if (f.endsWith(".html")) for (const [name, hex] of Object.entries(tokens(page))) assert.equal(hex, site[name], `${f} ${name}`);
+  }
+});
 test("the fonts are the website's own and their licences travel with them", () => {
   const files = [...base.matchAll(/url\(\/assets\/fonts\/([\w-]+)\.woff2\)/g)].map(m => m[1]), there = fs.readdirSync(path.join(__dirname, "../site/assets/fonts"));
   assert.deepEqual(there.sort(), files.flatMap(f => [`${f}-OFL.txt`, `${f}.woff2`]).sort(), "no file without a use, none missing");
