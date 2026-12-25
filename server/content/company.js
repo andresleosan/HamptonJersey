@@ -20,7 +20,7 @@ const aboutEntry = {
   h1: "About Hampton Estates Jersey",
   summary: "Who runs Hampton Estates Jersey, what the agency does and where it is.",
   crumbs: [["Home", "/"], ["About", "/about"]],
-  lead: "We sell and let homes, and sell businesses, across Jersey.",
+  lead: "We are a family firm of estate agents in St Helier. We sell and let homes across Jersey, and we sell businesses too.",
 };
 export const about = withToday(page({ ...aboutEntry, chapters: true, index: false,
   opening: `<header class="family sea">${crumbsNav(aboutEntry.crumbs)}
@@ -29,18 +29,16 @@ export const about = withToday(page({ ...aboutEntry, chapters: true, index: fals
 <p class="year num"><span>Since</span> <b class="flush" style="${pages.fitLine("1982")}">1982</b></p>
 <div class="two">${team.map(portraitFirst).join("")}</div></header>
 <section class="names land" id="team" aria-label="The two of us">${team.map((t, i) => `<article><h2 class="title">${t.name}</h2><p class="role">${t.role}</p><p>${BIOS[i]}</p>
-<div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("")}</section>`,
+<div class="phones num">${t.phone ? phone("Mobile", t.phone) : ""}${phone("Office", t.office)}</div></article>`).join("")}
+<p class="proof">You will find us on the ${src("agents", "Government of Jersey's list of estate agents")}, as Hampton Estates.</p></section>`,
   sections: [
-    { id: "who", h2: "Who are we?",
-      answer: "We are a family firm of estate agents in St Helier, here since 1982. We sell and let homes, and we sell businesses too. Whether you have a property of your own or are still looking for one, ring us and ask for Gilberto or Joshua.",
-      body: `<p class="proof">You will find us on the ${src("agents", "Government of Jersey's list of estate agents")}, as Hampton Estates.</p>` },
     { id: "work", h2: "How do we work?", say: "You deal with the family directly.", photo: PHOTO,
       answer: `We show homes from Monday to Saturday, in person, or by live video if you are not in Jersey. If nothing suits you today, ${link(REGISTER, "register your search")} and we will look for it. For owners, it starts with a free valuation of the home, the rental or the business.`,
       body: `<p>See ${link("/properties", "our properties")}. Our ${link("/guides", "Jersey property guides")} explain the rules on buying, renting and letting here, with links to the official sources.</p>` },
-    { id: "do", h2: "What do we do?",
-      answer: "We act for owners who want to sell or let property in Jersey, and we help buyers and tenants find it. That covers houses, flats and bungalows, and also businesses such as cafés, restaurants and lodging houses. From time to time we have property outside the island as well.",
+    { id: "do", h2: "What we can do for you",
       body: pages.ledger([["/sell", "Selling your home", "Start with a free valuation. We advertise your home and show buyers round."], ["/landlords", "Letting your property", "Find out what rent to ask, then let us show your property to tenants."],
-        ["/sell-a-business", "Selling a business", "We sell restaurants, cafés, lodging houses and commercial premises."], ["/valuations", "Free valuation", "Ask what your home, rental or business premises could be worth."]]) },
+        ["/sell-a-business", "Selling a business", "We sell restaurants, cafés, lodging houses and commercial premises."], ["/valuations", "Free valuation", "Ask what your home, rental or business premises could be worth."]])
+        + "<p>From time to time we have property outside the island as well.</p>" },
   ],
   band: { h2: "Come and talk to us.", text: "Ring first, so that one of us is free to see you.", links: [[TEL, `Call ${PHONE}`], ["/contact", "Contact us"]] },
 }), [PHOTO, gardenNow]);

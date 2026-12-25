@@ -265,11 +265,11 @@ const LETS = {qualified: "Qualified", registered: "Registered, open to every sta
 const keysOf = p => [p.beds > 0 && [count(p.beds, "bedroom"), count(p.baths, "bathroom")].filter(Boolean).join(", "), p.operation === "rent" && LETS[p.housingCategory]].filter(Boolean).join(", ");
 // A home in a list: one link, its exact name in the h3, nothing to press inside. place: as in foto. parish: with the parish over
 // the name, where the list is not already by parish. note: a few words after the price ("9% less"). The photo is silent: the link says its name.
-function card(p, {place = "half", parish = false, note = "", first = false} = {}) {
+function card(p, {place = "half", parish = false, first = false} = {}) {
   const f = coverOf(p), size = sizeOf(f), status = statusOf(p), keys = keysOf(p);
   return `<a class="card" href="/p/${p.id}"><div class="ph${size && size[1] > size[0] ? " tall" : ""}${isSold(p) ? " ink" : ""}">${foto(f, place, {alt: "", first})}</div>
     ${parish ? `<p class="parish">${esc(placeOf(p))}</p>` : ""}<h3>${titled(p.title)}</h3><p class="meta">${esc(cardLine(p))}</p>${keys && `<p class="keys">${keys}</p>`}
-    <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}${note && ` <span class="compare">${esc(note)}</span>`}</p></a>`;
+    <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}</p></a>`;
 }
 
 // ---------- filters ----------
@@ -499,7 +499,7 @@ const rowHtml = (p, lines, place) => `<div class="row">${lines.map(line => `<div
 const rowsHtml = (p, rows, more) => !rows.length ? "" : `<div class="rows">${rows.map(row => rowHtml(p, phoneLines(row, more), row.length > 1 ? "half" : "wide")).join("\n")}</div>`;
 // Six of those that are not on the page yet, one from each sixth of them, over the button that opens them all.
 const moreHtml = (p, left) => { const six = Array.from({length: 6}, (_, i) => left[Math.floor(i * left.length / 6)]);
-  return left.length < 6 ? "" : `<div class="rows more">${rowHtml(p, [six.slice(0, 3), six.slice(3)], "(max-width: 599px) 34vw, 12vw")}</div>`; };
+  return left.length < 6 ? "" : `<div class="rows more">${[six.slice(0, 3), six.slice(3)].map(three => rowHtml(p, [three], "(max-width: 599px) 34vw, 22vw")).join("\n")}</div>`; };
 // The viewer's contact sheet: all of them small, whole and numbered, to choose from.
 const sheetHtml = photos => `<div class="sheet">${photos.map((f, i) => `<figure style="--r:${shape(f).toFixed(3)}"><a href="${esc(f.src)}" data-photo="${i}">${
   foto(f, "(max-width: 599px) 34vw, 320px")}</a><figcaption class="num" aria-hidden="true">${i + 1}</figcaption></figure>`).join("")}</div>`;
@@ -586,9 +586,11 @@ const factsHtml = rows => rows.length ? `<dl class="facts">${rows.map(([k, v, cl
 const CLOSE = {"Grouville": [725, 371, 202, 244], "St Brelade": [36, 361, 352, 244], "St Clement": [646, 511, 244, 110], "St Helier": [482, 271, 213, 320], "St John": [345, -3, 255, 278], "St Lawrence": [378, 161, 175, 253],
   "St Martin": [759, 160, 214, 250], "St Mary": [221, 53, 215, 195], "St Ouen": [0, 6, 305, 305], "St Peter": [114, 170, 295, 249], "St Saviour": [636, 232, 237, 306], "Trinity": [573, 43, 292, 302]};
 // The place, and what its address adds: neither the parish nor the name of the home again.
-function whereHtml(p) {
+// said: its own words, when they open the page: what they tell of the place is not told again.
+function whereHtml(p, said) {
+  const told = new Set(wordsOf(said));
   const bare = t => t.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase(), place = placeOf(p), box = isUpright(p) && CLOSE[p.parish];
-  const street = String(p.place ?? "").split(/,\s*/).filter(part => part && part !== "Jersey" && part !== place && !bare(p.title).includes(bare(part))).join(", ");
+  const street = String(p.place ?? "").split(/,\s*/).filter(part => part && part !== "Jersey" && part !== place && !bare(p.title).includes(bare(part)) && !wordsOf(part).every(w => SMALL.test(w) || told.has(w))).join(", ");
   const style = box ? `--x:${box[0] + box[2] / 2 + 6};--y:${box[1] + box[3] / 2 + 6};--bw:${box[2] + 40};--bh:${box[3] + 40}` : "";
   return `<div class="where${p.region === "jersey" ? "" : " away"}"${style && ` style="${style}"`}>${p.region === "jersey" ? isla({on: [p.parish]}) : ""}<div><p class="parish flush" style="${fitLine(place, true)}">${esc(place)}</p>${street && `<p class="street">${esc(street)}</p>`}</div></div>`;
 }
@@ -632,11 +634,13 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   // Its own words open the page too, in our voice, where they fit; there, those over the text are only read aloud. The hyphen as a
   // reference: nb() would change it for one the letter of the voice does not have.
   const said = own.length > 80 ? "" : esc(nb(own)).replace(/[\p{L}\d]+(?:[-\u2011][\p{L}\d]+)+/gu, word => `<span class="whole">${word.replace(/[-\u2011]/g, "&#45;")}</span>`);
+  // What it is and where: under the name or, when its own words are there, over the text.
+  const place = said ? state(p).replace(/^./, c => c.toUpperCase()) : headline(p);
   const besideIt = saidBeside([["Floor area", `${size?.text ?? ""} ${floors.length || ""} floors`], ...key.map(s => [s.label, s.value])], p.description);
   if (few) points.push(...left.filter(isYes).map(s => s.label));
   const others = photos.filter((_, i) => i !== at), edge = edgePhoto(photos, others), inRows = others.filter(f => f !== edge), rows = photoRows(inRows.slice(0, 12), !edge);
   const noText = text.length === 1 && !text[0].lines.length;
-  const about = `<h2 class="heading${said && " told"}">${said || esc(own || [kind(p), area(p)].filter(Boolean).join(" in "))}</h2>`;
+  const about = `${said && `<p class="what">${esc(headline(p))}</p>`}<h2 class="heading${said && " told"}">${said || esc(own || [kind(p), area(p)].filter(Boolean).join(" in "))}</h2>`;
   const body = text.map((c, i) => `<div class="chapter">${!i && noText ? about + (points.length ? `<ul class="ways">${points.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : "<p>Call us and we will tell you all about it.</p>")
     : `<div class="prose">${i ? `<h3 class="title">${esc(c.title)}</h3>` : about}${linesHtml(c.lines, !i)}${i ? "" : bullets(points.filter(l => !besideIt(l)), " points")}</div>`}</div>
     ${rowsHtml(p, i < text.length - 1 ? rows.slice(i + 1, i + 2) : rows.slice(i + 1), i < text.length - 1)}`).join("\n");
@@ -645,13 +649,12 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
   const near = comparables(p, PUB), rent = p.operation === "rent", far = x => amount(x) == null || amount(p) == null || x.currency !== p.currency ? Infinity : Math.abs(Math.log(amount(x) / amount(p)));
   const similar = PUB.filter(x => x.id !== p.id && !isSold(x) && isTrade(x) === trade && (x.operation === "rent") === rent && (x.region === "jersey") === (p.region === "jersey")).sort((a, b) => far(a) - far(b) || 0).slice(0, 3);
   const similarTitle = similar.every(x => near.includes(x)) ? `Around ${priceText(p)} in ${REGIONS[p.region]}` : `Other ${trade ? "businesses" : "homes"} ${rent ? "to rent" : "for sale"}`;
-  const gap = s => { const n = Math.round((amount(s) / amount(p) - 1) * 100); return n ? `${Math.abs(n)}% ${n < 0 ? "less" : "more"}` : "same price"; };
-  const only = similar.length || isSold(p) ? "" : `<section class="only-one sea"><p class="voice">This is our only ${p.region === "jersey" ? `${thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today.</p>
-    <div><p class="lead">Tell us what you are hoping to find and we will look for it.</p><a class="btn" href="/register">Register your search</a>
+  const only = similar.length || isSold(p) ? "" : `<section class="only-one sea"><p class="voice">Tell us what you are hoping to find.</p>
+    <div><p class="lead">This is our only ${p.region === "jersey" ? `${thing} ${rent ? "to rent" : "for sale"}` : "property outside Jersey"} today. Register your search and we will look for another.</p><a class="btn" href="/register">Register your search</a>
       <p class="owner">${OWNER}</p></div></section>`;
 
   const book = canBook(p), goTo = book ? "detail-book" : "detail-ask", ask = book ? "Book a viewing" : "Ask about it", go = (cls, words = ask) => `<a class="btn${cls}" href="#${goTo}" data-scroll="${goTo}">${words}</a>`;
-  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""}${restriction || interest || p.tags.length ? " full" : ""} sea" style="${[name.style, `--l-s:${name.small ?? Math.ceil(widthOf(p.title) / 9.7)}`, `--h:${(widthOf(headline(p)) + .035 * headline(p).length).toFixed(2)}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
+  return `<article class="detail"><section class="opening ${name.cls}${isUpright(p) ? " upright" : ""}${restriction || interest || p.tags.length ? " full" : ""} sea" style="${[name.style, `--l-s:${name.small ?? Math.ceil(widthOf(p.title) / 9.7)}`, `--h:${(widthOf(place) + .035 * place.length).toFixed(2)}`, `--photo:${shape(photos[at]).toFixed(3)}`].filter(Boolean).join(";")}">
   ${crumbs(listingCrumbs(p, categories))}
   <div class="listing-media">
     ${tabs.length > 1 ? `<div class="media-tabs" role="tablist" aria-label="Media">${tabs.map(([v, t], i) =>
@@ -660,7 +663,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     ${view.bar}
   </div>
   <div class="summary"><h1>${name.html.replace(/\u00a0[-\u2013](?= <br>)/, '<span class="sr">$&</span>')}</h1>
-    <div class="summary-data"><div class="tell"><p class="place">${esc(headline(p))}</p>
+    <div class="summary-data"><div class="tell"><p class="place">${esc(place)}</p>
       <p class="price num">${esc(priceText(p))}${status && ` <span class="status">${esc(status)}</span>`}</p>
       ${rooms.length || size?.short ? `<p class="keys">${esc([...rooms, size?.short].filter(Boolean).join(", "))}</p>` : ""}
       ${said && `<p class="voice said" style="--v:${Math.ceil(own.length / 34)}">${said}</p>`}
@@ -669,7 +672,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
       ${interest ? `<p class="interest"><b>${interest} people interested</b> <span class="hint">With a viewing to come, or who viewed in the last 30 days and wanted to go ahead or know more</span></p>` : ""}
       <div class="btns">${go("", isSold(p) ? "Contact us" : book ? ask : `Ask about this ${thing}`)}
         ${p.tourUrl ? `<button class="btn ghost" type="button" data-go="tour">${icono("tour")}Open the 3D tour</button>` : ""}</div></div>
-      ${whereHtml(p)}</div></div>
+      ${whereHtml(p, said ? own : "")}</div></div>
   </section>
   <div class="split listing land">${rowsHtml(p, rows.slice(0, 1), true)}<div class="side sea"><div class="stay">
     <div class="first"><p class="price num">${esc(priceText(p))}</p>${rooms.length ? `<p>${rooms.join(", ")}</p>` : ""}</div>
@@ -708,12 +711,12 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="plans">${p.floorplans.map(f => `<a href="${esc(f.src)}" target="_blank" rel="noopener">${foto(f, "half")}</a>`).join("")}</div></section>` : ""}
   ${isSold(p) ? "" : `<div class="mbar sea"><span class="say"><span class="price num${amount(p) == null ? " unpriced" : ""}">${esc(priceText(p))}</span><span class="hint">${book ? "Viewings Mon&nbsp;to&nbsp;Sat" : "By phone or&nbsp;email"}</span></span>${go("")}</div>`}
   ${book ? `<section class="split viewing land" id="detail-book" tabindex="-1" aria-labelledby="detail-book-h"><div class="side sea"><div class="stay">${thisHome(p)}
-    <h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
-    <p class="if-open before"><span class="phrase">Pick a day and a time.</span> <span class="phrase">We will contact you to confirm it.</span></p>
     <p><span class="if-open">Or call </span><a class="phone-lg num" href="tel:+441534727582">${OFFICE}</a></p>
     ${rent && p.housingCategory === "qualified" && p.region === "jersey" && !trade ? `<p class="hint before">This home is Qualified. Check that <a href="${RULES}#categories">your status lets you rent it</a> before you book.</p>` : ""}${
       homeForSale(p) ? `<p class="hint before">Not living in Jersey yet? Check <a href="${RULES}#who-can-buy">who can buy</a> before you book.</p>` : ""}</div></div>
-    <div class="body" id="detail-slot">${bookByPhone}</div></section>`
+    <div class="body"><h2 class="viewing-title" id="detail-book-h"><span class="if-open">Book a viewing</span><span class="if-shut">Call us to see this ${thing}</span></h2>
+    <p class="if-open before"><span class="phrase">Pick a day and a time.</span> <span class="phrase">We will contact you to confirm it.</span></p>
+    <div id="detail-slot">${bookByPhone}</div></div></section>`
   : `<section class="split viewing land" id="detail-ask" tabindex="-1" aria-labelledby="detail-ask-h"><div class="side sea"><div class="stay">${thisHome(p)}${isSold(p)
       ? `<h2 class="viewing-title" id="detail-ask-h">Looking for something like it?</h2><p>Register your search and we will look for one.</p><p><a class="btn" href="/register">Register your search</a></p>`
       : `<h2 class="viewing-title" id="detail-ask-h">Ask about this ${thing}</h2><p>We are not taking online bookings for this ${thing}. Call us on <a class="num" href="tel:+441534727582">${OFFICE}</a>, or email us, and we will tell you more.</p>`}</div></div>
@@ -728,7 +731,7 @@ function detailHtml({PUB, TEAM, site, categories}, p) {
     <div class="lb-all" hidden></div>
   </dialog>
   </article>
-  ${otherHomes(similarTitle, similar, s => card(s, {note: near.includes(s) ? gap(s) : ""}))}${only}
+  ${otherHomes(similarTitle, similar, s => card(s))}${only}
   ${only ? "" : `<p class="own-home land">${isSold(p) ? "" : `<span>Looking for something else? <a href="/register">Register your search</a></span> `}<span>${OWNER}</span></p>`}`;
 }
 

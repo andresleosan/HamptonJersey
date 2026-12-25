@@ -18,6 +18,8 @@
 .said { order: -1; margin-top: auto; padding-top: calc(var(--t0) + var(--t2)); font-size: clamp(1.5rem, 2.1vw, 2.5rem); line-height: 1.08; }
 .told { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .told + * { margin-top: 0; }
+.what { font-size: var(--size-data); font-weight: 500; }
+.what + .told + * { margin-top: var(--t2); }
 @media (min-width: 900px) {
   .summary-data:has(.said) .place { margin-top: 0; padding-top: var(--t1); }
   .opening h1 .thin { display: none; }
@@ -230,14 +232,14 @@
 .fine button:hover { background: var(--chart); }
 .calc .fine input[type=text] { width: 4em; min-height: var(--hit); padding: var(--t0) var(--t1); text-align: right; font-weight: 500; }
 
-.own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: balance; }
+.own-home { display: flex; flex-wrap: wrap; gap: var(--t3) calc(6 * var(--t1)); padding: var(--s1) var(--m) var(--s2); font-size: var(--size-data); color: var(--soft); text-wrap: pretty; }
 .similar + .own-home { padding-top: 0; }
 /* the only one of its kind: the agency says so, and asks for the visitor's own under it */
 .only-one { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: end; gap: var(--s1) 0; padding: var(--s2) var(--m); }
 @media (min-width: 900px) { .only-one { padding-inline: 0; } .only-one > :first-child { padding-left: var(--m); } .only-one > :last-child { padding-inline: var(--s2) var(--m); } } /* the axes of the page */
 .only-one .btn { margin-top: calc(var(--t0) + var(--t2)); }
 .only-one .owner { margin-top: calc(var(--t0) + var(--t2)); font-size: var(--size-data); }
-.only-one .owner { text-wrap: balance; } :is(.only-one .owner, .own-home) a { padding-block: calc(var(--t0) + var(--t1)); color: var(--fg); font-weight: 500; }
+:is(.only-one .owner, .own-home) a { white-space: nowrap; padding-block: calc(var(--t0) + var(--t1)); color: var(--fg); font-weight: 500; }
 /* the booking keeps the home beside whoever is writing */
 .viewing:has(.this-home) > .side { padding-top: 0; }
 .viewing .stay:has(.this-home) { top: 0; }
@@ -391,7 +393,7 @@ html:has(.lightbox[open]) { background: #0e1b27; } /* the place of the page's ow
   .prose > :is(h2, h3), .chapter > h2 { grid-area: 1 / 1 / span 12; }
   .prose > h2 { font-size: 1.75rem; }
   .prose > :is(h2, h3) + *, .chapter > h2 + * { margin-top: 0; }
-  .prose > .told + .lead { grid-column: 1 / -1; }
+  .prose > .what { grid-area: 1 / 1; } .what + .told + * { margin-top: 0; }
   .viewing .stay:has(.this-home) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--t2) var(--s2); align-items: start; }
   .viewing .stay > * { grid-column: 2; }
   .viewing .stay > .this-home { display: block; grid-area: 1 / 1 / span 7; }

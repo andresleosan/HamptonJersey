@@ -188,7 +188,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .pick span { display: flex; align-items: center; min-height: 46px; font-weight: 500; }
 .pick label:hover span { text-decoration: underline 1px; text-underline-offset: .22em; }
 .pick input:checked + span { background: var(--here); color: var(--here-fg); margin-inline: calc(var(--t3) / -2); padding-inline: calc(var(--t3) / 2); }
-.duty .pick input + span { margin: 0; padding: var(--t1) var(--t2); }
+.duty .pick input + span { margin: 0; padding: var(--t1) var(--t2); text-wrap: balance; }
 .pick input:focus-visible + span { outline: 3px solid var(--fg); outline-offset: 2px; }
 
 /* ---------- pages in chapters: a bar that stays, and one part after another on land (layout.js, chapters: true) ---------- */
@@ -241,6 +241,11 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .figure > .copy { grid-row: 1 / span 2; }
 .figures { container-type: inline-size; grid-column: 1; display: grid; align-content: start; gap: var(--s1); margin: var(--s1) var(--s1) 0 0; }
 .figures b { display: block; font-weight: var(--weight-name); font-size: min(calc(100cqw / var(--most)), 17rem); padding-bottom: .1em; line-height: .92; letter-spacing: -.035em; color: var(--here); white-space: nowrap; } /* the room under it grows with the tail of its "y" */
+@media (min-width: 900px) { /* two are read side by side, under the text */
+  .figure:has(> .figures > li + li) > .copy { grid-row: 1; }
+  .figures:has(> li + li) { grid-area: 2 / 2; grid-template-columns: 1fr 1fr; margin: var(--s2) 0 0; padding-left: var(--s2); }
+  .figures > li:nth-child(n):not(:only-child) b { font-size: min(calc(44cqw / var(--most)), 15rem); }
+}
 .figures span { display: block; max-width: 22em; margin-top: var(--t1); font-size: var(--size-data); line-height: 1.4; }
 /* list: names in large type, across the page */
 /* the second starts on the axis of the text, the last ends on the margin and the words under the names start together */
@@ -250,7 +255,7 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 .columns p { margin-top: var(--t1); max-width: 26em; }
 /* say: our voice across the page, on the sea; under it the question, and a home of ours */
 .voiced { margin: 0; border: 0; grid-template: "voice voice" auto "head photo" auto "text photo" 1fr / minmax(0, 1fr) minmax(0, 2fr); padding: var(--s2) 0 0; }
-.voiced > .voice { grid-area: voice; padding: 0 var(--m) var(--s2); font-size: clamp(2.75rem, 7.4vw, 10rem); line-height: 1.06; letter-spacing: -.02em; }
+.voiced > .voice { grid-area: voice; padding: 0 var(--m) var(--s2); font-size: clamp(2.75rem, 7.4vw, 10rem); line-height: 1.14; letter-spacing: -.02em; }
 .voiced > .heading { grid-area: head; padding: 0 var(--s1) 0 var(--m); font-size: var(--size-title); font-weight: 500; line-height: 1.12; letter-spacing: -.02em; }
 .voiced > .copy { grid-area: text; padding: 0 var(--s1) var(--s2) var(--m); }
 .voiced.chapter .copy > .answer { margin-top: var(--t2); font-size: var(--size-text); line-height: 1.5; letter-spacing: 0; }
@@ -284,8 +289,8 @@ main { --size-page: clamp(2.25rem, 1rem + 4.3vw, 6.25rem); --size-side: clamp(2.
 
 /* ---------- the end of a page: on the sea, and the footer goes on from it ---------- */
 .closing { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); padding: var(--s3) 0 var(--s2); }
-.closing > .voice { grid-column: 1 / -1; padding: 0 var(--m); font-size: clamp(2.5rem, 1rem + 4.4vw, 7rem); line-height: 1; }
-.closing:not(:has(.and-yours)) > .voice { font-size: clamp(2.75rem, min(7.4vw, 13.5svh), 10rem); line-height: 1.06; letter-spacing: -.02em; }
+.closing > .voice { grid-column: 1 / -1; padding: 0 var(--m); font-size: clamp(2.5rem, 1rem + 4.4vw, 7rem); line-height: 1.1; }
+.closing:not(:has(.and-yours)) > .voice { font-size: clamp(2.75rem, min(7.4vw, 13.5svh), 10rem); line-height: 1.14; letter-spacing: -.02em; }
 .closing-say { grid-column: 1 / -1; display: grid; gap: var(--t3); max-width: 46em; padding: var(--s1) var(--m) 0; }
 .closing-say p { text-wrap: balance; }
 @media (min-width: 600px) { .closing-say p a { white-space: nowrap; } }
@@ -389,7 +394,7 @@ body:not(:has(:where(#team, #viewing))) main:has(> .closing.sea) + .foot .office
 .for-trade h1 { padding: clamp(var(--t1), 1.4vw, var(--t4)) var(--m) 0; font-size: var(--size-page); }
 .for-trade { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
 .for-trade > :is(.crumbs, h1) { grid-column: 1 / -1; }
-.for-trade .say { display: grid; gap: var(--t3); align-content: space-between; padding: var(--s2) var(--s1) var(--s1) var(--m); }
+.for-trade .say { display: grid; gap: var(--t4); align-content: start; padding: var(--s2) var(--s1) var(--s1) var(--m); }
 .board { padding: var(--s2) var(--m) var(--s1) var(--s2); }
 .board h2 { padding-bottom: calc(var(--t0) + var(--t1)); font-weight: 600; font-size: var(--size-data); }
 .board ul { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 0 clamp(var(--t3), 2.6vw, calc(var(--t3) + var(--t4))); }

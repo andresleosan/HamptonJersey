@@ -7,8 +7,8 @@ const field=(name,label,control,hint='')=>`<div class="field"><label for="owner-
 // The home first, then the person. The button waits for the script: without it the form cannot be sent, and nothing typed may end in
 // an address.
 export const ownerForm=(valuation=false)=>`<form class="form owner-form" method="post" novalidate>
- ${field('address','Property address','<textarea rows="2" autocomplete="street-address" maxlength="400" minlength="5" required></textarea>')}
- <fieldset class="field"><legend>What would you like to do?</legend><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
+ ${field('address','Property address','<textarea rows="2" autocomplete="street-address" maxlength="400" minlength="5" required></textarea>','More than one? Put all the addresses here.')}
+ <fieldset class="field"><legend>What would you like to do?</legend><p class="hint">Selling a business? When we contact you, tell us first what you want kept private.</p><div class="opts pair"><label><input type="radio" name="operation" value="sale" required><span>Sell</span></label><label><input type="radio" name="operation" value="rent" required><span>Let</span></label></div></fieldset>
  <div class="row-2">${field('name','Full name','<input autocomplete="name" autocapitalize="words" maxlength="120" required>')}
  ${field('email','Email','<input type="email" autocomplete="email" maxlength="254" required>')}
  ${field('phone','Phone','<input type="tel" autocomplete="tel" maxlength="40" required>','Outside the UK and the Channel Islands? Start with your country code, like +33.')}</div>
@@ -41,7 +41,7 @@ export async function mountOwner(box,{tsKey,tsReady,alive=()=>true}) {
   else say(`${html} What you have written is still here, so you can read it to us.`);
  };
  button.disabled=!tsKey;
- if(given){address.value=given;address.insertAdjacentHTML('afterend','<small class="hint" id="h-address">Carried over from the last page. Please complete the address.</small>');address.setAttribute('aria-describedby','h-address');}
+ if(given){address.value=given;form.querySelector('#h-address').textContent='Carried over from the last page. Please complete the address.';}
  form.elements.valuation_requested.addEventListener('change',e=>{button.textContent=e.target.checked?ASK:SEND;});
  // New details are a new request: the team sees both.
  status.addEventListener('click',e=>{if(e.target.closest('[data-new]')){requestId=crypto.randomUUID();frozen=null;form.requestSubmit(button);}});

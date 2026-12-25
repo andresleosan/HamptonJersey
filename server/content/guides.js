@@ -54,7 +54,7 @@ export const qualifications = withToday(guide({
     ["Standard", mark("part", "One Registered home"), mark("no", "No")]])}
 <p>${link("#statuses", "The conditions of each status")}</p></div>`,
   sections: [
-    inOneMinute([["categories", "90%", "or so of homes are Qualified, for four of the six statuses. Any status can rent the rest."],
+    inOneMinute([["categories", "90%", "About nine homes in ten are Qualified, for four of the six statuses. Any status can rent the rest."],
       ["who-can-buy", "10 years", "in Jersey without a break, and you can usually buy any home."],
       ["change", "25 years", "without a break brings a status you keep even if you move away."]]),
     { id: "statuses", h2: "What are Jersey's residential statuses?", toc: "The statuses",
@@ -96,7 +96,7 @@ ${list(["If you lose Licensed status, a home you bought with it has to be sold o
   sources: ["statuses", "housing", "housingNeeds", "chwNews", "individuals", "highValue", "arrange"],
   aside: [REGISTER, "Register your search"],
   band: { h2: "Tell us your status and what you need", text: "Register your search and we will look for it.",
-    who: ["Joshua Franco"], links: [[REGISTER, "Register your search"]] },
+    links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(2)]);
 
 const friday = `<section class="friday low sea" id="royal-court" aria-labelledby="rc-h"><div class="split"><div class="side"><p class="friday-word flush" style="${pages.fitLine("Friday")}" aria-hidden="true">Friday</p>
@@ -153,7 +153,7 @@ ${table("t-examples", "Worked examples", ["Price", "Main home", "First home", "A
   sources: ["housing", "highValue", "mortgages", "consultation", "searches", "ltt", "lttFacts", "stampLaw", "budget2027", "finance2027", "registry", "chambers", "mourantSale"],
   aside: [FOR_SALE, "Homes for sale"],
   band: { id: "next", h2: "Tell us what you are looking for", text: `Tell us your budget and the parishes you prefer, and we will look for it. Or start with our ${link(FOR_SALE, "homes for sale")}.`,
-    who: ["Joshua Franco"], links: [[REGISTER, "Register your search"]] },
+    links: [[REGISTER, "Register your search"]] },
 }), [HOME, homeForSale(0)], [HOME_2, homeForSale(1)]);
 // The calculator opens on the price in the address, ?price=: a listing's, or the one typed in the list of guides.
 export const buying = { ...buyingGuide, today: (PUB, url) => { const price = dutyPrice(url.searchParams.get("price")), html = buyingGuide.today(PUB);
@@ -192,8 +192,7 @@ export const landlordRules = withToday(guide({
 <p>These are the common cases; the law lists a few more (${src("tenancyLaw", "Residential Tenancy Law, Articles 6C to 6F")} and ${src("tenancyGuide", "official guide, section 13")}). The agreement must also say how either side can end the first term early, again with at least three months' notice from the landlord or one from the tenant.</p>
 <p>The notice must be in writing, say that the tenancy is to end, name the Article of the law you are using, give the last day of the tenancy and state the reason if one is needed. A paper notice must be signed and dated (Article 6B). If the tenant does not leave, you have to go to the Petty Debts Court. Changing the locks or cutting off services is not allowed.</p>` },
     { id: "rent", h2: "How can you increase the rent?", toc: "Rent increases",
-      figures: [["2 months", "of written notice, at least, before the rent goes up"]],
-      answer: "Rent can go up no more than once in any 12 months, and only after written notice. The rise cannot be more than the latest annual increase in the Jersey Retail Prices Index published before you give notice. These limits do not apply to the rent you agree at the start of a new tenancy.",
+      answer: "Rent can go up no more than once in any 12 months, and only after at least two months' written notice. The rise cannot be more than the latest annual increase in the Jersey Retail Prices Index published before you give notice. These limits do not apply to the rent you agree at the start of a new tenancy.",
       body: `<p>If the index has fallen, the limit is zero. In most private lets, you can go above the limit only if you have improved the home to the tenant's benefit or the rent has fallen well below the market. The notice must then say so and show how you reached the figure.</p>
 <p>The index changes through the year, so look it up at ${src("rpi", "Statistics Jersey")} on the day you write the notice. A tenant who disagrees has two months and two weeks from receiving it to apply to the Rent Tribunal (${src("tenancyGuide", "official guide")}).</p>` },
     homeHere(HOME),
@@ -207,14 +206,14 @@ export const landlordRules = withToday(guide({
         ["The tenancy agreement", "A signed copy for the tenant. Fees that are not in it cannot be charged."]],
       body: `<p>Sources: ${src("licence", "Rented Dwellings Licence")}, ${src("tenancyGuide", "official guide")} and ${src("landlordCards", "landlords and registration cards")}. See also ${link("/guides/jersey-housing-qualifications", "who can rent Qualified or Registered housing")}.</p>` },
     { id: "deposits", h2: "How are tenancy deposits protected in Jersey?", toc: "Deposits",
-      figures: [["30 days", "to place the deposit, from the day the tenant pays it"]],
-      answer: "A deposit for a self-contained home must be placed with MyDeposits Jersey, the only approved scheme. A landlord who does not do so in time can be fined up to £10,000. The deposit is typically one month's rent. You must also give the tenant a receipt.",
+      figures: [["£10,000", "is the most a landlord can be fined for placing it late"]],
+      answer: "A deposit for a self-contained home must be placed with MyDeposits Jersey, the only approved scheme, within 30 days of the day the tenant pays it. The deposit is typically one month's rent. You must also give the tenant a receipt.",
       body: `<p>At the end, either side can apply for the money. If both agree, the scheme pays out within five working days, and it has a free service for disputes. You cannot deduct anything for fair wear and tear. Sources: ${src("deposits", "deposit protection")}, ${src("arrange", "arranging accommodation")} for the usual amount and ${src("tenantRights", "tenant and landlord rights")} for the receipt.</p>` },
   ],
   sources: ["licence", "tenancyGuide", "tenancyLaw", "rpi", "landlordCards", "deposits", "arrange", "tenantRights"],
   aside: ["/landlords", "Let your property"],
   band: { id: "help", h2: "Letting a home in Jersey?", text: `As ${link("/landlords", "letting agents in Jersey")}, we can suggest a rent for yours, free of charge.`,
-    who: ["Joshua Franco"], links: [[OWNERS, "Ask for a free valuation"]] },
+    links: [[OWNERS, "Ask for a free valuation"]] },
 }), [HOME, PUB => showing("letting", offered(PUB, "rent").filter(p => pages.fillsPage(p)).slice(0, 1))]);
 
 const guides = [qualifications, buying, landlordRules];

@@ -111,7 +111,7 @@ p, li, dd { text-wrap: pretty; } /* no word alone on the last line */
 .parish { font-weight: var(--weight-name); font-feature-settings: "ss20"; font-size: var(--size-parish); line-height: .88; letter-spacing: -.035em; }
 /* The agency speaking: only on the sea. */
 .whole { white-space: nowrap; } /* a word with a hyphen: nbHtml */
-.voice { font-family: var(--sea-voice); font-style: italic; font-size: var(--size-voice); line-height: 1.04; letter-spacing: -.012em; text-wrap: balance; }
+.voice { font-family: var(--sea-voice); font-style: italic; font-size: var(--size-voice); line-height: 1.1; letter-spacing: -.012em; text-wrap: balance; }
 .heading { font-weight: 460; font-size: var(--size-heading); line-height: 1.05; letter-spacing: -.026em; text-wrap: balance; }
 .title { font-weight: 500; font-size: var(--size-title); line-height: 1.12; letter-spacing: -.02em; text-wrap: balance; }
 .lead { font-size: var(--size-lead); line-height: 1.38; letter-spacing: -.006em; text-wrap: pretty; }
@@ -284,7 +284,6 @@ nav.main .nav-more, .tel-call, .menu-btn { display: none; }
 .price small { font-size: .66em; letter-spacing: 0; }
 .status { font-size: var(--size-data); font-weight: 600; letter-spacing: 0; }
 .status::before { content: ""; display: inline-block; width: .55em; height: .55em; margin-right: .4em; background: currentColor; border-radius: 50%; }
-.compare { font-size: var(--size-data); letter-spacing: 0; color: var(--soft); }
 
 /* ---------- a ruled list of links ---------- */
 .ledger li { border-top: 1px solid var(--rule); }
@@ -362,7 +361,8 @@ th.num, td.num { text-align: right; padding-right: 0; padding-left: var(--t2); }
 .foot .legal a:last-child { margin-left: auto; }
 /* Low, on a page with an island beside the text: one on a screen, and the address takes its place, from margin to margin. */
 body:has(:is(.side, .apply-said) .island):not(:has(:where(#team, #viewing))) .foot-place .island { display: none; }
-body:has(:is(.side, .apply-said) .island):not(:has(:where(#team, #viewing))) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
+body:has(.side .island):not(:has(:where(#team, #viewing))) .office { font-size: calc((100vw - 2 * var(--m)) / 5.82); }
+body:has(.apply-said .island) .office { font-size: var(--size-voice); }
 body:has(:where(#team, #viewing)) .foot { --isle: 100vw; --x: .1136; --y: .2678; --h: .361; }
 body:has(:where(#team, #viewing)) .foot-place { height: calc(var(--isle) * var(--h)); margin-bottom: var(--s1); padding-block: 0; }
 body:has(:where(#team, #viewing)) .foot-place .island { position: absolute; max-width: none; left: calc(100% / 3 - var(--isle) * var(--x)); top: calc(var(--isle) * -1 * var(--y)); }
@@ -399,9 +399,6 @@ body:has(:where(#team, #viewing)) main:has(> .closing.sea) + .foot { --isle: 56v
   .similar-homes .card { display: flex; flex-direction: column; }
   .similar-homes .ph { flex: none; min-height: 0; } /* its frame, not the height of the photo */
   .similar-homes .price { margin-top: auto; padding-top: var(--t0, .25rem); }
-}
-@media (min-width: 600px) and (max-width: 899px) { /* no room for two things on the line: a second one for the three, so the first is the same */
-  .similar-homes .price { min-height: calc(2.4em + var(--t0, .25rem)); } .similar-homes .compare { display: block; }
 }
 
 /* ---------- the chat button (index.html shows it; chat.js opens the box) ---------- */

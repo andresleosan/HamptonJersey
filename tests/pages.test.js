@@ -470,9 +470,9 @@ test("one photo from edge to edge, only among six landscape ones, never the last
 });
 
 test("its own words open the page and are not seen twice; without any, the text keeps its heading", () => {
-  const said = o => { const d = drawListing(o); return [texts(d, ".opening .said"), texts(d, ".body h2.heading"), d.querySelector(".told") != null]; };
-  assert.deepEqual(said({summary: ["Newly built, single-storey bungalow near La Haye-du-Puits"]}), [["Newly built, single-storey bungalow near La Haye-du-Puits"], ["Newly built, single-storey bungalow near La Haye-du-Puits"], true]);
-  assert.deepEqual(said({summary: ["Retirement Sale"], parish: "Trinity"}), [[], ["3-bed house in Trinity"], false]);
+  const said = o => { const d = drawListing(o); return [texts(d, ".opening .said"), texts(d, ".body h2.heading"), texts(d, ".body .what"), texts(d, ".opening .place")]; };
+  assert.deepEqual(said({summary: ["Newly built, single-storey bungalow near La Haye-du-Puits"]}), [["Newly built, single-storey bungalow near La Haye-du-Puits"], ["Newly built, single-storey bungalow near La Haye-du-Puits"], ["3-bed house for sale in Jersey"], ["For sale"]]);
+  assert.deepEqual(said({summary: ["Retirement Sale"], parish: "Trinity"}), [[], ["3-bed house in Trinity"], [], ["3-bed house for sale in Trinity, Jersey"]]);
   assert.deepEqual(said({summary: ["A house of such a size, with so many rooms and gardens, that no line could hold all of it"]}).slice(0, 1), [[]], "too long for three lines");
   strict.equal(drawListing({summary: ["House near La Haye-du-Puits, Normandy"]}).querySelector(".said").textContent.includes("\u2011"), false, "the letter of the voice has no such hyphen");
 });
@@ -536,9 +536,9 @@ test("the calculator is for homes for sale in Jersey", () => {
 
 test("three other homes close every listing: around its price or, short of three, others of its kind", () => {
   const near = [2, 3, 4].map(i => listing(i)), title = d => texts(d, ".similar h2")[0];
-  assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .compare")], ["Around £600,000 in Jersey", ["17% more", "33% more", "50% more"]]);
+  assert.deepEqual([title(drawListing({}, near)), texts(drawListing({}, near), ".similar .price")], ["Around £600,000 in Jersey", ["£700,000", "£800,000", "£900,000"]], "the price alone: a percentage beside it would read as a rise");
   const far = drawListing({}, [listing(2), listing(3, {salePrice: 9e6}), listing(4, {status: "Sold"})]);
-  assert.deepEqual([title(far), texts(far, ".similar .card h3").length, texts(far, ".similar .compare")], ["Other homes for sale", 2, ["17% more"]]);
+  assert.deepEqual([title(far), texts(far, ".similar .card h3").length, texts(far, ".similar .price")], ["Other homes for sale", 2, ["£700,000", "£9,000,000"]]);
   const order = drawListing({salePrice: 4.5e6}, [listing(2), listing(3), listing(4), listing(5, {type: "Registered Lodging House", salePrice: 4e6})]);
   assert.deepEqual(texts(order, ".similar .price"), ["£900,000", "£800,000", "£700,000"], "the nearest in price first, and no business among homes");
 });
@@ -547,7 +547,7 @@ test("the only one of its kind says so and offers the register, never homes of a
   const near = [2, 3, 4].map(i => listing(i)), rent = {operation: "rent", salePrice: null, rent: 900, rentPeriod: "month"};
   for (const [o, say] of [[rent, "home to rent"], [{region: "international", place: "La Haye, Normandy"}, "property outside Jersey"], [{use: "commercial"}, "business for sale"]]) {
     const d = drawListing(o, near);
-    assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .voice")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today.`, "/register"]);
+    assert.deepEqual([d.querySelector(".similar"), texts(d, ".only-one .lead")[0], d.querySelector(".only-one a").getAttribute("href")], [null, `This is our only ${say} today. Register your search and we will look for another.`, "/register"]);
     assert.deepEqual([d.querySelector(".own-home"), texts(d, ".only-one .owner a")], [null, ["Ask for a free valuation"]], "and the owner's line goes with it");
   }
   assert.equal(drawListing({status: "Sold"}).querySelector(".only-one"), null, "but not of one that is gone");
@@ -640,7 +640,6 @@ test("a home in a list: one link with its name, what it is, its price, and its s
   assert.equal(text(draw({status: "Under Offer"}), ".status"), "Under offer");
   const sold = draw({status: "Sold", photos: [{...photo(1), width: 900, height: 1600}]});
   assert.deepEqual([text(sold, ".status"), sold.querySelector(".ph").className], ["Sold", "ph tall ink"]);
-  assert.equal(text(draw({}, {note: "9% less"}), ".compare"), "9% less");
   const keys = o => text(draw(o), ".keys")?.replace(/\u00a0/g, " ") ?? null;
   assert.deepEqual([keys({}), keys({beds: 1, baths: null}), keys({beds: 0, baths: 5}), keys({beds: null}), keys({operation: "rent", rent: 1, beds: 6, baths: null, housingCategory: "qualified"}), keys({housingCategory: "qualified"})],
     ["3 bedrooms, 1 bathroom", "1 bedroom", null, null, "6 bedrooms, Qualified", "3 bedrooms, 1 bathroom"], "its rooms and, to rent, who may live there");

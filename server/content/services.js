@@ -28,8 +28,6 @@ export const valuations = page({
 <h2 class="title" id="request-h">Tell us about your property</h2>
 <noscript><style>.owner-form,.before{display:none!important}</style><p class="notice">The form needs JavaScript. Please call us on <a class="num" href="${TEL}">${PHONE}</a> and we will take the details of your property.</p></noscript>
 <p class="before">Send us these details and one of us will contact you. If you would rather talk, call <a class="num" href="${TEL}">${PHONE}</a>.</p>
-<p class="before hint">Selling a business? When we contact you, tell us first what you want kept private.</p>
-<p class="before hint">More than one property? Put all the addresses in the first box.</p>
 ${ownerForm(true)}
 </section>
 <section class="asked next" aria-labelledby="after-h"><h2 id="after-h">What happens next</h2>
@@ -96,7 +94,7 @@ export const sell = withToday(page({ ...sellEntry, signed: "end", chapters: true
   aside: ["/valuations", "Free valuation"],
   sections: [
     { id: "hampton", h2: "What will we do for you?", toc: "What we do",
-      answer: "We value your home and agree the asking price with you. We advertise it with photographs and full details, and we show buyers round, in person or by live video. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
+      answer: "You agree the asking price with us before your home is advertised. Viewings can be in person or by live video, which helps when a buyer is not in Jersey yet. People tell us what they want before the right home is for sale, so if you are thinking of selling, tell us early.",
       body: `<div class="duo">${face("Gilberto Franco", "Founded Hampton Estates in 1982.")}${face("Joshua Franco", "Handles day-to-day sales and lettings, from first viewing to completion.")}</div>
 <p class="proof">You will find us on the ${src("agents", "Government of Jersey's list of estate agents")}, as Hampton Estates.</p>
 <p>${link("/about", "More about us")}</p>` },
