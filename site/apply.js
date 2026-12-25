@@ -415,13 +415,15 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
       start: row.querySelector('[data-start]').value, end: row.querySelector('[data-end]').value }));
     return a;
   };
+  // The page the person came from answered the first questions, and they have not touched them nor gone on: kept as its answer, not theirs.
+  let byPage = false;
   const save = () => {
     if (sent) return;
     const all = snapshot(), a = Object.fromEntries(Object.entries(all).filter(([k]) => !PRIVATE.includes(k)));
     if (a.requirement_priorities) delete a.requirement_priorities.values.children;
     // Which steps lose something on a reload; never what.
     const lost = STEPS.flatMap((s, i) => (s.fields.some(k => PRIVATE.includes(k) && all[k]?.length) ? [i] : []));
-    try { sessionStorage.setItem(STORE, JSON.stringify({ step, a, gone: [...new Set([...gone, ...lost])] })); } catch { /* storage off: nothing is kept */ }
+    try { sessionStorage.setItem(STORE, JSON.stringify({ step, a, byPage: byPage && !step, gone: [...new Set([...gone, ...lost])] })); } catch { /* storage off: nothing is kept */ }
   };
   const trade = () => $("[name=search_category]:checked", form)?.value === "commercial";
   const path = () => STEPS.map((_, i) => i).filter(i => !(trade() && STEPS[i].home));
@@ -555,7 +557,8 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   };
   window.addEventListener("popstate", popped);
 
-  form.addEventListener("input", e => { if (e.target.closest("[data-slot]")) errors.clear("viewing_availability");
+  form.addEventListener("input", e => { if (["search_category", "operation"].includes(e.target.name)) byPage = false;
+    if (e.target.closest("[data-slot]")) errors.clear("viewing_availability");
     if (["household_children", "requirements"].includes(e.target.name)) sync();
     if (e.target.matches("[data-child-age]")) errors.clear("household_children_ages"); save(); });
   // Where: a change that takes something away is made at once, and said with a way back.
@@ -663,7 +666,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   try { saved = JSON.parse(sessionStorage.getItem(STORE)); } catch { /* nothing saved */ }
   if (saved?.a && typeof saved.a === "object") for (const el of form.elements) {
     const v = saved.a[el.name];
-    if (!FIELDS.has(el.name) || PRIVATE.includes(el.name) || v === undefined) continue;
+    if (!FIELDS.has(el.name) || PRIVATE.includes(el.name) || v === undefined || saved.byPage && ["search_category", "operation"].includes(el.name)) continue;
     if (el.type === "checkbox") el.checked = Array.isArray(v) && v.includes(el.value);
     else if (el.type === "radio") el.checked = v === el.value;
     else if (typeof v === "string") el.value = v;
@@ -674,7 +677,7 @@ function wizard(body, options, { esc, tsKey, tsReady, alerts = false }) {
   // From a page of homes to rent, for sale or of businesses, the first questions come answered (pages.js, registerFor); never over an answer of theirs.
   const [category, operation] = { __proto__: null, rent: ["residential", "rent"], sale: ["residential", "buy"], business: ["commercial"], premises: ["commercial", "rent"] }[window.location.hash.slice(1)] ?? [];
   if (category && !form.querySelector(":is([name=search_category], [name=operation]):checked"))
-    form.querySelectorAll(`[name=search_category][value=${category}]${operation ? `, [name=operation][value=${operation}]` : ""}`).forEach(el => { el.checked = true; });
+    form.querySelectorAll(`[name=search_category][value=${category}]${operation ? `, [name=operation][value=${operation}]` : ""}`).forEach(el => { el.checked = byPage = true; });
   sync(); area = whereNow(); sayArea();
   // Each step change puts focus on the step's heading (WCAG 2.4.3); opening the page does not: it is read from its top.
   const savedStep=Number.isInteger(saved?.step) && saved.step > 0 && saved.step <= last ? saved.step : 0;

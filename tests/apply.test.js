@@ -288,13 +288,17 @@ test('an optional answer of one choice can be taken back; a required one cannot'
   for (const b of main.querySelectorAll('[data-clear]')) assert.doesNotMatch(document.getElementById(b.closest('fieldset').getAttribute('aria-labelledby')).textContent, /Clear/, 'the name of the group is the question alone');
 }));
 
-test('from a page of homes to rent the first questions come answered, but never over what the person chose', () => onPage(({ $, main, draw, pick, at }) => {
+test('from a page of homes to rent the first questions come answered, but never over what the person chose', () => onPage(({ $, main, draw, pick, at, next }) => {
   const hash = main.ownerDocument.defaultView.location, chosen = () => ['search_category', 'operation'].map(n => $(`[name=${n}]:checked`)?.value);
   for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#business', ['commercial', undefined]], ['#parishes', [undefined, undefined]], ['#constructor', [undefined, undefined]]]) {
     hash.hash = from; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); assert.deepEqual([chosen(), at()], [want, 0], from);
   }
   hash.hash = ''; main.ownerDocument.defaultView.sessionStorage.clear(); draw(); pick('search_category', 'commercial'); pick('operation', 'buy');
   hash.hash = '#rent'; draw(); assert.deepEqual(chosen(), ['commercial', 'buy']);
+  // What a page answered is not theirs: the next page they come from answers again, until they touch it or go on.
+  main.ownerDocument.defaultView.sessionStorage.clear();
+  for (const [from, want] of [['#rent', ['residential', 'rent']], ['#sale', ['residential', 'buy']], ['#sale', ['residential', 'buy']], ['', [undefined, undefined]], ['#premises', ['commercial', 'rent']], ['#rent', ['residential', 'rent']]]) { hash.hash = from; draw(); assert.deepEqual(chosen(), want, from); }
+  next(); assert.equal(at(), 1); hash.hash = '#sale'; draw(); assert.deepEqual([chosen(), at()], [['residential', 'rent'], 1], 'gone on with: theirs');
 }));
 
 test('on a phone the sentence is cut by whole ideas, and the rest is a press away', () => onPage(({ $, main, draw, pick, next, type }) => {

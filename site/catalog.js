@@ -41,6 +41,7 @@ function redrawCatalog(next) {
   }
   $("#grid").replaceWith(to("#grid"));
   $(".guide").replaceWith(to(".guide"));
+  $(".ask-us .btns").replaceWith(to(".ask-us .btns")); // they carry the kind to the register
   $("#count").textContent = to("#count").textContent; $("#count").className = to("#count").className;
   if ($("#show-all")) $("#show-all").hidden = to("#show-all").hidden;
   document.querySelectorAll(".op-buttons a").forEach(a => {

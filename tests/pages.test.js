@@ -173,6 +173,8 @@ test("properties and a listing drawn by the server are kept and wired", async ()
   assert.equal(max.hidden, true, "a maximum price waits for a choice that has them");
   sale.click();
   assert.deepEqual([list.w.location.search, list.$("#count").textContent, sale.getAttribute("aria-current"), max.hidden], ["?op=sale", "5 properties", "true", false]);
+  const ask = () => list.$(".ask-us .btns a").getAttribute("href"); assert.equal(ask(), "/register#sale", "the way on goes with the choice");
+  list.$('[data-op="international"]').click(); assert.equal(ask() ?? "", "tel:+441534727582"); sale.click(); assert.equal(ask(), "/register#sale");
   sale.click();
   assert.deepEqual([list.w.location.search, sale.getAttribute("aria-current")], ["", null]);
   const newTab = new list.w.MouseEvent("click", {bubbles: true, cancelable: true, ctrlKey: true});
