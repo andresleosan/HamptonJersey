@@ -239,7 +239,7 @@ function Desk({task,online}){
     <fieldset className="wk-panel" disabled={!!busy||recording}>
      {!result?<><h2>{pack?"Your property pack":hint}</h2>
        {photos.length>0&&<div className="wk-cover"><Thumb file={photos[0].file}/></div>}
-       {marketing&&<><strong>{[form.property_type,form.location,form.parish].filter(Boolean).join(" · ")}</strong><p>{price}</p></>}
+       {marketing&&<><strong>{[...new Set([form.property_type,form.location.trim(),form.parish].filter(Boolean))].join(" · ")}</strong><p>{price}</p></>}
        <p>{pack?"Review each part here before creating the private listing.":invoice?"The source photo stays off your invoice. Check the amounts before downloading.":local?"Review the images here before downloading. Your original files stay unchanged.":"Review the result here. You can copy it or download a document."}</p>
        {["lease","requirements","valuation"].includes(task)&&<p>Use supplied terms, sources and figures. A professional should check the draft.</p>}
       </>:<>

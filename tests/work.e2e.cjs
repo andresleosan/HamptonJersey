@@ -8,7 +8,7 @@ assert.equal(process.env.HAMPTON_E2E_ISOLATED,"1");
 assert.equal(process.env.E2E_PRODUCTION_READONLY,"0");
 assert.ok(["localhost","127.0.0.1"].includes(new URL(BASE).hostname));
 const cfg=parseEnv(fs.readFileSync(E2E_VARS,"utf8"));
-const answer={title:"Two-bedroom house in St Helier",summary:"House with garden in St Helier, Jersey.",description:"A two-bedroom house with a garden and one bathroom.",social:"Two-bedroom house for sale in St Helier, Jersey. £495,000.",brochure:"A two-bedroom house in St Helier with a garden."};
+const answer={title:"Two-bedroom house in St Helier",summary:"Includes a garden and one bathroom.",description:"A two-bedroom house with a garden and one bathroom.",social:"Two-bedroom house for sale in St Helier, Jersey. £495,000.",brochure:"A two-bedroom house in St Helier with a garden."};
 (async()=>{
  const {signSession,COOKIE}=await import("../server/auth.js");
  const browser=await chromium.launch(),ctx=await browser.newContext({viewport:{width:1320,height:950}});
@@ -55,6 +55,8 @@ const answer={title:"Two-bedroom house in St Helier",summary:"House with garden 
    await shot("home");
    await page.getByRole("link",{name:/Start a property/}).click();
    await page.getByLabel("Public location").fill("St Helier");
+   await page.getByRole("combobox",{name:/^Parish/}).selectOption({label:"St Helier"});
+   await page.getByText("House · St Helier",{exact:true}).waitFor();
    await page.getByLabel("Price (GBP)").fill("495000");
    await page.getByLabel("Bedrooms").fill("2");
    await page.getByLabel("Bathrooms").fill("1");

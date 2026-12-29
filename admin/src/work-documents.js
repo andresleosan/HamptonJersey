@@ -48,6 +48,7 @@ export async function makePdf({title,text,photos=[],kind="letter",pages=1,plain=
   if(kind==="brochure"){
     if(!photos.length)throw new Error("Choose at least one property photo.");
     const n=Math.min(Number(pages),photos.length);
+    const selected=photos.slice(0,4*n);
     for(let i=0;i<n;i++){
       add();
       let y=71;
@@ -55,7 +56,7 @@ export async function makePdf({title,text,photos=[],kind="letter",pages=1,plain=
       while(lines(title,bold,size,W-72).length>2&&size>15)size--;
       for(const row of lines(title,bold,size,W-72)){draw(row,36,y,size,bold,ink);y+=size+4;}
       draw(price,36,y,22,bold,blue);y+=39;
-      const subset=photos.slice(Math.floor(i*photos.length/n),Math.floor((i+1)*photos.length/n)).slice(0,4);
+      const subset=selected.slice(Math.ceil(i*selected.length/n),Math.ceil((i+1)*selected.length/n));
       let copySize=13;
       const copy=i?[]:lines(text,body,copySize,W-72);
       if(copy.length>13)throw new Error("Shorten the window copy to fit the first page.");
