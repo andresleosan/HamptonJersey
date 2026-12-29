@@ -1,0 +1,20 @@
+[Unit]
+Description=Hampton Estates Staff Work
+After=docker.service network-online.target
+Requires=docker.service
+
+[Service]
+Type=simple
+WorkingDirectory=/root/hampton-hermes/work
+ExecStart=/usr/bin/python3 -B /root/hampton-hermes/work/work_service.py
+Environment=WORK_KEY_FILE=/root/hampton-hermes/secretos/work_key
+Restart=on-failure
+RestartSec=15
+PrivateTmp=true
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=read-only
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target

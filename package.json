@@ -23,8 +23,14 @@
     "test:production:readonly": "E2E_PRODUCTION_READONLY=1 bash scripts/test-e2e-isolated.sh"
   },
   "dependencies": {
+    "@pdf-lib/fontkit": "^1.1.1",
+    "docx": "^9.22.0",
+    "fflate": "^0.8.4",
     "firebase": "^12.19.0",
     "jose": "^6.2.12",
+    "lucide-react": "^1.96.0",
+    "pdf-lib": "^1.17.1",
+    "pdfjs-dist": "^6.5.438",
     "postal-mime": "^4.2.0",
     "react": "^19.3.0",
     "react-dom": "^19.3.0",

@@ -200,7 +200,15 @@ const DOOR = [
 const hamptonKeys = env => (archiveRefreshReady(env) && env.HERMES_HAMPTON_KEY ? [env.HERMES_HAMPTON_KEY] : []);
 
 // path: what follows /hermes. Errors are thrown as HttpError, for server/api.js to answer.
+import { workDoor } from "../work.js";
+
 export async function hermesDoor(request, env, path) {
+  if (path.startsWith("/work/")) {
+    const key = env.HERMES_WORK_KEY;
+    if (!key || Object.entries(env).some(([k,v]) => k !== "HERMES_WORK_KEY" && v === key) || !await keyOk(request,env,key))
+      fail(401,"Unauthorized");
+    return workDoor(request,env,path);
+  }
   if (path.startsWith("/mail/")) {
     if (!env.HERMES_MAIL_KEY || env.HERMES_MAIL_KEY === env.HERMES_KEY || hamptonKeys(env).includes(env.HERMES_MAIL_KEY) ||
         !(await keyOk(request, env, env.HERMES_MAIL_KEY))) fail(401, "Unauthorized");

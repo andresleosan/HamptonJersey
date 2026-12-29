@@ -8,6 +8,7 @@ import publicRoutes from "./routes/public.js";
 import ownerRoutes from "./routes/owner-requests.js";
 import sessionRoutes from "./routes/session.js";
 import listingRoutes from "./routes/listings.js";
+import { workRoutes } from "./work.js";
 import mediaRoutes from "./routes/media.js";
 import inboxRoutes from "./routes/inbox.js";
 import userRoutes from "./routes/users.js";
@@ -202,6 +203,7 @@ async function route(request, env, segments, waitUntil) {
     if (backupReady(env)) routes = [...routes, ...backupRoutes]; // PRE-14: needs migration 0094
     if (metaMessagesReady(env)) routes = [...routes, ...facebookRoutes]; // MSG-01: needs migration 0109
     if (metaMessagesReady(env) && repliesReady(env)) routes = [...routes, ...replyRoutes]; // MSG-01: Hermes's drafts, needs migration 0130
+    if (segments[0] === "admin" && segments[1] === "work") routes = [...routes, ...workRoutes];
     // ADM-12: the tenant's repair link; needs migration 0110, CASE_CHALLENGE_HMAC_KEY, and 0046/0049 to create links.
     if (caseAccessReady(env)) routes = [...routes, ...caseAccessRoutes, ...repairReportRoutes];
     // ADM-18: the rental application; needs migration 0117, the same sign-in (0110 and the key) and 0046/0049.

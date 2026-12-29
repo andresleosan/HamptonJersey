@@ -40,6 +40,7 @@ import { confirmLeave } from "./unsaved.js";
 import { fmtDate } from "./format.js";
 import { usePoll } from "./poll.js";
 const Email = lazy(() => import("./Email.jsx"));
+const Work = lazy(() => import("./Work.jsx"));
 const DemandCampaigns = lazy(() => import("./DemandCampaigns.jsx"));
 
 function useHash(pending, onBlocked) {
@@ -116,7 +117,7 @@ export default function App() {
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const [section, arg, sub] = path.split("/");
   // BUS-26: Channels took the place of Advertisers in the menu; the directory is reached from it and by its address.
-  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
+  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["work", "channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
   // The Inbox counter in the navigation: every 30 s while signed in and the tab is visible. On the Inbox itself,
   // the page's own poll brings the counts (onCounts).
   const loadCounts = useCallback(() => api("/admin/notifications/counts").then(setCounts, () => {}), []);
@@ -141,7 +142,8 @@ export default function App() {
   if (me === undefined) return <p className="center">Loading…</p>;
   if (me === null) return <main className="center"><Login onSignedIn={signedIn} /></main>;
 
-  const page = section === "owners" && /^[0-9a-f-]{36}$/i.test(arg ?? "") ? <OwnerRequests key={arg} id={arg} />
+  const page = section === "work" ? <Suspense fallback={<p role="status">Loading Work…</p>}><Work key={arg} task={arg} /></Suspense>
+    : section === "owners" && /^[0-9a-f-]{36}$/i.test(arg ?? "") ? <OwnerRequests key={arg} id={arg} />
     : section === "backups" && /^[0-9a-f-]{36}$/.test(arg ?? "") ? <BackupRun key={arg} id={arg} paused={blocked} /> : section === "p" && arg ? <ListingEditor key={arg} id={decodeURIComponent(arg)} guide={new URLSearchParams(query).get("guide") === "1"} onChange={loadCounts} />
     : section === "applicants" && arg === "new"
       ? <NewApplicant key={query ?? ""} contactId={new URLSearchParams(query).get("contact")} chatId={new URLSearchParams(query).get("chat")} />
@@ -205,6 +207,7 @@ export default function App() {
           groups={[{ items: [["listings", "Listings", [counts.to_confirm, "to confirm"]], ["channels", "Channels"]] }]} />
         <NavMenu id="deals-menu" label="Sales & rentals" current={current} badge={[(counts.sales ?? 0) + (counts.rentals ?? 0), "to do"]}
           groups={[{ items: [["sales", "Sales", [counts.sales, "overdue or waiting"]], ["rentals", "Rentals", [counts.rentals, "to do"]]] }]} />
+        <a href="#/work" aria-current={current === "work" ? "page" : undefined}>Work</a>
         <a href="#/insights" aria-current={current === "insights" ? "page" : undefined}>Insights</a>
         <NavMenu id="settings-menu" className="settings" label="Settings" current={current} badge={[counts.stalled, "stopped"]}
           groups={settingsGroups(counts)} />
