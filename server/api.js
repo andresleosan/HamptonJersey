@@ -9,6 +9,7 @@ import ownerRoutes from "./routes/owner-requests.js";
 import sessionRoutes from "./routes/session.js";
 import listingRoutes from "./routes/listings.js";
 import { workRoutes } from "./work.js";
+import listingTourRoutes from './routes/listing-tours.js';
 import mediaRoutes from "./routes/media.js";
 import inboxRoutes from "./routes/inbox.js";
 import userRoutes from "./routes/users.js";
@@ -96,7 +97,7 @@ const SERVICE_ACCESS_MESSAGES = {
 };
 
 // [method, path regex, handler, requiresAdmin]
-const ROUTES = [...publicRoutes, ...ownerRoutes, ...sessionRoutes, ...listingRoutes, ...mediaRoutes, ...staffMediaRoutes, ...inboxRoutes, ...userRoutes, ...tourRoutes, ...notificationRoutes, ...notificationTaskRoutes, ...applicantRoutes, ...applicantTabRoutes, ...matchRoutes, ...negotiatorRoutes, ...insightRoutes, ...saleRoutes, ...rentalRoutes, ...rentRoutes, ...statementRoutes, ...accountingRoutes, ...reportRoutes, ...interestRoutes, ...hermesRoutes, ...automationRoutes, ...queueRoutes, ...chatRoutes, ...chatAdminRoutes, ...emailRoutes, ...advertiserRoutes, ...demandRoutes, ...presentationRoutes, ...viewingClientRoutes, ...trashRoutes];
+const ROUTES = [...publicRoutes, ...ownerRoutes, ...sessionRoutes, ...listingRoutes, ...mediaRoutes, ...listingTourRoutes, ...staffMediaRoutes, ...inboxRoutes, ...userRoutes, ...tourRoutes, ...notificationRoutes, ...notificationTaskRoutes, ...applicantRoutes, ...applicantTabRoutes, ...matchRoutes, ...negotiatorRoutes, ...insightRoutes, ...saleRoutes, ...rentalRoutes, ...rentRoutes, ...statementRoutes, ...accountingRoutes, ...reportRoutes, ...interestRoutes, ...hermesRoutes, ...automationRoutes, ...queueRoutes, ...chatRoutes, ...chatAdminRoutes, ...emailRoutes, ...advertiserRoutes, ...demandRoutes, ...presentationRoutes, ...viewingClientRoutes, ...trashRoutes];
 
 // PRE-14: the website's public reads, proven to only read (tests/server/backup-writers.test.mjs), run outside the gate:
 // a failed permit write cannot fail them and they keep answering during the copy (spec TP-01, allowlist of proven reads).

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>3D tour | Hampton Estates Jersey</title>
+<meta name="theme-color" content="#191918"><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="data:,"><link rel="stylesheet" href="./tour.css">
+<link rel="preload" as="font" type="font/woff2" href="./vendor/tenor-sans-latin-400-normal.woff2" crossorigin>
+</head>
+<body>
+<main aria-label="Virtual tour" id="tour">
+<div id="scene" tabindex="0" aria-label="Drag to look around. Select a floor circle to walk. Use arrow keys to look and W to move forward."><canvas id="screen"></canvas><div id="spots"></div></div>
+<header><div class="brand">Hampton Estates<small>Jersey · Since 1982</small></div><h1>Virtual tour</h1></header>
+<div id="tools" class="bar">
+<button id="share" data-icon="share" aria-label="Share this view"></button>
+<button id="full" data-icon="full" aria-label="Full screen"></button></div>
+<div id="map"><div id="mapbar"><button id="maptoggle" aria-label="Expand map" data-icon="plan"></button><div id="maplevels"></div><button id="minimize" aria-label="Hide map">−</button></div><div id="drawing"></div></div>
+<div id="gs" role="status">Preparing 3D</div>
+<div id="notice" role="status">Opening tour…</div>
+<div id="guide" hidden>Drag to look around · Select a circle to move</div>
+<div id="navigation">
+<div id="modes" class="bar">
+<button data-icon="box" id="model" aria-label="Trained Gaussian splats" title="Gaussian splats · M"></button>
+<button data-icon="plan" id="plan" aria-label="Floor plan"></button>
+<button data-icon="walk" id="walk" aria-label="Reference photograph" title="Photo · P" aria-pressed="true"></button>
+</div>
+<div class="bar" id="floors" hidden style="display:none"><button id="floor" data-icon="levels"><span></span><i></i></button><div id="levels" hidden></div></div>
+</div>
+<nav class="bar" aria-label="Views" id="rooms">
+<button id="prev" data-icon="left" aria-label="Previous stop"></button>
+<button id="browse" aria-expanded="false" aria-controls="drawer" aria-label="Explore rooms"><img alt="" width="52" height="34" id="thumb"><span id="room" aria-live="polite">Explore rooms</span><i></i></button>
+<button id="next" data-icon="right" aria-label="Next stop"></button>
+</nav>
+<div class="bar" id="zoom">
+<button id="minus" data-icon="minus" aria-label="Zoom out"></button><button id="plus" data-icon="plus" aria-label="Zoom in"></button><button id="help" data-icon="help" aria-label="How to explore"></button>
+</div>
+<aside id="drawer" hidden aria-label="Explore by room">
+<div class="row"><h2>Explore rooms</h2><button id="close" data-icon="close" aria-label="Close gallery"></button></div>
+<div id="tabs" hidden></div>
+<div id="gallery"></div></aside>
+<dialog id="dialog"><div class="row"><h2 id="title"></h2><button id="dismiss" aria-label="Close" data-icon="close"></button></div>
+<div id="instructions"><p>Drag to look around. Click or tap a white circle on the floor to walk there.</p><p>Open the room name to see all views. The cube shows the trained Gaussian model. Use the walking icon to compare the reference photo at the same angle. Choose any dot on the map to skip ahead. <span id="size"></span></p><p>Pinch or scroll to zoom. On a keyboard, look with the arrows, move with W and go back with S. Press Esc to finish a move or close a menu. Press M for 3D or P for photos.</p><p>The map shows the route and is not to scale. Details may differ between the model and photographs.</p></div>
+<div id="sharing"><p id="sharetext"></p><input aria-label="Link to this view" readonly><button id="copy">Copy link</button></div></dialog>
+<noscript>This tour requires JavaScript.</noscript>
+</main>
+<script type="module" src="./tour.js"></script>
+</body></html>

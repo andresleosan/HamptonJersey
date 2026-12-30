@@ -74,3 +74,18 @@ test('independent video waits for a deliberate click and uses video-specific con
     dispose();assert.equal(stage.querySelector('iframe'),null);
   } finally {Object.assign(global,old);dom.window.close();}
 });
+
+test('a Hampton package loads only its fixed same-origin viewer and detaches on tab change',()=>{
+  const {JSDOM}=require('jsdom');
+  const dom=new JSDOM('<div id="stage"></div>',{url:'http://127.0.0.1:8334/'});
+  const stage=dom.window.document.getElementById('stage');
+  const previous=global.document;
+  global.document=dom.window.document;
+  try {
+    const path='/viewer/?tour=HE-R001/'+'a'.repeat(32);
+    const dispose=require('../site/tour-privacy.js').mountTourGate(stage,{url:'https://www.hamptonestatesjersey.com'+path,title:'Flat'});
+    assert.equal(stage.querySelector('iframe').getAttribute('src'),path);
+    dispose();
+    assert.equal(stage.childElementCount,0);
+  } finally {global.document=previous;dom.window.close();}
+});

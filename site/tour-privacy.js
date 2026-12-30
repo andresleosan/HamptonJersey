@@ -33,7 +33,8 @@ function listingVideoUrl(value) {
 }
 // cover: the photo of the home, as HTML of our own (foto() in pages.js), behind the question.
 function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoaded = () => {}}) {
-  const source = privateEmbedUrl(url), provider = tourProvider(url), item = kind === 'video' ? 'video' : 'tour',
+  const local = kind==='tour' && /^https:\/\/www\.hamptonestatesjersey\.com\/viewer\/\?tour=[\w-]{1,80}\/[a-f0-9]{32}$/.test(url);
+  const source = local ? new URL(url).pathname+new URL(url).search : privateEmbedUrl(url), provider = tourProvider(url), item = kind === 'video' ? 'video' : 'tour',
     thing = item === 'video' ? 'the video' : 'the 3D tour', start = `${item === 'video' ? 'Play' : 'Start'} ${thing}`;
   let timer, disposed = false;
   const clear = () => { clearTimeout(timer); container.replaceChildren(); };
@@ -53,7 +54,7 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     return b; };
   const externalLink = () => {
     try { const u = new URL(url); if (u.protocol !== 'https:' || u.username || u.password) return null;
-      const a = document.createElement('a'); a.href = u.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
+      const a = document.createElement('a'); a.href = local ? source : u.href; a.target = '_blank'; a.rel = 'noopener noreferrer';
       a.textContent = `Open ${thing} ${provider ? `on ${provider}` : 'in a new tab'}`; return a;
     } catch { return null; }
   };
@@ -63,7 +64,7 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     const panel = document.createElement('div'); panel.className = 'tour-gate';
     const name = document.createElement('p'); name.className = 'heading'; name.textContent = item === 'video' ? `Watch ${title}` : `Walk round ${title} in 3D`;
     const message = document.createElement('p');
-    message.textContent = `The ${item} plays from ${provider || 'another website'}. When you ${item === 'video' ? 'play' : 'start'} it, your browser connects to ${provider || 'that website'}, which receives your IP address and may store data in your browser.`;
+    message.textContent = local ? "Explore this home with Hampton Estates." : `The ${item} plays from ${provider || 'another website'}. When you ${item === 'video' ? 'play' : 'start'} it, your browser connects to ${provider || 'that website'}, which receives your IP address and may store data in your browser.`;
     panel.append(name, message);
     if (source) { const load = button(start, loadPlayer); panel.append(load); if (focus) requestAnimationFrame(() => load.focus()); }
     else { const link = externalLink(); if (link) panel.append(link); }
@@ -86,14 +87,14 @@ function mountTourGate(container, {url, title, kind = 'tour', cover = '', onLoad
     const frame = document.createElement('iframe'); frame.src = source; frame.title = `${item === 'video' ? 'Video' : '3D tour'}: ${title}`;
     frame.allow = 'fullscreen; xr-spatial-tracking'; frame.allowFullscreen = true;
     const unload = button(`Close ${thing}`, () => poster(true)); unload.classList.add('tour-gate-unload');
-    container.append(frame, unload); frame.focus(); onLoaded();
+    container.append(frame); if (!local) container.append(unload); frame.focus(); onLoaded();
     frame.addEventListener('load', () => { clearTimeout(timer); container.querySelector('.tour-gate-error')?.remove(); }, {once:true});
     timer = setTimeout(() => {
       if (disposed || !frame.isConnected) return;
       showError(`The ${item} is taking longer than usual to load.`);
     }, 20000);
   }
-  poster();
+  if (local) loadPlayer(); else poster();
   return () => { disposed = true; clear(); };
 }
 if (typeof module !== 'undefined') module.exports = {tourProvider, privateEmbedUrl, listingVideoUrl, mountTourGate};

@@ -1,3 +1,5 @@
+import ListingTour from './ListingTour.jsx';
+import {tourKey} from '../../shared/listing-tour.js';
 import { ECONOMIC_FIELDS, economicValue } from '../../server/listing-economics.js';
 import { CATEGORY, OPERATIONS, AVAILABILITIES, categoryOf, chooseCategory, chooseOperation, fieldsFor } from "../../server/listing-category.js";
 import { derivePricePerArea, formatPricePerArea } from "../../server/listing-price-area.js";
@@ -107,6 +109,7 @@ export default function ListingEditor({ id, onChange, guide = false }) {
   const [addressReview, setAddressReview] = useState(null), [addressReviewError, setAddressReviewError] = useState(null);
   const [addressEvidenceRef, setAddressEvidenceRef] = useState(""), [addressReviewAuthorized, setAddressReviewAuthorized] = useState(false);
   const [matchForm, setMatchForm] = useState(null), [matchesErr, setMatchesErr] = useState(null);
+  const [uploading,setUploading] = useState(false);
   const [msg, setMsg] = useState(null), [busy, setBusy] = useState(false), [loadErr, setLoadErr] = useState(null), [confirmDel, setConfirmDel] = useState("");
   const [costCurrencyReview, setCostCurrencyReview] = useState(null);
   const [confirming, setConfirming] = useState(false); // ADM-04: its own flag, so Save never reads "Saving…" meanwhile
@@ -161,7 +164,7 @@ export default function ListingEditor({ id, onChange, guide = false }) {
   const contentDirty = !!data?.content_tracking && !!contentForm && JSON.stringify(toContentBody(contentForm)) !== JSON.stringify(toContentBody(toContentForm(data.content)));
   const saveDirty = fieldsDirty || detailsDirty || contentDirty || photosDirty;
   const addressReviewDirty = !!addressReview && (!!addressReviewAuthorized || !!addressEvidenceRef.trim());
-  const dirty = saveDirty || addressReviewDirty;
+  const dirty = uploading || saveDirty || addressReviewDirty;
   useEffect(() => { setUnsaved(dirty); return () => setUnsaved(false); }, [dirty]);
 
   if (loadErr) return <p role="alert" className="err">{loadErr}<br /><a href="#/listings">Back to listings</a></p>;
@@ -187,6 +190,7 @@ export default function ListingEditor({ id, onChange, guide = false }) {
 
   // One Save for fields and photos: fields first, then photos with the updated_at the fields save returned.
   const save = async () => {
+    if (uploading) return;
     const draftErrors = {};
     if (needsCostCurrencyReview && costCurrencyReview !== costCurrencyReviewKey)
       draftErrors.currency = 'Review all staff-only costs and confirm the currency change';
@@ -654,8 +658,11 @@ export default function ListingEditor({ id, onChange, guide = false }) {
       <PosterQr listingId={id} refresh={`${l.published}:${l.updated_at}:${publicPhoto}`} />
 
       <section id="s-tour" className="card" aria-labelledby="h-tour"><h2 id="h-tour" tabIndex={-1}>Tour and specification</h2>
-        {field("tour_url", "3D tour or video URL (https://)", <input {...ctl("tour_url")} type="url" maxLength={500} placeholder="https://my.matterport.com/show/?m=…" />)}
-        <p className="muted">Embedded when it is Matterport, Vimeo (player.vimeo.com) or YouTube (youtube-nocookie.com); others are shown as a link. Only use your own tours or ones you have permission for.</p>
+        <ListingTour key={l.id} id={l.id} value={form.tour_url} saved={l.tour_url} busy={busy}
+          available={state==="published" && publicPhoto && ON_MARKET.includes(l.availability) && ON_MARKET.includes(form.availability)}
+          onUploading={setUploading} onChange={tour_url=>setForm(f=>({...f,tour_url}))}/>
+        {!tourKey(form.tour_url) && !uploading && <>{field("tour_url", "3D tour or video URL (https://)", <input {...ctl("tour_url")} type="url" maxLength={500} placeholder="https://my.matterport.com/show/?m=…" />)}
+        <p className="muted">Embedded when it is Matterport, Vimeo (player.vimeo.com) or YouTube (youtube-nocookie.com); others are shown as a link. Only use your own tours or ones you have permission for.</p></>}
         <h3>Specification</h3>
         <Specs value={form.specs} onChange={specs => setForm(f => ({ ...f, specs }))} />
         {errors.specs && <p className="err">{errors.specs}</p>}
@@ -731,8 +738,8 @@ export default function ListingEditor({ id, onChange, guide = false }) {
       {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "ok" : "err"}>{msg.text}
         {msg.reload&&<button type="button" className="btn ghost sm" onClick={load}>Reload listing</button>}</p>}
       {dirty && <span className="unsaved">Unsaved changes</span>}
-      <button type="button" className="btn" onClick={save} disabled={!saveDirty || busy}>{busy ? "Saving…" : "Save"}</button>
-      {dirty && <button type="button" className="btn ghost" onClick={discard} disabled={busy}>Discard</button>}
+      <button type="button" className="btn" onClick={save} disabled={!saveDirty || busy || uploading}>{busy ? "Saving…" : "Save"}</button>
+      {dirty && <button type="button" className="btn ghost" onClick={discard} disabled={busy || uploading}>Discard</button>}
       {state !== "archived" && (data.queue ? <button type="button" className="btn ghost" disabled={dirty || busy} title={dirty ? "Save first" : undefined}
         onClick={approve}>Approve and publish</button> : <button type="button" className="btn ghost" disabled={dirty || busy}
         title={dirty ? "Save first" : undefined} onClick={() => act(l.published ? "unpublish" : "publish")}>{l.published ? "Unpublish" : "Publish"}</button>)}

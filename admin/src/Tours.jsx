@@ -5,6 +5,27 @@ const HELP = "Paste a Matterport, YouTube or Vimeo link. Only use your own tours
 
 // The 3D tours the home page used to show. The website no longer does: the tour of a home is set in its listing.
 export default function Tours() {
+  const [homes,setHomes]=useState(null), [search,setSearch]=useState(''), [error,setError]=useState('');
+  useEffect(()=>{api('/admin/listing-tours').then(setHomes,e=>setError(e.message));},[]);
+  const results=homes?.filter(h=>[h.id,h.title,h.place].join(' ').toLowerCase().includes(search.trim().toLowerCase()));
+  return <section aria-labelledby="available-tours">
+    <h1 id="available-tours">3D tours</h1>
+    <p>Choose an available property to upload a ZIP, select a folder or manage an existing tour.</p>
+    <label>Search by property, location or reference
+      <input type="search" value={search} onChange={e=>setSearch(e.target.value)} />
+    </label>
+    {error ? <p role="alert" className="err">{error}</p> : !homes ? <p role="status">Loading properties…</p> :
+      <><p className="muted" role="status">{results.length} of {homes.length} available properties</p>
+        {results.map(h=><div key={h.id} className="card inline">
+          <div><strong>{h.title}</strong><br/><small>{h.id} · {h.place}</small></div>
+          <span className="spacer"/>
+          <a className="btn ghost sm" href={'#/p/'+h.id+'?section=tour'}>{h.hasTour?'Manage tour':'Add tour'}<span className="sr"> for {h.title}</span></a>
+        </div>)}</>}
+    <details><summary>Legacy homepage tours</summary><LegacyTours/></details>
+  </section>;
+}
+
+function LegacyTours() {
   const [tours, setTours] = useState(null), [msg, setMsg] = useState(null), [adding, setAdding] = useState(false);
   const load = () => api("/admin/tours").then(d => setTours(d.tours), e => setMsg({ text: e.message }));
   useEffect(() => { load(); }, []);
@@ -18,8 +39,8 @@ export default function Tours() {
   const live = tours.filter(t => t.published).length;
 
   return <section aria-labelledby="t-tours">
-    <div className="head"><div><h1 id="t-tours">3D tours</h1>
-      <p className="muted">The website no longer shows these tours. To show the 3D tour of a home, open its listing and add the link in Tour and specification. {live} marked visible.</p></div>
+    <div className="head"><div><h2 id="t-tours">Legacy links</h2>
+      <p className="muted">The website no longer shows these tours. Use the property list above for new tours. {live} marked visible.</p></div>
       {!adding && <button type="button" className="btn" onClick={() => setAdding(true)}>Add tour</button>}</div>
     {adding && <TourForm onCancel={() => setAdding(false)}
       onSave={body => run(() => api("/admin/tours", { method: "POST", body }), "Tour added.").then(ok => { if (ok) setAdding(false); return ok; })} />}

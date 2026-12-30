@@ -4,6 +4,8 @@ import { isValidInteriorArea } from '../listing-price-area.js';
 import { PRICE_SQL } from "../listing-pricing.js";
 import { json, fail, readJson, now, sha256 } from "../http.js";
 import { checkCategory } from "../listing-category.js";
+import {checkTourChange} from './listing-tours.js';
+import {tourKey} from '../../shared/listing-tour.js';
 import { validateListing, checkPrice, checkCompliance, idPrefix, nextId, ENUMS, TO_CONFIRM, COMPLIANCE, COMPLIANCE_FIELDS } from "../listing.js";
 import { extractFeatures } from "../listing-features.js";
 import { afterSave, recomputeForListing } from "../match-store.js";
@@ -173,6 +175,7 @@ export async function createListing(env, admin, input, context = {}) {
   if (economicInput && !(await structuredEconomicsReady(env))) fail(503, 'Structured costs are unavailable. Reload and try again.');
   const r = validateListing(body, { structuredEconomics: economicInput });
   if (r.errors) return fieldErrors(r.errors);
+  if (tourKey(r.value.tour_url)) fail(400,'Import a tour after publishing the property.');
   if (context.source === 'queue' && r.value.feature_overrides && r.value.feature_overrides !== '{}')
     return fieldErrors({ feature_overrides: 'Review manual facts in the listing editor' });
   const priceErrors = { ...checkPrice(r.value), ...checkCategory(r.value) };
@@ -238,6 +241,7 @@ async function update({ request, env, admin, params: [id] }) {
   const r = validateListing(validationBody, { partial: true, structuredEconomics: economicInput,
     compliance: env.PUB07_COMPLIANCE_READY === '1' });
   if (r.errors) return fieldErrors(r.errors);
+  await checkTourChange(env, stored, r.value);
   const hasDetails = Object.hasOwn(body, 'details');
   if (!Object.keys(r.value).length && !hasDetails && !hasContent) fail(400, "Nothing to save");
   // PUB-07: only a real change is written and recorded, so a save never depends on these columns otherwise.

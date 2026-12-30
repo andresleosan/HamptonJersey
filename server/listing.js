@@ -1,3 +1,4 @@
+import {tourKey} from '../shared/listing-tour.js';
 import { ECONOMIC_FIELDS, economicValue, checkEconomicTerms } from './listing-economics.js';
 import { isValidInteriorArea } from './listing-price-area.js';
 import { priceOperation } from "./listing-pricing.js";
@@ -164,7 +165,7 @@ export function toPublic(l, media) {
     photos: photos.map(m => ({ src: src(m), thumb: src(m, true), alt: alt(m, l.title) })),
     floorplans: pub.filter(m => m.kind === "floorplan").map(m => ({ src: src(m), alt: alt(m, "Floor plan") })),
     aerial: aerial ? { src: src(aerial), alt: alt(aerial, "Aerial view") } : null,
-    tourUrl: l.tour_url, ...(content?.tags?.length ? {tags:content.tags.map(tag=>CONTENT_TAGS[tag])} : {}),
+    tourUrl: tourKey(l.tour_url) && (!ON_MARKET.includes(l.availability) || tourKey(l.tour_url).split('/')[0] !== l.id) ? null : l.tour_url, ...(content?.tags?.length ? {tags:content.tags.map(tag=>CONTENT_TAGS[tag])} : {}),
     ...(content?.video_url ? {videoUrl:content.video_url} : {}),
     specs: [...JSON.parse(l.specs || "[]"), ...financial], featured: l.featured_rank ?? null, publishedAt: l.published_at ?? null,
     // §5.9: the website shows interest from 2 people, so 0 and 1 are never sent (P6).
