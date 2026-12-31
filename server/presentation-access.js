@@ -14,7 +14,9 @@ import { files } from "./private-media.js";
 import { capturesReady } from "./property-captures.js";
 import { taskStatements } from "./notification-tasks.js";
 import { AVAILABLE } from "./match-pages.js";
-import { reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
+import { activeSql } from "./applicants.js";
+import { FRESH_SQL } from "./accept-agency-check.js";
+import { reviewReady, reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
   from "./private-presentations.js";
 
 const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
@@ -142,18 +144,52 @@ async function respond({ request, env, grant }) {
 }
 
 // The panel: this search's links (newest first) with their homes and answers, and the homes that can be presented now.
+// A suggestion is a read-only selection for staff. Do not mint a private token until someone
+// asks for it. The permission on a stored file must apply to the latest capture (AGE-10).
+// AGE-11 checks the bytes in storage again at review and send time, never on summary polls.
+const SUGGEST = `a.stage IN ('new','searching','viewing') AND l.matchable=1 AND m.requirements_rank<2 AND ${FRESH_SQL}
+  AND m.client_email_ref IS NULL AND m.client_emailed_hash IS NULL AND m.agency_email_ref IS NULL
+  AND NOT EXISTS (SELECT 1 FROM presentation_options o JOIN presentation_grants g ON g.id=o.grant_id
+    WHERE o.match_id=m.id AND g.revoked_at IS NULL)
+  AND EXISTS (SELECT 1 FROM property_capture_assets f JOIN image_permissions p ON p.media_id=f.media_id
+    WHERE f.capture_id=(SELECT MAX(id) FROM property_captures WHERE listing_id=l.id) AND f.state='stored'
+      AND p.version=(SELECT MAX(version) FROM image_permissions WHERE media_id=f.media_id)
+      AND p.status='private_approved' AND p.original_etag=f.etag AND p.original_bytes=f.bytes)`;
+const OPTIONS = `FROM matches m JOIN listings l ON l.id=m.listing_id JOIN applicants a ON a.id=m.applicant_id`;
+const missingSchema = e => /no such (table|column)/i.test(e?.message ?? "");
+
+// One search per case, including dormant links waiting for their first review. A pending
+// review stays visible if a home is withdrawn so a person can inspect and revoke the link.
+export async function pendingPresentationSearches(env) {
+  if (!ready(env) || !reviewReady(env)) return [];
+  try {
+    const { results } = await env.DB.prepare(`SELECT m.applicant_id AS id ${OPTIONS} WHERE ${AVAILABLE} AND ${SUGGEST}
+      UNION SELECT g.applicant_id AS id FROM presentation_grants g JOIN applicants a ON a.id=g.applicant_id
+        WHERE ${activeSql("a")} AND g.sent_at IS NULL AND g.revoked_at IS NULL
+          AND NOT EXISTS (SELECT 1 FROM presentation_reviews r WHERE r.grant_id=g.id)`).all();
+    return results.map(r => r.id);
+  } catch (e) { if (missingSchema(e)) return []; throw e; }
+}
+
 async function view(env, applicantId) {
-  const [grants, homes, presentable] = (await env.DB.batch([
+  const read = suggest => env.DB.batch([
     env.DB.prepare(`SELECT id, created_at, created_by, sent_at, sent_by, expires_at, revoked_at, revoked_by FROM presentation_grants
       WHERE applicant_id = ? ORDER BY id DESC LIMIT 20`).bind(applicantId),
     env.DB.prepare(`SELECT o.grant_id, o.match_id, o.listing_id, l.title, o.choice, o.reason, o.answered_at FROM presentation_options o
       JOIN presentation_grants g ON g.id = o.grant_id LEFT JOIN listings l ON l.id = o.listing_id WHERE g.applicant_id = ? ORDER BY o.grant_id, o.position`)
       .bind(applicantId),
-    env.DB.prepare(`SELECT m.id AS match_id, l.id AS listing_id, l.title FROM matches m JOIN listings l ON l.id = m.listing_id
-      JOIN applicants a ON a.id = m.applicant_id WHERE m.applicant_id = ? AND ${AVAILABLE} ORDER BY l.id LIMIT 50`).bind(applicantId),
-  ])).map(r => r.results);
+    env.DB.prepare(`SELECT m.id AS match_id, l.id AS listing_id, l.title, (${suggest ? SUGGEST : "0"}) AS suggested
+      ${OPTIONS} WHERE m.applicant_id=? AND ${AVAILABLE}
+      ORDER BY suggested DESC, m.requirements_rank, m.score DESC, m.area_preference_rank, l.id LIMIT 50`).bind(applicantId),
+  ]);
+  const [grants, homes, options] = (await read(reviewReady(env)).catch(e => {
+    if (reviewReady(env) && missingSchema(e)) return read(false);
+    throw e;
+  })).map(r => r.results);
+  const presentable = options.map(({ suggested, ...home }) => home);
+  const suggested = options.filter(o => o.suggested).slice(0, MAX_HOMES).map(o => o.match_id);
   const r = await reviewView(env, applicantId); // AGE-11: null while its review is off
-  return { enabled: true, max_homes: MAX_HOMES, presentable, ...(r && { review: true, conversations: r.conversations }),
+  return { enabled: true, max_homes: MAX_HOMES, presentable, ...(r && { review: true, suggested, conversations: r.conversations }),
     grants: grants.map(g => ({ ...g, ...(r && { approval: r.approvals.get(g.id) ?? null }),
       options: homes.filter(h => h.grant_id === g.id)
         .map(({ grant_id, ...h }) => (r ? { ...h, receipt: r.receipts.get(`${g.id}:${h.match_id}`) ?? null } : h)) })) };

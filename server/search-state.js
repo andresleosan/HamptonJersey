@@ -6,6 +6,8 @@
 import { now } from "./http.js";
 import { activeSql, isActive } from "./applicants.js";
 import * as engine from "./match-store.js";
+import { unavailabilityReady } from "./property-facts.js";
+import { archiveRefreshReady } from "./matching.js";
 
 export const searchStateEnabled = env => env?.EST01_SEARCH_STATE_READY === "1";
 const APPLICABLE = activeSql("a"); // every active search: commercial ones are matched too (BUS-12)
@@ -48,6 +50,30 @@ export const firstSearch = async (env, applicantId, actor) => {
   await queueFirstSearch(env, applicantId);
   return recomputeForApplicant(env, applicantId, actor);
 };
+
+// The website starts matching in waitUntil. If it was interrupted before the first write, or a later
+// recompute failed, the clock catches up without changing any review. Two searches per tick, with a
+// five-minute grace period and at most three retries per search per day. The event claims the attempt
+// in one statement, including across overlapping ticks. EST-01 records the result as for a normal save.
+const RECOVER = `FROM applicants a LEFT JOIN applicant_search_runs r ON r.applicant_id=a.id
+  WHERE ${APPLICABLE} AND COALESCE(r.last_attempt_at,a.created_at)<=?1
+    AND ((r.last_attempt_at IS NULL AND (r.applicant_id IS NOT NULL OR a.source='web'))
+      OR r.last_success_at<r.last_attempt_at OR (r.last_attempt_at IS NOT NULL AND r.last_success_at IS NULL)
+      OR r.last_failure_at>=r.last_success_at OR r.market_state='failed')
+    AND NOT EXISTS (SELECT 1 FROM events e WHERE e.entity_type='applicant' AND e.entity_id=CAST(a.id AS TEXT)
+      AND e.type='applicant.search_retried' AND e.at>=?2 GROUP BY e.entity_id HAVING COUNT(*)>=3 OR MAX(e.at)>?1)`;
+export async function retrySearchPass(env, ts) {
+  if (!searchStateEnabled(env) || !engine.marketMatchingEnabled(env) || !unavailabilityReady(env) || !archiveRefreshReady(env)) return;
+  const ago = minutes => new Date(Date.parse(ts) - minutes * 60000).toISOString();
+  const bounds = [ago(5), ago(1440)];
+  const rows = await read(env, `SELECT a.id ${RECOVER} ORDER BY COALESCE(r.last_attempt_at,a.created_at),a.id LIMIT 2`, ...bounds);
+  for (const { id } of rows ?? []) {
+    const claim = await env.DB.prepare(`INSERT INTO events(at,actor,entity_type,entity_id,type,data)
+      SELECT ?3,'system','applicant',CAST(a.id AS TEXT),'applicant.search_retried','{}' ${RECOVER} AND a.id=?4`)
+      .bind(...bounds, ts, id).run();
+    if (claim.meta.changes) await engine.afterSave(recomputeForApplicant, env, id, "system");
+  }
+}
 
 // What the panel shows. run: the applicant's row, or none for a search older than this record.
 export function searchRunState(run, nowIso) {

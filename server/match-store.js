@@ -20,8 +20,7 @@ export const COMMERCIAL_SQL = candidates('commercial', "'sale','rent','business'
 const commercial = a => a.search_category === 'commercial';
 // EST-15: a listing whose confirmation in force says not available is not offered either, for the operation it
 // covers. Nothing here lifts that: only a person's newer confirmation does, and its recompute proposes it again.
-// ponytail: a recompute already reading when the confirmation lands can still store its Found; the listing's own
-// recompute right after the confirmation, or the search's next one, removes it. Guard the INSERT if that ever shows.
+// Confirmations do not advance listing_match_inputs. Recheck them in the event count and Found insert too.
 const candidatesFor = (env, a) => (commercial(a) ? COMMERCIAL_SQL : CANDIDATES_SQL) + notConfirmedUnavailable(env);
 export const operationFor = a => (commercial(a) && a.search_operation === 'transfer' ? 'business' : LISTING_OPERATION[a.operation]);
 
@@ -176,7 +175,8 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
   const search = `EXISTS (SELECT 1 FROM applicants a WHERE a.id = ? AND a.updated_at = ?
     AND a.match_inputs_revision = ? AND ${activeSql("a")})`;
   const guarded = (sql, ...args) => env.DB.prepare(sql).bind(...args,a.id,a.updated_at,a.match_inputs_revision);
-  const validListing = `EXISTS (SELECT 1 FROM listings WHERE id = ? AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) = ?)`;
+  const validListing = inserting => `EXISTS (SELECT 1 FROM listings WHERE id = ? AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) = ?
+    ${inserting ? notConfirmedUnavailable(env) : ""})`;
   const stmts=[];
   const requireOne=()=>env.DB.prepare('UPDATE applicants SET updated_at=NULL WHERE id=? AND changes()<>1').bind(a.id);
   const matchWrite=statement=>{stmts.push(statement);if(requireEffects)stmts.push(requireOne());};
@@ -186,7 +186,8 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
     // Count absent pairs in SQL, before inserting them. A second serialized transaction sees zero, even when
     // both callers evaluated the same absent pairs. Triggers preserve changes() for the immediately following notice.
     const missing=`(SELECT COUNT(*) FROM json_each(?) r JOIN listings l ON l.id=json_extract(r.value,'$.listing_id')
-      AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=l.id),0)=json_extract(r.value,'$.version') WHERE NOT EXISTS
+      AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=l.id),0)=json_extract(r.value,'$.version')
+      ${notConfirmedUnavailable(env, "l.id", "l.operation")} WHERE NOT EXISTS
       (SELECT 1 FROM matches WHERE applicant_id=? AND listing_id=l.id))`;
     const payload=JSON.stringify(fresh.map(r=>({listing_id:r.listing_id,version:r.version})));
     newEventIndex=stmts.length;
@@ -203,7 +204,7 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
   for(const r of results) {
     const m=stored.get(r.listing_id);
     if(m?.status==='rejected')continue;
-    const guard=`${validListing} AND ${search}`;
+    const guard=`${validListing(!m && r.passing)} AND ${search}`;
     const args=[r.listing_id,r.version];
     if(m?.status==='shortlisted'||(m&&r.passing)) {
       if(m.score!==r.score||m.checks!==r.checks||m.requirements_rank!==r.requirements_rank||m.area_preference_rank!==r.area_preference_rank)
@@ -213,7 +214,8 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
       matchWrite(guarded(`DELETE FROM matches WHERE id=? AND status='found' AND ${guard}`,m.id,...args));
     } else if(r.passing) {
       matchWrite(guarded(`INSERT INTO matches(applicant_id,listing_id,score,checks,requirements_rank,area_preference_rank,status,created_at,updated_at)
-        SELECT ?,?,?,?,?,?,'found',?,? WHERE ${guard} ON CONFLICT(applicant_id,listing_id) DO NOTHING`,
+        SELECT ?,?,?,?,?,?,'found',?,? WHERE ${guard}
+        ON CONFLICT(applicant_id,listing_id) DO NOTHING`,
         a.id,r.listing_id,r.score,r.checks,r.requirements_rank,r.area_preference_rank,ts,ts,...args));
     }
   }

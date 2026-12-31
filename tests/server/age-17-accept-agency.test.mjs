@@ -285,7 +285,7 @@ test("an available confirmation older than 14 days does not count: the agency is
   assert.deepEqual(history(env, a), [["enquiry_sent", ADMIN]]);
 });
 
-test("a confirmation already in force says not available: nothing is asked and a task says why", async t => {
+test("a confirmation already in force says not available: refuse the stale Accept before any enquiry or email", async t => {
   const env = world();
   clock(t);
   home(env); await agency(env);
@@ -293,9 +293,12 @@ test("a confirmation already in force says not available: nothing is asked and a
   // In force before the Accept, written without its propagation, which would take the match away.
   run(env, `INSERT INTO availability_confirmations (listing_id, operation, status, confirmed_at, source, channel, evidence_ref, recorded_by, recorded_at, reason)
     VALUES (?, NULL, 'unavailable', ?, 'owner', 'phone', 'Call note FIXTURE', ?, ?, 'let')`, HOME, iso(Date.now() - 3600e3), ADMIN, iso(Date.now() - 3600e3));
-  await accept(env, a);
+  const id = row(env, "SELECT id FROM matches WHERE applicant_id = ?", a).id;
+  const result = await req(env, "PUT", `/admin/matches/${id}`, { status: "shortlisted", from: "found" });
+  assert.equal(result.status, 409);
   assert.deepEqual([enquiries(env).length, outbound(env, "enquiry").length, links(env).length], [0, 0, 0]);
-  assert.match(tasks(env)[0].task_reason, /confirmed as not available/);
+  assert.equal(row(env, "SELECT status FROM matches WHERE id = ?", id).status, "found");
+  assert.equal(tasks(env).length, 0);
 });
 
 test("with AGE-16's switch on too, a home on the website is only its email and one that is not is only this feature's", async t => {

@@ -363,3 +363,58 @@ test("an answer is written only while the home is still presentable, checked ins
   assert.deepEqual(rows(env, "SELECT choice FROM presentation_options"), [{ choice: null }]);
   assert.equal(rows(env, "SELECT COUNT(*) AS n FROM events WHERE type = 'applicant.presentation_answered'")[0].n, 0);
 });
+
+test("a search gets one private proposal to review, with available fresh photos and no duplicate or automatic link", async () => {
+  const { pendingPresentationSearches } = await import("../../server/presentation-access.js");
+  const { env, a } = await world();
+  const panel = async () => ok(await req(env, "GET", `/admin/applicants/${a}/presentations`));
+  const pending = () => pendingPresentationSearches(env);
+  const fresh = new Date(Date.now() - 3600000).toISOString();
+  await confirm(env, HOME, "available", fresh);
+  const before = await panel();
+  assert.deepEqual(before.suggested, [matchOf(env, a, HOME)], "the older confirmation is left for a person to recheck");
+  const head = env.MEDIA.head;
+  env.MEDIA.head = () => { throw new Error("no storage reads to count pending reviews"); };
+  assert.deepEqual(await pending(), [a]);
+  env.MEDIA.head = head;
+  for (const stage of ["paused", "agreed", "offer", "lost", "completed"]) {
+    run(env, "UPDATE applicants SET stage=? WHERE id=?", stage, a);
+    assert.deepEqual(await pending(), [], stage);
+    assert.deepEqual((await panel()).suggested, [], stage);
+  }
+  run(env, "UPDATE applicants SET stage='searching' WHERE id=?", a);
+  assert.deepEqual(before.grants, []);
+  assert.equal(rows(env, "SELECT id FROM presentation_grants").length, 0);
+  const g = await link(env, a);
+  assert.deepEqual((await panel()).suggested, [], "a dormant selection must not be suggested a second time");
+  assert.deepEqual(await pending(), [a]);
+  assert.equal((await send(env, g.id)).status, 409);
+  await approved(env, g.id);
+  assert.deepEqual(await pending(), []);
+  ok(await send(env, g.id));
+  assert.deepEqual(await pending(), []);
+  assert.deepEqual((await panel()).suggested, []);
+  await confirm(env, OTHER, "available", fresh);
+  assert.deepEqual((await panel()).suggested, [matchOf(env, a, OTHER)]);
+  assert.deepEqual(await pending(), [a]);
+  assert.equal(rows(env, "SELECT ref FROM outbound").length, 0);
+  run(env, "UPDATE matches SET client_email_ref='new' WHERE listing_id=?", OTHER);
+  assert.deepEqual(await pending(), []);
+  run(env, "UPDATE matches SET client_email_ref=NULL WHERE listing_id=?", OTHER);
+  const q = rows(env, "SELECT id FROM property_capture_assets WHERE media_id='Q1' ORDER BY id DESC")[0].id;
+  ok(await req(env, "POST", "/admin/photo-permissions", { asset_id: q, version: 1, status: "revoked" }));
+  assert.deepEqual(await pending(), []);
+  assert.deepEqual((await panel()).suggested, []);
+});
+
+test("private proposal discovery is off without human review and tolerates missing migrations", async () => {
+  const { pendingPresentationSearches } = await import("../../server/presentation-access.js");
+  for (const through of [63, 86, 115]) {
+    const env = Object.assign(makeEnv({ through }), { EST16_AVAILABILITY_READY: "1", SPR03_CAPTURE_READY: "1",
+      AGE10_PHOTOS_READY: "1", AGE12_PRESENTATIONS_READY: "1", AGE11_REVIEW_READY: "1" });
+    assert.deepEqual(await pendingPresentationSearches(env), []);
+  }
+  const { env, a } = await world({ review: false });
+  await link(env, a);
+  assert.deepEqual(await pendingPresentationSearches(env), []);
+});

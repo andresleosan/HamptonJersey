@@ -6,7 +6,7 @@ import { json, fail, readJson, now } from "../http.js";
 import { listingEventStatements, derivedListingFields } from "../listing-events.js";
 import { activeSql, isActive, REJECT_REASONS } from "../applicants.js";
 import { extractFeatures } from "../listing-features.js";
-import { afterSave, closeMatchedNoticeIfEmpty } from "../match-store.js";
+import { afterSave, closeMatchedNoticeIfEmpty, CANDIDATES_SQL, COMMERCIAL_SQL } from "../match-store.js";
 import { recomputeForApplicant } from "../search-state.js"; // EST-01: the same recompute, its run recorded
 import { COVER_ID, HAS_PUBLIC_PHOTO } from "./listings.js";
 import { candidateState, unknownMusts } from "../candidate-state.js";
@@ -101,9 +101,12 @@ export async function matchCards(env, rows) {
 
 // BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
 // that fails a must-have (2) or is outside the search (3) is not served; it stays in the search's Matches tab.
-const REVIEWABLE = m => `${m}.status = 'found' AND ${m}.requirements_rank < 2`;
+// A withdrawal may predate its recompute. Apply the matcher's offer rules to Review and to the Accept write itself.
+const stillCandidate = (env, m) => `EXISTS (SELECT 1 FROM listings WHERE id=${m}.listing_id AND
+  ((${CANDIDATES_SQL}) OR (${COMMERCIAL_SQL}))${notConfirmedUnavailable(env)})`;
+const REVIEWABLE = (env, m) => `${m}.status = 'found' AND ${m}.requirements_rank < 2 AND ${stillCandidate(env, m)}`;
 // The review queue: those matches of active searches (spec §5), from matches m JOIN applicants a.
-const QUEUED = `${REVIEWABLE("m")} AND ${activeSql("a")}`;
+const QUEUED = env => `${REVIEWABLE(env, "m")} AND ${activeSql("a")}`;
 // BUS-15 (M04): the only matches an enquiry (AGE-03) may start from. Shortlisted is not enough: the reviewer's own
 // match.reviewed event must cover the search and the property as they are now, so a material change after the
 // review, or a status nobody decided, approves nothing. From matches m JOIN applicants a.
@@ -124,7 +127,7 @@ export const ENQUIRY_GATES = { general: `${APPROVED} AND ${STILL_OFFERED}`, clar
     const row = await env.DB.prepare(`${MATCHES_SQL} WHERE m.id = ?`).bind(id).first();
     return row ? (await matchCards(env, [row]))[0] : null;
   } };
-const QUEUE_COUNT_SQL = `SELECT COUNT(*) AS n FROM matches m JOIN applicants a ON a.id = m.applicant_id WHERE ${QUEUED}`;
+const QUEUE_COUNT_SQL = env => `SELECT COUNT(*) AS n FROM matches m JOIN applicants a ON a.id = m.applicant_id WHERE ${QUEUED(env)}`;
 // The search shown next to the match, its JSON lists as lists; from applicants a JOIN contacts c.
 const LISTS = ["requirement_priorities", "household_children_ages", "property_types", "outdoor", "pets", "parishes_wanted", "parishes_excluded"];
 const APPLICANT = object("a", ["id", "operation", "stage", "search_state", "budget_min", "budget_max", "budget_stretch", "bedrooms_min",
@@ -137,12 +140,12 @@ const QUEUE_ROW = `SELECT ${CARD}, ${APPLICANT} AS applicant FROM matches m JOIN
 export const MATCH_ORDER = "ORDER BY m.requirements_rank ASC, m.score DESC, m.area_preference_rank ASC, m.listing_id COLLATE BINARY ASC, m.id ASC";
 const BEST = `${MATCH_ORDER} LIMIT 1`;
 // The rest of that match's search. Bind: the match, twice.
-const SAME_SEARCH = `${QUEUE_ROW} WHERE ${QUEUED} AND m.applicant_id = (SELECT applicant_id FROM matches WHERE id = ?)
+const SAME_SEARCH = env => `${QUEUE_ROW} WHERE ${QUEUED(env)} AND m.applicant_id = (SELECT applicant_id FROM matches WHERE id = ?)
   AND (m.requirements_rank, -m.score, m.area_preference_rank, m.listing_id COLLATE BINARY, m.id) > (SELECT requirements_rank, -score, area_preference_rank, listing_id COLLATE BINARY, id FROM matches WHERE id = ?) ${BEST}`;
 // The best match of the next search with any to review, walking the active searches oldest first (applicants_queue) from
 // that match's search; from the first one when the match is 0 or no longer exists. Bind: the match.
-const NEXT_SEARCH = `${QUEUE_ROW} WHERE ${REVIEWABLE("m")} AND m.applicant_id = (SELECT q.id FROM applicants q
-  WHERE ${activeSql("q")} AND EXISTS (SELECT 1 FROM matches f WHERE ${REVIEWABLE("f")} AND f.applicant_id = q.id)
+const NEXT_SEARCH = env => `${QUEUE_ROW} WHERE ${REVIEWABLE(env, "m")} AND m.applicant_id = (SELECT q.id FROM applicants q
+  WHERE ${activeSql("q")} AND EXISTS (SELECT 1 FROM matches f WHERE ${REVIEWABLE(env, "f")} AND f.applicant_id = q.id)
   AND (q.created_at, q.id) > (SELECT COALESCE(MAX(pa.created_at), ''), COALESCE(MAX(pa.id), 0)
     FROM matches pm JOIN applicants pa ON pa.id = pm.applicant_id WHERE pm.id = ?)
   ORDER BY q.created_at, q.id LIMIT 1) ${BEST}`;
@@ -186,7 +189,7 @@ async function review({ request, env, admin, params: [id] }) {
   const agency = (status === "shortlisted" ? agencyEnquiryReady(env) || clientLinkReady(env) : from === "shortlisted" && clientLinkReady(env))
     ? await import("../accept-agency.js") : null;
   const listingGuard = status === "shortlisted"
-    ? "AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=matches.listing_id),0) = ?" : "";
+    ? `AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=matches.listing_id),0) = ? AND ${stillCandidate(env, "matches")}` : "";
   // AGE-19: an Undo landing just after a deal is recorded fails the batch too, not only the check above.
   const dealGuard = from === "shortlisted" && await callOn(env)
     ? `AND NOT (matches.call_status = 'deal_agreed' AND ${liveDeal(env, "matches")})` : "";
@@ -222,7 +225,8 @@ async function review({ request, env, admin, params: [id] }) {
     if (dealGuard && await undoBlocked(env, m.id)) fail(409, DEAL_LIVE);
     if (!a || !isActive(a) || a.updated_at !== m.applicant_updated_at || a.matches_revision !== revision) fail(409, "The search changed. Reload to see it.");
     if (status === "shortlisted") {
-      const listing = await env.DB.prepare("SELECT COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) AS version FROM listings WHERE id=?").bind(m.listing_id).first();
+      const listing = await env.DB.prepare(`SELECT COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=m.listing_id),0) AS version
+        FROM matches m WHERE m.id=? AND ${stillCandidate(env, "m")}`).bind(m.id).first();
       if (!listing || listing.version !== m.listing_revision) fail(409, "The property changed. Reload to see the current matches.");
     }
     throw e;
@@ -290,9 +294,9 @@ async function next({ request, env }) {
   if (version != null && (p == null || !/^\d{1,15}$/.test(version) || !Number.isSafeInteger(Number(version)))) fail(400, "Invalid match revision");
   const after = p == null ? 0 : Number(p);
   const data = (await env.DB.batch([
-    env.DB.prepare(SAME_SEARCH).bind(after, after),
-    env.DB.prepare(NEXT_SEARCH).bind(after),
-    ...(p == null ? [env.DB.prepare(QUEUE_COUNT_SQL)] : []),
+    env.DB.prepare(SAME_SEARCH(env)).bind(after, after),
+    env.DB.prepare(NEXT_SEARCH(env)).bind(after),
+    ...(p == null ? [env.DB.prepare(QUEUE_COUNT_SQL(env))] : []),
     ...(version != null ? [env.DB.prepare("SELECT a.matches_revision FROM matches m JOIN applicants a ON a.id=m.applicant_id WHERE m.id=?").bind(after)] : []),
   ])).map(r => r.results);
   const [[same], [first]] = data, count = p == null ? data[2] : null;
@@ -300,7 +304,7 @@ async function next({ request, env }) {
     fail(409, "Matches changed. Start the review again.");
   const row = same ?? first;
   let remaining = count?.[0].n;
-  if (!row && remaining === undefined) remaining = (await env.DB.prepare(QUEUE_COUNT_SQL).first()).n;
+  if (!row && remaining === undefined) remaining = (await env.DB.prepare(QUEUE_COUNT_SQL(env)).first()).n;
   if (!row) return json({ match: null, remaining, ...acceptEmailNote(env), ...acceptAgencyNote(env) }); // AGE-16, AGE-17: also with nothing to review
   const { listing, applicant, ...match } = (await matchCards(env, [row]))[0];
   return json({ match, applicant: JSON.parse(applicant), listing, remaining, ...acceptEmailNote(env), ...acceptAgencyNote(env) });
