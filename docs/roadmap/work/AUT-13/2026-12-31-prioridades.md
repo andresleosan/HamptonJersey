@@ -1,0 +1,20 @@
+# Prioridades, avisos y propuestas privadas
+
+El equipo empieza en **Priorities and follow-ups**. Cada fila abre el aviso de origen, la búsqueda o la presentación de esa búsqueda. La sesión del panel determina el acceso. Al entrar desde Telegram se conserva la ruta durante el inicio de sesión.
+
+## Recorrido y controles
+
+1. El alta usa el enlace existente entre contacto y búsqueda. Una repetición se compara con la operación y categoría activas. Si cambian o los identificadores señalan a dos personas, el equipo decide antes de crear otra búsqueda o actualizar datos.
+2. Al guardar requisitos o un inmueble, el motor recalcula coincidencias en ambos sentidos. Una retirada o un cambio incompatible impide aceptar una sugerencia antigua. El trabajo periódico recupera hasta dos búsquedas interrumpidas por pasada, con un máximo de tres intentos por búsqueda en 24 horas.
+3. La consulta de Work activa la clasificación en Hampton aproximadamente cada cinco minutos. Las tareas urgentes y vencidas aparecen primero. La aplicación registra referencias, códigos y revisiones en el historial. Una consulta repetida no duplica actuaciones. Las gestiones de alquiler tienen su propia lista.
+4. Tras más de 14 días sin contacto, el equipo ve las búsquedas agrupadas por contacto. Solo se propone un texto de seguimiento si la fase y los controles de comunicación lo permiten. Una oposición, una pausa de comunicaciones o una revisión de privacidad o conservación retienen el borrador. El texto se prepara en el panel con plantillas. La respuesta a Work no incluye clientes.
+5. Las sugerencias privadas parten de coincidencias ya seleccionadas por una persona. Exigen confirmación de disponibilidad de los últimos 14 días y fotos autorizadas. Se excluyen opciones ya presentadas o en trámite. Al abrir la cola se comprueban hasta diez selecciones aprobadas sin enviar. Las demás quedan para comprobación en su ficha.
+6. Crear una selección guarda un borrador. La primera aprobación humana entrega el enlace una sola vez. Un cambio de contenido obliga a revisarlo de nuevo. El equipo lo envía y registra el envío real. Una consulta del panel, de Work o del resumen nunca envía, aprueba ni resuelve nada.
+7. El cierre automático sigue en la operación de origen que puede demostrar la resolución. La revisión pendiente se conserva si faltan pruebas. El contador de propuestas es por búsqueda y se distingue de la marca manual **Ready for the team**.
+
+## Verificación y recuperación
+
+- Pruebas con base local y datos ficticios en `tests/server/hampton-triage.test.mjs`, `search-recovery.test.mjs`, `notifications.test.mjs`, `hermes.test.mjs` y `private-presentations.test.mjs`.
+- Navegador aislado a 1280 y 390 píxeles con `telegram-links`, `notification-tasks`, `sap09-quick-actions` y `age11-presentation-review`. El avisador se comprueba aparte con Telegram simulado.
+- Para comprobar en servicio, leer la última pasada en el panel y contrastar la siguiente con la anterior. Comprobar los enlaces del próximo resumen ordinario sin provocar mensajes.
+- Para pausar la clasificación, publicar con `HERMES_TRIAGE_READY` a `"0"`. Las rutas de lectura siguen disponibles. Para revertir todo el lote, recuperar primero el avisador anterior sin retroceder su cursor y revertir los commits en orden inverso. Conservar las aprobaciones y los eventos.

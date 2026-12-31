@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+31-dic-2026 · **AUT-13, AUT-14, AUT-18 y AGE-12.** El equipo abre el aviso concreto desde Telegram, compara altas repetidas y revisa seguimientos y selecciones privadas. La primera aprobación entrega el enlace. Se conservan los cierres pendientes de prueba real. 181/229 → 181/229. [Recorrido](work/AUT-13/2026-12-31-prioridades.md).
+
 20-dic-2026 · **BUS-09: el lector del mercado pasó el piloto y la retirada automática está encendida.** Hermes encontró al menos el 95 % de las casas de cada agencia del piloto dos noches seguidas (19 y 20-dic) y no inventó ninguna. Desde hoy, una casa del mercado que falta en dos lecturas completas deja de proponerse a las búsquedas; no se borra, y vuelve si reaparece. La tarea se cierra cuando se compruebe la comparación del 21-dic. Progreso: sigue en 181 de 229.
 
 19-dic-2026 · **AGE-21 hecha (petición de Luis):** en Clients › Shortlisted y en la tarjeta de Matches, una casa de Hampton muestra a su dueño marcado «(owner)», con sus teléfonos para pulsar y su correo, y el siguiente paso dice «ask the owner». Si no hay dueño, la fila lo dice y «Add the owner» abre el alta en Advertisers ya enlazada a la casa: solo hay que escribir el nombre, el teléfono y el correo. El dueño se guarda donde las ofertas ya buscaban al vendedor. Registrarlo no cambia las reglas de visitas de la casa, y la app nunca le escribe sola: queda una tarea para llamarle. 180 de 228 → 181 de 229.
