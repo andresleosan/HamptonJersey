@@ -1,3 +1,4 @@
+import { photoSql } from '../stored-photo.js';
 import { ECONOMICS_GUARD_SQL, ECONOMICS_GUARD_ARGS, hasEconomicInput, structuredEconomicsReady,
   parseEconomicJson, checkEconomicCurrencyReview } from '../listing-economics.js';
 import { isValidInteriorArea } from '../listing-price-area.js';
@@ -31,9 +32,17 @@ import { unusedFiles } from './media.js';
 import { listingCsvBatch } from '../listing-csv-batch.js';
 
 export const ID = "(HE-[A-Z]\\d{3,})";
-// The cover of listing l: the one chosen, else its first stored photo (served at /media/<id>?thumb).
-export const COVER_ID = `COALESCE(l.cover_media_id, (SELECT cm.id FROM media cm WHERE cm.listing_id = l.id
-  AND cm.kind = 'photo' AND cm.r2_key IS NOT NULL ORDER BY cm.position LIMIT 1))`;
+// Only an image on this listing can be its cover. Keep the same fallback order as the editor.
+const candidate = `SELECT cm.id FROM media cm WHERE cm.listing_id = l.id AND ${photoSql('cm')}`;
+export const COVER_ID = `COALESCE((${candidate} AND cm.id = l.cover_media_id),
+  (${candidate} ORDER BY cm.position, cm.id LIMIT 1))`;
+
+// Only used after a cover fails to decode. No need to load the full listing or its matches.
+async function photoIds({ env, params: [id] }) {
+  const { results } = await env.DB.prepare(`SELECT m.id FROM media m WHERE m.listing_id = ? AND ${photoSql('m')}
+    ORDER BY m.position, m.id`).bind(id).all();
+  return json({ ids: results.map(r => r.id) });
+}
 // Whether listing l has a photo the website shows (without one, a published listing is not on the website).
 export const HAS_PUBLIC_PHOTO = `EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND m.kind = 'photo' AND m.public = 1
     AND m.origin <> 'external' AND m.r2_key IS NOT NULL AND m.r2_key <> '')`;
@@ -607,6 +616,7 @@ export default [
       expected_revision:body?.expected_revision,reason_code:body?.reason_code,note:body?.note,operation_id:body?.operation_id},admin));
   }, true],
   ["GET", new RegExp(`^/admin/listings/${ID}$`), detail, true],
+  ["GET", new RegExp(`^/admin/listings/${ID}/photo-ids$`), photoIds, true],
   ["GET", new RegExp(`^/admin/listings/${ID}/offers$`), offers, true],
   ["PUT", new RegExp(`^/admin/listings/${ID}$`), update, true],
   ['POST',new RegExp(`^/admin/listings/${ID}/review$`),async ({request,env,admin,params:[id]})=>{

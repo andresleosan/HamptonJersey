@@ -3,6 +3,7 @@
 // read, reports what each page says, proposes a housing category, brings the web photos the listing lacks, and can pause. It
 // never publishes, accepts or rejects a match, sends, deletes, resumes or writes a housing category, and it never receives
 // anything of an applicant: the cross with the searches is the app's (server/archive-refresh.js).
+import { photoPairSql } from '../stored-photo.js';
 import { json, fail, readJson, now } from '../http.js';
 import { listingBatch, listingClock } from '../listing-events.js';
 import { afterSave, recomputeForListing } from '../match-store.js';
@@ -30,7 +31,7 @@ const bareSql = x => `CASE WHEN lower(${x}) LIKE 'www.%' THEN substr(lower(${x})
 const REVIEWED_HOSTS = `SELECT ${bareSql('h.value')} FROM market_sources s, json_each(s.allowed_hosts) h WHERE s.access_status = 'allowed'
   AND s.method = 'http' AND s.reviewed_at <= ?2 AND s.review_due_at > ?2`;
 const NEXT = `l.id AS listing_id, l.title, l.location, l.road_name, l.parish, l.operation,
-  NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND m.kind = 'photo') AS photos_missing`;
+  NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND ${photoPairSql('m')}) AS photos_missing`;
 const GROUPS = [
   // 1. Queued for a search that is still active, archived as it was queued, and never checked or reactivated, oldest queue first;
   // a page that could not be read comes back after 20 hours. The URL and host were kept when it was queued.
@@ -48,7 +49,7 @@ const GROUPS = [
   ['photos', `SELECT ${NEXT}, c.url FROM bus28_checks c JOIN listings l ON l.id = c.listing_id
     WHERE c.reactivated_at IS NOT NULL AND l.archived_at IS NULL AND c.checked_at > ?1 AND ?2 IS NOT NULL
       AND (c.photos_served_at IS NULL OR c.photos_served_at <= ?1)
-      AND NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND m.kind = 'photo') ORDER BY c.checked_at, l.id`],
+      AND NOT EXISTS (SELECT 1 FROM media m WHERE m.listing_id = l.id AND ${photoPairSql('m')}) ORDER BY c.checked_at, l.id`],
 ];
 
 async function next({ env }) {
@@ -60,6 +61,23 @@ async function next({ env }) {
       const { results } = await env.DB.prepare(`${sql} LIMIT ${PAGE} OFFSET ${page * PAGE}`).bind(cutoff, ts).all();
       for (const r of results) if (items.length < ITEMS && urlAllowed(r.url, channels)) items.push({ ...r, photos_missing: !!r.photos_missing, due });
       if (results.length < PAGE) break;
+    }
+  }
+  // Probe only items being handed out. Never scan R2 for the archive, or treat a storage outage as absence.
+  const candidates = items.filter(i => !i.photos_missing);
+  if (candidates.length) {
+    const { results } = await env.DB.prepare(`SELECT m.listing_id, m.r2_key, m.thumb_key FROM media m
+      WHERE m.listing_id IN (SELECT value FROM json_each(?)) AND ${photoPairSql('m')} ORDER BY m.position,m.id`)
+      .bind(JSON.stringify(candidates.map(i => i.listing_id))).all();
+    for (const item of candidates) {
+      item.photos_missing = true;
+      for (const row of results) {
+        if (row.listing_id !== item.listing_id) continue;
+        if ((await env.MEDIA.head(row.r2_key))?.size && (await env.MEDIA.head(row.thumb_key))?.size) {
+          item.photos_missing = false;
+          break;
+        }
+      }
     }
   }
   const served = items.filter(i => i.due === 'photos').map(i => i.listing_id);
@@ -207,10 +225,26 @@ async function photos({ request, env, params: [id] }) {
   const image = inspectUploadImage(buf), thumbnail = inspectUploadImage(tbuf, { thumbnail: true });
   const sha = hex(await crypto.subtle.digest('SHA-256', buf)), key = `external/bus28/${id}/${sha}.${image.extension}`;
   const tkey = `thumbs/external/bus28/${id}/${sha}.${thumbnail.extension}`;
-  const existing = () => env.DB.prepare('SELECT id FROM media WHERE listing_id = ? AND r2_key = ?').bind(id, key).first();
+  const existing = () => env.DB.prepare('SELECT id, thumb_key, created_by FROM media WHERE listing_id = ? AND r2_key = ?').bind(id, key).first();
   // The same photo again is the same file: answered with the row it already has.
   const same = await existing();
-  if (same) return json({ media_id: same.id, duplicate: true });
+  if (same) {
+    // Repair only our own deterministic pair. A retry cannot replace another editor's file.
+    const blank = !(same.thumb_key ?? '').trim();
+    if (same.created_by !== BY || (!blank && same.thumb_key !== tkey)) fail(409, 'Review the existing media');
+    for (const [k, body, type] of [[key, buf, image.contentType], [tkey, tbuf, thumbnail.contentType]]) {
+      const head = await env.MEDIA.head(k);
+      if (!head) await env.MEDIA.put(k, body, { httpMetadata: { contentType: type }, onlyIf: { etagDoesNotMatch: '*' } });
+      const saved = head ?? await env.MEDIA.head(k);
+      if (!saved?.size || (k === key && saved.size !== file.size)) fail(409, 'Check the stored image');
+    }
+    if (blank) {
+      const repaired = await env.DB.prepare(`UPDATE media SET thumb_key = ? WHERE id = ? AND listing_id = ?
+        AND r2_key = ? AND created_by = ? AND thumb_key IS ?`).bind(tkey, same.id, id, key, BY, same.thumb_key).run();
+      if (!repaired.meta.changes && (await existing())?.thumb_key !== tkey) fail(409, 'Media changed');
+    }
+    return json({ media_id: same.id, duplicate: true });
+  }
   const mid = 'U' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
   await env.MEDIA.put(key, buf, { httpMetadata: { contentType: image.contentType } });
   await env.MEDIA.put(tkey, tbuf, { httpMetadata: { contentType: thumbnail.contentType } });
@@ -225,7 +259,9 @@ async function photos({ request, env, params: [id] }) {
       .bind(mid, id, key, tkey, id, image.contentType, image.width, image.height, file.size, source.trim(), from.host, RIGHTS, now(), BY,
         id, key, id, BY).run();
   } catch (e) {
-    await env.MEDIA.delete([key, tkey]); // no orphan files when the row cannot be written
+    // D1 can have committed before a lost response. Never delete objects another retry may already reference.
+    const committed = await existing();
+    if (committed) return json({ media_id: committed.id, duplicate: true });
     throw e;
   }
   if (made.meta.changes) return json({ media_id: mid, duplicate: false }, 201);

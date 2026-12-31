@@ -1,3 +1,5 @@
+import StaffPhoto from "./StaffPhoto.jsx";
+import { hasMediaFile } from "../../shared/stored-media.js";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
 import { adminMediaUrl } from "./admin-media-url.js";
@@ -16,7 +18,7 @@ export default function MediaManager({ listingId, media, coverId, updatedAt, onC
   const [qualityWarnings, setQualityWarnings] = useState([]);
   const mounted = useRef(false);
   useEffect(() => { mounted.current = true; return () => { mounted.current = false; }; }, []);
-  const visual = items.filter(m => m.r2_key), links = items.filter(m => !m.r2_key);
+  const visual = items.filter(hasMediaFile), links = items.filter(m => !hasMediaFile(m));
   const latest = useRef(); latest.current = { saved, coverId, listingId }; // read after awaits, so uploads/deletes never use stale lists
   useEffect(() => { setQualityWarnings([]); setBusy(false); }, [listingId]);
   const dirty = JSON.stringify(items.map(pick)) !== JSON.stringify(saved.map(pick)) || cover !== coverId;
@@ -90,7 +92,7 @@ export default function MediaManager({ listingId, media, coverId, updatedAt, onC
       <div className="ph">
         {m.content_type === "application/pdf"
           ? <a className="doc" href={adminMediaUrl(m.id)} download>Download PDF</a>
-          : <img src={adminMediaUrl(m.id, { thumb: true })} alt={m.label || ""} loading="lazy" />}
+          : <StaffPhoto id={m.id} alt={m.label || ""} openLabel={m.kind === "photo" ? `Open photo ${i + 1} in a new tab` : null} />}
         {m.id === cover && <span className="tag">Cover</span>}
         {m.origin === "external" && <span className="tag priv">Private reference</span>}
       </div>
@@ -111,7 +113,7 @@ export default function MediaManager({ listingId, media, coverId, updatedAt, onC
     </li>)}</ol>
 
     {links.length > 0 && <details><summary>{links.length} reference link(s), not downloaded</summary>
-      <ul>{links.map(m => <li key={m.id}><a href={safeHref(m.source_url)} target="_blank" rel="noopener noreferrer">{m.label || m.source_url}</a> · {m.provider}</li>)}</ul></details>}
+      <ul>{links.map(m => <li key={m.id}>{m.source_url?.trim() ? <a href={safeHref(m.source_url)} target="_blank" rel="noopener noreferrer">{m.label || m.source_url}</a> : "Missing source"} · {m.provider}</li>)}</ul></details>}
     <label className={`dropzone upload${over ? " over" : ""}`}
       onDragOver={e => { if (e.dataTransfer.types.includes("Files")) { e.preventDefault(); setOver(true); } }}
       onDragLeave={() => setOver(false)}

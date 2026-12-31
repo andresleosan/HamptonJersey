@@ -782,3 +782,31 @@ test('two pauses at once open one task and one event', async () => {
   assert.equal(tasks(env, 'bus28:pause%').length, 1);
   assert.equal(n(env, "SELECT COUNT(*) AS n FROM events WHERE type = 'hermes_hampton.paused'"), 1);
 });
+
+test('link-only photos stay missing in both queue branches. A retry restores storage without duplicating a row', async () => {
+  const env = world(), home = archived(env);
+  for (const [id, key] of [['L1', null], ['L2', ''], ['L3', '  '], ['L4', 'https://agency.example.test/a']])
+    seedMedia(env, { id, listing_id:home.id, origin:'external', public:0, r2_key:key, thumb_key:null });
+  search(env);
+  await cross(env);
+  assert.equal((await next(env)).items[0].photos_missing, true);
+  ok(await check(env, home.id, 'listed'));
+  assert.deepEqual((await next(env)).items.map(i => [i.due,i.photos_missing]), [['photos',true]]);
+  const upload = () => door(env, 'POST', '/listings/' + home.id + '/photos', { form:photoForm() });
+  const a = ok(await upload(), 201);
+  const m = one(env, 'SELECT * FROM media WHERE id=?', a.media_id);
+  await env.MEDIA.delete(m.thumb_key);
+  run(env, "UPDATE bus28_checks SET checked_at = ?", new Date(Date.now() - 21 * 3600e3).toISOString());
+  assert.equal((await next(env)).items[0].photos_missing, true);
+  assert.equal(ok(await upload()).media_id, a.media_id);
+  assert.ok(await env.MEDIA.head(m.thumb_key));
+  await env.MEDIA.delete(m.r2_key);
+  assert.equal(ok(await upload()).media_id, a.media_id);
+  assert.ok(await env.MEDIA.head(m.r2_key));
+  assert.equal((await next(env)).items[0].photos_missing, false);
+  run(env, "UPDATE media SET thumb_key = '   ' WHERE id=?", a.media_id);
+  assert.equal((await next(env)).items[0].photos_missing, true);
+  assert.equal(ok(await upload()).media_id, a.media_id);
+  assert.equal(one(env, "SELECT thumb_key FROM media WHERE id=?", a.media_id).thumb_key, m.thumb_key);
+  assert.equal(n(env, 'SELECT COUNT(*) AS n FROM media WHERE listing_id=?', home.id), 5);
+});

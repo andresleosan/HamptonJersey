@@ -5,7 +5,8 @@ import { CATEGORY, OPERATIONS, AVAILABILITIES, categoryOf, chooseCategory, choos
 import { derivePricePerArea, formatPricePerArea } from "../../server/listing-price-area.js";
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api.js";
-import { adminMediaUrl } from "./admin-media-url.js";
+import StaffPhoto from "./StaffPhoto.jsx";
+import { hasMediaFile, storedPhotos } from "../../shared/stored-media.js";
 import { AVAILABILITY, OPERATION, STATUS_LABEL, stateOf, fmtDate, fmtDayMonth, safeHref, show, TENURE, HOUSING, RESTRICTION } from "./format.js";
 import MediaManager from "./MediaManager.jsx";
 import ListingDocuments from "./ListingDocuments.jsx";
@@ -337,7 +338,7 @@ export default function ListingEditor({ id, onChange, guide = false }) {
     held(form[k]) && field(until, `${short} valid until`, <><input {...ctl(until)} type="date" />
       {form[until] && form[until] < jerseyToday() && <small className="warn" role="note">Expired on {fmtDayMonth(form[until])}. Ask for the current document.</small>}</>)];
   };
-  const publicPhotos = data.media.filter(m => m.public && m.kind === "photo" && m.r2_key && m.origin !== "external");
+  const publicPhotos = data.media.filter(m => m.public && m.kind === "photo" && hasMediaFile(m) && m.origin !== "external");
   const publicPhoto = publicPhotos.length > 0;
   const criteria = listingCriteria(form, matchForm.parish, data.media, l.cover_media_id);
   const completeness = listingCompleteness(criteria);
@@ -353,7 +354,8 @@ export default function ListingEditor({ id, onChange, guide = false }) {
   const fx = fieldsFor(form), home = jerseyHome(form), was = !form.tenure_type && form.tenure;
   const ftb = form.operation === "sale" || form.restriction === "first_time_buyer";
   const salesOnly = form.restriction === "first_time_buyer" && form.operation !== "sale";
-  const cover = data.media.find(m => m.id === l.cover_media_id) || data.media.find(m => m.kind === "photo" && m.r2_key);
+  const coverPhotos = storedPhotos(data.media);
+  const cover = coverPhotos.find(m => m.id === l.cover_media_id) || coverPhotos[0];
   // ADM-04: the Jersey day of the last confirmation, shown on a published listing still on the market (T12).
   const checked = l.confirmed_at && fmtDayMonth(jerseyToday(new Date(l.confirmed_at)));
   const onMarket = state === "published" && ON_MARKET.includes(l.availability) && checked;
@@ -371,7 +373,7 @@ export default function ListingEditor({ id, onChange, guide = false }) {
 
   return <div className="editor">
     <aside className="side card">
-      {cover ? <img src={adminMediaUrl(cover.id, { thumb: true })} alt="" /> : <div className="thumb big" />}
+      {cover ? <StaffPhoto id={cover.id} alternatives={coverPhotos.map(m => m.id)} /> : <div className="thumb big" />}
       <h1 id="h-editor" tabIndex={-1}>{l.title}</h1>
       <p className="meta"><span>{l.id}</span><span><span className={`badge ${state}`}>{STATUS_LABEL[state]}</span></span>
         {l.to_confirm === 1 && <span><span className="badge attention">To confirm</span></span>}</p>
@@ -666,8 +668,8 @@ export default function ListingEditor({ id, onChange, guide = false }) {
         <h3>Specification</h3>
         <Specs value={form.specs} onChange={specs => setForm(f => ({ ...f, specs }))} />
         {errors.specs && <p className="err">{errors.specs}</p>}
-        {data.media.some(m => !m.r2_key && m.source_url) && <details><summary>Reference links from the research (not publishable without permission)</summary>
-          <ul>{data.media.filter(m => !m.r2_key && m.source_url).map(m => <li key={m.id}>
+        {data.media.some(m => !hasMediaFile(m) && m.source_url) && <details><summary>Reference links from the research (not publishable without permission)</summary>
+          <ul>{data.media.filter(m => !hasMediaFile(m) && m.source_url).map(m => <li key={m.id}>
             <a href={safeHref(m.source_url)} target="_blank" rel="noopener noreferrer">{m.label || m.source_url}</a> · {m.provider}</li>)}</ul></details>}
       </section>
 

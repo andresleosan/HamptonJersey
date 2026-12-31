@@ -1,8 +1,9 @@
+import { hasMediaFile } from "../../shared/stored-media.js";
 import { fieldsFor } from "../../server/listing-category.js";
 // Recommendations reflect the current form and saved media, never publication permission.
 const PRICE = {sale_price: 'Add the asking price', rent: 'Add the rent'};
 const blank = value => String(value ?? '').trim() === '';
-const eligiblePhoto = m => m && (m.public === 1 || m.public === true) && m.kind === 'photo' && !!m.r2_key && m.origin !== 'external';
+const eligiblePhoto = m => m && (m.public === 1 || m.public === true) && m.kind === 'photo' && hasMediaFile(m) && m.origin !== 'external';
 
 export function listingCriteria(form, parish, media, coverId) {
   const criteria = [];

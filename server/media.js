@@ -1,3 +1,4 @@
+import { hasMediaFile, usableMediaKey } from '../shared/stored-media.js';
 import { isPublicMedia, publicMediaTypeAllowed, webKey } from "./visibility.js";
 import { currentAdmin } from "./auth.js";
 import { accessReady } from "./access.js";
@@ -123,10 +124,21 @@ async function serveMediaOnce(request, env, id) {
 const INLINE = /^image\/(?:jpeg|png|webp|gif|avif)$/;
 export const STAFF_IMAGE_CACHE = "private, max-age=3600";
 export async function serveStaffMedia(request, env, id) {
-  const row = await env.DB.prepare("SELECT r2_key, thumb_key, content_type FROM media WHERE id = ?").bind(id).first();
-  if (!row?.r2_key || [row.r2_key, row.thumb_key].some(key => key?.startsWith(PRIVATE_DOCS))) return notFound();
-  const obj = await env.MEDIA.get(selectedKey(row, new URL(request.url).searchParams.has("thumb")));
-  if (!obj) return notFound();
+  const row = await env.DB.prepare("SELECT r2_key, thumb_key, content_type, kind, origin FROM media WHERE id = ?").bind(id).first();
+  if (!hasMediaFile(row)) return notFound();
+  const query = new URL(request.url).searchParams;
+  const thumb = query.has("thumb") && usableMediaKey(row.thumb_key);
+  const preview = !query.has("thumb") && query.has("web") && row.kind === "photo";
+  // An archived external thumbnail can outlive its source. Never show it as a restored photo.
+  if ((thumb || preview) && row.kind === "photo" && row.origin === "external" &&
+      !(await env.MEDIA.head(row.r2_key))?.size) return notFound();
+  const preferred = thumb ? row.thumb_key : preview ? webKey(row.r2_key) : null;
+  let obj = preferred ? await env.MEDIA.get(preferred) : null;
+  if (!obj || obj.size === 0) {
+    if (obj) await cancelBody(obj.body);
+    obj = await env.MEDIA.get(row.r2_key);
+  }
+  if (!obj || obj.size === 0) return notFound();
   const headers = new Headers();
   obj.writeHttpMetadata(headers);
   if (!headers.get("content-type") && row.content_type) headers.set("content-type", row.content_type);
