@@ -27,8 +27,8 @@ const EMPTY = {
 Object.assign(EMPTY.action,{agency_reply:'No agency reply tasks need action.',message:'No message tasks need action.',compliance:'No compliance tasks need action.'});
 Object.assign(EMPTY.feed,{agency_reply:'No agency reply updates here yet.',message:'No message updates here yet.',compliance:'No compliance updates here yet.'});
 const isOpen = n => n.action_required === 1 && n.resolved_at == null;
-export default function Inbox({ paused, onCounts, me, onPending }) {
-  const [box, setBox] = useState("action"), [cat, setCat] = useState("");
+export default function Inbox({ paused, onCounts, me, onPending, notice, initialCategory = "" }) {
+  const [box, setBox] = useState("action"), [cat, setCat] = useState(initialCategory);
   const [data, setData] = useState(null), [counts, setCounts] = useState({});
   const [sel, setSel] = useState(null), [msg, setMsg] = useState(null), [loadErr, setLoadErr] = useState(null);
   const [users, setUsers] = useState([]), [usersErr, setUsersErr] = useState(null);
@@ -49,9 +49,23 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
   useEffect(() => { if (!paused) loadUsers(); }, [paused, loadUsers]);
   // Set by Done: once the list reloads, the focus goes to the selected notice (the next one), or the heading when none.
   const refocus = useRef(false);
-  useEffect(() => { if (!paused) api("/admin/missing-payments").then(d => setOwing(d.count), () => {}); }, [paused]);
+  useEffect(() => { if (!paused && !notice) api("/admin/missing-payments").then(d => setOwing(d.count), () => {}); }, [paused, notice]);
   const load = useCallback(({pin = true} = {}) => {
     const n = ++seq.current;
+    // An alert identifies one notice. It can be resolved, snoozed or outside the first 200 results.
+    // Never mount (or mark as read) the first task in a different list if this link is stale.
+    if (notice) {
+      api("/admin/notifications/counts").then(c => { if (n === seq.current) onCounts(c); }, () => {});
+      return api(`/admin/notification-tasks/${notice}`).then(detail => {
+        if (n !== seq.current) return;
+        if (detail.task?.id !== notice) throw new Error("The linked notice could not be verified.");
+        setData({ notifications: [detail.task], detail }); setLoadErr(null);
+      }).catch(e => {
+        if (n !== seq.current) return;
+        if (!current.current.dirty.task) setData(null);
+        setLoadErr(e.status === 404 ? "This notice is no longer available." : e.message);
+      });
+    }
     // On Missing payments the notices are not shown: the poll brings only the counts (the nav's included).
     if (box === "payments") return api("/admin/notifications/counts").then(c => {
       if (n === seq.current) { setCounts(c); onCounts(c); }
@@ -73,7 +87,7 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
       setData(d); setCounts(d.counts); onCounts(d.counts); setLoadErr(selectionError?`Could not refresh the selected task: ${selectionError}`:null);
       setSel(id => (d.notifications.some(x => x.id === id) ? id : d.notifications[0]?.id ?? null));
     }, e => { if (n === seq.current) { setLoadErr(e.message); refocus.current = false; } });
-  }, [box, cat, onCounts]);
+  }, [box, cat, onCounts, notice]);
   // Every 30 s while the tab is visible; stopped while the session has expired.
   usePoll(load, paused ? null : 30000);
   const canLeaveTask = () => !pending && (!dirty.task || confirm("Discard unsaved task changes?"));
@@ -102,6 +116,10 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
       snooze: "Snoozed until tomorrow. It waits in the Feed until then.", unsnooze: "Back in Needs action.",
       approved: "Changes approved and saved. Matches recalculated.", recorded: "Answer recorded. This task is closed." };
     setMsg({ ok: true, text: messages[action] || "Task saved." }); refocus.current = true;
+    if (notice) {
+      if (action === "created") setMsg({ ok: true, text: <>Follow-up task created. <a href={`#/inbox/notice/${task.id}`}>Open follow-up</a></> });
+      await load(); return;
+    }
     if (action === "created" || action === "reopen") {
       const nextBox = stillOpen ? "action" : "feed", nextCat = action === "created" ? task.category : cat;
       selectedSnapshot.current=task;
@@ -113,10 +131,14 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
     }
     await load({pin: action==='created'||action==='reopen'});
   };
-  const n = data?.notifications.find(x => x.id === sel);
+  const n = data?.notifications.find(x => x.id === (notice ?? sel));
+  const detail = n && <InboxTask key={n.id} n={n} users={users} me={me} paused={paused || !!(notice && loadErr)}
+    onChanged={changed} onRead={read} onDirty={taskDirty} onPending={taskPending} reloadUsers={loadUsers}
+    estimated={n.estimated} linked={data.detail} />;
 
   return <section className="inbox-tasks" aria-labelledby="t-inbox">
     <h1 id="t-inbox" ref={headRef} tabIndex={-1}>Inbox</h1>
+    {notice ? <p><a href="#/">All notices</a></p> : <>
     <div className="inbox-settings">
       <details className="inbox-preferences"><summary>Feed preferences</summary>
         <InboxPreferences paused={paused} blocked={dirty.task} onDirty={prefsDirty} onSaved={load} /></details>
@@ -131,10 +153,11 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
       {box !== "payments" && <div className="seg" role="group" aria-label="Category">{Object.entries(CATEGORIES).map(([k, t]) =>
         <button key={k} type="button" aria-pressed={cat === k} onClick={() => show(box, k)}>{t}{box === "action" && <span className="count">{counts[k || "action"] ?? ""}</span>}</button>)}</div>}
     </div>
+    </>}
     {msg && <p role={msg.ok ? "status" : "alert"} className={msg.ok ? "ok" : "err"}>{msg.text}</p>}
     {loadErr && <p role="alert" className="err">{loadErr} <button type="button" className="linkish" onClick={load}>Try again</button></p>}
     {usersErr && <p role="alert" className="err">{usersErr} <button type="button" className="linkish" onClick={loadUsers}>Reload staff</button></p>}
-    {box === "payments" ? <MissingPayments paused={paused} onCount={setOwing} /> : !data ? !loadErr && <p>Loading notices…</p> : !data.notifications.length ? <p className="empty card">{EMPTY[box][cat]}</p> :
+    {box === "payments" ? <MissingPayments paused={paused} onCount={setOwing} /> : !data ? !loadErr && <p>Loading notices…</p> : notice ? detail : !data.notifications.length ? <p className="empty card">{EMPTY[box][cat]}</p> :
       <div className="inbox">
         <ul ref={listRef} className="inbox-list" aria-label={`${BOXES[box]}: ${CATEGORIES[cat]}`}>{data.notifications.map(x => <li key={x.id}>
           <button type="button" aria-current={x.id === sel ? "true" : undefined} className={x.is_read ? "" : "unread"} onClick={() => pick(x.id)}>
@@ -143,8 +166,7 @@ export default function Inbox({ paused, onCounts, me, onPending }) {
             {/* ADM-17: compliance dates come from legal periods; said while no lawyer has validated them. */}
             {x.estimated && <span className="muted estimated">Estimated · not validated by a lawyer</span>}
           </button></li>)}</ul>
-        {n && <InboxTask key={n.id} n={n} users={users} me={me} paused={paused} onChanged={changed} onRead={read} onDirty={taskDirty} onPending={taskPending} reloadUsers={loadUsers}
-          estimated={n.estimated} />}
+        {detail}
       </div>}
   </section>;
 }

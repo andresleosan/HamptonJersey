@@ -23,7 +23,7 @@ function Owners({value,users,onChange,disabled,label='Assigned to'}) {
   </select></label>;
 }
 
-export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,onPending,reloadUsers,estimated}) {
+export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,onPending,reloadUsers,estimated,linked}) {
   const [task,setTask]=useState(n),[draft,setDraft]=useState(()=>fields(n)),[history,setHistory]=useState([]);
   const [loaded,setLoaded]=useState(false),[busy,setBusy]=useState(false),[uncertain,setUncertain]=useState(false);
   const [error,setError]=useState(null),[message,setMessage]=useState(null),[conflict,setConflict]=useState(false);
@@ -36,11 +36,12 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
   useEffect(()=>{onPending(busy||uncertain||createPending);},[busy,uncertain,createPending,onPending]);
   useEffect(()=>()=>onPending(false),[onPending]);
 
-  const load=async(preserve=false,announce=false)=>{
+  const load=async(preserve=false,announce=false,detail=null)=>{
     const ticket=++seq.current;
     try {
-      const d=await api(`/admin/notification-tasks/${n.id}`);
+      const d=detail??await api(`/admin/notification-tasks/${n.id}`);
       if(ticket!==seq.current)return;
+      if(d.task?.id!==n.id)throw new Error("The task could not be verified.");
       const current=state.current,old=fields(current.task),incoming=fields(d.task);
       // A poll may have started before editing or a retry became uncertain.
       if(!preserve&&(current.dirty||current.busy||current.uncertain)){
@@ -59,7 +60,7 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
     if(paused)return;
     const current=state.current;
     if(current.dirty||current.busy||current.uncertain){if(n.revision!==current.task.revision||n.moved)setConflict(true);return;}
-    if(lastLoaded.current!==n.revision||!loaded)load();
+    if(lastLoaded.current!==n.revision||!loaded)load(false,false,linked);
   },[n.id,n.revision,n.moved,paused]);
 
   const save=async(action,extra={})=>{
@@ -139,7 +140,7 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
     </form>}
     {['applicant','viewing','rental'].includes(task.entity_type)&&task.target_exists&&!creating&&
       <p><button type="button" className="btn ghost" disabled={disabled||dirty||conflict} onClick={()=>setCreating(true)}>Add follow-up task</button></p>}
-    {creating&&<Followup task={task} users={users} paused={paused} onDirty={setCreateDirty} onPending={setCreatePending} onCreated={result=>onChanged({task:result.task,action:'created'})} onCancel={()=>setCreating(false)}/>}
+    {creating&&<Followup task={task} users={users} paused={paused} onDirty={setCreateDirty} onPending={setCreatePending} onCreated={result=>{setCreating(false);return onChanged({task:result.task,action:'created'});}} onCancel={()=>setCreating(false)}/>}
     <details className="task-history"><summary>Task history ({history.length})</summary>
       {!history.length?<p className="muted">No task changes recorded yet.</p>:<ol>{history.map(h=><li key={h.revision}>
         <span>{HISTORY[h.action]||'Task updated'}</span><span className="muted">{actorName(h.actor)} · <time dateTime={h.at}>{fmtDate(h.at)}</time></span>

@@ -31,13 +31,13 @@ const editedLabel = value => {
 };
 const CONFIRMED_BY = { owner: "owner", agency: "agency", other: "other source" };
 
-export default function Listings({ onChange }) {
+export default function Listings({ onChange, toConfirm }) {
   const [rows, setRows] = useState(null), [error, setError] = useState(null), [creating, setCreating] = useState(false);
   const [importing, setImporting] = useState(false);
   const importButton = useRef(null);
   const [withdrawalTracking,setWithdrawalTracking]=useState(false),[withdrawal,setWithdrawal]=useState(null);
   const [tracking, setTracking] = useState(false), [source, setSource] = useState("");
-  const [tab, setTab] = useState("published"), [q, setQ] = useState(""), [use, setUse] = useState(""),
+  const [tab, setTab] = useState(toConfirm ? "to_confirm" : "published"), [q, setQ] = useState(""), [use, setUse] = useState(""),
     [region, setRegion] = useState(""), [avail, setAvail] = useState(""), [parish, setParish] = useState("");
   const [extra, setExtra] = useState(NO_EXTRA), [msg, setMsg] = useState(null);
   const [edited, setEdited] = useState(""), [editOrder, setEditOrder] = useState(""), [page, setPage] = useState(0);

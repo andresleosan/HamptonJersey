@@ -43,20 +43,25 @@ const Email = lazy(() => import("./Email.jsx"));
 const Work = lazy(() => import("./Work.jsx"));
 const DemandCampaigns = lazy(() => import("./DemandCampaigns.jsx"));
 
-function useHash(pending, onBlocked) {
+function useHash(pending, onBlocked, confirmed) {
   const [hash, setHash] = useState(location.hash);
   const accepted = useRef(location.hash);
   useEffect(() => {
     const f = () => {
-      if (pending.current) {
+      // A hash entered directly or reached with Back skips the click guard. Keep unsaved drafts on linked notices.
+      const clicked = confirmed.current === location.hash;
+      confirmed.current = null;
+      const linked = [accepted.current, location.hash].some(h => h.startsWith("#/inbox/"));
+      if (pending.current || (linked && !clicked && !confirmLeave())) {
         history.replaceState(null, '', location.pathname + location.search + accepted.current);
-        onBlocked(true); return;
+        if (pending.current) onBlocked(true);
+        return;
       }
       accepted.current = location.hash; setHash(location.hash);
     };
     addEventListener("hashchange", f);
     return () => removeEventListener("hashchange", f);
-  }, [pending, onBlocked]);
+  }, [pending, onBlocked, confirmed]);
   return hash;
 }
 
@@ -105,7 +110,8 @@ export default function App() {
   const [counts, setCounts] = useState({});
   const [taskPending, setTaskPending] = useState(false), [pendingNavigation, setPendingNavigation] = useState(false);
   const pendingRef = useRef(false); pendingRef.current = taskPending;
-  const hash = useHash(pendingRef, setPendingNavigation);
+  const confirmedLink = useRef(null);
+  const hash = useHash(pendingRef, setPendingNavigation, confirmedLink);
   useEffect(() => {
     api("/me").then(d => setMe(d.email), () => setMe(null));
     const f = () => setExpired(true), g = () => setReauth(true);
@@ -116,6 +122,8 @@ export default function App() {
 
   const [path, query] = hash.replace(/^#\/?/, "").split("?");
   const [section, arg, sub] = path.split("/");
+  const notice = /^inbox\/notice\/[1-9]\d*$/.test(path) && Number.isSafeInteger(Number(sub)) ? Number(sub) : null;
+  const inboxCategory = /^inbox\/(new_applicant|matched|viewing)$/.test(path) ? arg : "";
   // BUS-26: Channels took the place of Advertisers in the menu; the directory is reached from it and by its address.
   const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["work", "channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
   // The Inbox counter in the navigation: every 30 s while signed in and the tab is visible. On the Inbox itself,
@@ -148,10 +156,10 @@ export default function App() {
     : section === "applicants" && arg === "new"
       ? <NewApplicant key={query ?? ""} contactId={new URLSearchParams(query).get("contact")} chatId={new URLSearchParams(query).get("chat")} />
     : section === "applicants" && /^\d+$/.test(arg) ? <ApplicantDetail key={arg} id={arg} tab={sub} onChange={loadCounts} />
-    : section === "applicants" ? <Applicants /> : section === "review" ? <Review /> : section === "shortlisted" ? <Shortlisted />
+    : section === "applicants" ? <Applicants key={arg} initialFilter={arg} /> : section === "review" ? <Review /> : section === "shortlisted" ? <Shortlisted />
     : section === "listings" && arg && sub === "report"
       ? <OwnerReport key={arg} id={decodeURIComponent(arg)} days={new URLSearchParams(query).get("days")} />
-    : section === "listings" ? <Listings onChange={loadCounts} /> : section === "queue" ? <Queue onChange={loadCounts} /> : section === "viewings"
+    : section === "listings" ? <Listings key={arg} toConfirm={arg === "to_confirm"} onChange={loadCounts} /> : section === "queue" ? <Queue onChange={loadCounts} /> : section === "viewings"
       ? <Viewings key={query ?? ""} listing={new URLSearchParams(query).get("listing")} requestedId={new URLSearchParams(query).get("viewing")}
         applicant={new URLSearchParams(query).get("applicant")} />
     : section === "sales" && /^\d+$/.test(arg) ? <SaleDetail key={arg} id={arg} requestedMilestone={new URLSearchParams(query).get('milestone')} onChange={loadCounts} />
@@ -164,7 +172,7 @@ export default function App() {
     : section === "rentals" && arg === "accounting" ? <RentalAccounting />
     : section === "rentals" && arg === "landlords" && /^\d+$/.test(sub) ? <Landlord key={sub} id={sub} />
     : section === "rentals" && /^\d+$/.test(arg) ? <RentalDetail key={arg} id={arg} selection={query??''} onChange={loadCounts} />
-    : section === "rentals" ? <Rentals requestedPayment={new URLSearchParams(query).get('payment')} unmatched={new URLSearchParams(query).get('payments')==='unmatched'} onChange={loadCounts} />
+    : section === "rentals" ? <Rentals tasks={arg === "tasks"} requestedPayment={new URLSearchParams(query).get('payment')} unmatched={new URLSearchParams(query).get('payments')==='unmatched'} onChange={loadCounts} />
     : section === "insights" && arg === "demand" ? <Suspense fallback={<p role="status">Loading demand review…</p>}><DemandCampaigns /></Suspense>
     : section === "insights" && arg === "weekly" ? <WeeklyInsights key={sub} weekStart={sub ?? ""} paused={blocked} />
     : section === "insights" ? <Insights /> : section === "availability" ? <Availability /> : section === "users" ? <Users me={me} />
@@ -178,10 +186,16 @@ export default function App() {
     : section === "privacy" && "privacy" in counts ? <PrivacyRequests key={`${arg ?? ""}?${query ?? ""}`} id={/^[0-9a-f-]{36}$/.test(arg ?? "") ? arg : null}
       email={/^[1-9]\d{0,14}$/.test(new URLSearchParams(query).get("email") ?? "") ? new URLSearchParams(query).get("email") : null} />
     : section === "tours" ? <Tours /> : section === "automations" ? <Automations stalled={counts.stalled} outbound={counts.outbound} onChange={loadCounts} />
-    : <Inbox paused={blocked} onCounts={setCounts} me={me} onPending={setTaskPending} />;
+    : section === "inbox" && path !== "inbox" && !notice && !inboxCategory
+      ? <p className="err" role="alert">Invalid notice link. <a href="#/">Open the Inbox</a></p>
+    : <Inbox key={notice ?? inboxCategory} notice={notice} initialCategory={inboxCategory} paused={blocked}
+        onCounts={setCounts} me={me} onPending={setTaskPending} />;
   const leave = e => {
     if (taskPending) { e?.preventDefault(); setPendingNavigation(true); return false; }
-    return confirmLeave(e);
+    if (!confirmLeave(e)) return false;
+    const link = e?.target.closest("a[href^='#']");
+    if (link && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey) confirmedLink.current = link.hash;
+    return true;
   };
   const logout = async () => {
     if (!leave()) return;

@@ -34,12 +34,12 @@ const SEARCH_LABEL = Object.fromEntries(SEARCH_STATES);
 const matchCounts = a => (!(a.found || a.shortlisted) ? null : a.confirmed === undefined ? `${a.found} found · ${a.shortlisted} shortlisted`
   : `${a.found + a.shortlisted} found · ${a.confirmed} confirmed · ${a.available} available`);
 
-export default function Applicants() {
+export default function Applicants({ initialFilter }) {
   const [rows, setRows] = useState(null), [error, setError] = useState(null), [users, setUsers] = useState([]);
-  const [list, setList] = useState("current"), [op, setOp] = useState(""), [sort, setSort] = useState("newest");
+  const [list, setList] = useState(["ready", "expiring"].includes(initialFilter) ? initialFilter : "current"), [op, setOp] = useState(""), [sort, setSort] = useState("newest");
   const [q, setQ] = useState(""), [stage, setStage] = useState(""), [assigned, setAssigned] = useState(""), [queue, setQueue] = useState("");
   const [budget, setBudget] = useState(""), [parish, setParish] = useState(""), [source, setSource] = useState("");
-  const [contact, setContact] = useState("");
+  const [contact, setContact] = useState(initialFilter === "quiet" ? "quiet" : "");
   const [searchState, setSearchState] = useState("");
   // What the server counts: match_counts (SAP-02), in_process (EST-04), work_labels (EST-10: the labels it can read).
   const [shows, setShows] = useState({});
@@ -59,6 +59,7 @@ export default function Applicants() {
   const counts = useMemo(() => Object.fromEntries(OPERATIONS.map(([k]) =>
     [k, (rows || []).filter(a => !k || a.operation === k).length])), [rows]);
 
+  const lists = initialFilter === "ready" ? [...LISTS, ["ready", "Ready for the team"]] : LISTS;
   const head = <div className="head"><h1 id="t-applicants">Applicants</h1><a className="btn" href="#/applicants/new">New applicant</a></div>;
   if (!rows) return <section aria-labelledby="t-applicants">{head}
     {error ? <p role="alert" className="err">{error}</p> : <p>Loading applicants…</p>}</section>;
@@ -71,7 +72,7 @@ export default function Applicants() {
     <div className="seg-row">
       <div className="seg" role="group" aria-label="Operation">{OPERATIONS.map(([k, t]) =>
         <button key={k} type="button" aria-pressed={op === k} onClick={() => setOp(k)}>{t}<span className="count">{counts[k]}</span></button>)}</div>
-      <div className="seg" role="group" aria-label="List">{LISTS.map(([k, t]) =>
+      <div className="seg" role="group" aria-label="List">{lists.map(([k, t]) =>
         <button key={k} type="button" aria-pressed={list === k} onClick={() => setList(k)}>{t}</button>)}</div>
     </div>
     <div className="filters">
@@ -138,6 +139,7 @@ export default function Applicants() {
       </tr>)}</tbody>
     </table> : <div className="empty card">{filtered
       ? <><p>No applicants match these filters.</p><button type="button" className="btn ghost sm" onClick={clear}>Clear filters</button></>
+      : list === "ready" ? <p>No {op ? `${OPERATION_LABEL[op]} ` : ""}searches are marked ready for the team.</p>
       : list === "archived" ? <p>No archived {op ? `${OPERATION_LABEL[op]} ` : ""}applicants.</p>
       : list === "expiring" ? <p>No {op ? `${OPERATION_LABEL[op]} ` : ""}applicants are due for deletion in the next month.</p>
       : list === "retention_review" ? <p>No {op ? `${OPERATION_LABEL[op]} ` : ""}applicants need a retention review.</p>

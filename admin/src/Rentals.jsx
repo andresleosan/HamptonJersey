@@ -39,7 +39,7 @@ export const checkState = c => c.status === "done" ? <span className="badge posi
   : <span className={`badge ${c.status === "due7" ? "attention" : "neutral"}`}>{inDays(daysTo(c.due_on))}</span>;
 const inDays = n => (n === 0 ? "Today" : n === 1 ? "Tomorrow" : `In ${n} days`);
 
-export default function Rentals({ onChange, requestedPayment, unmatched }) {
+export default function Rentals({ onChange, requestedPayment, unmatched, tasks }) {
   const [data, setData] = useState(null), [loadErr, setLoadErr] = useState(null), [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState(() => added && { text: added }), [dialog, setDialog] = useState(null);
   const [f, setF] = useState({ q: "", service: "", filter: "", archived: false }), [tick, setTick] = useState(0);
@@ -54,7 +54,10 @@ export default function Rentals({ onChange, requestedPayment, unmatched }) {
   },[requestedPayment,tick]);
   useEffect(()=>{if(linkedPayment&&focusedLink.current!==`payment:${linkedPayment.id}`){linkedHead.current?.focus();focusedLink.current=`payment:${linkedPayment.id}`;}
     else if(unmatched&&data&&focusedLink.current!=='unmatched'){document.getElementById('h-unmatched')?.focus();focusedLink.current='unmatched';}
-  },[linkedPayment,unmatched,data]);
+    else if (tasks && data && focusedLink.current !== "tasks") {
+      head.current?.focus(); head.current?.scrollIntoView({ block: "start" }); focusedLink.current = "tasks";
+    } else if (!tasks && !unmatched && requestedPayment == null) focusedLink.current = null;
+  },[linkedPayment,unmatched,data,tasks,requestedPayment]);
   useEffect(() => { added = null; }, []);
   const query = new URLSearchParams(Object.entries({ q: f.q.trim(), service: f.service, filter: f.filter, archived: f.archived ? "1" : "" })
     .filter(([, v]) => v)).toString();
