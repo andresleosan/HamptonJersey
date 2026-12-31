@@ -1,3 +1,4 @@
+import { triage, proposalIds } from "../hampton-triage.js";
 import { json, fail, readJson, now } from "../http.js";
 import { toPublic, TO_CONFIRM } from "../listing.js";
 import { openCounts } from "./notifications.js";
@@ -41,20 +42,23 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 // H14: the 08:00 summary as fixed text, so Hermes can send it without the model. Counts and listing references only.
 function summary(c, drafts, toConfirm, outbound, request) {
+  const line = (label, path) => `- ${label}\n${panel(request, path)}`;
+  const complete = c.proposals_pending !== undefined;
   const lines = [
-    c.new_applicant && `${plural(c.new_applicant, "new applicant")} to review`,
-    c.viewing && `${plural(c.viewing, "viewing request")} to answer`,
-    c.matched && `${plural(c.matched, "new match", "new matches")} to review`,
-    c.sales && `${plural(c.sales, "sale")} overdue or waiting`,
-    c.rentals && `${plural(c.rentals, "rentals task")} to do`,
-    c.expiring && `${plural(c.expiring, "contact")} expiring within a month`, // E8: contacts, not searches
-    c.gone_quiet && `${plural(c.gone_quiet, "search", "searches")} gone quiet`, // EST-11
-    c.applicants_ready && `${plural(c.applicants_ready, "applicant")} with proposals ready for the team`, // AUT-18
-    drafts && `${plural(drafts, "text draft")} waiting for approval`,
-  ].filter(Boolean).map(s => `- ${s}`);
-  if (toConfirm.length) lines.push(`- To confirm: ${toConfirm.map(l => `${l.id} ${l.title}`).join(", ")}`);
+    (complete || c.new_applicant) && line(`${plural(c.new_applicant, "new applicant")} to review`, "inbox/new_applicant"),
+    c.viewing && line(`${plural(c.viewing, "viewing request")} to answer`, "inbox/viewing"),
+    (complete || c.matched) && line(`${plural(c.matched, "new match", "new matches")} to review`, "inbox/matched"),
+    c.sales && line(`${plural(c.sales, "sale")} overdue or waiting`, "sales"),
+    (complete || c.rentals) && line(`${plural(c.rentals, "rentals task")} to do`, "rentals/tasks"),
+    c.expiring && line(`${plural(c.expiring, "contact")} expiring within a month`, "applicants/expiring"),
+    (complete || c.gone_quiet) && line(`${plural(c.gone_quiet, "search", "searches")} gone quiet`, "applicants/quiet"),
+    c.applicants_ready && line(`${plural(c.applicants_ready, "applicant")} with proposals ready for the team`, "applicants/ready"),
+    drafts && line(`${plural(drafts, "text draft")} waiting for approval`, "automations"),
+  ].filter(Boolean);
+  if (toConfirm.length) lines.push(line(`To confirm: ${toConfirm.map(l => `${l.id} ${l.title}`).join(", ")}`, "listings/to_confirm"));
+  if (complete || lines.length) lines.push(line(`${plural(c.proposals_pending ?? 0, "private proposal")} pending approval`, "triage/proposals"));
   if (outbound) lines.push(`- Sending to clients and agencies is paused since ${outbound.at}`);
-  return ["Hampton summary", ...(lines.length ? lines : ["Nothing waiting."]), `Open the panel: ${panel(request)}`].join("\n");
+  return ["Hampton summary", ...(lines.length ? lines : ["Nothing waiting."]), `Open the panel: ${panel(request, 'triage')}`].join("\n");
 }
 
 async function status({ request, env }) {
@@ -65,8 +69,8 @@ async function status({ request, env }) {
     env.DB.prepare(`SELECT COUNT(*) AS n FROM applicants a JOIN contacts c ON c.id = a.contact_id WHERE ${QUIET}`).bind(quietCutoff()),
   ])]);
   // AUT-18: marked Ready for the team, a number only; left out while switched off or when it cannot be counted.
-  const ready = await readyCount(env);
-  const { outbound, stalled, legal, ...c } = { ...counts, gone_quiet: quiet.n, ...(ready !== undefined && { applicants_ready: ready }) }; // stalled (AUT-01) and legal (ADM-17) are the panel's
+  const [ready, pending] = await Promise.all([readyCount(env), proposalIds(env)]);
+  const { outbound, stalled, legal, ...c } = { ...counts, gone_quiet: quiet.n, ...(env.HERMES_TRIAGE_READY === "1" && { proposals_pending: pending.length }), ...(ready !== undefined && { applicants_ready: ready }) }; // stalled (AUT-01) and legal (ADM-17) are the panel's
   const by = outbound && (outbound.by === "hermes" ? "hermes" : "team"); // never a team member's email
   return json({ counts: c, drafts_waiting: drafts.n,
     to_confirm_listings: toConfirm.map(l => ({ id: l.id, title: l.title, link: panel(request, `p/${l.id}`) })),
@@ -86,18 +90,21 @@ async function news({ request, env }) {
   const { n: chats_waiting } = await env.DB.prepare("SELECT COUNT(*) AS n FROM chats WHERE status = 'waiting'").first();
   if (after === null) return json({ items: [], cursor: max, chats_waiting });
   // Only the title of a listing on the website: an unpublished or archived one, or an old snapshot, may not be public.
-  const { results } = await env.DB.prepare(`SELECT n.id, n.category, l.title AS listing
+  const { results } = await env.DB.prepare(`SELECT n.id, n.category, e.type, l.title AS listing
     FROM notifications n JOIN events e ON e.id = n.event_id
     LEFT JOIN viewing_requests v ON e.entity_type = 'viewing' AND v.id = e.entity_id
     LEFT JOIN listings l ON l.id = v.listing_id AND l.published = 1 AND l.archived_at IS NULL
-    WHERE n.id > ?1 AND n.id <= ?2 AND n.action_required = 1
+    WHERE n.id > ?1 AND n.id <= ?2 AND n.action_required = 1 AND n.resolved_at IS NULL
       AND (n.category IN ('new_applicant', 'viewing') OR n.task_key LIKE 'seller-email:%')
     ORDER BY n.id LIMIT ${NEWS}`).bind(Number(after), max).all();
   // OFE-02: a seller email to approve, a fixed line only: never the amount, the seller or the text.
-  const items = results.map(n => n.category === "task" ? { id: n.id, text: "Seller email to approve", link: panel(request, "sales") }
-    : n.category === "new_applicant"
-    ? { id: n.id, text: "New applicant", link: panel(request) }
-    : { id: n.id, text: n.listing ? `New viewing request for ${n.listing}` : "New viewing request", link: panel(request, "viewings") });
+  const items = results.map(n => ({
+    id: n.id,
+    text: n.category === "task" ? "Seller email to approve"
+      : n.category === "new_applicant" ? n.type === "applicant.duplicate_submitted" ? "Repeat registration to compare" : "New applicant"
+      : n.listing ? `New viewing request for ${n.listing}` : "New viewing request",
+    link: panel(request, `inbox/notice/${n.id}`),
+  }));
   // A cursor past the last notice (a restored database) comes back to it, so later notices are not skipped.
   return json({ items, cursor: results.length === NEWS ? results.at(-1).id : max, chats_waiting });
 }
@@ -298,6 +305,7 @@ async function resume({ env, admin }) {
 }
 
 export default [
+  ["GET", /^\/admin\/triage$/, triage, true],
   ["GET", /^\/admin\/jobs$/, latestJob, true],
   ["POST", /^\/admin\/jobs$/, draftersOnly(askJob), true],
   ["POST", /^\/admin\/jobs\/(\d+)\/use$/, draftersOnly(decide("used", ["draft"])), true],

@@ -3,6 +3,7 @@ import { api } from "./api.js";
 import { firebaseSignOut } from "./firebase.js";
 import Login from "./Login.jsx";
 import AccessReauth from "./AccessReauth.jsx";
+import Triage from "./Triage.jsx";
 import Inbox from "./Inbox.jsx";
 import BrowserAlerts from "./BrowserAlerts.jsx";
 import Applicants from "./Applicants.jsx";
@@ -125,7 +126,7 @@ export default function App() {
   const notice = /^inbox\/notice\/[1-9]\d*$/.test(path) && Number.isSafeInteger(Number(sub)) ? Number(sub) : null;
   const inboxCategory = /^inbox\/(new_applicant|matched|viewing)$/.test(path) ? arg : "";
   // BUS-26: Channels took the place of Advertisers in the menu; the directory is reached from it and by its address.
-  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["work", "channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
+  const current = (section === "p" && arg) || section === "queue" ? "listings" : section === "advertisers" ? "channels" : ["work", "triage", "channels", "email", "messages", "applicants", "review", "shortlisted", "listings", "viewings", "sales", "rentals", "insights", "availability", "users", "tours", "automations", "legal"].includes(section) || (section === "privacy" && "privacy" in counts) ? section : "";
   // The Inbox counter in the navigation: every 30 s while signed in and the tab is visible. On the Inbox itself,
   // the page's own poll brings the counts (onCounts).
   const loadCounts = useCallback(() => api("/admin/notifications/counts").then(setCounts, () => {}), []);
@@ -186,6 +187,7 @@ export default function App() {
     : section === "privacy" && "privacy" in counts ? <PrivacyRequests key={`${arg ?? ""}?${query ?? ""}`} id={/^[0-9a-f-]{36}$/.test(arg ?? "") ? arg : null}
       email={/^[1-9]\d{0,14}$/.test(new URLSearchParams(query).get("email") ?? "") ? new URLSearchParams(query).get("email") : null} />
     : section === "tours" ? <Tours /> : section === "automations" ? <Automations stalled={counts.stalled} outbound={counts.outbound} onChange={loadCounts} />
+    : section === "triage" ? <Triage key={arg ?? ""} section={arg} paused={blocked} />
     : section === "inbox" && path !== "inbox" && !notice && !inboxCategory
       ? <p className="err" role="alert">Invalid notice link. <a href="#/">Open the Inbox</a></p>
     : <Inbox key={notice ?? inboxCategory} notice={notice} initialCategory={inboxCategory} paused={blocked}
@@ -216,7 +218,7 @@ export default function App() {
           badge={[(counts.expiring ?? 0) + (counts.retention_review ?? 0), "need attention"]}
           groups={[{ items: [["applicants", "Applicants", [counts.expiring, "expiring", `${counts.expiring} expiring`],
             [counts.retention_review, "retention review", `${counts.retention_review} contacts need retention review`]],
-            ["review", "Review"], ["shortlisted", "Shortlisted"], ["viewings", "Viewings"]] }]} />
+            ["triage", "Priorities and follow-ups"], ["review", "Review"], ["shortlisted", "Shortlisted"], ["viewings", "Viewings"]] }]} />
         <NavMenu id="properties-menu" label="Properties" current={current} badge={[counts.to_confirm, "to confirm"]}
           groups={[{ items: [["listings", "Listings", [counts.to_confirm, "to confirm"]], ["channels", "Channels"]] }]} />
         <NavMenu id="deals-menu" label="Sales & rentals" current={current} badge={[(counts.sales ?? 0) + (counts.rentals ?? 0), "to do"]}

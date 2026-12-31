@@ -1,0 +1,13 @@
+.triage .seg{flex-wrap:wrap;max-width:100%}
+.triage-list{list-style:none;padding:0 20px;overflow-wrap:anywhere}
+.triage-list li{display:grid;grid-template-columns:100px minmax(0,1fr) minmax(180px,36%);gap:14px;align-items:baseline;padding:16px 0}
+.triage-list li+li{border-top:1px solid var(--line)}
+.triage-list .badge{justify-self:start}
+.triage-list summary{cursor:pointer;font-weight:600;min-height:32px}
+.triage-searches{display:flex;flex-wrap:wrap;gap:12px;margin-top:6px}
+.triage-draft{white-space:pre-line;margin:4px 0 0}
+@media (max-width:760px){
+  .triage-list{padding:0 14px}
+  .triage-list li{grid-template-columns:minmax(0,1fr);gap:8px}
+  .triage .seg{border-radius:var(--r)}
+}

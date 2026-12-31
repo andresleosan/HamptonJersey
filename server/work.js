@@ -1,3 +1,4 @@
+import { triagePass } from "./hampton-triage.js";
 import { json, fail, readJson } from "./http.js";
 import { toPublic, validateListing, checkPrice } from "./listing.js";
 import { checkCategory } from "./listing-category.js";
@@ -74,6 +75,9 @@ export async function workDoor(request, env, path) {
         await db.batch(expired.results.map(r=>db.prepare("DELETE FROM staff_work WHERE id=?").bind(r.id)));
       }
       await db.prepare("INSERT OR REPLACE INTO staff_work_health(id,seen) VALUES(1,?)").bind(now).run();
+      // Run on the service heartbeat only. A failed pass must never block a staff job.
+      try { await triagePass(env, now); }
+      catch { console.error("Hampton triage pass failed"); }
     }
     const attempt=crypto.randomUUID();
     const row = await db.prepare("UPDATE staff_work SET state='processing',started=?,attempt=? WHERE id=(SELECT id FROM staff_work WHERE state='waiting' AND created>? ORDER BY created LIMIT 1) AND state='waiting' RETURNING id")

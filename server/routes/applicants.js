@@ -8,7 +8,7 @@ import { afterSave, matchSnapshotMessage, MATCH_INCOMPLETE_MESSAGE, CANDIDATES_S
 import { recomputeForApplicant, recomputeForApplicantWithStatus, firstSearch, searchRunsWithoutMatch, searchRunFor } from "../search-state.js";
 import { widen } from "../widen.js";
 import { openSearchReview } from "../search-review.js";
-import { readyRow, storedMark, hasShortlisted, readyView, readyStatements, clearMark } from "../applicant-ready.js";
+import { teamReadyOn, currentReadySql, readyRow, storedMark, hasShortlisted, readyView, readyStatements, clearMark } from "../applicant-ready.js";
 import { evaluate } from "../matching.js";
 import { pageMatches, MATCH_COUNTS_SQL, matchCounts, countsReady, candidateCounts, waitingSearches } from "../match-pages.js";
 import { NO_SALE, EXEMPT, expiringHeldSql, KEPT_UNTIL, HAS_OPEN_SEARCH, RETENTION_REVIEW, HAS_OPEN_OFFER, privacyHolds,
@@ -137,6 +137,10 @@ async function list({ request, env }) {
   const EXPIRING_NOW = await expiringHeldSql(env, today); // PRE-12: no contact kept for a running tenancy
   const where = [retentionReview ? RETENTION_REVIEW : expiring ? EXPIRING_NOW : p.get("archived") === "1" ? "a.archived_at IS NOT NULL" : "a.archived_at IS NULL"];
   const args = expiring || retentionReview ? [today] : [];
+  if (p.has("ready")) {
+    if (p.get("ready") !== "1" || !teamReadyOn(env)) fail(400, "Invalid team review filter");
+    where.push(currentReadySql);
+  }
   if (searchState) { where.push("a.search_state = ?"); args.push(searchState); }
   if (operation) { where.push("COALESCE(a.search_operation, a.operation) = ?"); args.push(operation); }
   if (stage) { where.push("a.stage = ?"); args.push(stage); }

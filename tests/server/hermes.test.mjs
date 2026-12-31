@@ -93,6 +93,8 @@ test("status: the panel's counts, the listings to confirm and a fixed summary, w
   assert.equal(data.outbound, null);
   assert.match(data.summary, /^Hampton summary/);
   assert.match(data.summary, /1 new applicant/);
+  for (const route of ["inbox/new_applicant", "inbox/viewing", "applicants/quiet", "triage/proposals"])
+    assert.ok(data.summary.includes(`${ORIGIN}/admin/#/${route}`), route);
   assert.match(data.summary, /To confirm: HE-R001 Le Bernage/);
   assert.match(data.summary, new RegExp(`Open the panel: ${ORIGIN}/admin/`));
   const text = JSON.stringify(data);
@@ -122,9 +124,9 @@ test("news: a fixed text and a panel link per new website notice, never who", as
   const { status, data } = await door(env, "GET", "/news?after=0");
   assert.equal(status, 200);
   assert.deepEqual(data.items, [
-    { id: n1, text: "New applicant", link: `${ORIGIN}/admin/#/` },
-    { id: n2, text: "New viewing request for 23 Le Bernage", link: `${ORIGIN}/admin/#/viewings` },
-    { id: n3, text: "New viewing request", link: `${ORIGIN}/admin/#/viewings` },
+    { id: n1, text: "New applicant", link: `${ORIGIN}/admin/#/inbox/notice/${n1}` },
+    { id: n2, text: "New viewing request for 23 Le Bernage", link: `${ORIGIN}/admin/#/inbox/notice/${n2}` },
+    { id: n3, text: "New viewing request", link: `${ORIGIN}/admin/#/inbox/notice/${n3}` },
   ]);
   assert.equal(data.cursor, n3 + 2, "the cursor passes the notices that are not news");
   const text = JSON.stringify(data);
@@ -373,4 +375,14 @@ test("news carries how many website chats wait, and nothing else of them (MSG-02
   const status = await door(env, "GET", "/status");
   assert.equal(status.data.counts.chats, 2);
   for (const r of [first, later, status]) assert.doesNotMatch(r.text, /Wilhelmina|Chatterbox|wil@|secret budget/);
+});
+
+test("repeat registrations have their own fixed label and only their internal notice reference", async () => {
+  const env = env0();
+  const id = notice(env, { entity_type: "contact", entity_id: 88765, category: "new_applicant",
+    type: "applicant.duplicate_submitted", title: "A private name and private@email.example" });
+  const { data } = await door(env, "GET", "/news?after=0");
+  assert.deepEqual(data.items, [{ id, text: "Repeat registration to compare", link: `${ORIGIN}/admin/#/inbox/notice/${id}` }]);
+  run(env, "UPDATE notifications SET resolved_at=?, resolved_by='staff' WHERE id=?", T0, id);
+  assert.deepEqual((await door(env, "GET", "/news?after=0")).data.items, []);
 });

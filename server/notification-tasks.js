@@ -1,3 +1,4 @@
+import {readLegal} from './legal-terms.js';
 import {ownerStorageAvailable} from './owner-requests.js';
 import {backupReady} from './backup-write-gate.js';
 import {fail,now,sha256} from './http.js';
@@ -93,7 +94,11 @@ export async function getTask(env,id,admin) {
   const read=snooze=>env.DB.prepare(`${notificationSelect(owner,on,snooze,backupReady(env))} WHERE n.id=?`).bind(admin,id).first();
   // Switched on before migration 0088: as if Snooze were off.
   const row=await read(on).catch(e=>{if(on&&missingSnooze(e))return read(false);throw e;});
-  if(!row)fail(404,'Task not found');return noticeDto(row);
+  if(!row)fail(404,'Task not found');
+  const task=noticeDto(row);
+  if(row.category==='compliance'&&row.source_type==='notification.observed'&&(await readLegal(env)).terms?.status==='estimated')
+    task.estimated=true;
+  return task;
 }
 export function operationInput(body,allowed) {
   if(!body||typeof body!=='object'||Array.isArray(body)||Object.keys(body).some(k=>!allowed.includes(k)))fail(400,'Invalid task operation');

@@ -292,3 +292,16 @@ test("resolving, reopening, archiving and restoring the search take the mark off
   assert.equal((await search("resolved")).status, 200);
   assert.equal(cleared().length, 4);
 });
+
+test("the protected Ready queue lists exactly the current searches counted in the summary", async () => {
+  const env = env0(), id = await create(env);
+  await create(env, { email: "another@example.test", phone: "07797 900322" });
+  const queue = () => req(env, "GET", "/admin/applicants?ready=1");
+  assert.deepEqual((await queue()).data.applicants, []);
+  assert.equal((await mark(env, id, true)).status, 200);
+  assert.deepEqual((await queue()).data.applicants.map(r => r.id), [id]);
+  env.DB.raw.prepare("UPDATE applicants SET match_inputs_revision=match_inputs_revision+1 WHERE id=?").run(id);
+  assert.deepEqual((await queue()).data.applicants, []);
+  env.AUT18_TEAM_READY = "0";
+  assert.equal((await queue()).status, 400);
+});

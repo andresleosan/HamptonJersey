@@ -30,6 +30,7 @@ import { processExpiredRentalClosures } from './rental-closure-job.js';
 import { followupReady, saleFollowupPass } from './sale-followup.js';
 import { marketSweepPass, sweepReady } from './market-daily-sweep.js';
 import { MARKET_READERS } from './market-readers/index.js';
+import { retrySearchPass } from "./search-state.js";
 import { marketRematchPass, rematchReady } from './market-rematch.js';
 import { reviewReady, searchReviewPass } from './search-review.js';
 import { archiveRefreshReady, archiveRefreshPass } from './archive-refresh.js';
@@ -89,6 +90,8 @@ const clock = {
       try { await marketRematchPass(env, now()); }
       catch { console.error('Market rematch pass failed'); }
     }
+    try { await retrySearchPass(env, now()); }
+    catch { console.error('Search retry pass failed'); }
     if (reviewReady(env)) { // BUS-17: the internal review of a search with no complete option for 21 days, then each 7
       try { await searchReviewPass(env, now()); }
       catch { console.error('Search review pass failed'); }

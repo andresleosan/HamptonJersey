@@ -418,3 +418,26 @@ test("private proposal discovery is off without human review and tolerates missi
   await link(env, a);
   assert.deepEqual(await pendingPresentationSearches(env), []);
 });
+
+test("Work, Telegram and the panel count one selection without exposing the private grant", async () => {
+  const { env, a } = await world();
+  Object.assign(env, { HERMES_TRIAGE_READY: "1", HERMES_KEY: "h".repeat(40), HERMES_WORK_KEY: "w".repeat(40) });
+  await confirm(env, HOME, "available", new Date(Date.now()-60000).toISOString());
+  const work = () => call(env, "POST", "/hermes/work/next", { body: {}, bearer: env.HERMES_WORK_KEY, origin: null });
+  const status = async () => ok(await call(env, "GET", "/hermes/status", { bearer: env.HERMES_KEY, origin: null }));
+  const panel = async () => ok(await req(env, "GET", "/admin/triage"));
+  assert.deepEqual(ok(await work()), { task: null });
+  assert.deepEqual((await panel()).proposals.map(p => p.id), [a]);
+  assert.equal(rows(env, "SELECT id FROM events WHERE type='hermes.proposal_prepared'").length, 1);
+  assert.equal(rows(env, "SELECT id FROM presentation_grants").length, 0);
+  assert.equal((await status()).counts.proposals_pending, 1);
+  const g = await link(env, a);
+  const summary = await status();
+  assert.match(summary.summary, /1 private proposal pending approval\nhttps:.*#\/triage\/proposals/);
+  assert.doesNotMatch(JSON.stringify(summary), /presentation\/|applicants\/\d|grant_id|private@example/);
+  assert.equal((await panel()).proposals.length, 1);
+  await approved(env, g.id);
+  assert.equal((await status()).counts.proposals_pending, 0);
+  assert.equal((await panel()).proposals.length, 0);
+  assert.equal(rows(env, "SELECT ref FROM outbound").length, 0);
+});

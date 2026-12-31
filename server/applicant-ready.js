@@ -17,6 +17,10 @@ const SHORTLISTED = "EXISTS (SELECT 1 FROM matches m WHERE m.applicant_id = a.id
 const CURRENT = `r.revision = a.match_inputs_revision AND ${SHORTLISTED} AND NOT EXISTS (SELECT 1 FROM events e
   WHERE e.entity_type = 'applicant' AND e.entity_id = CAST(a.id AS TEXT) AND e.type = 'match.reviewed' AND e.at > r.marked_at)`;
 
+// Used by the Applicants filter and by the count sent to Hermes.
+export const currentReadySql = `${activeSql("a")} AND EXISTS (SELECT 1 FROM applicant_team_ready r
+  WHERE r.applicant_id = a.id AND ${CURRENT})`;
+
 // The search's stored mark with whether it is current (null: none), switch or not; undefined without the migration.
 export async function storedMark(env, applicantId) {
   try {
@@ -63,7 +67,6 @@ export const clearMark = (env, id, actor, reason, atStage) => [
 export async function readyCount(env) {
   if (!teamReadyOn(env)) return undefined;
   try {
-    return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM applicant_team_ready r JOIN applicants a ON a.id = r.applicant_id
-      WHERE ${activeSql("a")} AND ${CURRENT}`).first()).n;
+    return (await env.DB.prepare(`SELECT COUNT(*) AS n FROM applicants a WHERE ${currentReadySql}`).first()).n;
   } catch (e) { return missing(e); }
 }

@@ -69,6 +69,7 @@ export default function Applicants({ initialFilter }) {
   const toggleSort = () => setSort(s => (s === "newest" ? "oldest" : "newest"));
 
   return <section aria-labelledby="t-applicants">{head}
+    {contact === "quiet" && <p><a href="#/triage/followups">Review follow-up drafts</a></p>}
     <div className="seg-row">
       <div className="seg" role="group" aria-label="Operation">{OPERATIONS.map(([k, t]) =>
         <button key={k} type="button" aria-pressed={op === k} onClick={() => setOp(k)}>{t}<span className="count">{counts[k]}</span></button>)}</div>

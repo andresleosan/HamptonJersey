@@ -183,6 +183,12 @@ test("the Inbox and the Rentals count follow a changed period at once", async ()
   const inbox = async () => (await req(env, "GET", "/admin/notifications?box=action&category=compliance")).data.notifications
     .map(n => [n.title, n.estimated ?? false]).sort();
   assert.deepEqual(await inbox(), [["Ask for the gas certificate", false], ["Deposit protected overdue", true]]);
+  // A link to a single notice carries the same estimate warning as the list.
+  const linked = (await req(env, "GET", "/admin/notifications?box=action&category=compliance")).data.notifications;
+  for (const n of linked) {
+    const detail = await req(env, "GET", `/admin/notification-tasks/${n.id}`);
+    assert.equal(detail.data.task.estimated, n.estimated);
+  }
   // The cached count is dropped by the save. (Its own clock is today's, so only its direction is compared.)
   assert.ok(await count() >= before);
   assert.equal(rows(env, "SELECT 1 FROM app_settings WHERE key = 'rentals_count'").length, 1);
