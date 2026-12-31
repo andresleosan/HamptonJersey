@@ -50,8 +50,8 @@ function Review({ id, onApproved }) {
   const approve = async () => {
     if (busy) return;
     setBusy(true); setMsg(null);
-    try { setR(await api(`/admin/presentations/${id}/approve`, { method: "POST", body: { snapshot_hash: r.snapshot_hash,
-      version: r.approval?.version ?? 0 } })); onApproved(); }
+    try { const result = await api(`/admin/presentations/${id}/approve`, { method: "POST", body: { snapshot_hash: r.snapshot_hash,
+      version: r.approval?.version ?? 0 } }); setR(result); onApproved(result); }
     catch (err) { setMsg({ text: err.message }); load(); }
     finally { setBusy(false); }
   };
@@ -146,7 +146,7 @@ export default function PresentationLinks({ applicantId, start = 0, proposal = f
     // The dedicated link starts with the latest unapproved draft, otherwise just the server's
     // fresh selection. A repeat visit must never issue a token or add an already sent home.
     const s = prepare ? {
-      review: data.grants.find(g => !g.sent_at && !g.revoked_at && !g.approval)?.id,
+      review: data.grants.find(g => !g.sent_at && !g.revoked_at && (!g.approval || g.needs_review))?.id,
       picked: data.suggested ?? [],
     } : shortlistStart(data);
     if (!s) return;
@@ -177,7 +177,11 @@ export default function PresentationLinks({ applicantId, start = 0, proposal = f
   const create = e => {
     e.preventDefault();
     if (!picked.size) return setMsg({ text: "Choose at least one home." });
-    act(`/admin/applicants/${applicantId}/presentations`, { match_ids: [...picked] }, d => { setLink(d.link); setPicked(new Set()); setNote(null); });
+    act(`/admin/applicants/${applicantId}/presentations`, { match_ids: [...picked] }, d => {
+      setLink(d.link ? { id: d.id, url: d.link } : null);
+      setPicked(new Set()); setOpen(null);
+      setNote(d.link ? null : "The selection is saved. Review and approve it to see the private link.");
+    });
   };
   const reload = () => api(`/admin/applicants/${applicantId}/presentations`).then(setData, () => {});
   const toggle = id => setPicked(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n; });
@@ -194,22 +198,26 @@ export default function PresentationLinks({ applicantId, start = 0, proposal = f
       <div className="inline"><button ref={createRef} className="btn ghost sm" disabled={busy}>{busy ? "Creating…" : "Create private link"}</button></div>
     </form> : <p>No home can be presented yet: one must be shortlisted, still offered and confirmed available.</p>}
     <p role="status" className="muted">{note}</p>
-    {link && <NewLink link={link} />}
     {msg && <p role="alert" className="err">{msg.text}</p>}
     {data.grants.length > 0 && <ul className="confirmations">{data.grants.map(g => { const [kind, badge, text] = state(g);
       return <li key={g.id}>
         <p><strong>Link created by {g.created_by}, {fmtDate(g.created_at)}</strong> <span className={`badge ${kind}`}>{badge}</span>
           <br /><span className="muted">{text}</span>
-          {data.review && !g.sent_at && !g.revoked_at && <><br /><span className="muted">{g.approval
+          {data.review && !g.sent_at && !g.revoked_at && <><br /><span className="muted">{g.needs_review ? "Check this selection again before sharing it." : g.approval
             ? `Presentation approved by ${g.approval.approved_by}, ${fmtDate(g.approval.approved_at)} (version ${g.approval.version}).`
             : "Not reviewed yet: review and approve the presentation before you send the link."}</span></>}</p>
         <ul>{g.options.map(o => <li key={o.match_id}>{o.listing_id} · {o.title}: {o.choice ? <><strong>{ANSWER[o.choice]}</strong>
           <span className="muted">, {fmtDate(o.answered_at)}</span>{o.reason && <> · “{o.reason}”</>}</> : <span className="muted">no answer yet</span>}
           {data.review && g.sent_at && <Receipt grantId={g.id} o={o} conversations={data.conversations} onSaved={setData} />}</li>)}</ul>
-        {data.review && !g.sent_at && !g.revoked_at && (open === g.id ? <Review id={g.id} onApproved={reload} />
+        {data.review && !g.sent_at && !g.revoked_at && (open === g.id ? <Review id={g.id} onApproved={r => {
+          if (r.link) setLink({ id: g.id, url: r.link });
+          reload();
+        }} />
           : <div className="inline"><button type="button" className="btn ghost sm" onClick={() => setOpen(g.id)}>Review before sending</button></div>)}
+        {link?.id === g.id && !g.sent_at && !g.revoked_at && (!data.review || (g.approval && !g.needs_review)) &&
+          <NewLink link={link.url} />}
         {!g.revoked_at && <div className="inline">
-          {!g.sent_at && (!data.review || g.approval) && <button type="button" className="btn ghost sm" disabled={busy}
+          {!g.sent_at && (!data.review || (g.approval && !g.needs_review)) && <button type="button" className="btn ghost sm" disabled={busy}
             onClick={() => act(`/admin/presentations/${g.id}/sent`, {})}>I have sent it</button>}
           <button type="button" className="btn ghost sm danger" disabled={busy} onClick={() => act(`/admin/presentations/${g.id}/revoke`, {})}>Revoke link</button>
         </div>}

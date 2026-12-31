@@ -61,7 +61,11 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
     const current=state.current;
     if(current.dirty||current.busy||current.uncertain){if(n.revision!==current.task.revision||n.moved)setConflict(true);return;}
     if(lastLoaded.current!==n.revision||!loaded)load(false,false,linked);
-  },[n.id,n.revision,n.moved,paused]);
+    else if(linked&&linked.task.revision===current.task.revision){
+      // Snooze expiry and history can change without a newer revision.
+      setTask(linked.task);setHistory(linked.history);
+    }
+  },[n.id,n.revision,n.moved,paused,linked]);
 
   const save=async(action,extra={})=>{
     if(busy||paused)return;
@@ -72,7 +76,7 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
       if(!result?.task||result.task.id!==n.id||!Number.isSafeInteger(result.task.revision))
         throw new Error('The task response could not be confirmed. Retry the same change.');
       pending.current=null;setUncertain(false);setConflict(false);setTask(result.task);setDraft(fields(result.task));lastLoaded.current=result.task.revision;
-      if(!['done','reopen','approve'].includes(body.action))await load(true);
+      if(linked||!['done','reopen','approve'].includes(body.action))await load(true);
       await onChanged({task:result.task,action:body.action,approval:result.approval});
     } catch(e){
       setError(e.message);
@@ -117,6 +121,11 @@ export default function InboxTask({n,users,me,paused,onChanged,onRead,onDirty,on
     {uncertain&&<p className="warn">The result could not be confirmed. <button type="button" className="linkish" disabled={busy||paused} onClick={()=>save()}>Retry same change</button></p>}
     {(conflict||!loaded)&&!uncertain&&<p><button type="button" className="btn ghost" disabled={busy||paused} onClick={reload}>Reload task</button></p>}
     {!loaded&&!error&&<p role="status">Loading task details…</p>}
+    {task.registration_review && <p className="warn">{{
+      check_identity:"The email and phone match different contacts. Check the identity with the team before making changes.",
+      compare:"This contact already has an active search of the same type. Open the applicant to compare the new requirements with the saved ones.",
+      second_search:"This contact has no active search of the requested type. Open their record and check whether to create a second search.",
+    }[task.registration_review]}</p>}
     {task.task_reason&&<p className="task-reason">{task.task_reason}</p>}
     {task.context_label&&<p>{task.context_label}</p>}
     <dl className="kv">

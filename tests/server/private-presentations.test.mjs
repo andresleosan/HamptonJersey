@@ -441,3 +441,36 @@ test("Work, Telegram and the panel count one selection without exposing the priv
   assert.equal((await panel()).proposals.length, 0);
   assert.equal(rows(env, "SELECT ref FROM outbound").length, 0);
 });
+
+test("the protected queue holds the link until approval, returns a changed draft and retains older pending cases", async () => {
+  const { env, a } = await world();
+  env.HERMES_TRIAGE_READY = "1";
+  const panel = async () => ok(await req(env, "GET", "/admin/triage"));
+  const links = async () => ok(await req(env, "GET", `/admin/applicants/${a}/presentations`));
+  const g = await link(env, a);
+  assert.equal(g.link, undefined);
+  assert.equal((await send(env, g.id)).status, 409);
+  assert.deepEqual((await panel()).proposals.map(x => x.id), [a]);
+  const first = await approved(env, g.id);
+  assert.match(first.link, /\/presentation#[A-Za-z0-9_-]{43}$/);
+  assert.doesNotMatch(JSON.stringify(await links()), /token_hash|presentation#/);
+  assert.equal((await panel()).proposals.length, 0);
+  const head = env.MEDIA.head;
+  env.MEDIA.head = async () => { throw new Error("storage unavailable"); };
+  assert.deepEqual((await panel()).proposals.map(x => x.id), [a], "keep unverified drafts on hold");
+  assert.equal((await links()).grants.find(x=>x.id===g.id).needs_review, true);
+  env.MEDIA.head = head;
+  run(env, "UPDATE listings SET summary='Fixture price changed' WHERE id=?",HOME);
+  assert.equal((await send(env,g.id)).status,409);
+  assert.deepEqual((await panel()).proposals.map(x => x.id), [a]);
+  assert.equal((await links()).grants.find(x=>x.id===g.id).needs_review, true);
+  assert.equal((await approved(env,g.id)).link, undefined, "reapproval preserves the existing link");
+  assert.deepEqual((await panel()).proposals, []);
+  ok(await send(env,g.id));
+  await session(env,first);
+  const pending = await link(env,a,[OTHER]);
+  for (let i=0;i<22;i++) run(env, `INSERT INTO presentation_grants(applicant_id,token_hash,created_at,created_by,revoked_at,revoked_by)
+    VALUES(?,lower(hex(randomblob(32))),?,'fixture',?,'fixture')`,a,T0,T0);
+  assert.ok((await links()).grants.some(x=>x.id===pending.id));
+  assert.equal(rows(env,"SELECT ref FROM outbound").length,0);
+});

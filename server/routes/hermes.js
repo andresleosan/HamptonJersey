@@ -70,7 +70,7 @@ async function status({ request, env }) {
   ])]);
   // AUT-18: marked Ready for the team, a number only; left out while switched off or when it cannot be counted.
   const [ready, pending] = await Promise.all([readyCount(env), proposalIds(env)]);
-  const { outbound, stalled, legal, ...c } = { ...counts, gone_quiet: quiet.n, ...(env.HERMES_TRIAGE_READY === "1" && { proposals_pending: pending.length }), ...(ready !== undefined && { applicants_ready: ready }) }; // stalled (AUT-01) and legal (ADM-17) are the panel's
+  const { outbound, stalled, legal, ...c } = { ...counts, gone_quiet: quiet.n, ...(env.HERMES_TRIAGE_READY != null && { proposals_pending: pending.length }), ...(ready !== undefined && { applicants_ready: ready }) }; // stalled (AUT-01) and legal (ADM-17) are the panel's
   const by = outbound && (outbound.by === "hermes" ? "hermes" : "team"); // never a team member's email
   return json({ counts: c, drafts_waiting: drafts.n,
     to_confirm_listings: toConfirm.map(l => ({ id: l.id, title: l.title, link: panel(request, `p/${l.id}`) })),

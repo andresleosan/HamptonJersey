@@ -185,6 +185,8 @@ test("the Inbox and the Rentals count follow a changed period at once", async ()
   assert.deepEqual(await inbox(), [["Ask for the gas certificate", false], ["Deposit protected overdue", true]]);
   // A link to a single notice carries the same estimate warning as the list.
   const linked = (await req(env, "GET", "/admin/notifications?box=action&category=compliance")).data.notifications;
+  const triage = (await req({ ...env, HERMES_TRIAGE_READY: "1" }, "GET", "/admin/triage")).data;
+  for (const n of linked) assert.equal(triage.notices.find(r=>r.id===n.id).estimated, n.estimated);
   for (const n of linked) {
     const detail = await req(env, "GET", `/admin/notification-tasks/${n.id}`);
     assert.equal(detail.data.task.estimated, n.estimated);

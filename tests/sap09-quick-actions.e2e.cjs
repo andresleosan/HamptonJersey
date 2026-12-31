@@ -96,7 +96,8 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    assert.deepEqual(grants(),[],'double_click_no_duplicate');
    await fits('presentation');
    await card.getByRole('button',{name:'Create private link'}).click();
-   await card.getByLabel('New private link · shown only now').waitFor();
+   await card.getByText(/The selection is saved/).waitFor();
+   assert.equal(await card.getByLabel('New private link · shown only now').count(),0);
    assert.equal(grants().length,1);
    // Reopening the proposal goes to its existing review instead of preparing another link.
    await page.goto(proposal);

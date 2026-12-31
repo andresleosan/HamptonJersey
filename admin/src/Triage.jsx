@@ -8,6 +8,7 @@ const tabs = { notices: "Priorities", followups: "Follow-ups", proposals: "Priva
 const empty = { notices: "There are no open tasks to review.", followups: "All active searches have had contact within 14 days.",
   proposals: "No private proposals are waiting for review." };
 const action = {
+  check_identity: "Verify the identity across two contacts", second_search: "Check whether this contact needs a second search",
   duplicate: "Compare the registration with the contact and search", registration: "Check the search and assign it",
   matches: "Review the suggested properties", market: "Check market options", search_review: "Review alternatives and requirements",
   price: "Review the changed price", rental: "Check the rental record", compliance: "Check the evidence and due date",
@@ -19,7 +20,7 @@ const priority = { urgent: "Urgent", overdue: "Overdue", review: "Review", routi
 const path = key => key === "notices" ? "#/triage" : `#/triage/${key}`;
 
 function Draft({ text }) {
-  if (!text) return <span className="muted">Review the search stage before contacting this person.</span>;
+  if (!text) return <span className="muted">Check the search stage and contact permissions with the team.</span>;
   return <details><summary>View draft</summary><p className="triage-draft">{text}</p></details>;
 }
 
@@ -27,6 +28,7 @@ function Item({ tab, row }) {
   if (tab === "notices") return <>
     <span className={`badge ${["urgent", "overdue"].includes(row.priority) ? "attention" : "neutral"}`}>{priority[row.priority]}</span>
     <div><a href={`#/inbox/notice/${row.id}`}>{row.title}</a>
+      {row.estimated && <div className="muted">Estimated · not validated by a lawyer</div>}
       <div className="muted">{action[row.kind] ?? "Check the case and decide the next step"}</div></div>
     <time className="muted" dateTime={row.date}>{row.due ? "Due" : "Opened"} {fmtDate(row.date)}</time>
   </>;
@@ -69,11 +71,11 @@ export default function Triage({ section, paused }) {
     </div>
     {error ? <p className="err" role="alert">{error} <button className="linkish" type="button" onClick={load}>Try again</button></p>
       : !queue ? <p role="status">Loading cases…</p> : <>
-        <p className="muted">{queue.lastRun ? `Last Hermes review ${fmtDate(queue.lastRun)}.` : "Waiting for the first Hermes review."}
+        <p className="muted">{!queue.running ? "Automatic review is paused." : queue.lastRun ? `Last Hermes review ${fmtDate(queue.lastRun)}.` : "Waiting for the first Hermes review."}
           {" "}{tab === "notices" ? "Urgent and overdue tasks come first. Open a case to review the evidence."
             : tab === "followups" ? "One draft per contact after 14 days. Check the conversation and contact preferences before using it. Nothing is sent here."
             : "Approve the selection in the applicant record before sharing a private link. Nothing is sent here."}</p>
-        {queue.lastRun && Date.now() - Date.parse(queue.lastRun) > 15*60000 &&
+        {queue.running && queue.lastRun && Date.now() - Date.parse(queue.lastRun) > 15*60000 &&
           <p className="warn">Hermes has not checked in recently. The list below uses the latest panel records.</p>}
         {rows.length ? <ul className="triage-list card">{rows.slice(0, limit).map(r => <li key={r.id ?? r.searches[0].id}>
           <Item row={r} tab={tab} /></li>)}</ul> : <p className="empty card">{empty[tab]}</p>}

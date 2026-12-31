@@ -84,6 +84,15 @@ const QUICK=[[/^consultation:[^:]+:call$/,'call'],[/^consultation:[^:]+:reply$/,
 // approvable: a website registration whose search is still New and active (Approve, from its notice).
 export const DEFAULT_PERSON='inbox_default_person';
 
+// A repeated registration is a comparison, never permission to replace data.
+// If the active search is different, open the contact's latest record and explain why.
+const sameSearch=`(${activeSql('s')}
+      AND COALESCE(s.search_operation,s.operation) IS COALESCE(json_extract(e.data,'$.search_operation'),json_extract(e.data,'$.operation'))
+      AND s.search_category=COALESCE(json_extract(e.data,'$.search_category'),'residential'))`;
+export const registrationReview=`CASE WHEN e.type='applicant.duplicate_submitted' AND e.entity_type='contact' THEN
+  CASE WHEN json_extract(e.data,'$.other_contact_id') IS NOT NULL THEN 'check_identity'
+    WHEN EXISTS(SELECT 1 FROM applicants s WHERE s.contact_id=e.entity_id AND ${sameSearch}) THEN 'compare'
+    ELSE 'second_search' END END`;
 export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>`SELECT ${backups?'1 AS backups_ready,':''}e.type AS source_type,e.entity_type AS source_entity_type,e.entity_id AS source_entity_id,n.id,n.event_id,${categorySql(on)} AS category,n.title,${
   on?`n.task_key,${snooze?`CASE WHEN ${snoozedSql()} THEN n.snoozed_until END`:'NULL'} AS snoozed_until,${snooze?1:0} AS snooze_ready,`:''}n.created_at,n.action_required,n.resolved_at,n.resolved_by,
   n.source_version,n.revision,n.assigned_to,n.due_at,n.task_reason,n.urgency,n.closed_by_source,
@@ -92,12 +101,10 @@ export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>
   CASE WHEN COALESCE(seen.read_revision,0)>=n.revision THEN 1 ELSE 0 END AS is_read,
   COALESCE(n.target_kind,e.entity_type) AS entity_type,COALESCE(n.target_id,e.entity_id) AS entity_id,
   n.target_context,n.target_deleted,COALESCE(c.phone,ac.phone,v.phone) AS raw_phone,
-  ${noticeTargetExists('n','e',owner,backups)} AS target_exists,
+  ${noticeTargetExists('n','e',owner,backups)} AS target_exists, ${registrationReview} AS registration_review,
   CASE WHEN n.target_kind IS NOT NULL THEN COALESCE(ol.title,sl.title,r.address,payment_rental.address,v.name,ac.name,c.name,l.title) END AS context_label,
   CASE WHEN e.entity_type='contact' THEN (SELECT s.id FROM applicants s WHERE s.contact_id=c.id
-    ORDER BY (${activeSql('s')}
-      AND COALESCE(s.search_operation,s.operation) IS COALESCE(json_extract(e.data,'$.search_operation'),json_extract(e.data,'$.operation'))
-      AND s.search_category=COALESCE(json_extract(e.data,'$.search_category'),'residential')) DESC,s.created_at DESC,s.id DESC LIMIT 1) END AS search_id
+    ORDER BY ${sameSearch} DESC,s.created_at DESC,s.id DESC LIMIT 1) END AS search_id
   FROM notifications n JOIN events e ON e.id=n.event_id
   LEFT JOIN admins owner ON owner.email=n.assigned_to
   LEFT JOIN admins fallback ON fallback.email=(SELECT json_extract(value,'$.email') FROM app_settings WHERE key='${DEFAULT_PERSON}')
@@ -116,7 +123,7 @@ export const notificationSelect=(owner=false,on=false,snooze=on,backups=false)=>
   LEFT JOIN tenancies pt ON pt.id=p.tenancy_id
   LEFT JOIN rentals payment_rental ON payment_rental.id=pt.rental_id`;
 
-export function noticeDto({source_type,source_entity_type,source_entity_id,raw_phone,search_id,target_context,target_deleted,context_label,task_key,snooze_ready,backups_ready,default_person,approvable,...n}) {
+export function noticeDto({registration_review,source_type,source_entity_type,source_entity_id,raw_phone,search_id,target_context,target_deleted,context_label,task_key,snooze_ready,backups_ready,default_person,approvable,...n}) {
   const numeric=/^[1-9]\d*$/.test(n.entity_id)&&Number.isSafeInteger(Number(n.entity_id));
   const week=n.entity_type==='collection'&&/^weekly-insights:\d{4}-\d{2}-\d{2}$/.test(n.entity_id)?n.entity_id.slice(16):null;
   const weekly=week&&realDate(week)&&weekday(week)==='mon'&&source_type==='analytics.weekly_created'
@@ -150,7 +157,7 @@ export function noticeDto({source_type,source_entity_type,source_entity_id,raw_p
   const exists=Boolean(n.target_exists&&!target_deleted),open=Boolean(n.action_required&&!n.resolved_at);
   // NOT-12: an open new-applicant notice from the website offers Approve while its search is still New.
   const approve=open&&exists&&n.category==='new_applicant'&&Boolean(approvable);
-  return {...n,...(weekly?{weekly_insights:week}:{}),...(context?{context}:{}),...(context_label&&exists?{context_label}:{}),phone:exists?normalizePhone(raw_phone):null,link:exists?link:null,target_exists:exists,
+  return {...n,...(registration_review&&exists&&open?{registration_review}:{}),...(weekly?{weekly_insights:week}:{}),...(context?{context}:{}),...(context_label&&exists?{context_label}:{}),phone:exists?normalizePhone(raw_phone):null,link:exists?link:null,target_exists:exists,
     can_reopen:Boolean(n.action_required&&n.resolved_at&&!n.closed_by_source&&n.target_exists),
     // NOT-12: an open notice with nobody shows as the default person's (assigned_to stays as stored, so anyone can still
     // claim or assign it), and Approve says whom the search goes to. Neither field is there when it does not apply.

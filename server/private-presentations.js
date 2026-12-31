@@ -64,8 +64,38 @@ async function payload(env, g) {
     approval: latest && { version: latest.version, approved_by: latest.approved_by, approved_at: latest.approved_at },
     approved_current: latest?.snapshot_hash === s.snapshot_hash };
 }
-const grantOf = async (env, id) => (await env.DB.prepare("SELECT id, applicant_id, sent_at, revoked_at FROM presentation_grants WHERE id = ?")
+const grantOf = async (env, id) => (await env.DB.prepare("SELECT id, applicant_id, sent_at, revoked_at, token_hash LIKE 'draft:%' AS draft FROM presentation_grants WHERE id = ?")
   .bind(Number(id)).first()) ?? fail(404, "Link not found");
+
+export const privateToken = () => btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+export const privateUrl = (request, token) => `${new URL(request.url).origin}/presentation#${token}`;
+
+// Only approved, unsent grants can become stale. Check their exact snapshot
+// including photo permissions and availability. Leave unverified overflow in
+// the staff queue rather than asserting it is safe to share.
+export async function staleDrafts(env, applicantId = null) {
+  const { results } = await env.DB.prepare(`SELECT g.id,g.applicant_id,r.snapshot_hash FROM presentation_grants g
+    JOIN applicants a ON a.id=g.applicant_id JOIN presentation_reviews r ON r.grant_id=g.id
+    WHERE g.sent_at IS NULL AND g.revoked_at IS NULL AND a.archived_at IS NULL AND a.search_state='active'
+      AND (?1 IS NULL OR a.id=?1) AND r.version=(SELECT MAX(version) FROM presentation_reviews WHERE grant_id=g.id)
+    ORDER BY r.approved_at DESC,g.id DESC`).bind(applicantId).all();
+  const due = new Map();
+  for (const [i, row] of results.entries()) {
+    // Bound work on aggregate polls. An individual case can always be verified.
+    if (applicantId != null || i < 10) {
+      try {
+        const s = await snapshotOf(env, row.id);
+        if (!s.blockers.length && s.snapshot_hash === row.snapshot_hash) continue;
+      } catch {
+        // A storage outage cannot clear the review or stop other cases from loading.
+        console.warn("Private presentation verification deferred");
+      }
+    }
+    due.set(row.id,row.applicant_id);
+  }
+  return due;
+}
 
 // GET: the review of one link (staff). AGE-12's staff() wrapper answers {enabled:false} while AGE-12 is off.
 export async function reviewRoute({ env, params: [id] }) {
@@ -88,8 +118,11 @@ export async function approveRoute({ request, env, admin, params: [id] }) {
     if (p.snapshot_hash !== b.snapshot_hash) fail(409, "This presentation changed since you opened it: reload the review (nothing was approved).");
     if (p.blockers.length) fail(409, `It cannot be approved: ${p.blockers.map(x => x.message).join(" ")}`);
     if (p.approved_current) fail(409, "This presentation is already approved as it stands.");
+    // A new draft has no redeemable token. Only the first successful approval
+    // issues one. An old link or a later reapproval keeps its original hash.
+    const token = g.draft ? privateToken() : null;
     const ts = now();
-    const [inserted] = await env.DB.batch([
+    const [inserted, , issued] = await env.DB.batch([
       env.DB.prepare(`INSERT INTO presentation_reviews (grant_id, version, snapshot, snapshot_hash, approved_by, approved_at)
         SELECT ?, ? + 1, ?, ?, ?, ? WHERE (SELECT COALESCE(MAX(version), 0) FROM presentation_reviews WHERE grant_id = ?) = ?
           AND EXISTS (SELECT 1 FROM presentation_grants WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL)`)
@@ -97,17 +130,21 @@ export async function approveRoute({ request, env, admin, params: [id] }) {
       env.DB.prepare(`INSERT INTO events (at, actor, entity_type, entity_id, type, data) SELECT ?, ?, 'applicant', ?, 'applicant.presentation_approved',
         json_object('version', 1, 'grant_id', ?, 'review_version', ? + 1, 'homes', ?) WHERE changes() = 1`)
         .bind(ts, admin, String(g.applicant_id), g.id, b.version, p.snapshot.homes.length),
+      ...(token ? [env.DB.prepare(`UPDATE presentation_grants SET token_hash=? WHERE id=? AND token_hash LIKE 'draft:%'
+        AND sent_at IS NULL AND revoked_at IS NULL AND changes()=1`).bind(await sha256(token),g.id)] : []),
     ]);
     if (!inserted.meta.changes) fail(409, "Someone else approved this presentation, or its link was sent or revoked: reload (nothing was approved).");
-    return json(await payload(env, g));
+    const result = await payload(env, g);
+    return json({ ...result, ...(issued?.meta.changes && result.approved_current && { link: privateUrl(request, token) }) });
   } catch (e) { if (missingTable(e)) fail(404, "Not found"); throw e; }
 }
 
 // Before AGE-12 records a link as sent: the hash its latest approval must still have, or a 409. null: no review
 // applies (off, or before the migration), and AGE-12 records it as before.
 export async function sendGate(env, grantId) {
-  if (!reviewReady(env)) return null;
   const g = await grantOf(env, grantId);
+  if (g.draft) fail(409, "Review and approve this presentation before you send it and record it as sent.");
+  if (!reviewReady(env)) return null;
   if (g.sent_at || g.revoked_at) fail(409, "This link was already recorded as sent, or was revoked. Reload."); // AGE-12's own answer
   let latest;
   try { latest = await env.DB.prepare(LATEST).bind(grantId).first(); } catch (e) { if (missingTable(e)) return null; throw e; }

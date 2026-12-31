@@ -137,6 +137,7 @@ test("a duplicate links to the contact's active search with the event's operatio
   assert.equal(n.entity_id, String(c));
   assert.equal(n.phone, "+447700900123");
   assert.equal(n.link, `#/applicants/${buy}`);
+  assert.equal(n.registration_review, "compare");
 });
 
 test("a duplicate with no active search of that operation links to the most recent search, archived included", async () => {
@@ -145,7 +146,9 @@ test("a duplicate with no active search of that operation links to the most rece
   applicant(env, c, { operation: "rent", created_at: at(0) });
   const latest = applicant(env, c, { operation: "rent", created_at: at(1), archived_at: at(2) });
   notice(env, { entity_type: "contact", entity_id: c, type: "applicant.duplicate_submitted", data: { operation: "buy" } });
-  assert.equal((await get(env, "?box=action")).data.notifications[0].link, `#/applicants/${latest}`);
+  const [n] = (await get(env, "?box=action")).data.notifications;
+  assert.equal(n.link, `#/applicants/${latest}`);
+  assert.equal(n.registration_review, "second_search");
 });
 
 test("an active search of that operation beats a newer archived one; without an operation the most recent wins", async () => {
@@ -206,4 +209,15 @@ test("PUT on a missing notice is 404, anything but resolved:true is 400", async 
     assert.equal(r.status, 400, JSON.stringify(body));
   }
   assert.equal(env.DB.raw.prepare("SELECT resolved_at FROM notifications WHERE id = ?").get(ids.newApplicant).resolved_at, null);
+});
+
+test("a registration touching two contacts always needs an identity check, not an approval", async () => {
+  const env = makeEnv(), c = contact(env);
+  applicant(env, c, { operation: "rent", created_at: at(1) });
+  notice(env, { entity_type:"contact", entity_id:c, type:"applicant.duplicate_submitted",
+    data:{operation:"rent",other_contact_id:903412} });
+  const [n] = (await get(env, "?box=action")).data.notifications;
+  assert.equal(n.registration_review, "check_identity");
+  assert.ok(!n.can_approve);
+  assert.ok(!JSON.stringify(n).includes("903412"));
 });

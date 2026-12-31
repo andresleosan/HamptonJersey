@@ -31,7 +31,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    console.log('AGE11 width',width);
    const lid=`HE-J${width}`,title=`AGE11 ${width} home`,stamp='2026-11-09T10:00:00.000Z';
    d1('UPDATE listings SET matchable=0;'+insert('listings',{id:lid,title,use:'residential',operation:'sale',availability:'for_sale',matchable:1,
-    sale_price:900000,currency:'GBP',country:'Jersey',location:'St Helier',bedrooms:3,bathrooms:2,published:0,specs:'[]',created_at:stamp,
+    sale_price:900000,currency:'GBP',country:'Jersey',housing_category:'registered',location:'St Helier',bedrooms:3,bathrooms:2,published:0,specs:'[]',created_at:stamp,
     updated_at:stamp,updated_by:'fixture',summary:'Bright family home',...extractFeatures({description:'Parking for two cars'}),parish:'St Helier'}));
    const post=async(path,data,expected=200,method='post')=>{const r=await ctx.request[method](base+'api'+path,{headers:{origin},data});
     assert.equal(r.status(),expected,await r.text());return r.json();};
@@ -65,12 +65,12 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await says(card,'presentable',['Private presentation',`${lid} · ${title}`]);
    await card.getByRole('checkbox',{name:`${lid} · ${title}`}).check();
    await card.getByRole('button',{name:'Create private link'}).click();
-   const box=card.getByLabel('New private link · shown only now');await box.waitFor();
-   const link=await box.inputValue();
+   const box=card.getByLabel('New private link · shown only now');
    // Not reviewed: no "I have sent it" yet.
    await says(card,'not reviewed',['Not sent yet','Not reviewed yet: review and approve the presentation before you send the link.']);
    assert.equal(await card.getByRole('button',{name:'I have sent it'}).count(),0);
 
+   assert.equal(await box.count(),0,'link is withheld until approval');
    // The review shows what the client will see; the person approves it by keyboard.
    await card.getByRole('button',{name:'Review before sending'}).click();
    const review=card.getByRole('group',{name:/^Review of link/});
@@ -82,6 +82,8 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await review.getByRole('button',{name:'Approve this presentation'}).focus();await page.keyboard.press('Enter');
    await says(review,'approved',['Approved','as it stands, by '+ADMIN]);
    await says(card,'approved in the list',['Presentation approved by '+ADMIN,'(version 1)']);
+   await box.waitFor();
+   const link=await box.inputValue();
    const reviews=()=>d1(`SELECT r.version, r.approved_by FROM presentation_reviews r JOIN presentation_grants g ON g.id=r.grant_id WHERE g.applicant_id=${ana}`);
    assert.deepEqual(reviews(),[{version:1,approved_by:ADMIN}]);
 
@@ -145,7 +147,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await post(`/admin/listings/${lid}/availability`,{status:'unknown',confirmed_at:'2026-11-11T09:30:00.000Z',source:'owner',channel:'phone',
     scope:'property',evidence_ref:`Call note AGE11 ${width} b`},201);
    await client.reload();
-   await says(home,'not confirmed',['This home is no longer available.']);
+   await says(home,'not confirmed',['One of the homes we chose for you is no longer available.']);
    assert.equal((await text(home)).includes('Availability confirmed'),false);
    await guest.close();await page.close();
   }

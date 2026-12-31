@@ -203,7 +203,8 @@ test('A03/A09: real concurrent saves with intervening reads preserve the sole su
 });
 
 test('B01: a human match review remains in property History after its match row disappears',async()=>{
-  const {env,cookie}=await fixture();
+  const env=makeEnv(),cookie=await adminCookie();
+  seedListing(env,{matchable:1});
   const created=await call(env,'POST','/admin/applicants',{cookie,body:{name:'PRIVATE test applicant',email:'test@example.test',source:'phone',operation:'buy'}});
   assert.equal(created.status,201);
   const applicant=env.DB.raw.prepare('SELECT id FROM applicants LIMIT 1').get().id;

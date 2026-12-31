@@ -16,7 +16,7 @@ import { taskStatements } from "./notification-tasks.js";
 import { AVAILABLE } from "./match-pages.js";
 import { activeSql } from "./applicants.js";
 import { FRESH_SQL } from "./accept-agency-check.js";
-import { reviewReady, reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
+import { privateToken, privateUrl, staleDrafts, reviewReady, reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
   from "./private-presentations.js";
 
 const ready = env => env?.AGE12_PRESENTATIONS_READY === "1" && env?.AGE10_PHOTOS_READY === "1" && capturesReady(env);
@@ -146,7 +146,7 @@ async function respond({ request, env, grant }) {
 // The panel: this search's links (newest first) with their homes and answers, and the homes that can be presented now.
 // A suggestion is a read-only selection for staff. Do not mint a private token until someone
 // asks for it. The permission on a stored file must apply to the latest capture (AGE-10).
-// AGE-11 checks the bytes in storage again at review and send time, never on summary polls.
+// New suggestions use file metadata. An approved, unsent selection also needs the stored photos checked.
 const SUGGEST = `a.stage IN ('new','searching','viewing') AND l.matchable=1 AND m.requirements_rank<2 AND ${FRESH_SQL}
   AND m.client_email_ref IS NULL AND m.client_emailed_hash IS NULL AND m.agency_email_ref IS NULL
   AND NOT EXISTS (SELECT 1 FROM presentation_options o JOIN presentation_grants g ON g.id=o.grant_id
@@ -167,14 +167,17 @@ export async function pendingPresentationSearches(env) {
       UNION SELECT g.applicant_id AS id FROM presentation_grants g JOIN applicants a ON a.id=g.applicant_id
         WHERE ${activeSql("a")} AND g.sent_at IS NULL AND g.revoked_at IS NULL
           AND NOT EXISTS (SELECT 1 FROM presentation_reviews r WHERE r.grant_id=g.id)`).all();
-    return results.map(r => r.id);
+    return [...new Set([...results.map(r => r.id), ...(await staleDrafts(env)).values()])];
   } catch (e) { if (missingSchema(e)) return []; throw e; }
 }
 
 async function view(env, applicantId) {
   const read = suggest => env.DB.batch([
     env.DB.prepare(`SELECT id, created_at, created_by, sent_at, sent_by, expires_at, revoked_at, revoked_by FROM presentation_grants
-      WHERE applicant_id = ? ORDER BY id DESC LIMIT 20`).bind(applicantId),
+      WHERE applicant_id = ?1
+        AND ((sent_at IS NULL AND revoked_at IS NULL) OR id IN
+          (SELECT id FROM presentation_grants WHERE applicant_id=?1 ORDER BY id DESC LIMIT 20))
+      ORDER BY id DESC`).bind(applicantId),
     env.DB.prepare(`SELECT o.grant_id, o.match_id, o.listing_id, l.title, o.choice, o.reason, o.answered_at FROM presentation_options o
       JOIN presentation_grants g ON g.id = o.grant_id LEFT JOIN listings l ON l.id = o.listing_id WHERE g.applicant_id = ? ORDER BY o.grant_id, o.position`)
       .bind(applicantId),
@@ -189,8 +192,10 @@ async function view(env, applicantId) {
   const presentable = options.map(({ suggested, ...home }) => home);
   const suggested = options.filter(o => o.suggested).slice(0, MAX_HOMES).map(o => o.match_id);
   const r = await reviewView(env, applicantId); // AGE-11: null while its review is off
+  const stale = r && grants.some(g => !g.sent_at && !g.revoked_at && r.approvals.has(g.id))
+    ? await staleDrafts(env, applicantId) : new Map();
   return { enabled: true, max_homes: MAX_HOMES, presentable, ...(r && { review: true, suggested, conversations: r.conversations }),
-    grants: grants.map(g => ({ ...g, ...(r && { approval: r.approvals.get(g.id) ?? null }),
+    grants: grants.map(g => ({ ...g, ...(stale.has(g.id) && { needs_review: true }), ...(r && { approval: r.approvals.get(g.id) ?? null }),
       options: homes.filter(h => h.grant_id === g.id)
         .map(({ grant_id, ...h }) => (r ? { ...h, receipt: r.receipts.get(`${g.id}:${h.match_id}`) ?? null } : h)) })) };
 }
@@ -202,7 +207,9 @@ const staff = handler => async ctx => {
 const list = ({ env, params: [id] }) => view(env, Number(id)).then(d => json(d));
 
 // POST {match_ids}: a dormant link to these homes (1 to MAX_HOMES, each approved for this client now, still offered and
-// confirmed available). The link is shown this once: only its hash is kept.
+// confirmed available). In the review queue only a random draft reference is stored.
+// It cannot match a token hash. Approval creates the link even if a colleague
+// opens the draft in a later session. Older clients keep their dormant grants.
 async function create({ request, env, admin, params: [id] }) {
   const ids = ((await readJson(request, 1024)) ?? {}).match_ids;
   if (!Array.isArray(ids) || !ids.length || ids.length > MAX_HOMES || !ids.every(Number.isSafeInteger) || new Set(ids).size !== ids.length)
@@ -210,14 +217,16 @@ async function create({ request, env, admin, params: [id] }) {
   const found = (await env.DB.prepare(`SELECT m.id, m.listing_id FROM matches m JOIN listings l ON l.id = m.listing_id JOIN applicants a ON a.id = m.applicant_id
     WHERE m.applicant_id = ? AND m.id IN (SELECT value FROM json_each(?)) AND ${AVAILABLE}`).bind(Number(id), JSON.stringify(ids)).all()).results;
   if (found.length !== ids.length) fail(409, "Only homes approved for this client, still offered and confirmed available can be presented. Reload the homes.");
-  const token = b64u(crypto.getRandomValues(new Uint8Array(32))), hash = await sha256(token), ts = now();
+  const defer = env.HERMES_TRIAGE_READY === "1" && reviewReady(env);
+  const token = defer ? null : privateToken(), ts = now();
+  const hash = defer ? "draft:" + (await sha256(crypto.randomUUID())).slice(0,58) : await sha256(token);
   const listing = new Map(found.map(m => [m.id, m.listing_id]));
   const [g] = await env.DB.batch([
     env.DB.prepare("INSERT INTO presentation_grants (applicant_id, token_hash, created_at, created_by) VALUES (?, ?, ?, ?)").bind(Number(id), hash, ts, admin),
     ...ids.map((m, i) => env.DB.prepare(`INSERT INTO presentation_options (grant_id, match_id, listing_id, position)
       SELECT id, ?, ?, ? FROM presentation_grants WHERE token_hash = ?`).bind(m, listing.get(m), i, hash)),
   ]);
-  return json({ id: g.meta.last_row_id, link: `${new URL(request.url).origin}/presentation#${token}`, ...(await view(env, Number(id))) }, 201);
+  return json({ id: g.meta.last_row_id, ...(token && { link: privateUrl(request, token) }), ...(await view(env, Number(id))) }, 201);
 }
 
 // POST: record that a person sent the link (it starts to work), or revoke it (every later read is refused).

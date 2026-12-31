@@ -80,6 +80,24 @@ test("the triage switch stops the pass and failed work authentication never trig
   assert.equal(cases(env,"hermes.triaged").length,0);
   env.HERMES_TRIAGE_READY = "0";
   await poll(env);
-  assert.equal((await queue(env)).status,404);
+  assert.equal((await queue(env)).data.running,false, "staff can still review the cases");
   assert.equal(cases(env,"hermes.triaged").length,0);
+});
+
+test("an objection, open privacy request or retention review holds a follow-up for the team", async t => {
+  const env = Object.assign(setup(t), { PRE10_PURPOSE_READY: "1", PRE12_REQUESTS_READY: "1" });
+  const draft = async () => (await queue(env)).data.followups.find(x=>x.name==="Jules Private").draft;
+  assert.ok(await draft());
+  env.DB.raw.exec(`INSERT INTO marketing_preferences(contact_id,purpose,channel,value,source,revision,updated_by,updated_at)
+    VALUES(1,'property_alerts','email','objected','email',1,'team','${T0}')`);
+  assert.equal(await draft(),null);
+  env.DB.raw.exec(`DELETE FROM marketing_preferences;
+    INSERT INTO privacy_requests(id,kind,received_on,received_via,reference,contact_id,created_by,created_at,updated_by,updated_at)
+    VALUES('00000000-0000-4000-8000-000000000001','erasure','2026-12-30','phone','fixture',1,'team','${T0}','team','${T0}')`);
+  assert.equal(await draft(),null);
+  env.DB.raw.exec("DELETE FROM privacy_requests; UPDATE contacts SET last_activity_at='2025-01-01' WHERE id=1");
+  assert.equal(await draft(),null);
+  await poll(env);
+  assert.equal(cases(env, "hermes.followup_prepared").length, 0);
+  assert.ok(clear(env));
 });
