@@ -35,7 +35,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Hampton's own house (S), presentable; a house another agency advertises (T), shortlisted but not confirmed available.
    const own=`HE-S${width}`,agency=`HE-T${width}`,stamp='2026-11-09T10:00:00.000Z';
    const home=(id,title)=>insert('listings',{id,title,use:'residential',operation:'sale',availability:'for_sale',matchable:1,sale_price:900000,
-    currency:'GBP',country:'Jersey',location:'St Helier',bedrooms:3,bathrooms:2,published:0,specs:'[]',created_at:stamp,updated_at:stamp,
+    currency:'GBP',country:'Jersey',housing_category:'registered',location:'St Helier',bedrooms:3,bathrooms:2,published:0,specs:'[]',created_at:stamp,updated_at:stamp,
     updated_by:'fixture',summary:'Bright family home',...extractFeatures({description:'Parking for two cars'}),parish:'St Helier'});
    d1('UPDATE listings SET matchable=0;'+home(own,`SAP09 own ${width}`)+home(agency,`SAP09 agency ${width}`)
     +insert('advertisers',{name:`Fixture Agency ${width}`,kind:'agency',details:JSON.stringify({contacts:[],channels:[],source_ids:[],
@@ -44,7 +44,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     file:{name:'photo.jpg',mimeType:'image/jpeg',buffer:photo},thumb:{name:'thumb.jpg',mimeType:'image/jpeg',buffer:thumb}}});
    assert.equal(up.status(),201,await up.text());
    const media=(await up.json()).media.id;
-   await post(`/admin/listings/${own}/availability`,{status:'available',confirmed_at:'2026-11-10T09:30:00.000Z',source:'owner',channel:'phone',
+   await post(`/admin/listings/${own}/availability`,{status:'available',confirmed_at:new Date(Date.now()-3600000).toISOString(),source:'owner',channel:'phone',
     scope:'property',evidence_ref:`Call note SAP09 ${width}`},201);
    const asset=d1(`SELECT id FROM property_capture_assets WHERE media_id='${media}' ORDER BY id DESC`)[0].id;
    await post('/admin/photo-permissions',{asset_id:asset,version:0,status:'private_approved',basis:'own'});
@@ -64,6 +64,20 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    const fits=async where=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+1),
     `no sideways scroll: ${where} at ${width}`);
    const tall=async(target,where)=>{const box=await target.boundingBox();assert.ok(box.height>=(width<760?44:32),`${where} at ${width}: ${box.height}px`);};
+   // A proposal opened from the authenticated review list prepares only a fresh, approved home.
+   const card=page.locator('#s-presentations');
+   const proposal=base+`admin/#/applicants/${ana}/presentation`;
+   d1(`UPDATE applicants SET stage='paused' WHERE id=${ana}`);
+   await page.goto(proposal);
+   await card.getByRole('status').filter({hasText:'Automatic selections are on hold'}).waitFor();
+   assert.equal(await card.getByRole('checkbox',{name:new RegExp(own)}).isChecked(),false);
+   d1(`UPDATE applicants SET stage='new' WHERE id=${ana}`);
+   await page.reload();
+   await card.getByRole('status').filter({hasText:'1 approved, available home ticked.'}).waitFor();
+   assert.equal(await card.getByRole('checkbox',{name:new RegExp(own)}).isChecked(),true);
+   assert.equal(await card.getByRole('checkbox',{name:new RegExp(agency)}).count(),0);
+   assert.deepEqual(grants(),[],'preparation mints no link');
+   await fits('proposed selection');
    await page.goto(base+`admin/#/applicants/${ana}`);
    const head=page.locator('.record > .head');
    const send=head.getByRole('button',{name:'Send shortlist'}),book=head.getByRole('link',{name:'Book viewing'});
@@ -73,7 +87,6 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    // Send shortlist: the presentable home ticked (not the unconfirmed agency one), focus on Create; nothing created or sent.
    await send.click();
    await page.waitForURL(/\/matches$/);
-   const card=page.locator('#s-presentations');
    await card.getByRole('status').filter({hasText:'1 approved, available home ticked.'}).waitFor();
    assert.equal(await card.getByRole('checkbox',{name:new RegExp(own)}).isChecked(),true);
    assert.equal(await card.getByRole('checkbox',{name:new RegExp(agency)}).count(),0,'pending_pets_not_presented: only what AGE-12 may present');
@@ -85,6 +98,10 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    await card.getByRole('button',{name:'Create private link'}).click();
    await card.getByLabel('New private link · shown only now').waitFor();
    assert.equal(grants().length,1);
+   // Reopening the proposal goes to its existing review instead of preparing another link.
+   await page.goto(proposal);
+   await card.getByRole('group',{name:/^Review of link/}).waitFor();
+   assert.deepEqual(grants().map(g=>g.sent_at),[null]);
    // Again: the link waiting to be sent opens for review; never a second one.
    await page.goto(base+`admin/#/applicants/${ana}`);
    await send.click();

@@ -125,7 +125,8 @@ function Receipt({ grantId, o, conversations, onSaved }) {
 // SAP-09: start (a count, raised by the record's Send shortlist) opens what to send once the card is visible: the link
 // not sent yet, to review, else the homes it can present now, ticked. Nothing is created or sent until a person does
 // it here. onEnabled(bool): whether the card shows, once read.
-export default function PresentationLinks({ applicantId, start = 0, visible = true, onEnabled }) {
+export default function PresentationLinks({ applicantId, start = 0, proposal = false, stage, visible = true, onEnabled }) {
+  const openedProposal = useRef(false);
   const [data, setData] = useState(null), [picked, setPicked] = useState(() => new Set()), [link, setLink] = useState(null);
   const [msg, setMsg] = useState(null), [busy, setBusy] = useState(false), [open, setOpen] = useState(null);
   const [note, setNote] = useState(null), handled = useRef(start), heading = useRef(null), createRef = useRef(null);
@@ -137,9 +138,17 @@ export default function PresentationLinks({ applicantId, start = 0, visible = tr
     return () => { live = false; };
   }, [applicantId]);
   useEffect(() => {
-    if (!visible || !data || start === handled.current) return;
+    if (!proposal) openedProposal.current = false;
+    const prepare = proposal && !openedProposal.current;
+    if (!visible || !data?.enabled || (!prepare && start === handled.current)) return;
     handled.current = start;
-    const s = shortlistStart(data);
+    openedProposal.current = proposal;
+    // The dedicated link starts with the latest unapproved draft, otherwise just the server's
+    // fresh selection. A repeat visit must never issue a token or add an already sent home.
+    const s = prepare ? {
+      review: data.grants.find(g => !g.sent_at && !g.revoked_at && !g.approval)?.id,
+      picked: data.suggested ?? [],
+    } : shortlistStart(data);
     if (!s) return;
     if (s.review) {
       setOpen(s.review); setNote("A link is waiting to be sent: review it, approve it and send it yourself, then record that you sent it.");
@@ -148,8 +157,15 @@ export default function PresentationLinks({ applicantId, start = 0, visible = tr
       setPicked(new Set(s.picked)); setLink(null);
       setNote(`${s.picked.length} approved, available ${s.picked.length === 1 ? "home" : "homes"} ticked. Create the link, review it, then send it yourself.`);
       createRef.current?.focus();
-    } else { setNote(null); heading.current?.focus(); }
-  }, [start, visible, data]);
+    } else {
+      if (prepare) setPicked(new Set());
+      const reason = ["new", "searching", "viewing"].includes(stage)
+        ? "No new selection is waiting. Check for shortlisted homes with a current review, availability confirmed in the last 14 days and approved photos. Homes already linked or emailed are skipped."
+        : "Automatic selections are on hold at this stage. Check the search and existing links before contacting the client.";
+      setNote(prepare ? reason : null);
+      heading.current?.focus();
+    }
+  }, [start, visible, data, proposal, stage]);
   if (!data?.enabled) return null;
   const act = async (path, body, done) => {
     if (busy) return;

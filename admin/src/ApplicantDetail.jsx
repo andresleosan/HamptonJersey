@@ -59,6 +59,8 @@ const EVENT = { "applicant.created": "Search added", "applicant.updated": "Requi
   "applicant.matched": "New matches found", "applicant.market_matched": "New market homes proposed", "offer.updated": "Offer changed", "offer.countered": "Seller countered",
   "offer.accepted": "Offer accepted", "offer.rejected": "Offer rejected", "offer.withdrawn": "Offer withdrawn",
   "sale.updated": "Sale file changed", "sale.completed": "Sale completed", "sale.fallen_through": "Sale fell through",
+  "applicant.search_retried": "Automatic search retry started", "hermes.followup_prepared": "Follow-up drafted for review",
+  "hermes.proposal_prepared": "Private selection prepared for review",
   "applicant.search_resolved": "Search resolved", "applicant.search_reopened": "Search made active",
   // SAP-12: the 90-day check. Its steps say what was recorded, not what the client did.
   "applicant.ninety_days_notice": "90-day email queued", "applicant.search_confirmed": "Client confirmed still searching",
@@ -132,7 +134,7 @@ export default function ApplicantDetail({ id, tab, onChange }) {
   const buyer = data?.applicant.operation === "buy" && data?.applicant.search_category === "residential",
     hasOffers = buyer || offers?.offers.length > 0 || offers?.sales.length > 0;
   const tabList = hasOffers ? TABS : TABS.filter(([k]) => k !== "offers");
-  const cur = tabList.some(([k]) => k === tab) ? tab : "requirements";
+  const cur = tab === "presentation" ? "matches" : tabList.some(([k]) => k === tab) ? tab : "requirements";
 
   // Every detail reader shares this generation. A recovery started before Save must never replace its result.
   const fetchDetail=async()=>{
@@ -198,7 +200,7 @@ export default function ApplicantDetail({ id, tab, onChange }) {
   if (!data || !form) return <p>Loading applicant…</p>;
   const a = data.applicant, c = data.contact, archived = !!a.archived_at;
   const nameOf = email => users.find(u => u.email === email)?.name || email;
-  const by = actor => (actor === "public" ? "Website" : actor === "system" ? "System" : nameOf(actor));
+  const by = actor => (actor === "public" ? "Website" : actor === "system" ? "System" : actor === "hermes:work" ? "Hermes" : nameOf(actor));
   const stale = e => e.status === 409 && !e.data?.contact_id;
   const go = (k, focus) => {
     location.hash = `#/applicants/${id}${k === "requirements" ? "" : `/${k}`}`;
@@ -635,7 +637,7 @@ export default function ApplicantDetail({ id, tab, onChange }) {
       {data.widen && <Widen alternatives={data.widen} applicant={a} dirty={dirty} onUse={applyWiden} />}
       <ApplicantMatches applicantId={id} applicant={a} tenant={{ tenant_name: c.name, tenant_email: c.email, tenant_phone: c.phone,
         start_on: /^\d{4}-\d{2}-\d{2}$/.test(a.move_in_date ?? "") ? a.move_in_date : null }} counts={data.matchCounts} onChange={refreshMatches} onBusy={setReviewing} />
-      <PresentationLinks applicantId={id} start={shortlistAsked} visible={cur === "matches"} onEnabled={setPresenting} />
+      <PresentationLinks applicantId={id} start={shortlistAsked} proposal={tab === "presentation"} stage={a.stage} visible={cur === "matches"} onEnabled={setPresenting} />
     </div>
     {hasOffers && <div role="tabpanel" id="panel-offers" aria-labelledby="tab-offers" hidden={cur !== "offers"} tabIndex={0}>
       <Offers id={id} data={offers} err={offersErr} canRecord={buyer && !archived} />
