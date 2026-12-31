@@ -7,6 +7,8 @@ compatibility_date = "2025-10-01"
 HERMES_TRIAGE_READY = "1"
 # Internal checks of open match notices. Never accepts a match or sends a message.
 HERMES_MATCH_SCREENING_READY = "1"
+# AUT-13: analyse replies and prepare staff-only drafts. No client delivery.
+HERMES_AGENCY_REPLIES_READY = "1"
 PUB08_CONTENT_READY = "1"
 # PUB-21: Properties Queue sends Drive folders to Hermes (custodio-cola + lector on the VPS). Paused 14-nov-2026
 # by the master plan; switched back on 16-nov-2026 at Luis's request. "0" pauses it again; queued imports stay reviewable.

@@ -13,7 +13,7 @@ const state = g => g.revoked_at ? ["attention", "Revoked", `Revoked by ${g.revok
   : g.expires_at && g.expires_at <= new Date().toISOString() ? ["attention", "Expired", `Expired on ${fmtDate(g.expires_at)}: make a new link.`]
   : g.sent_at ? ["positive", "Working", `Sent by ${g.sent_by}, ${fmtDate(g.sent_at)}.${g.expires_at ? ` Valid until ${fmtDate(g.expires_at)}.` : ""}`] : ["neutral", "Not sent yet", "The link does not work until you record sending it."];
 
-function NewLink({ link }) {
+export function NewLink({ link, fromAgency }) {
   const box = useRef(null), [said, setSaid] = useState("");
   const copy = async () => {
     try { await navigator.clipboard.writeText(link); setSaid("Link copied."); }
@@ -23,7 +23,7 @@ function NewLink({ link }) {
     <label>New private link · shown only now<input ref={box} readOnly value={link} onFocus={e => e.target.select()} /></label>
     <div className="inline"><button type="button" className="btn ghost sm" onClick={copy}>Copy link</button>
       <span role="status" className="muted">{said}</span></div>
-    <p className="muted">Send it to the client yourself, then press "I have sent it" below. If you lose it, revoke it and create another.</p>
+    <p className="muted">{fromAgency ? "Record delivery in the applicant record only after sharing the link." : 'Send it to the client yourself, then press "I have sent it" below.'} If you lose it, revoke it and create another.</p>
   </div>;
 }
 

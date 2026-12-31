@@ -1,4 +1,4 @@
-import { triage, proposalIds, matchChecks } from "../hampton-triage.js";
+import { triage, proposalIds, matchChecks, agencyReviewRoute } from "../hampton-triage.js";
 import { json, fail, readJson, now } from "../http.js";
 import { toPublic, TO_CONFIRM } from "../listing.js";
 import { openCounts } from "./notifications.js";
@@ -6,6 +6,8 @@ import { pauseOutbound } from "./automations.js";
 import { nextImport, importFile, importProposal } from "./queue.js";
 import { QUIET, quietCutoff } from "./applicants.js";
 import { activeSql } from "../applicants.js";
+import { replyReviewOn } from "../agency-replies.js";
+import { pendingEvidence, unsignedNotice } from "../agency-proof.js";
 import { AGENCY_ACTOR } from "../agency-check-policy.js";
 import { readyCount } from "../applicant-ready.js";
 import { mailDoor, mailRoutes } from "../hermes-mail.js";
@@ -89,7 +91,7 @@ const NEWS = 50;
 const PRIVATE_PROPOSAL = `n.category = 'task' AND n.target_kind = 'applicant' AND n.target_deleted = 0
   AND e.type = 'hermes.agency_proposal_ready' AND e.actor = '${AGENCY_ACTOR}'
   AND e.entity_type = 'applicant' AND e.entity_id = n.target_id
-  AND n.task_key GLOB 'hermes:proposal:[1-9]*'
+  AND ${pendingEvidence} AND ${unsignedNotice} AND n.task_key GLOB 'hermes:proposal:[1-9]*'
   AND n.task_key = 'hermes:proposal:' || CAST(substr(n.task_key, length('hermes:proposal:') + 1) AS INTEGER)
   AND EXISTS (SELECT 1 FROM applicants a WHERE a.id = n.target_id AND CAST(a.id AS TEXT) = n.target_id AND ${activeSql("a")})`;
 async function news({ request, env }) {
@@ -108,7 +110,7 @@ async function news({ request, env }) {
       AND (((n.category IN ('new_applicant', 'viewing') OR n.task_key LIKE 'seller-email:%')
         AND COALESCE(n.task_key, '') NOT LIKE 'hermes:proposal:%' AND e.type NOT GLOB 'hermes.agency_proposal*'
         AND e.actor <> '${AGENCY_ACTOR}')
-        ${env.HERMES_AGENCY_REPLIES_READY === "1" ? `OR (${PRIVATE_PROPOSAL})` : ""})
+        ${replyReviewOn(env) ? `OR (${PRIVATE_PROPOSAL})` : ""})
     ORDER BY n.id LIMIT ${NEWS}`).bind(Number(after), max).all();
   // Only the internal notification id crosses the door for private proposals.
   const privateNotice = n => n.type === "hermes.agency_proposal_ready";
@@ -323,6 +325,8 @@ async function resume({ env, admin }) {
 
 export default [
   ["GET", /^\/admin\/triage$/, triage, true],
+  ["GET", /^\/admin\/triage\/agency\/([1-9]\d*)$/,agencyReviewRoute,true],
+  ["POST", /^\/admin\/triage\/agency\/([1-9]\d*)\/(confirm|approve)$/,agencyReviewRoute,true],
   ["GET", /^\/admin\/triage\/matches(?:\/([1-9]\d*))?$/, matchChecks, true],
   ["GET", /^\/admin\/jobs$/, latestJob, true],
   ["POST", /^\/admin\/jobs$/, draftersOnly(askJob), true],

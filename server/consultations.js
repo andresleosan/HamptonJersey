@@ -1,3 +1,4 @@
+import { pendingEvidence } from './agency-proof.js';
 import { AGENCY_ACTOR, AGENCY_CHECK, agencyChecksOn, agencyClaim, ofProperty } from "./agency-check-policy.js";
 // AGE-03 (M06): the shared enquiry about a property (migration 0077). One open enquiry per property and operation
 // that every approved match of it joins, and one per match to clarify a must-have the property does not answer. A
@@ -609,7 +610,7 @@ export function enquiries(gates) {
   // how, who answered, what it said, what it covers and where the proof is kept. Available or not available is a
   // confirmation of EST-16 from the advertiser, written in the same batch only if the answer is, and propagated by
   // EST-15 as any other. It is about the property: case_notes keeps what was said of one household on its match only.
-  async function respond({ request, env, admin, params: [id] }) {
+  async function respond({ request, env, admin, params: [id], proposal }) {
     const body = await readJson(request), ts = now(), fields = {}, outcome = body?.outcome;
     if (!UUID.test(body?.operation_id ?? "") || !Number.isSafeInteger(body.revision)) fail(400, "Invalid format");
     const c = await one(env, id);
@@ -650,6 +651,16 @@ export function enquiries(gates) {
         + "If they spoke of the whole property, record it for the whole property.");
     const status = confirms || outcome === "answered" ? "answered" : "awaiting_response";
     const mine = { sql: " AND EXISTS (SELECT 1 FROM consultations WHERE id = ? AND response_operation_id = ?)", args: [c.id, body.operation_id] };
+    // Only the internal proposal handler passes this context. Recheck the
+    // evidence at the write, including any agency correction during review.
+    const guard = proposal ? ` AND EXISTS (SELECT 1 FROM notifications n JOIN events e ON e.id=n.event_id
+      JOIN admins signer ON signer.email=? JOIN advertisers ad ON ad.id=consultations.advertiser_id
+      WHERE n.id=? AND n.resolved_at IS NULL AND n.action_required=1 AND n.target_deleted=0
+        AND e.type='hermes.agency_proposal_ready' AND e.actor='${AGENCY_ACTOR}'
+        AND ad.suppressed_at IS NULL AND ad.kind='agency'
+        AND json_extract(e.data,'$.reply')=? AND json_extract(e.data,'$.source')=?
+        AND json_extract(e.data,'$.consultation')=consultations.id
+        AND json_extract(e.data,'$.listing')=consultations.listing_id AND ${pendingEvidence})` : "";
     const task = await followUp(env, c, outcome === "more_info" ? { reopen: true } : { resolved: true });
     // Who confirmed it, as EST-16 names it: a private advertiser is the owner, any other the agency or entity advertising it.
     const kind = confirms && (await env.DB.prepare("SELECT kind FROM advertisers WHERE id = ?").bind(c.advertiser_id).first())?.kind;
@@ -658,7 +669,8 @@ export function enquiries(gates) {
         response_scope = ?, response_evidence_ref = ?, response_by = ?, response_recorded_at = ?, response_operation_id = ?`,
       [status, outcome, body.answered_at, body.via, from, confirms ? body.scope : null, evidence, admin, ts, body.operation_id],
       { data: { outcome, via: body.via, ...(confirms && { scope: body.scope }) }, task: task.length ? task : null,
-        when: ` AND response_operation_id IS ?${scoped ? SAME_OPERATION : ""}`, whenArgs: [c.response_operation_id] }),
+        when: ` AND response_operation_id IS ?${scoped ? SAME_OPERATION : ""}${guard}`,
+        whenArgs: [c.response_operation_id,...(proposal ? [admin,proposal.id,proposal.reply,proposal.source] : [])] }),
       ...notes.map(n => env.DB.prepare(`UPDATE consultation_matches SET response_note = ? WHERE consultation_id = ? AND match_id = ?${mine.sql}`)
         .bind(short(n.note, 300), c.id, n.match_id, ...mine.args)),
       ...(confirms ? confirmationStatements(env, c.listing_id, { status: outcome, confirmed_at: body.answered_at,
@@ -754,7 +766,7 @@ export function enquiries(gates) {
   const sends = (handler, closing) => guarded(async ctx => (await (closing ? migrated(ctx.env) : sending(ctx.env)) ? handler(ctx) : fail(404, "Not found")));
   // AGE-06's routes are not there until its switch, EST-16 and migration 0082 are.
   const answers = handler => guarded(async ctx => (await answering(ctx.env) ? handler(ctx) : fail(404, "Not found")));
-  return { settle, claimable, callPass, hermesFacts, hermesSent, auto, advertisersOf: (env, listing) => recipients(env, listing, false), routes: [
+  return { recordAnswer: answers(respond), settle, claimable, callPass, hermesFacts, hermesSent, auto, advertisersOf: (env, listing) => recipients(env, listing, false), routes: [
     ["GET", /^\/admin\/matches\/(\d+)\/consultation$/, guarded(context, true), true],
     ["POST", /^\/admin\/matches\/(\d+)\/consultation$/, guarded(prepare), true],
     ["GET", /^\/admin\/listings\/(HE-[A-Z]\d{3,})\/consultations$/, guarded(forListing, true), true],

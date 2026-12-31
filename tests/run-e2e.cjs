@@ -24,6 +24,9 @@ const run = (args, env = process.env) => runProcess(process.execPath, args, { en
     const { privateKey } = generateKeyPairSync('rsa', { modulusLength: 2048,
       publicKeyEncoding: { type: 'spki', format: 'pem' }, privateKeyEncoding: { type: 'pkcs8', format: 'pem' } });
     const vars = {
+      ...(process.env.E2E_SCRIPT === 'tests/agency-replies.e2e.cjs' ? { HERMES_WORK_KEY: randomBytes(32).toString('hex'),
+        HERMES_AGENCY_REPLIES_READY:'1', HERMES_MATCH_SCREENING_READY:'1', HERMES_TRIAGE_READY:'1',
+        HERMES_AGENCY_CHECKS_READY:'0', HERMES_MAIL_READY:'1', AGE17_CLIENT_LINK_EMAIL_READY:'0' } : {}),
       ...(process.env.E2E_SCRIPT === 'tests/work.e2e.cjs' ? { HERMES_WORK_KEY: randomBytes(32).toString('hex') } : {}),
       ...(structuredFixture ? { PUB06_STRUCTURED_ECONOMICS_READY: '1' } : {}),
       ...(process.env.E2E_SCRIPT === 'tests/pub08-integrated.e2e.cjs' ? { PUB08_CONTENT_READY: '1' } : {}),

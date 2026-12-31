@@ -13,8 +13,8 @@ const run = (env, sql, ...args) => env.DB.raw.prepare(sql).run(...args);
 const sign = ({ env, d }, by = admin) => approveAgencyDraft(env, by, d, request);
 const at = minutes => new Date(Date.now() + minutes * 60000).toISOString();
 const inbound = (env, key, time) => run(env, `INSERT INTO email_inbound
-  (dedupe_key,sender,header_from,text,html_only,truncated,outbound_id,received_at)
-  VALUES (?,'desk@agency.example.test','desk@agency.example.test','Fixture reply',0,0,10,?)`, key, time);
+  (dedupe_key,sender,header_from,text,html_only,truncated,outbound_id,received_at,reply_kind)
+  VALUES (?,'desk@agency.example.test','desk@agency.example.test','Fixture reply',0,0,10,?,'human')`, key, time);
 
 async function setup(t) {
   const env = Object.assign(makeEnv(), { EST16_AVAILABILITY_READY: "1", SPR03_CAPTURE_READY: "1",
@@ -41,9 +41,10 @@ async function setup(t) {
   run(env, `INSERT INTO outbound(id,ref,dedupe_key,template,entity_id,version,recipient,recipient_hash,status,
     approved_at,created_at,updated_at) VALUES(10,'ref','out','agency_check','13',1,'desk@agency.example.test',
     'fixture','accepted',?1,?1,?1)`, at(-8));
+  run(env,"INSERT INTO bus28_checks(listing_id,url,state,checked_at) VALUES(?,'https://agency.example.test/1','listed',?)",listing,at(-3));
   inbound(env, "original", at(-6));
   const sourceEvent = run(env, `INSERT INTO events(at,actor,entity_type,entity_id,type,data)
-    VALUES(?,'hermes:agency','applicant','3','hermes.agency_proposal_ready','{}')`, at(-1));
+    VALUES(?,'hermes:agency','applicant','3','hermes.agency_proposal_ready','{"source":10,"reply":1,"listing":"HE-R001"}')`, at(-1));
   run(env, `INSERT INTO notifications(id,event_id,category,title,action_required,created_at,task_key,target_kind,target_id,assigned_to)
     VALUES(81,?,'task','Review the selection',1,?,'hermes:proposal:fixture','applicant','3',?)`,
     sourceEvent.lastInsertRowid, at(-1), admin);
@@ -112,18 +113,18 @@ test("one staff approval signs exactly the preview, without the Accept emails, d
   const audit = once(env, "SELECT actor,data FROM events WHERE type='hermes.agency_proposal_signed'");
   assert.equal(audit.actor, admin);
   assert.deepEqual(JSON.parse(audit.data), { version: 1, grant_id, notice: d.notice, match_id: d.match,
-    listing_id: d.listing, source: d.source, reply: d.reply });
+    listing_id: d.listing, source: d.source, reply: d.reply, inputs: d.inputs, stock: d.stock });
   assert.ok(once(env, "SELECT 1 FROM events WHERE actor=? AND type='applicant.presentation_approved'", admin));
   assert.equal(once(env, "SELECT count(*) n FROM events WHERE instr(data,?)>0", token).n, 0);
   assert.equal(once(env, "SELECT resolved_at FROM notifications WHERE id=81").resolved_at, null);
   untouched(env);
 });
 
-test("only the assigned panel admin can sign and a simultaneous double click commits once", async t => {
+test("any current administrator can sign and competing administrators create only one grant", async t => {
   const input = await setup(t), { env } = input;
-  for (const who of [other, "hermes:agency"]) await assert.rejects(sign(input, who), { status: 409 });
+  for (const who of ["removed@example.test", "hermes:agency"]) await assert.rejects(sign(input, who), { status: 409 });
   unsigned(env);
-  const results = await Promise.allSettled([sign(input), sign(input)]);
+  const results = await Promise.allSettled([sign(input), sign(input, other)]);
   assert.equal(results.filter(r => r.status === "fulfilled").length, 1);
   assert.equal(results.find(r => r.status === "rejected").reason.status, 409);
   for (const table of ["presentation_grants","presentation_reviews","presentation_options"])
@@ -133,9 +134,9 @@ test("only the assigned panel admin can sign and a simultaneous double click com
 
 test("changes after preview are rechecked in the signing transaction, including reply ties and photo rights", async t => {
   for (const sql of [
-    "UPDATE notifications SET assigned_to=NULL WHERE id=81",
     "DELETE FROM admins WHERE email='admin@example.test'",
     "UPDATE notifications SET resolved_at='closed' WHERE id=81",
+    "UPDATE bus28_checks SET state='gone'",
     "UPDATE notifications SET task_key='manual' WHERE id=81",
     "UPDATE applicants SET matches_revision=matches_revision+1",
     "UPDATE applicants SET stage='paused'",
@@ -202,6 +203,7 @@ test("if the native review cannot be saved the rest rolls back too", async t => 
 test("the link is withheld if storage changes immediately after the signature", async t => {
   const input = await setup(t), { env } = input;
   const batch = env.DB.batch.bind(env.DB);
+  const photo = env.MEDIA.store.get("uploads/P1.png");
   env.DB.batch = async statements => {
     const result = await batch(statements);
     if (statements.some(s => /INSERT INTO presentation_reviews/i.test(s.sql))) env.MEDIA.store.clear();
@@ -209,7 +211,16 @@ test("the link is withheld if storage changes immediately after the signature", 
   };
   await assert.rejects(sign(input), { status: 409 });
   assert.equal(once(env, "SELECT sent_at FROM presentation_grants").sent_at, null);
+  assert.ok(once(env, "SELECT revoked_at FROM presentation_grants").revoked_at);
+  assert.equal(once(env, "SELECT status FROM matches").status, "found");
+  assert.equal(once(env,"SELECT COUNT(*) n FROM events WHERE type='hermes.agency_proposal_withheld'").n,1);
   untouched(env);
+  env.DB.batch=batch;
+  env.MEDIA.store.set("uploads/P1.png",photo);
+  // A new preview reads the match list revision after the status changes.
+  input.d.revision=once(env,'SELECT matches_revision FROM applicants WHERE id=3').matches_revision;
+  assert.ok((await sign(input)).link);
+  assert.equal(once(env,"SELECT COUNT(*) n FROM presentation_grants WHERE revoked_at IS NULL").n,1);
 });
 
 test("a missing provenance event must never leave an ordinary unsigned grant", async t => {

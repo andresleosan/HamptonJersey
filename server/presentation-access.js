@@ -16,6 +16,7 @@ import { taskStatements } from "./notification-tasks.js";
 import { AVAILABLE } from "./match-pages.js";
 import { activeSql } from "./applicants.js";
 import { FRESH_SQL } from "./accept-agency-check.js";
+import { agencySigned, agencyActivation } from "./agency-proof.js";
 import { privateToken, privateUrl, staleDrafts, reviewReady, reviewRoute, approveRoute, sendGate, APPROVED_SNAPSHOT, recordSend, STILL_SHOWN, presented, inSnapshot, snapshotOptions, reviewView, recordReceipt, expiresAt }
   from "./private-presentations.js";
 
@@ -234,9 +235,11 @@ async function create({ request, env, admin, params: [id] }) {
 // AGE-11 on: sent only while the latest approval is of the snapshot as it stands (sendGate; 409 otherwise).
 async function mark({ env, admin, params: [id, action] }) {
   const gate = action === "sent" ? await sendGate(env, Number(id)) : null;
+  const agency = action === "sent" && await agencySigned(env,id);
+  if (agency && !gate) fail(409,"The agency review must be current.");
   const ts = now(), sql = action === "sent" ? "sent_at = ?, sent_by = ?, expires_at = ? WHERE id = ? AND sent_at IS NULL AND revoked_at IS NULL"
     : "revoked_at = ?, revoked_by = ? WHERE id = ? AND revoked_at IS NULL";
-  const update = env.DB.prepare(`UPDATE presentation_grants SET ${sql}${gate ? APPROVED_SNAPSHOT : ""}`)
+  const update = env.DB.prepare(`UPDATE presentation_grants SET ${sql}${gate ? APPROVED_SNAPSHOT : ""}${agency ? agencyActivation : ""}`)
     .bind(ts, admin, ...(action === "sent" ? [expiresAt(ts)] : []), Number(id), ...(gate ? [gate] : []));
   // AGE-11: in the same batch, the approval it was sent under (server/private-presentations.js).
   const r = gate ? (await env.DB.batch([update, recordSend(env, Number(id), gate)]))[0] : await update.run();

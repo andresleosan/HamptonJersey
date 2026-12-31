@@ -58,7 +58,7 @@ async function candidates(env, cases, rows, since) {
   });
 }
 
-async function directory(env, ids) {
+export async function agencyDirectory(env, ids) {
   // One agency and one unambiguous address. A contact, viewer or staff
   // address is never eligible, even if also attached to a directory entry.
   const {results}=await env.DB.prepare(`SELECT x.value listing_id,ad.id,ad.version,ad.kind,
@@ -151,7 +151,7 @@ export async function requestAgencyChecks(env,cases,rows,ts) {
     .bind(new Date(Date.now()-30*60e3).toISOString()).first())return;
   const list=await candidates(env,cases,rows,since);
   if (!list.length)return;
-  const [people,channels]=await Promise.all([directory(env,list.map(h=>h.listing_id)),allowedChannels(env,ts)]);
+  const [people,channels]=await Promise.all([agencyDirectory(env,list.map(h=>h.listing_id)),allowedChannels(env,ts)]);
   const handled=new Set(),related=new Set();
   let attempted=0;
   for(const h of list) {

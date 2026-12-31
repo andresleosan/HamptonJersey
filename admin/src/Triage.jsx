@@ -34,9 +34,10 @@ function Item({ tab, row }) {
   </>;
   if (tab === "proposals") return <>
     <span className="badge attention">Review</span>
-    <div><a href={`#/applicants/${row.id}/presentation`}>{row.name} · {operations[row.operation]}</a>
+    <div>{row.agency?.map(a=><div key={a.notice}><a href={`#/triage/agency/${a.notice}`}>Review agency proposal · {a.listing}</a></div>)}
+      <a href={`#/applicants/${row.id}/presentation`}>{row.name} · {operations[row.operation]}</a>
       <div className="muted">Check availability, photos and the private link.</div></div>
-    <Draft text={row.draft} />
+    {row.agency?<span className="muted">Open the agency reply to review the exact selection.</span>:<Draft text={row.draft} />}
   </>;
   return <>
     <span className="badge neutral">{row.draft ? "Draft" : "Check stage"}</span>

@@ -1,0 +1,13 @@
+.agency-review {overflow-wrap:anywhere}
+.agency-review .card {margin:18px 0;min-width:0}
+.agency-review .badge {margin-bottom:14px}
+.agency-review .agency-columns {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.agency-review h3 {margin-top:16px}
+.agency-copy {margin:12px 0;padding:14px;border-left:2px solid var(--bronze);background:var(--mist);white-space:pre-wrap;max-height:360px;overflow:auto}
+.agency-choice {display:flex;align-items:flex-start;gap:10px;margin:18px 0;line-height:1.6;font-size:14px}
+.agency-choice input[type=checkbox] {flex:none;width:18px;height:18px;margin:2px 0}
+.agency-review .btn {white-space:normal;max-width:100%}
+.agency-review summary {cursor:pointer;font-weight:600;min-height:32px}
+.agency-review .thumb {width:90px;height:72px;object-fit:cover}
+.agency-review nav.inline {gap:18px}
+@media(max-width:840px){.agency-review .agency-columns{display:block}.agency-review .card{padding:18px}.agency-review .grid2{grid-template-columns:minmax(0,1fr)}}

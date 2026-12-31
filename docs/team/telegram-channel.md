@@ -55,3 +55,11 @@ When someone leaves the team or should no longer see the channel, the channel ow
 
 If a post shows anything about a person, or the 08:00 summary does not arrive, tell the channel owner. Failed posts
 already send the owner a private notice.
+
+## Agency replies and private selections
+
+Hermes alerts the owner privately when an agency confirms both availability and permission to show photos privately to a prospective tenant or buyer. The alert opens a signed-in case. Staff can also find it under **Proposals**. The channel gets no private link or correspondence.
+
+Any current administrator can check the sender, the property and the evidence, then record the reply. Review each original photo for permission and branding before approving the selection. Use **Approve proposal and create link** for this step. **Accept** belongs to a separate workflow that may email the client.
+
+Approval creates one inactive private link. It does not contact the client. Obtain the owner's explicit go-ahead before delivery. Only record a delivery after it has happened. If an agency amends its answer, check the latest reply in **Email** before continuing.

@@ -11,6 +11,7 @@
 // AGE-12's view. Off, or before the migration, AGE-12 answers exactly as without it.
 import { json, fail, readJson, now, sha256 } from "./http.js";
 import { files } from "./private-media.js";
+import { agencySigned } from "./agency-proof.js";
 import { AVAILABLE } from "./match-pages.js";
 
 export const reviewReady = env => env?.AGE11_REVIEW_READY === "1";
@@ -114,6 +115,7 @@ export async function approveRoute({ request, env, admin, params: [id] }) {
     fail(400, "Reload the review");
   try {
     const g = await grantOf(env, id), p = await payload(env, g);
+    if (await agencySigned(env,id)) fail(409, "This selection was signed from an agency reply. Review fresh evidence before creating a replacement.");
     if (g.sent_at || g.revoked_at) fail(409, "This link was already recorded as sent, or was revoked: its presentation can no longer be approved.");
     if (p.snapshot_hash !== b.snapshot_hash) fail(409, "This presentation changed since you opened it: reload the review (nothing was approved).");
     if (p.blockers.length) fail(409, `It cannot be approved: ${p.blockers.map(x => x.message).join(" ")}`);

@@ -16,8 +16,8 @@ const WITHDRAW = ["revoked", "Withdraw the permission", { status: "revoked" }];
 const source = s => s.added_by === "import" ? ["Agency import", s.provider, s.rights_status && `permission recorded then: ${s.rights_status}`]
   .filter(Boolean).join(" · ") : s.origin === "hampton" ? "Hampton's photo library" : "Uploaded by the team";
 
-function Review({ f, onSaved }) {
-  const [choice, setChoice] = useState(""), [evidence, setEvidence] = useState(""), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false);
+function Review({ f, onSaved, suggestedEvidence }) {
+  const [choice, setChoice] = useState(""), [evidence, setEvidence] = useState(suggestedEvidence??""), [msg, setMsg] = useState(null), [busy, setBusy] = useState(false);
   const d = f.decision, choices = d?.status === "private_approved" ? [...CHOICES, WITHDRAW] : CHOICES, id = `pm-${f.asset_id}`;
   const save = async e => {
     e.preventDefault();
@@ -36,6 +36,7 @@ function Review({ f, onSaved }) {
   return <li>
     <div className="inline">
       <img className="thumb" src={adminMediaUrl(f.media_id, { thumb: true })} alt="" loading="lazy" />
+      {suggestedEvidence&&<a href={adminMediaUrl(f.media_id)} target="_blank" rel="noopener noreferrer">Inspect original</a>}
       <span><strong>{name}</strong>{" "}<span className={`badge ${d ? BADGE[d.status][0] : "neutral"}`}>{d ? BADGE[d.status][1] : "To review"}</span></span>
     </div>
     <span className="muted">Source: {source(f.source)}</span>
@@ -53,7 +54,7 @@ function Review({ f, onSaved }) {
   </li>;
 }
 
-export default function PrivateMediaReview({ listingId }) {
+export default function PrivateMediaReview({ listingId, evidence, onReviewed }) {
   const [data, setData] = useState(null), [saved, setSaved] = useState(false);
   useEffect(() => {
     let live = true;
@@ -63,7 +64,7 @@ export default function PrivateMediaReview({ listingId }) {
     return () => { live = false; };
   }, [listingId]);
   if (!data?.enabled || !data.capture_id) return null;
-  const onSaved = d => { setData(d); setSaved(true); };
+  const onSaved = d => { setData(d); setSaved(true); onReviewed?.(); };
   return <section id="s-photo-permissions" className="card fields-group" aria-labelledby="h-photo-permissions">
     <h2 id="h-photo-permissions">Photos for clients <span className="muted">(staff only)</span></h2>
     <p>{data.suitable ? `${data.suitable} of ${data.files.length} captured ${data.files.length === 1 ? "file is" : "files are"} suitable for a private presentation.`
@@ -72,7 +73,7 @@ export default function PrivateMediaReview({ listingId }) {
       authorised to share. A branded photo stays internal until a suitable version is reviewed. Nothing here removes branding,
       changes a file, makes a photo public or sends it.{data.not_stored ? ` ${data.not_stored} captured ${data.not_stored === 1
         ? "file is" : "files are"} not stored here (missing, or only a link) and cannot be presented.` : ""}</p>
-    {data.files.length ? <ul className="confirmations">{data.files.map(f => <Review key={f.asset_id} f={f} onSaved={onSaved} />)}</ul>
+    {data.files.length ? <ul className="confirmations">{data.files.map(f => <Review key={f.asset_id} f={f} onSaved={onSaved} suggestedEvidence={evidence} />)}</ul>
       : <p className="muted">The captured record has no stored photo or floor plan.</p>}
     {saved && <p role="status" className="ok">Decision saved.</p>}
   </section>;

@@ -12,9 +12,15 @@ import { activeSql } from "./applicants.js";
 import { QUIET, quietCutoff } from "./routes/applicants.js";
 import { registrationReview, categorySql, inboxActionsReady, snoozedSql } from "./notification-query.js";
 import { pendingPresentationSearches } from "./presentation-access.js";
+import { agencyReview } from "./agency-proposal.js";
+import { openAgencyDrafts } from "./agency-replies.js";
 const setting = "hermes_triage";
 const enabled = env => env.HERMES_TRIAGE_READY === "1";
-export const proposalIds = pendingPresentationSearches;
+export const proposalIds = async (env,drafts) => {
+  const ids=await pendingPresentationSearches(env);
+  const agency=drafts??await openAgencyDrafts(env);
+  return [...new Set([...ids,...agency.map(x=>x.id)])];
+};
 const previousRun = env => env.DB.prepare("SELECT updated_at,json_extract(value,'$.match_cursor') AS cursor FROM app_settings WHERE key=?").bind(setting).first();
 const lastRun = async env => (await previousRun(env))?.updated_at ?? null;
 const order = ["urgent", "overdue", "review", "routine"];
@@ -59,6 +65,7 @@ const held = env => `(${RETENTION_REVIEW} OR EXISTS(SELECT 1 FROM app_settings W
   AND json_extract(value,'$.paused')=1)
   ${privacyHolds(env) ? "OR EXISTS(SELECT 1 FROM privacy_requests WHERE contact_id=c.id AND state='open')" : ""}
   ${purposeReady(env) ? "OR EXISTS(SELECT 1 FROM marketing_preferences WHERE contact_id=c.id AND value='objected' AND purpose='property_alerts')" : ""})`;
+export const agencyReviewRoute = ctx=>agencyReview(ctx,held(ctx.env));
 export const matchChecks = ctx => screeningView(ctx, held(ctx.env));
 async function quietGroups(env, panel) {
   // One service follow-up per contact, even for someone renting and buying.
@@ -91,10 +98,11 @@ async function proposalCases(env, ids) {
 
 export async function triage({ env }) {
   // The switch pauses the automatic pass. Authenticated links remain usable.
+  const agency=await openAgencyDrafts(env);
   const [items, groups, ids, at] = await Promise.all([notices(env, now(), true), quietGroups(env, true),
-    proposalIds(env), lastRun(env)]);
+    proposalIds(env,agency), lastRun(env)]);
   return json({ running: enabled(env), notices: items, followups: groups.map(({ contact, template, held, ...f }) => f),
-    proposals: await proposalCases(env, ids), lastRun: at });
+    proposals: (await proposalCases(env, ids)).map(row=>agency.some(x=>x.id===row.id)?{...row,agency:agency.filter(x=>x.id===row.id)}:row), lastRun: at });
 }
 
 // Only references, version and fixed codes in the audit trail. A single INSERT/SELECT

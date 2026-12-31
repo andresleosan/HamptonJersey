@@ -388,9 +388,22 @@ test("repeat registrations have their own fixed label and only their internal no
 });
 
 // The private queue is disjoint from items even for an older channel-only poster.
+function proof(env,applicant) {
+  Object.assign(env,{HERMES_MAIL_READY:"1",AGE06_RESPONSES_READY:"1",AGE10_PHOTOS_READY:"1",AGE11_REVIEW_READY:"1",
+    AGE12_PRESENTATIONS_READY:"1",AGE17_CLIENT_LINK_EMAIL_READY:"0",EST16_AVAILABILITY_READY:"1",
+    EST15_UNAVAILABILITY_READY:"1",SPR03_CAPTURE_READY:"1"});
+  const ts=new Date().toISOString();
+  run(env,"UPDATE listings SET matchable=1 WHERE id='HE-R001'");
+  run(env,"INSERT INTO matches(id,applicant_id,listing_id,score,checks,status,requirements_rank,created_at,updated_at) VALUES(885,?,'HE-R001',80,'[]','found',0,?,?)",applicant,ts,ts);
+  run(env,"INSERT INTO bus28_checks(listing_id,url,state,checked_at) VALUES('HE-R001','https://agency.example.test/1','listed',?)", ts);
+  insert(env,"outbound",{id:110,ref:"fixture",dedupe_key:"request",template:"agency_check",entity_id:"30",
+    version:1,recipient:"office@example.test",recipient_hash:"test",status:"accepted",approved_at:ts,created_at:ts,updated_at:ts});
+  insert(env,"email_inbound",{id:120,dedupe_key:"answer",sender:"office@example.test",text:"fixture",html_only:0,
+    truncated:0,reply_kind:"human",outbound_id:110,received_at:ts});
+}
 const proposalNotice = (env, applicant, key, task = {}, event = {}) => insert(env, "notifications", {
   event_id: insert(env, "events", { at: T0, actor: "hermes:agency", entity_type: "applicant", entity_id: String(applicant),
-    type: "hermes.agency_proposal_ready", data: JSON.stringify({ note: "private draft text" }), ...event }),
+    type: "hermes.agency_proposal_ready", data: JSON.stringify({ note: "private draft text", source:110,reply:120,listing:"HE-R001",match:885,inputs:0,stock:row(env,"SELECT COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id='HE-R001'),0) v").v }), ...event }),
   category: "task", title: "Private title", action_required: 1, created_at: T0, target_kind: "applicant",
   target_id: String(applicant), task_key: `hermes:proposal:${key}`, task_reason: "private name@example.test", ...task,
 });
@@ -399,6 +412,7 @@ test("news: private proposal review uses only an open, verified notice and never
   const env = env0();
   seedListing(env, { id: "HE-R001", title: "Live one" });
   const { applicant, n2 } = people(env);
+  proof(env,applicant);
   const id = proposalNotice(env, applicant, 7654321);
   for (const key of ["", "0", "001", "-2", "123.4", "2abc", "55:done", "9\n", "9223372036854775808"])
     proposalNotice(env, applicant, key);
@@ -414,6 +428,15 @@ test("news: private proposal review uses only an open, verified notice and never
   env.HERMES_AGENCY_REPLIES_READY = "1";
   assert.deepEqual((await door(env, "GET", "/news")).data, empty, "no history at startup");
   assert.deepEqual(await read(), { ...empty, private_proposals: [id] });
+  env.AGE17_CLIENT_LINK_EMAIL_READY="1";
+  assert.deepEqual(await read(), empty, "no private link to a disabled review");
+  env.AGE17_CLIENT_LINK_EMAIL_READY="0";
+  run(env,"UPDATE bus28_checks SET state='gone'");
+  assert.deepEqual(await read(), empty);
+  run(env,"UPDATE bus28_checks SET state='listed'");
+  run(env,"UPDATE notifications SET snoozed_until='2999-01-01T00:00:00.000Z', snoozed_revision=revision+1 WHERE id=?",id);
+  assert.deepEqual(await read(), empty);
+  run(env,"UPDATE notifications SET snoozed_until=NULL, snoozed_revision=NULL WHERE id=?",id);
   run(env, "UPDATE applicants SET archived_at=? WHERE id=?", T0, applicant);
   assert.deepEqual(await read(), empty, "no alert for a closed or archived search");
   run(env, "UPDATE applicants SET archived_at=NULL WHERE id=?", applicant);
@@ -425,6 +448,7 @@ test("news: private and team notices share pagination without crossing audiences
   const env = { ...env0(), HERMES_AGENCY_REPLIES_READY: "1" };
   seedListing(env, { id: "HE-R001" });
   const { applicant, n2 } = people(env);
+  proof(env,applicant);
   const ids = Array.from({ length: 50 }, (_, i) => proposalNotice(env, applicant, 400 + i));
   const { data } = await door(env, "GET", "/news?after=0");
   assert.equal(data.items.length, 2);

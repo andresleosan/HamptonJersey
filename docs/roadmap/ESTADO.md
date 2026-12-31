@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+31-dic-2026 · **AUT-13, AGE-11 y AGE-12.** Hermes prepara borradores con las respuestas de las agencias y avisa por privado. Cualquier administrador puede aprobar la selección. El envío al cliente sigue pendiente de autorización. 181/229 → 181/229.
+
 31-dic-2026 · **AUT-13 y AGE-17.** Hermes pregunta a las agencias por la disponibilidad y el uso privado de las fotos. El equipo revisa las respuestas y Luis aprueba el contacto con el cliente. 181/229 → 181/229.
 
 31-dic-2026 · **AUT-13.** El equipo revisa los requisitos y las pruebas de disponibilidad de cada inmueble desde el aviso de coincidencias. Hermes prepara opciones internas y evita repetir consultas. 181/229 → 181/229.
