@@ -18,6 +18,8 @@ The daily summary arrives at 08:00 Jersey time. Each count has its own panel lin
 
 Open **New matches → Review match checks** for the list, or **Check matches** on a single notice. Review any differences, missing details and earlier enquiries. The internal selection shows up to three homes. A live advert alone cannot confirm availability. Check the current price, a confirmation within the past 14 days and permission to use the photos before preparing a private presentation.
 
+Hermes can ask a verified agency about availability and private photo use for a new search. Before contacting the agency, open the property and check its enquiries and the replies in **Email**. When one reply covers two homes, record evidence for each separately. Wait for explicit photo permission and approval from Luis before sharing a selection with a client.
+
 Viewing a selection or an enquiry draft sends nothing. On the separate Matches tab, **Accept** can start an email to a client or an agency. Check the recipient and obtain approval before using it.
 
 A search appears as quiet after more than 14 days without contact. Several searches may share one follow-up. The separate **Ready for the team** count reflects a staff decision.

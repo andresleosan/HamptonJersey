@@ -1,3 +1,4 @@
+import { AGENCY_CHECK, agencyChecksOn, agencyClaim } from "./agency-check-policy.js";
 import { logEvent } from "./events.js";
 import { now, sha256 } from "./http.js";
 import { ALLOWED, MARKETING_TEMPLATE, purposeReady } from "./communication-preferences.js";
@@ -25,7 +26,7 @@ export const NINETY_DAILY_LIMIT = 20;
 // The templates whose Gmail thread is kept once Gmail took the email, so the carrier reads the reply there (server/hermes-mail.js;
 // retention_notice: a reply keeps the contact, NOTICE_ANSWERED in server/retention.js):
 // one more is added here only (an SQL list).
-export const THREADED = ["enquiry", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "viewing_feedback", "viewing_cancelled_closed",
+export const THREADED = [AGENCY_CHECK, "enquiry", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "viewing_feedback", "viewing_cancelled_closed",
   "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears",
   "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, NINETY, "retention_notice"].map(t => `'${t}'`).join(", ");
 export const SITE = "https://www.hamptonestatesjersey.com";
@@ -110,7 +111,7 @@ export async function prepareSummary(env, ts) {
 // privacy_copy, a privacy request's reviewed copy, only while copyEmailClaimSql holds (server/privacy-copy-email-check.js).
 // OFE-02: offer_to_seller, an offer taken to its seller, goes only while offerClaimSql holds (server/offer-email-check.js).
 // VIS-13: a viewing reminder goes only while reminderClaimSql holds (server/viewing-reminders.js).
-const TRANSACTIONAL = ["team_summary", "enquiry", "saved_search_confirm", "retention_notice", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "weekly_insights", "viewing_feedback", "viewing_cancelled_closed", "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears", "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, "search_ninety_days", LINK_EMAIL, COPY_TEMPLATE];
+const TRANSACTIONAL = [AGENCY_CHECK, "team_summary", "enquiry", "saved_search_confirm", "retention_notice", "offer_to_seller", "viewing_reminder_24h", "viewing_reminder_2h", "weekly_insights", "viewing_feedback", "viewing_cancelled_closed", "tenant_licence_copy", "tenant_eicr_copy", "tenant_deposit_info", "tenant_rent_notice", "landlord_arrears_notice", "rent_arrears", "renewal_landlord", "renewal_tenant", "applicant_welcome", "owner_statement", ACCEPT_EMAIL, "search_ninety_days", LINK_EMAIL, COPY_TEMPLATE];
 const PROMOTION = marketing => marketing ? `(outbound.template IN (${TRANSACTIONAL.map(t => `'${t}'`).join(",")})
   OR (EXISTS (SELECT 1 FROM contacts WHERE id = CAST(outbound.entity_id AS INTEGER) AND email = outbound.recipient)
     AND ${ALLOWED("CAST(outbound.entity_id AS INTEGER)", `CASE WHEN substr(outbound.template,1,${MARKETING_TEMPLATE.length})
@@ -165,6 +166,7 @@ async function outboundGate(env, enquiry, day) {
   // Each template with its own claim-time check, read from env (switch off or before its migration: "0", never claimed).
   // A new one adds its line here and its name to TRANSACTIONAL.
   const checks = [
+    [[AGENCY_CHECK], agencyClaim(env)],
     [["enquiry"], enquiry ?? "0"], // AGE-05: none given, none claimed
     [["offer_to_seller"], await offerClaimSql(env)], // OFE-02
     [REMINDERS, await reminderClaimSql(env)], // VIS-13
@@ -313,7 +315,7 @@ export async function emailPass(env, ts = now(), clock = now, enquiry) {
   try {
     await env.DB.prepare(`INSERT INTO app_settings VALUES ('email_worker',?,?, 'system') ON CONFLICT(key)
       DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at`).bind(JSON.stringify({at:ts,
-        ready:serviceReady(env) && typeof env.EMAIL?.send === "function", hermes:hermesTransport(env)}),ts).run();
+        ready:serviceReady(env) && typeof env.EMAIL?.send === "function", hermes:hermesTransport(env),...(agencyChecksOn(env) && {agency_checks:true})}),ts).run();
     await prepareSummary(env, ts); await dispatchEmail(env, clock, enquiry);
   }
   catch { console.error("Email pass failed"); } // logs never include provider payloads, addresses or bodies

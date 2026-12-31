@@ -28,7 +28,7 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
    console.log('AGE05 width',width);
    const home=`AGE05 ${width} home`,lid=`HE-S${width}1`,agency=`AGE05 Agency ${width}`,desk=`desk-${width}@agency.example.test`;
    const row={id:lid,title:home,use:'residential',operation:'sale',availability:'for_sale',matchable:1,sale_price:900000,currency:'GBP',
-    country:'Jersey',location:'St Helier',bedrooms:3,bathrooms:2,published:0,created_at:'2026-11-09T10:00:00.000Z',updated_at:'2026-11-09T10:00:00.000Z',
+    country:'Jersey',location:'St Helier',tenure_type:'freehold',bedrooms:3,bathrooms:2,published:0,created_at:'2026-11-09T10:00:00.000Z',updated_at:'2026-11-09T10:00:00.000Z',
     updated_by:'fixture',...extractFeatures({description:'Parking for two cars'}),parish:'St Helier'};
    // The email service is set up in this fixture (EMAIL_SERVICE_READY), and the team has not enabled email sending yet.
    d1("UPDATE listings SET matchable=0;DELETE FROM matches;DELETE FROM app_settings WHERE key IN ('email','outbound','email_worker');"
@@ -39,9 +39,11 @@ const {chromium,webkit}=require(process.env.PW||'playwright-core');
     contacts:[{name:'Agency Desk',email:desk,phones:[{label:'Office',number:'01534 000000'}]},
      {name:'Agency Mobile',email:'',phones:[{label:'Mobile',number:'07700 900555'}]},{name:'No Channel',email:'',phones:[]}]},201);
    const ana=(await post('/admin/applicants',{name:`AGE05 Ana ${width}`,email:`age05-ana-${width}@example.test`,operation:'buy',source:'phone',
-    budget_max:1000000,parking_spaces:2,pets:[{kind:'none'}],household_adults:2,household_children:1,
+    budget_max:1000000,housing_status:'entitled',parking_spaces:2,pets:[{kind:'none'}],household_adults:2,household_children:1,
     requirement_priorities:{version:1,values:{budget:'must',parking:'must'},unknown:[]}},201)).id;
-   const match=d1(`SELECT id FROM matches WHERE applicant_id=${ana} AND listing_id='${lid}'`)[0].id;
+   const pair=d1(`SELECT id FROM matches WHERE applicant_id=${ana} AND listing_id='${lid}'`)[0];
+   assert.ok(pair,'the eligible buyer matches the freehold fixture');
+   const match=pair.id;
    await post(`/admin/matches/${match}`,{status:'shortlisted',from:'found'},200,'put');
    const enquiry=()=>d1(`SELECT id,status,revision,contact_key,approved_revision,approved_by,email_ref,sent_at,sent_via,sent_by FROM consultations WHERE listing_id='${lid}'`)[0];
    const outbound=()=>d1(`SELECT o.status,o.template,o.recipient,o.version FROM outbound o JOIN consultations c ON c.id=CAST(o.entity_id AS INTEGER)

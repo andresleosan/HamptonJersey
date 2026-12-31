@@ -168,7 +168,8 @@ export function EnquiryView({ c, advertisers, match, household, onChange, send }
   return <div className="enquiry" role="group" aria-labelledby={`${id}-h`}>
     <p id={`${id}-h`}><strong>{KIND[c.kind] ?? c.kind}</strong> <span className={`badge ${ENQUIRY[c.status]?.[0] ?? "neutral"}`}>
       {emailed ? "Sent by email" : ENQUIRY[c.status]?.[1] ?? c.status}</span></p>
-    <p className="muted">{c.kind === "general" ? `One enquiry for this property, shared by ${many(c.matches)}.` : "Asks only about the must-have this property does not answer; it approves nothing."}
+    <p className="muted">{c.prepared_by === "hermes:agency" ? "Hermes prepared this request for availability and private use of photographs. Check the reply for this property before recording either."
+      : c.kind === "general" ? `One enquiry for this property, shared by ${many(c.matches)}.` : "Asks only about the must-have this property does not answer; it approves nothing."}
       {` Version ${c.revision} · prepared by ${c.prepared_by} · ${fmtDate(c.prepared_at)}.`}
       {c.occupants != null && ` It states one household of ${people(c.occupants)}${c.occupants_from_this_match ? ", this search's" : ""}.`}</p>
     {emailed ? <p>Sent {fmtDate(c.sent_at)} by email from the app{mail && ` to ${mail}`}{c.approval && ` · approved by ${c.approval.by}`} · sent by {c.sent_by}

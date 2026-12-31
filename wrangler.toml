@@ -89,6 +89,10 @@ AGE17_AGENCY_ENQUIRY_READY = "1"
 # counts as its review, and the client is emailed its private link a few minutes later (migration 0133). Sends messages:
 # only Luis switches it on, here and in jobs/wrangler.toml at the same time (a test checks it).
 AGE17_CLIENT_LINK_EMAIL_READY = "0"
+# Agency availability and private photo enquiries only, explicitly authorised
+# on 31 Dec. Does not approve matches, images, presentations or client mail.
+HERMES_AGENCY_CHECKS_READY = "1"
+HERMES_AGENCY_CHECKS_FROM = "2026-12-31T06:33:22.000Z"
 # BUS-28: the dedicated Hampton Hermes's door (/hermes/hampton/, its own key HERMES_HAMPTON_KEY), the clock's queue of archived
 # listings that fit each active search, the page checks that bring a listing back unpublished or archive it again, and the
 # matcher's gate: a listing with no housing category is not offered to Entitled for Work Only or Registered status (migration

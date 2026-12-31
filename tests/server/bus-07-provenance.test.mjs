@@ -279,8 +279,8 @@ test('an advertiser whose personal data was removed (AGE-14) does not make a lis
   assert.equal(ok(await provenance(env)).provenance.kind, 'hampton');
 });
 
-// The app's only ways to write to an agency are AGE-03's enquiry (and AGE-05's email of it): no other module queues
-// email or reads an advertiser's contacts, and this task's answers carry none.
+// Both manual and automatic checks share AGE-03's enquiry. The provenance response itself never carries an address.
+// Limit every writer and directory reader to the modules reviewed for the purpose listed here.
 test('a co-listed listing is enquired about only through AGE-03', () => {
   const files = dir => readdirSync(new URL(`../../${dir}/`, import.meta.url), { recursive: true }).filter(f => f.endsWith('.js'))
     .map(f => [`${dir}/${f}`, readFileSync(new URL(`../../${dir}/${f}`, import.meta.url), 'utf8')]);
@@ -299,15 +299,17 @@ test('a co-listed listing is enquired about only through AGE-03', () => {
   // AGE-17's email of a private link goes only to the search's own client (its contact's address), never to an advertiser.
   // SAP-12's 90-day email goes only to the own contact of an active search, never to an advertiser.
   // PRE-12's reviewed privacy copy goes only to the request's linked contact's own address, approved by a person, never to an advertiser.
+  // AUT-13 (31 Dec 2026): only a single agency contact for an eligible general enquiry. The delivery policy checks
+  // the association again. Conflicting agents or contact roles block it (tests/server/agency-checks.test.mjs).
   assert.deepEqual(code.filter(([, s]) => /INSERT INTO outbound/i.test(s)).map(([f]) => f).sort(),
-    ['server/accept-agency.js', 'server/accept-email.js', 'server/applicant-welcome.js', 'server/consultations.js', 'server/email.js', 'server/ninety-days.js', 'server/offer-emails.js', 'server/privacy-copy-emails.js', 'server/rental-emails.js', 'server/rental-step-emails.js', 'server/retention-notices.js',
+    ['server/accept-agency.js', 'server/accept-email.js', 'server/agency-checks.js', 'server/applicant-welcome.js', 'server/consultations.js', 'server/email.js', 'server/ninety-days.js', 'server/offer-emails.js', 'server/privacy-copy-emails.js', 'server/rental-emails.js', 'server/rental-step-emails.js', 'server/retention-notices.js',
       'server/saved-searches.js', 'server/statement-emails.js', 'server/viewing-emails.js', 'server/viewing-reminders.js', 'server/weekly-insights-email.js']);
   assert.deepEqual(code.filter(([, s]) => /advertisers/.test(s) && /\.contacts\b|\$\.contacts/.test(s)).map(([f]) => f).sort(),
     // AUT-17 (Luis, 21-nov-2026): Hermes writes the enquiry and the viewing proposal to the advertiser from Gmail.
     // OFE-02: the seller's contact, only of individual or entity advertisers.
     // AUT-22: an owner's contact is read only to keep it out of the weekly email's recipients.
     // AGE-19: shown on an accepted match's card for the team to call or write themselves; nothing is sent from there.
-    ['server/advertiser-privacy.js', 'server/consultations.js', 'server/hermes-mail.js', 'server/match-call.js', 'server/offer-email-check.js', 'server/offer-emails.js', 'server/routes/advertisers.js', 'server/weekly-insights-email-check.js']);
+    ['server/advertiser-privacy.js', 'server/agency-check-policy.js', 'server/agency-checks.js', 'server/consultations.js', 'server/hermes-mail.js', 'server/match-call.js', 'server/offer-email-check.js', 'server/offer-emails.js', 'server/routes/advertisers.js', 'server/weekly-insights-email-check.js']);
   // email.js queues only the team summary, to the team's own recipients.
   const email = readFileSync(new URL('../../server/email.js', import.meta.url), 'utf8');
   assert.equal(/advertiser/i.test(email), false);

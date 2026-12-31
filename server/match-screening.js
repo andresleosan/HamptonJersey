@@ -1,5 +1,6 @@
 // AUT-13. Compare the open Inbox cases again without invoking the human Accept
 // operation. Only the staff panel receives selections. Work gets no case data.
+import { requestAgencyChecks } from "./agency-checks.js";
 import { fail, json, sha256 } from "./http.js";
 import { jerseyToday } from "./viewings.js";
 import { activeSql } from "./applicants.js";
@@ -45,7 +46,7 @@ function assess(env, a, l, m, ms) {
   const fit = withdrawn || !result.pass || rank >= 2 ? "excluded" : rank > 0 || questions.length ? "clarify"
     : conflicts.length ? "preferences" : "match";
   return {
-    id: l.id, title: m.title, operation:l.operation, tenure_type:l.tenure_type, bedrooms:l.bedrooms, parish:l.parish, rent:l.rent,
+    id: l.id, stock_version:l.match_inputs_revision, title: m.title, operation:l.operation, tenure_type:l.tenure_type, bedrooms:l.bedrooms, parish:l.parish, rent:l.rent,
     rent_period:l.rent_period, sale_price:l.sale_price, premium:l.premium, currency:l.currency,
     fit, score:result.score, requirements_rank:rank, area_preference_rank:areaPreferenceRank(a,l),
     questions, conflicts, details, availability, confirmed_at:m.confirmed_at, source, checked_at:m.checked_at,
@@ -144,5 +145,6 @@ export async function recordScreenings(env, contactHold, ts, items, cursor) {
         AND a.matches_revision=json_extract(j.value,'$.version') AND a.match_inputs_revision=json_extract(j.value,'$.inputs')
         AND NOT EXISTS(SELECT 1 FROM events x WHERE x.entity_type='applicant' AND x.entity_id=CAST(a.id AS TEXT)
           AND x.type='hermes.matches_screened' AND x.data=j.value)`).bind(ts,JSON.stringify(rows)).run();
+  await requestAgencyChecks(env,cases,rows,ts);
   return next;
 }

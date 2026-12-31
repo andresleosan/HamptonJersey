@@ -110,8 +110,11 @@ const run = (args, env = process.env) => runProcess(process.execPath, args, { en
       ...(process.env.E2E_SCRIPT === "tests/age03-enquiries.e2e.cjs" ? { AGE03_ENQUIRIES_READY: "1", EST16_AVAILABILITY_READY: "1" } : {}),
       // AGE-05 sends only with AGE-03, EST-16 and EST-15 on. The email service counts as set up here, with no email binding
       // and no clock Worker in the fixture: an enquiry can be queued and nothing is ever sent.
+      // Keep the manual path separate from the later Accept and Hermes transports covered in their own journeys.
       ...(process.env.E2E_SCRIPT === "tests/age05-send.e2e.cjs" ? { AGE03_ENQUIRIES_READY: "1", EST16_AVAILABILITY_READY: "1",
-        EST15_UNAVAILABILITY_READY: "1", AGE05_SEND_READY: "1", EMAIL_SERVICE_READY: "true" } : {}),
+        EST15_UNAVAILABILITY_READY: "1", AGE05_SEND_READY: "1", EMAIL_SERVICE_READY: "true",
+        AGE16_ACCEPT_EMAIL_READY: "0", AGE17_AGENCY_ENQUIRY_READY: "0", AGE17_CLIENT_LINK_EMAIL_READY: "0",
+        HERMES_MAIL_READY: "0", HERMES_AGENCY_CHECKS_READY: "0" } : {}),
       // AGE-06 records answers to enquiries (AGE-03) as EST-16 confirmations that EST-15 propagates: the four on.
       ...(process.env.E2E_SCRIPT === "tests/age06-responses.e2e.cjs" ? { AGE03_ENQUIRIES_READY: "1", EST16_AVAILABILITY_READY: "1",
         EST15_UNAVAILABILITY_READY: "1", AGE06_RESPONSES_READY: "1" } : {}),

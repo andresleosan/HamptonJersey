@@ -1,3 +1,4 @@
+import { AGENCY_ACTOR } from "./agency-check-policy.js";
 // AUT-17 (plan docs/roadmap/work/AUT-17/plan-correo-hermes.md, fase A): email written and delivered by Hermes from
 // Hampton's Gmail (migration 0121). The app decides which email is due, to whom and in which mode; Hermes never chooses
 // the recipient or the mode and cannot resume a pause. Each poll (POST /hermes/mail/next) works out afresh what is due:
@@ -55,7 +56,7 @@ async function due(env) {
   if (enquiriesReady(env)) {
     // Once per enquiry, whatever version it is at: a draft a person may have sent from Gmail, or an answer that was lost,
     // is never written again. Only enquiries prepared in the last week, so switching on does not send the backlog.
-    const { results } = await env.DB.prepare(`SELECT c.* FROM consultations c WHERE c.status = 'manual_pending' AND c.kind = 'general'
+    const { results } = await env.DB.prepare(`SELECT c.* FROM consultations c WHERE c.status = 'manual_pending' AND c.kind = 'general' AND c.prepared_by <> '${AGENCY_ACTOR}'
       AND c.prepared_at >= ? AND NOT EXISTS (SELECT 1 FROM mail_tasks t WHERE t.source_key = 'consultation:' || c.id) ORDER BY c.id`)
       .bind(new Date(Date.now() - BACKLOG_MS).toISOString()).all();
     for (const c of results) {

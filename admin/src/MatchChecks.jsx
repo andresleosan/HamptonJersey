@@ -49,10 +49,10 @@ function Home({home:h}) {
       {h.confirmed_at && <div className="muted">Evidence dated {fmtDate(h.confirmed_at)}</div>}
       <div>{source[h.source]}{h.checked_at && ` · ${fmtDate(h.checked_at)}`}</div>
       <div className="muted">{h.photos ? "Check approved photos at review" : "Private photos need checking"}</div>
-      {h.enquiry && <p className="check-note">{h.enquiry==="sent"?"Enquiry already sent. Check the reply before following up.":"An enquiry is in progress. Check it before opening another."}</p>}
+      {h.enquiry && <p className="check-note">{h.enquiry==="sent"?"Enquiry already sent. Check the reply for availability and photo permission before following up.":"An enquiry is in progress. Check it before opening another."}</p>}
       {h.agency_contacted && !h.enquiry && <p className="check-note">An agency email is already linked to this home. Review the thread before taking action.</p>}
       {h.draft && <details><summary>Availability enquiry draft</summary>
-        <div className="muted">For staff review only. Check the agency and any earlier correspondence.</div>
+        <div className="muted">For staff review only. Hermes can contact the agency automatically. Check the property record before following up.</div>
         <p className="check-draft">{h.draft}</p>
       </details>}
       {h.previously_shared && <p className="check-note">This home has already been included in a presentation or email.</p>}
@@ -71,7 +71,7 @@ function Case({item:c}){
     {c.hold && <p className="warn">{holds[c.hold]}</p>}
     {picked.length>0 ? <section className="card check-card">
       <h2>Internal selection</h2>
-      <p>Check the price, availability and photo permissions before approving a presentation. An advert alone does not confirm availability.</p>
+      <p>Hermes can ask a verified agency about availability and photo permissions. Check the reply and the price before approving a presentation. An advert alone does not confirm availability.</p>
       <ul>{picked.map(h=><Home key={h.id} home={h}/>)}</ul>
     </section> : !c.hold && <p className="card check-card">{summary(c)}</p>}
     {Object.keys(fit).map(k=>{

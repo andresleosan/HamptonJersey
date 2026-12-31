@@ -1,3 +1,4 @@
+import { AGENCY_ACTOR, AGENCY_CHECK, agencyChecksOn, agencyClaim, ofProperty } from "./agency-check-policy.js";
 // AGE-03 (M06): the shared enquiry about a property (migration 0077). One open enquiry per property and operation
 // that every approved match of it joins, and one per match to clarify a must-have the property does not answer. A
 // person starts or joins it from a match that passes its gate (server/routes/matches.js, which mounts these routes
@@ -194,8 +195,6 @@ export function enquiries(gates) {
   const confirmed = async (env, listing_id, operation) => (await confirmationReader(env, [listing_id]))({ id: listing_id, operation });
   // The advertisers of a property in the directory (AGE-04) whose personal data is still there (AGE-14).
   // OF_PROPERTY: advertisers a advertises that property, itself or through one of its sources. Bind: the property, twice.
-  const ofProperty = (a, listing) => `(EXISTS (SELECT 1 FROM json_each(${a}.details, '$.listing_ids') j WHERE j.value = ${listing}) OR EXISTS
-    (SELECT 1 FROM json_each(${a}.details, '$.source_ids') j JOIN research_sources s ON s.source_id = j.value WHERE s.property_id = ${listing}))`;
   const OF_PROPERTY = ofProperty("a", "?");
   // keys (AGE-05): each contact that can be reached carries the reference it is chosen by.
   const recipient = async ({ id, name, kind, details }, keys) => { const { contacts, channels } = JSON.parse(details);
@@ -268,7 +267,8 @@ export function enquiries(gates) {
     // What the text would say now, with the household of its case as it is today: a text written from other facts waits.
     const stated = pending && c.occupants_match_id && ids.includes(c.occupants_match_id);
     const current = pending && await proposed(env, c, stated ? household(await caseOf(env, c, c.occupants_match_id)) : null, confirmation);
-    const blocked = !pending ? null
+    const automatic = c.status === "queued" && c.prepared_by === AGENCY_ACTOR && c.revision === 1;
+    const blocked = !pending || automatic ? null
       : !ids.length ? "No approved match of an active search counts for this enquiry now, so it must not be sent."
       : c.occupants_match_id && !stated ? "The household stated in this enquiry is no longer part of it. Save changes to take it out before sending."
       : confirmation?.status === "unavailable" ? UNAVAILABLE
@@ -285,8 +285,11 @@ export function enquiries(gates) {
     // to record (AGE-06, so only while answers can be recorded). When and what kind only: the text and the sender stay in
     // Email. ponytail: the newest 10.
     const replies = answers && (sent_at || c.email_ref) ? (await env.DB.prepare(`SELECT id, received_at, reply_kind AS kind FROM email_inbound
-      WHERE outbound_id IN (SELECT id FROM outbound WHERE template = 'enquiry' AND entity_id = ?1)
+      WHERE outbound_id IN (SELECT id FROM outbound WHERE template IN ('enquiry','${AGENCY_CHECK}') AND entity_id = ?1)
         OR mail_task_id IN (SELECT id FROM mail_tasks WHERE source_key = 'consultation:' || ?1)
+        OR outbound_id IN (SELECT o.id FROM outbound o JOIN events e
+          ON e.type='consultation.agency_check_queued' AND e.actor='${AGENCY_ACTOR}' AND json_extract(e.data,'$.email_ref')=o.ref
+          WHERE o.template='${AGENCY_CHECK}' AND json_extract(e.data,'$.related')=CAST(?1 AS INTEGER))
       ORDER BY received_at DESC, id DESC LIMIT 10`).bind(String(id)).all()).results : null;
     return { id, kind, status, revision, listing_id, operation, text, asks_availability: !!c.asks_availability, occupants,
       recipient: to, prepared_by, prepared_at, sent_at, sent_via, sent_by, sent_evidence_ref, matches: ids.length, blocked,
@@ -300,7 +303,8 @@ export function enquiries(gates) {
       // AGE-09: the evidence of what this enquiry shared can be opened.
       ...(evidenceReady(env) ? { evidence: true } : {}),
       ...(send ? { contact, approval: c.approved_revision === revision ? { by: c.approved_by, at: c.approved_at } : null, email_ref: c.email_ref,
-        ...(c.status === "queued" ? { held: sendReady(env) ? await emailStop(env, true) : "Sending enquiries by email was switched off here. It "
+        ...(c.status === "queued" ? { held: automatic && !agencyChecksOn(env) ? "Automatic agency checks are paused."
+          : sendReady(env) ? await emailStop(env, true) : "Sending enquiries by email was switched off here. It "
           + "stops only once it is off for the clock too: then it returns to manual sending. Return it to manual now to be sure." } : {}) } : {}),
       ...(matchId == null ? {} : { joined: ids.includes(matchId), occupants_from_this_match: c.occupants_match_id === matchId }) };
   }
@@ -543,16 +547,18 @@ export function enquiries(gates) {
   // asks claimable itself. ponytail: 50 a pass, the rest on the next tick.
   async function settle(env) {
     const on = env.AGE05_SEND_READY === "1";
-    const { results } = await env.DB.prepare(`SELECT c.*, outbound.status AS email_status, outbound.updated_at AS email_at,
-      outbound.error_code AS email_error, outbound.created_at <= ${QUEUE_LIMIT} AS expired, ${claimable} AS claimable
+    const { results } = await env.DB.prepare(`SELECT c.*, outbound.template AS mail_template, outbound.status AS email_status, outbound.updated_at AS email_at,
+      outbound.error_code AS email_error, outbound.created_at <= ${QUEUE_LIMIT} AS expired,
+      CASE WHEN outbound.template = '${AGENCY_CHECK}' THEN (${agencyClaim(env)}) ELSE (${claimable}) END AS claimable
       FROM consultations c LEFT JOIN outbound ON outbound.ref = c.email_ref WHERE c.status = 'queued' ORDER BY outbound.id LIMIT 50`).all();
-    for (const { email_status: status, email_at, email_error, expired, claimable: may, ...c } of results) {
+    for (const { mail_template, email_status: status, email_at, email_error, expired, claimable: may, ...c } of results) {
       if (status === "sending") continue;
       if (status !== "queued") await env.DB.batch(status === "accepted" ? emailed(env, c, "system", "sent_by_email", email_at, { ...QUEUED_TASK, resolved: true })
         : status === "unknown" ? step(env, c, "system", "email_unknown", "status = 'needs_review'", [], { data: { email_ref: c.email_ref }, task: { ...CHECK_TASK, reopen: true } })
         : back(env, c, "system", email_error ?? status ?? "missing"));
       else if (!on) await env.DB.batch(unqueue(env, c, "system", "switched_off"));
       else if (expired) await env.DB.batch(unqueue(env, c, "system", "expired"));
+      else if (mail_template === AGENCY_CHECK && !agencyChecksOn(env)) continue;
       else if (!may || (await detail(env, c)).blocked) await env.DB.batch(unqueue(env, c, "system", "blocked"));
     }
   }

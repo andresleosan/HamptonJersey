@@ -1,3 +1,4 @@
+import { AGENCY_CHECK } from "./agency-check-policy.js";
 // AGE-09 (M06): the evidence of what was presented to each agency, per enquiry (server/consultations.js). It reads what
 // AGE-03, AGE-05, AGE-06 and AGE-08 already write (the enquiry, the matches it served, its events, its emails and its
 // call task) and writes nothing: no migration, no event, no send. For staff only, by enquiry id, a page of matches at a
@@ -48,7 +49,7 @@ export async function getConsultationEvidence(env, id, { cursor = 0, limit = 50 
       .bind(at, c.id).first(),
     // AGE-05's emails for this enquiry, one per version at most: the newest 50. The text only of one the provider took.
     "email_ref" in c ? env.DB.prepare(`SELECT * FROM (SELECT id, ref, version, status, approved_by, approved_at, created_at, updated_at,
-      CASE WHEN status = 'accepted' THEN text END AS text FROM outbound WHERE template = 'enquiry' AND entity_id = ? ORDER BY id DESC LIMIT ?)
+      CASE WHEN status = 'accepted' THEN text END AS text FROM outbound WHERE template IN ('enquiry','${AGENCY_CHECK}') AND entity_id = ? ORDER BY id DESC LIMIT ?)
       ORDER BY id`).bind(String(c.id), EMAILS).all() : { results: [] },
     // The email that went out: the one its sending names (email_ref), accepted by the provider.
     sent && c.email_ref ? env.DB.prepare("SELECT version, text FROM outbound WHERE ref = ? AND status = 'accepted'").bind(c.email_ref).first() : null,
