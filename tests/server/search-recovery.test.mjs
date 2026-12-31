@@ -126,3 +126,66 @@ test("review skips stale matches on withdrawn properties and a direct Accept can
   }
   assert.deepEqual(rows(env, "SELECT id FROM events WHERE type='match.reviewed'"), []);
 });
+
+test("an older withdrawal cannot erase the last Found after a newer availability check finished first", async t => {
+  captcha(t);
+  for (const byHome of [true, false]) {
+    const env = world();
+    home(env);
+    await register(env);
+    const active = () => rows(env, "SELECT id FROM notifications WHERE category='matched' AND resolved_at IS NULL");
+    const original = active();
+    assert.equal(original.length, 1);
+    withdrawn(env, "HE-R001");
+    const batch = env.DB.batch.bind(env.DB);
+    let raced = false;
+    env.DB.batch = async stmts => {
+      if (!raced && stmts.some(s => /DELETE FROM matches WHERE/.test(s.sql))) {
+        raced = true;
+        const later = new Date(Date.parse(T0) + 60000).toISOString();
+        env.DB.raw.prepare(`INSERT INTO availability_confirmations
+          (listing_id,status,confirmed_at,source,channel,evidence_ref,recorded_by,recorded_at)
+          VALUES ('HE-R001','available',?,'owner','phone','Fixture','admin@example.test',?)`).run(later, later);
+        await recomputeForListing(env, "HE-R001", "system");
+        assert.deepEqual(found(env), ["HE-R001"]);
+      }
+      return batch(stmts);
+    };
+    if (byHome) await recomputeForListing(env, "HE-R001", "system");
+    else await searches.recomputeForApplicantWithStatus(env, 1, "system");
+    assert.ok(raced);
+    assert.deepEqual(found(env), ["HE-R001"]);
+    assert.deepEqual(active(), original);
+    assert.equal(rows(env, "SELECT id FROM events WHERE type='applicant.matched'").length, 1);
+  }
+});
+
+test("Review and Accept recheck the effective operation and category while rematching lags behind", async t => {
+  captcha(t);
+  const env = world();
+  for (const n of [1, 2, 3, 4]) home(env, `HE-R00${n}`);
+  await register(env);
+  const matches = rows(env, "SELECT id FROM matches ORDER BY listing_id");
+  const accept = i => req(env, "PUT", `/admin/matches/${matches[i].id}`, { status: "shortlisted", from: "found" });
+  const next = async i => {
+    const r = await req(env, "GET", "/admin/review");
+    assert.equal(r.status, 200, r.text);
+    assert.equal(r.data.remaining, 1);
+    assert.equal(r.data.match.id, matches[i].id);
+  };
+  env.DB.raw.exec(`UPDATE listings SET operation='sale', availability='for_sale' WHERE id='HE-R001';
+    UPDATE listings SET use='commercial' WHERE id='HE-R002';
+    UPDATE listings SET use='commercial',operation='business',availability='for_sale' WHERE id='HE-R003';`);
+  await next(3);
+  for (const i of [0, 1, 2]) assert.equal((await accept(i)).status, 409);
+  env.DB.raw.exec("UPDATE applicants SET operation='buy'");
+  await next(0);
+  assert.equal((await accept(3)).status, 409);
+  env.DB.raw.exec("UPDATE applicants SET operation='rent',search_category='commercial'");
+  await next(1);
+  assert.equal((await accept(2)).status, 409);
+  env.DB.raw.exec("UPDATE applicants SET search_operation='transfer'");
+  await next(2);
+  assert.equal((await accept(1)).status, 409);
+  assert.equal((await accept(2)).status, 200);
+});

@@ -6,7 +6,7 @@ import { json, fail, readJson, now } from "../http.js";
 import { listingEventStatements, derivedListingFields } from "../listing-events.js";
 import { activeSql, isActive, REJECT_REASONS } from "../applicants.js";
 import { extractFeatures } from "../listing-features.js";
-import { afterSave, closeMatchedNoticeIfEmpty, CANDIDATES_SQL, COMMERCIAL_SQL } from "../match-store.js";
+import { afterSave, closeMatchedNoticeIfEmpty, candidateSql } from "../match-store.js";
 import { recomputeForApplicant } from "../search-state.js"; // EST-01: the same recompute, its run recorded
 import { COVER_ID, HAS_PUBLIC_PHOTO } from "./listings.js";
 import { candidateState, unknownMusts } from "../candidate-state.js";
@@ -102,8 +102,11 @@ export async function matchCards(env, rows) {
 // BUS-25: what Review serves of a search, by the summary the match was stored with: met (0) or to confirm (1). A match
 // that fails a must-have (2) or is outside the search (3) is not served; it stays in the search's Matches tab.
 // A withdrawal may predate its recompute. Apply the matcher's offer rules to Review and to the Accept write itself.
-const stillCandidate = (env, m) => `EXISTS (SELECT 1 FROM listings WHERE id=${m}.listing_id AND
-  ((${CANDIDATES_SQL}) OR (${COMMERCIAL_SQL}))${notConfirmedUnavailable(env)})`;
+const stillCandidate = (env, m) => `EXISTS (SELECT 1 FROM listings WHERE id=${m}.listing_id
+  AND EXISTS (SELECT 1 FROM applicants s WHERE s.id=${m}.applicant_id AND s.search_category=listings.use
+    AND listings.operation=CASE COALESCE(s.search_operation,s.operation)
+      WHEN 'transfer' THEN 'business' WHEN 'rent' THEN 'rent' WHEN 'buy' THEN 'sale' END)
+  AND ${candidateSql(env)})`;
 const REVIEWABLE = (env, m) => `${m}.status = 'found' AND ${m}.requirements_rank < 2 AND ${stillCandidate(env, m)}`;
 // The review queue: those matches of active searches (spec §5), from matches m JOIN applicants a.
 const QUEUED = env => `${REVIEWABLE(env, "m")} AND ${activeSql("a")}`;

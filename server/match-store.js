@@ -20,7 +20,7 @@ export const COMMERCIAL_SQL = candidates('commercial', "'sale','rent','business'
 const commercial = a => a.search_category === 'commercial';
 // EST-15: a listing whose confirmation in force says not available is not offered either, for the operation it
 // covers. Nothing here lifts that: only a person's newer confirmation does, and its recompute proposes it again.
-// Confirmations do not advance listing_match_inputs. Recheck them in the event count and Found insert too.
+// Confirmations do not advance listing_match_inputs. Recheck them in the event count and match writes too.
 const candidatesFor = (env, a) => (commercial(a) ? COMMERCIAL_SQL : CANDIDATES_SQL) + notConfirmedUnavailable(env);
 export const operationFor = a => (commercial(a) && a.search_operation === 'transfer' ? 'business' : LISTING_OPERATION[a.operation]);
 
@@ -141,9 +141,10 @@ export const matchSnapshotMessage = reason => reason==='snapshot_too_large'
   ? MATCH_SNAPSHOT_LIMIT_MESSAGE : MATCH_SNAPSHOT_INVALID_MESSAGE;
 
 // Only the columns evaluate() reads (never the listing's text: B10), plus whether the listing is a candidate.
+export const candidateSql = env => `(((${CANDIDATES_SQL}) OR (${COMMERCIAL_SQL}))${notConfirmedUnavailable(env)})`;
 export const offeredListing = env => `COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) AS match_inputs_revision, id, operation, availability, archived_at, bedrooms, bathrooms, parish, published, sale_price, rent, rent_period, currency,
   feat_pets, feat_parking, feat_furnished, feat_outdoor, feat_type, feat_evidence, tenure_type, housing_category, restriction,
-  use, premium, interior_area_sqft, property_type, (((${CANDIDATES_SQL}) OR (${COMMERCIAL_SQL}))${notConfirmedUnavailable(env)}) AS candidate`;
+  use, premium, interior_area_sqft, property_type, ${candidateSql(env)} AS candidate`;
 export const LISTING = offeredListing(); // as before EST-15: what the listing itself says
 // The applicant's search as evaluate() reads it, whether it is active, and the contact's name for the notice.
 export const APPLICANT = `a.match_inputs_revision, a.matches_revision, a.requirement_priorities, a.household_children, a.household_children_status, a.move_in_date, a.lease_term_months, a.near, a.requirements, a.id, a.archived_at, a.stage, a.search_state, a.search_category, a.updated_at, a.operation, a.budget_min, a.budget_max, a.budget_stretch,
@@ -175,8 +176,11 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
   const search = `EXISTS (SELECT 1 FROM applicants a WHERE a.id = ? AND a.updated_at = ?
     AND a.match_inputs_revision = ? AND ${activeSql("a")})`;
   const guarded = (sql, ...args) => env.DB.prepare(sql).bind(...args,a.id,a.updated_at,a.match_inputs_revision);
-  const validListing = inserting => `EXISTS (SELECT 1 FROM listings WHERE id = ? AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) = ?
-    ${inserting ? notConfirmedUnavailable(env) : ""})`;
+  // A newer confirmation may either withdraw a home or bring it back before this batch.
+  // Test the candidacy we read in both directions so a stale deletion cannot close its review.
+  const validListing = candidate => `EXISTS (SELECT 1 FROM listings WHERE id = ?
+    AND COALESCE((SELECT version FROM listing_match_inputs WHERE listing_id=listings.id),0) = ?
+    AND ${candidateSql(env)} IS ${candidate ? "" : "NOT "}TRUE)`;
   const stmts=[];
   const requireOne=()=>env.DB.prepare('UPDATE applicants SET updated_at=NULL WHERE id=? AND changes()<>1').bind(a.id);
   const matchWrite=statement=>{stmts.push(statement);if(requireEffects)stmts.push(requireOne());};
@@ -204,7 +208,7 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
   for(const r of results) {
     const m=stored.get(r.listing_id);
     if(m?.status==='rejected')continue;
-    const guard=`${validListing(!m && r.passing)} AND ${search}`;
+    const guard=`${validListing(r.candidate)} AND ${search}`;
     const args=[r.listing_id,r.version];
     if(m?.status==='shortlisted'||(m&&r.passing)) {
       if(m.score!==r.score||m.checks!==r.checks||m.requirements_rank!==r.requirements_rank||m.area_preference_rank!==r.area_preference_rank)
@@ -241,7 +245,7 @@ function writesFor(env, a, results, stored, actor, ts, requireEffects=false) {
 // BUS-28: gate: with its switch on, a listing with no housing category is not offered to Entitled for Work Only or Registered status.
 function result(a, l, gate) {
   const r = evaluate(a, l, { housingGate: gate });
-  return { listing_id: l.id, version:l.match_inputs_revision, score: r.score, requirements_rank:r.requirements_rank, area_preference_rank:areaPreferenceRank(a,l), checks: JSON.stringify(r.checks),
+  return { listing_id: l.id, version:l.match_inputs_revision, candidate:l.candidate, score: r.score, requirements_rank:r.requirements_rank, area_preference_rank:areaPreferenceRank(a,l), checks: JSON.stringify(r.checks),
     passing: l.candidate === 1 && (l.use === 'commercial') === commercial(a) && r.pass };
 }
 
