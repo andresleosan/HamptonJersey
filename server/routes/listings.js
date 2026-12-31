@@ -33,9 +33,13 @@ import { listingCsvBatch } from '../listing-csv-batch.js';
 
 export const ID = "(HE-[A-Z]\\d{3,})";
 // Only an image on this listing can be its cover. Keep the same fallback order as the editor.
-const candidate = `SELECT cm.id FROM media cm WHERE cm.listing_id = l.id AND ${photoSql('cm')}`;
-export const COVER_ID = `COALESCE((${candidate} AND cm.id = l.cover_media_id),
-  (${candidate} ORDER BY cm.position, cm.id LIMIT 1))`;
+// The media_listing index orders positions. Break ties at the first eligible
+// position only, avoiding a temporary sort for every row on a matches page.
+const candidate = `FROM media cm WHERE cm.listing_id = l.id AND ${photoSql('cm')}`;
+export const COVER_ID = `COALESCE((SELECT cm.id ${candidate} AND cm.id = l.cover_media_id),
+  (SELECT MIN(cm.id) ${candidate} AND cm.position = (
+    SELECT first_photo.position FROM media first_photo WHERE first_photo.listing_id = l.id
+    AND ${photoSql('first_photo')} ORDER BY first_photo.position LIMIT 1)))`;
 
 // Only used after a cover fails to decode. No need to load the full listing or its matches.
 async function photoIds({ env, params: [id] }) {

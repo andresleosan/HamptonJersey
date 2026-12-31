@@ -4,6 +4,7 @@ import { firebaseSignOut } from "./firebase.js";
 import Login from "./Login.jsx";
 import AccessReauth from "./AccessReauth.jsx";
 import Triage from "./Triage.jsx";
+import MatchChecks from "./MatchChecks.jsx";
 import Inbox from "./Inbox.jsx";
 import BrowserAlerts from "./BrowserAlerts.jsx";
 import Applicants from "./Applicants.jsx";
@@ -187,6 +188,7 @@ export default function App() {
     : section === "privacy" && "privacy" in counts ? <PrivacyRequests key={`${arg ?? ""}?${query ?? ""}`} id={/^[0-9a-f-]{36}$/.test(arg ?? "") ? arg : null}
       email={/^[1-9]\d{0,14}$/.test(new URLSearchParams(query).get("email") ?? "") ? new URLSearchParams(query).get("email") : null} />
     : section === "tours" ? <Tours /> : section === "automations" ? <Automations stalled={counts.stalled} outbound={counts.outbound} onChange={loadCounts} />
+    : section === "triage" && arg === "matches" ? <MatchChecks key={path} notice={path.split("/").length>3?"invalid":sub} paused={blocked} />
     : section === "triage" ? <Triage key={arg ?? ""} section={arg} paused={blocked} />
     : section === "inbox" && path !== "inbox" && !notice && !inboxCategory
       ? <p className="err" role="alert">Invalid notice link. <a href="#/">Open the Inbox</a></p>

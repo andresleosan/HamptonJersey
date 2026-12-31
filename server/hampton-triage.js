@@ -2,6 +2,7 @@
 // instructions are returned to the service. It cannot send, approve or close tasks.
 // The panel and the pass use the same rules. Draft text is rendered from live
 // facts, so a real contact, a pause or a withdrawn home takes effect on refresh.
+import { recordScreenings, screeningReady, screeningView } from "./match-screening.js";
 import { json, now } from "./http.js";
 import { RETENTION_REVIEW, privacyHolds } from "./retention.js";
 import { purposeReady } from "./communication-preferences.js";
@@ -14,7 +15,8 @@ import { pendingPresentationSearches } from "./presentation-access.js";
 const setting = "hermes_triage";
 const enabled = env => env.HERMES_TRIAGE_READY === "1";
 export const proposalIds = pendingPresentationSearches;
-const lastRun = async env => (await env.DB.prepare("SELECT updated_at FROM app_settings WHERE key=?").bind(setting).first())?.updated_at ?? null;
+const previousRun = env => env.DB.prepare("SELECT updated_at,json_extract(value,'$.match_cursor') AS cursor FROM app_settings WHERE key=?").bind(setting).first();
+const lastRun = async env => (await previousRun(env))?.updated_at ?? null;
 const order = ["urgent", "overdue", "review", "routine"];
 const kinds = new Map([
   ["applicant.duplicate_submitted", "duplicate"], ["applicant.created", "registration"],
@@ -57,6 +59,7 @@ const held = env => `(${RETENTION_REVIEW} OR EXISTS(SELECT 1 FROM app_settings W
   AND json_extract(value,'$.paused')=1)
   ${privacyHolds(env) ? "OR EXISTS(SELECT 1 FROM privacy_requests WHERE contact_id=c.id AND state='open')" : ""}
   ${purposeReady(env) ? "OR EXISTS(SELECT 1 FROM marketing_preferences WHERE contact_id=c.id AND value='objected' AND purpose='property_alerts')" : ""})`;
+export const matchChecks = ctx => screeningView(ctx, held(ctx.env));
 async function quietGroups(env, panel) {
   // One service follow-up per contact, even for someone renting and buying.
   // No suggestion to contact on a paused search or one already at offer/agreed.
@@ -130,13 +133,22 @@ function recordProposals(env, ids, ts) {
 }
 export async function triagePass(env, ms) {
   if (!enabled(env)) return;
-  const last = await lastRun(env);
-  if (last && ms - Date.parse(last) < 5 * 60000) return;
+  const last = await previousRun(env);
+  if (last && ms - Date.parse(last.updated_at) < 5 * 60000) return;
   const ts = new Date(ms).toISOString();
   const [items, groups, ids] = await Promise.all([notices(env, ts, false), quietGroups(env, false), proposalIds(env)]);
   const counts = { notices: items.length, urgent: items.filter(n => n.priority === "urgent").length,
     overdue: items.filter(n => n.priority === "overdue").length, proposals: ids.length,
     followups: groups.filter(g => g.draft).length };
+  if (screeningReady(env)) {
+    const cursor = last?.cursor ?? 0;
+    try { counts.match_cursor = await recordScreenings(env, held(env), ts, items, cursor); }
+    catch {
+      counts.match_cursor = cursor;
+      counts.screening_deferred = true;
+      console.error("Match screening deferred");
+    }
+  }
   await env.DB.batch([recordNotices(env, items, ts), recordFollowups(env, groups, ts), recordProposals(env, ids, ts),
     env.DB.prepare(`INSERT INTO app_settings(key,value,updated_at,updated_by) VALUES (?,?,?,'hermes:work')
       ON CONFLICT(key) DO UPDATE SET value=excluded.value,updated_at=excluded.updated_at,updated_by=excluded.updated_by

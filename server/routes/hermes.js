@@ -1,4 +1,4 @@
-import { triage, proposalIds } from "../hampton-triage.js";
+import { triage, proposalIds, matchChecks } from "../hampton-triage.js";
 import { json, fail, readJson, now } from "../http.js";
 import { toPublic, TO_CONFIRM } from "../listing.js";
 import { openCounts } from "./notifications.js";
@@ -306,6 +306,7 @@ async function resume({ env, admin }) {
 
 export default [
   ["GET", /^\/admin\/triage$/, triage, true],
+  ["GET", /^\/admin\/triage\/matches(?:\/([1-9]\d*))?$/, matchChecks, true],
   ["GET", /^\/admin\/jobs$/, latestJob, true],
   ["POST", /^\/admin\/jobs$/, draftersOnly(askJob), true],
   ["POST", /^\/admin\/jobs\/(\d+)\/use$/, draftersOnly(decide("used", ["draft"])), true],

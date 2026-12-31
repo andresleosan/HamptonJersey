@@ -29,6 +29,19 @@ const { parseEnv } = require("node:util");
       UPDATE contacts SET last_contact_at=strftime('%Y-%m-%dT%H:%M:%fZ','now','-21 days') WHERE id=1;
       INSERT INTO matches(applicant_id,listing_id,score,checks,status,created_at,updated_at)
         VALUES(2,'HE-R001',80,'[]','shortlisted','${now}','${now}');
+      INSERT INTO contacts(id,name,email,last_activity_at,created_at,updated_at)
+        VALUES(511,'Internal fixture','internal.fixture@example.test','${now}','${now}','${now}');
+      INSERT INTO applicants(id,contact_id,operation,source,stage,created_at,updated_at,budget_max,bedrooms_min,pets,household_adults,household_children,household_total,requirement_priorities)
+        VALUES(511,511,'rent','web','searching','${now}','${now}',2000,2,'[{"kind":"none"}]',1,0,1,'{"version":1,"values":{"budget":"must","bedrooms":"must"},"unknown":[]}');
+      INSERT INTO listings(id,title,use,operation,availability,matchable,rent,rent_period,currency,country,housing_category,bedrooms,parish,published,specs,created_at,updated_at,updated_by)
+        VALUES('HE-R7511','Staff review home','residential','rent','to_let',1,1600.80,'month','GBP','Jersey','registered',2,'St Helier',0,'[]','${now}','${now}','fixture');
+      INSERT INTO matches(applicant_id,listing_id,score,checks,status,requirements_rank,created_at,updated_at)
+        VALUES(511,'HE-R7511',80,'[]','found',0,'${now}','${now}');
+      INSERT INTO events(at,actor,entity_type,entity_id,type,data)
+        VALUES('${now}','system','applicant','511','applicant.matched','{}');
+      INSERT INTO notifications(id,event_id,category,title,action_required,created_at)
+        VALUES(9511,last_insert_rowid(),'matched','Check home before sharing',1,'${now}');
+      INSERT INTO bus28_checks(listing_id,url,state,checked_at) VALUES('HE-R7511','https://example.test/property','listed','${now}');
       INSERT INTO applicant_team_ready(applicant_id,marked_at,marked_by,revision)
         SELECT id,'${now}','admin@example.test',match_inputs_revision FROM applicants WHERE id=2;
     `]);
@@ -63,6 +76,8 @@ const { parseEnv } = require("node:util");
       await page.waitForFunction(() => location.hash === "#/inbox/notice/4");
       assert.equal(await owner.inputValue(), "colleague@example.test");
       await page.getByText("Discard task changes").click();
+      await page.getByText("Discard task changes").waitFor({state:"detached"});
+      await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
       await open("inbox/notice/9001");
       await title("Reviewed registration");
       await page.locator(".inbox-detail dd").filter({ hasText: /^Done$/ }).waitFor();
@@ -112,6 +127,25 @@ const { parseEnv } = require("node:util");
       await open("triage/proposals");
       await page.getByRole("heading", { name: "Private proposals" }).waitFor();
       await page.getByText("No private proposals are waiting for review.").waitFor();
+      await fits();
+      await page.getByRole("link",{name:"Review match checks"}).click();
+      await page.getByRole("heading",{name:"Match checks",exact:true}).waitFor();
+      await page.locator('a[href="#/triage/matches/9511"]').click();
+      await page.getByRole("heading",{name:"Match check · 9511"}).waitFor();
+      await page.getByText("Internal selection",{exact:true}).waitFor();
+      await page.getByText("Availability unconfirmed",{exact:true}).waitFor();
+      await page.getByText(/Advert seen/).first().waitFor();
+      await page.getByText(/£1,600\.80 pcm/).waitFor();
+      await page.getByText("Availability enquiry draft").click();
+      await page.getByText(/please confirm whether it is still available/).waitFor();
+      await page.getByText("Private photos need checking",{exact:true}).waitFor();
+      assert.equal(await page.getByRole("button",{name:/^(Send|Accept|Approve|Create private)/}).count(),0);
+      assert.equal(await page.locator('a[href*="presentation#"]').count(),0);
+      await fits();
+      await page.getByRole("link",{name:"Original notice"}).click();
+      await title("Check home before sharing");
+      await page.getByRole("link",{name:"Check matches",exact:true}).click();
+      await page.getByRole("heading",{name:"Match check · 9511"}).waitFor();
       await fits();
       await open("triage/followups");
       await page.getByRole("heading", { name: "Follow-ups" }).waitFor();

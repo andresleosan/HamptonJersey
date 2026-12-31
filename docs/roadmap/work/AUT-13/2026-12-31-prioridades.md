@@ -18,3 +18,15 @@ El equipo empieza en **Priorities and follow-ups**. Cada fila abre el aviso de o
 - Navegador aislado a 1280 y 390 píxeles con `telegram-links`, `notification-tasks`, `sap09-quick-actions` y `age11-presentation-review`. El avisador se comprueba aparte con Telegram simulado.
 - Para comprobar en servicio, leer la última pasada en el panel y contrastar la siguiente con la anterior. Comprobar los enlaces del próximo resumen ordinario sin provocar mensajes.
 - Para pausar la clasificación, publicar con `HERMES_TRIAGE_READY` a `"0"`. Las rutas de lectura siguen disponibles. Para revertir todo el lote, recuperar primero el avisador anterior sin retroceder su cursor y revertir los commits en orden inverso. Conservar las aprobaciones y los eventos.
+
+## Comprobación antes de aceptar una coincidencia
+
+Desde **New matches** se abre **Review match checks**. En un aviso concreto, **Check matches** vuelve a evaluar cada pareja con las condiciones actuales. El panel identifica qué falta, qué preferencias se incumplen y qué fichas se excluyen. Una inscripción repetida sigue pendiente de comparación.
+
+Por encargo de Luis del 31 de diciembre, Hermes prepara opciones para revisión humana en cuanto hay coincidencias. La función de Work revisa hasta 20 avisos por pasada y continúa por el siguiente. El historial guarda cantidades y una huella del resultado. El mismo resultado para la misma revisión no se duplica. Las visitas al panel vuelven a consultar las fichas sin crear eventos.
+
+Se eligen hasta tres inmuebles que cumplen los requisitos conocidos y las preferencias comprobadas. Para entrar necesitan publicación de Hampton, anuncio comprobado en las últimas 24 horas o confirmación vigente. El equipo ve los datos que faltan. Una búsqueda en pausa, la fecha de mudanza vencida, una restricción de contacto, una retirada, pruebas contradictorias o una presentación previa impiden proponer automáticamente esa opción. Las consultas en curso se señalan y se evita redactarlas de nuevo.
+
+Un anuncio visible permite investigar. La presentación privada sigue exigiendo selección humana, confirmación de la operación en los últimos 14 días, fotos aptas y aprobación. Esta pantalla carece de acciones de envío y de aceptación. En la pantalla de coincidencias, **Accept** sí puede iniciar un correo. El equipo debe comprobar el destinatario y disponer de autorización antes de utilizarlo.
+
+Se prueba con datos ficticios en `tests/server/match-screening.test.mjs` y `tests/telegram-links.e2e.cjs`. Para pausar la preparación se puede publicar `HERMES_MATCH_SCREENING_READY = "0"` en Pages. Se preservan los registros y el resto de las tareas de Hermes.

@@ -16,6 +16,10 @@ The daily summary arrives at 08:00 Jersey time. Each count has its own panel lin
 | Searches gone quiet | Check the last contact. Open **Priorities and follow-ups → Follow-ups** for a draft where appropriate. |
 | Private proposals | Review the selection, availability and photos. Approve before sharing the link. |
 
+Open **New matches → Review match checks** for the list, or **Check matches** on a single notice. Review any differences, missing details and earlier enquiries. The internal selection shows up to three homes. A live advert alone cannot confirm availability. Check the current price, a confirmation within the past 14 days and permission to use the photos before preparing a private presentation.
+
+Viewing a selection or an enquiry draft sends nothing. On the separate Matches tab, **Accept** can start an email to a client or an agency. Check the recipient and obtain approval before using it.
+
 A search appears as quiet after more than 14 days without contact. Several searches may share one follow-up. The separate **Ready for the team** count reflects a staff decision.
 
 Copy a new private link when you approve it. The panel shows it only once. After sending the link yourself, record the actual send in the panel. If the selection changes, review it again. Opening an alert or reading a draft never closes the task or sends a message.

@@ -1,0 +1,21 @@
+.match-checks{overflow-wrap:anywhere;max-width:100%}
+.match-checks .head,.check-links{display:flex;gap:12px 20px;flex-wrap:wrap;align-items:center}
+.match-checks .head{justify-content:space-between}
+.check-links a,.check-card summary{display:flex;align-items:center;min-height:40px}
+.match-checks ul{list-style:none;padding:0;margin:0}
+.match-checks .check-list,.match-checks .check-card{margin:16px 0;padding:10px 22px}
+.check-card h2{margin:10px 0}
+.check-card summary{font-weight:600;cursor:pointer;display:list-item;line-height:40px}
+.check-list li,.check-home{display:grid;gap:16px;padding:17px 0;align-items:baseline;line-height:1.55}
+.check-list li{grid-template-columns:minmax(155px,1fr) minmax(0,2fr) auto;align-items:center}
+.check-home{grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.check-list li+li{border-top:1px solid var(--line)}
+.match-checks .badge{white-space:normal;max-width:100%;justify-self:start}
+.check-facts,.check-note{margin:5px 0}
+.check-home a,.check-list a{font-weight:600}
+@media(max-width:730px){
+ .match-checks .check-list,.match-checks .check-card{padding:8px 14px}
+ .check-home,.check-list li{grid-template-columns:minmax(0,1fr);gap:8px}
+ .check-links{gap:2px 16px}
+}
+.match-checks .check-draft{white-space:pre-line}

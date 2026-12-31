@@ -147,14 +147,15 @@ async function respond({ request, env, grant }) {
 // A suggestion is a read-only selection for staff. Do not mint a private token until someone
 // asks for it. The permission on a stored file must apply to the latest capture (AGE-10).
 // New suggestions use file metadata. An approved, unsent selection also needs the stored photos checked.
+export const PRIVATE_PHOTO = `EXISTS (SELECT 1 FROM property_capture_assets f JOIN image_permissions p ON p.media_id=f.media_id
+    WHERE f.capture_id=(SELECT MAX(id) FROM property_captures WHERE listing_id=l.id) AND f.state='stored'
+      AND p.version=(SELECT MAX(version) FROM image_permissions WHERE media_id=f.media_id)
+      AND p.status='private_approved' AND p.original_etag=f.etag AND p.original_bytes=f.bytes)`;
 const SUGGEST = `a.stage IN ('new','searching','viewing') AND l.matchable=1 AND m.requirements_rank<2 AND ${FRESH_SQL}
   AND m.client_email_ref IS NULL AND m.client_emailed_hash IS NULL AND m.agency_email_ref IS NULL
   AND NOT EXISTS (SELECT 1 FROM presentation_options o JOIN presentation_grants g ON g.id=o.grant_id
     WHERE o.match_id=m.id AND g.revoked_at IS NULL)
-  AND EXISTS (SELECT 1 FROM property_capture_assets f JOIN image_permissions p ON p.media_id=f.media_id
-    WHERE f.capture_id=(SELECT MAX(id) FROM property_captures WHERE listing_id=l.id) AND f.state='stored'
-      AND p.version=(SELECT MAX(version) FROM image_permissions WHERE media_id=f.media_id)
-      AND p.status='private_approved' AND p.original_etag=f.etag AND p.original_bytes=f.bytes)`;
+  AND ${PRIVATE_PHOTO}`;
 const OPTIONS = `FROM matches m JOIN listings l ON l.id=m.listing_id JOIN applicants a ON a.id=m.applicant_id`;
 const missingSchema = e => /no such (table|column)/i.test(e?.message ?? "");
 

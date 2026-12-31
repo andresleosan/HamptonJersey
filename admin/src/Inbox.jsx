@@ -138,6 +138,7 @@ export default function Inbox({ paused, onCounts, me, onPending, notice, initial
 
   return <section className="inbox-tasks" aria-labelledby="t-inbox">
     <h1 id="t-inbox" ref={headRef} tabIndex={-1}>Inbox</h1>
+    {cat==="matched"&&!notice&&<p><a href="#/triage/matches">Review match checks</a></p>}
     {notice ? <p><a href="#/">All notices</a></p> : <>
     <div className="inbox-settings">
       <details className="inbox-preferences"><summary>Feed preferences</summary>

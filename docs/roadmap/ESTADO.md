@@ -2,6 +2,8 @@
 
 **Cómo se avanza:** [skill](../../.agents/skills/avanzar/SKILL.md) · [autorizaciones de Luis](CONTINUIDAD-AVANZAR.md) · [cola de Luis](COLA-LUIS.md) · ruta: `node scripts/avanzar-ruta.mjs`. Este archivo es el registro de cierres: una línea por cierre, la más reciente arriba.
 
+31-dic-2026 · **AUT-13.** El equipo revisa los requisitos y las pruebas de disponibilidad de cada inmueble desde el aviso de coincidencias. Hermes prepara opciones internas y evita repetir consultas. 181/229 → 181/229.
+
 31-dic-2026 · **AUT-13, AUT-14, AUT-18 y AGE-12.** El equipo abre el aviso concreto desde Telegram, compara altas repetidas y revisa seguimientos y selecciones privadas. La primera aprobación entrega el enlace. Se conservan los cierres pendientes de prueba real. 181/229 → 181/229. [Recorrido](work/AUT-13/2026-12-31-prioridades.md).
 
 20-dic-2026 · **BUS-09: el lector del mercado pasó el piloto y la retirada automática está encendida.** Hermes encontró al menos el 95 % de las casas de cada agencia del piloto dos noches seguidas (19 y 20-dic) y no inventó ninguna. Desde hoy, una casa del mercado que falta en dos lecturas completas deja de proponerse a las búsquedas; no se borra, y vuelve si reaparece. La tarea se cierra cuando se compruebe la comparación del 21-dic. Progreso: sigue en 181 de 229.

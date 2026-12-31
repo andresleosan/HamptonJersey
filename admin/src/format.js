@@ -17,11 +17,14 @@ export const STATUS_LABEL = { published: "Published", draft: "Draft", archived: 
 export const stateOf = editorialState;
 
 const SYM = { GBP: "£", EUR: "€" };
-export function priceText(l) {
+export function priceText(l, { exact = false } = {}) {
   const a = listingAmount(l);
   if (a == null) return l.price_text || "—";
   const per = priceOperation(l) === "rent" ? ({ month: " pcm", year: " p.a." }[l.rent_period] ?? "") : "";
-  return `${SYM[l.currency] ?? ""}${Math.round(a).toLocaleString("en-GB")}${per}`;
+  const amount = exact && !Number.isInteger(a)
+    ? Number(a).toLocaleString("en-GB", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+    : Math.round(a).toLocaleString("en-GB");
+  return `${SYM[l.currency] ?? ""}${amount}${per}`;
 }
 export const fmtDate = iso => (iso ? new Date(iso).toLocaleString("en-GB",
   { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—");

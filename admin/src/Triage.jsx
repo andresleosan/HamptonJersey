@@ -69,6 +69,7 @@ export default function Triage({ section, paused }) {
       {Object.entries(tabs).map(([key, label]) => <button type="button" key={key} aria-pressed={key === tab}
         onClick={() => { location.hash = path(key); }}>{label}{queue && <span className="count">{queue[key].length}</span>}</button>)}
     </div>
+    <p><a href="#/triage/matches">Review match checks</a> · <a href="#/shortlisted">Check shortlisted homes</a></p>
     {error ? <p className="err" role="alert">{error} <button className="linkish" type="button" onClick={load}>Try again</button></p>
       : !queue ? <p role="status">Loading cases…</p> : <>
         <p className="muted">{!queue.running ? "Automatic review is paused." : queue.lastRun ? `Last Hermes review ${fmtDate(queue.lastRun)}.` : "Waiting for the first Hermes review."}
