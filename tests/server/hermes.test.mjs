@@ -386,3 +386,51 @@ test("repeat registrations have their own fixed label and only their internal no
   run(env, "UPDATE notifications SET resolved_at=?, resolved_by='staff' WHERE id=?", T0, id);
   assert.deepEqual((await door(env, "GET", "/news?after=0")).data.items, []);
 });
+
+// The private queue is disjoint from items even for an older channel-only poster.
+const proposalNotice = (env, applicant, key, task = {}, event = {}) => insert(env, "notifications", {
+  event_id: insert(env, "events", { at: T0, actor: "hermes:agency", entity_type: "applicant", entity_id: String(applicant),
+    type: "hermes.agency_proposal_ready", data: JSON.stringify({ note: "private draft text" }), ...event }),
+  category: "task", title: "Private title", action_required: 1, created_at: T0, target_kind: "applicant",
+  target_id: String(applicant), task_key: `hermes:proposal:${key}`, task_reason: "private name@example.test", ...task,
+});
+
+test("news: private proposal review uses only an open, verified notice and never a public item", async () => {
+  const env = env0();
+  seedListing(env, { id: "HE-R001", title: "Live one" });
+  const { applicant, n2 } = people(env);
+  const id = proposalNotice(env, applicant, 7654321);
+  for (const key of ["", "0", "001", "-2", "123.4", "2abc", "55:done", "9\n", "9223372036854775808"])
+    proposalNotice(env, applicant, key);
+  for (const [i, bad] of [{ actor: "public" }, { type: "hermes.agency_proposal_resolved" },
+    { entity_type: "contact" }, { entity_id: "9999" }].entries()) proposalNotice(env, applicant, 100 + i, {}, bad);
+  for (const [i, bad] of [{ category: "new_applicant" }, { target_deleted: 1 }, { target_kind: "listing" },
+    { target_id: "9999" }, { action_required: 0 }, { resolved_at: T0 }, { task_key: "seller-email:bad" }].entries())
+    proposalNotice(env, applicant, 200 + i, bad);
+  const end = proposalNotice(env, 99999, 333);
+  const read = async () => (await door(env, "GET", `/news?after=${n2}`)).data;
+  const empty = { items: [], cursor: end, chats_waiting: 0 };
+  assert.deepEqual(await read(), empty, "off by default");
+  env.HERMES_AGENCY_REPLIES_READY = "1";
+  assert.deepEqual((await door(env, "GET", "/news")).data, empty, "no history at startup");
+  assert.deepEqual(await read(), { ...empty, private_proposals: [id] });
+  run(env, "UPDATE applicants SET archived_at=? WHERE id=?", T0, applicant);
+  assert.deepEqual(await read(), empty, "no alert for a closed or archived search");
+  run(env, "UPDATE applicants SET archived_at=NULL WHERE id=?", applicant);
+  run(env, "UPDATE notifications SET resolved_at=?, resolved_by='staff' WHERE id=?", T0, id);
+  assert.deepEqual(await read(), empty, "no resend after a resolution");
+});
+
+test("news: private and team notices share pagination without crossing audiences", async () => {
+  const env = { ...env0(), HERMES_AGENCY_REPLIES_READY: "1" };
+  seedListing(env, { id: "HE-R001" });
+  const { applicant, n2 } = people(env);
+  const ids = Array.from({ length: 50 }, (_, i) => proposalNotice(env, applicant, 400 + i));
+  const { data } = await door(env, "GET", "/news?after=0");
+  assert.equal(data.items.length, 2);
+  assert.equal(data.items.at(-1).id, n2);
+  assert.deepEqual(data.private_proposals, ids.slice(0, 48));
+  assert.equal(data.cursor, ids[47]);
+  const next = (await door(env, "GET", `/news?after=${data.cursor}`)).data;
+  assert.deepEqual(next, { items: [], cursor: ids[49], chats_waiting: 0, private_proposals: ids.slice(48) });
+});

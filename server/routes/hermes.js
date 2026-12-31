@@ -5,6 +5,8 @@ import { openCounts } from "./notifications.js";
 import { pauseOutbound } from "./automations.js";
 import { nextImport, importFile, importProposal } from "./queue.js";
 import { QUIET, quietCutoff } from "./applicants.js";
+import { activeSql } from "../applicants.js";
+import { AGENCY_ACTOR } from "../agency-check-policy.js";
 import { readyCount } from "../applicant-ready.js";
 import { mailDoor, mailRoutes } from "../hermes-mail.js";
 import { marketDoor, marketReady } from "./hermes-market.js";
@@ -82,6 +84,14 @@ async function status({ request, env }) {
 // listing's title travels, never the notice's own title, which names the person. Without ?after, the cursor only, so a
 // first start does not send the history.
 const NEWS = 50;
+// Private agency drafts share the cursor, never the channel's items. The event and notice must agree about
+// a live applicant. Round-tripping the positive integer rejects extra task suffixes (including resolutions).
+const PRIVATE_PROPOSAL = `n.category = 'task' AND n.target_kind = 'applicant' AND n.target_deleted = 0
+  AND e.type = 'hermes.agency_proposal_ready' AND e.actor = '${AGENCY_ACTOR}'
+  AND e.entity_type = 'applicant' AND e.entity_id = n.target_id
+  AND n.task_key GLOB 'hermes:proposal:[1-9]*'
+  AND n.task_key = 'hermes:proposal:' || CAST(substr(n.task_key, length('hermes:proposal:') + 1) AS INTEGER)
+  AND EXISTS (SELECT 1 FROM applicants a WHERE a.id = n.target_id AND CAST(a.id AS TEXT) = n.target_id AND ${activeSql("a")})`;
 async function news({ request, env }) {
   const after = new URL(request.url).searchParams.get("after");
   if (after !== null && !/^\d{1,15}$/.test(after)) fail(400, "after must be a notification id");
@@ -95,10 +105,16 @@ async function news({ request, env }) {
     LEFT JOIN viewing_requests v ON e.entity_type = 'viewing' AND v.id = e.entity_id
     LEFT JOIN listings l ON l.id = v.listing_id AND l.published = 1 AND l.archived_at IS NULL
     WHERE n.id > ?1 AND n.id <= ?2 AND n.action_required = 1 AND n.resolved_at IS NULL
-      AND (n.category IN ('new_applicant', 'viewing') OR n.task_key LIKE 'seller-email:%')
+      AND (((n.category IN ('new_applicant', 'viewing') OR n.task_key LIKE 'seller-email:%')
+        AND COALESCE(n.task_key, '') NOT LIKE 'hermes:proposal:%' AND e.type NOT GLOB 'hermes.agency_proposal*'
+        AND e.actor <> '${AGENCY_ACTOR}')
+        ${env.HERMES_AGENCY_REPLIES_READY === "1" ? `OR (${PRIVATE_PROPOSAL})` : ""})
     ORDER BY n.id LIMIT ${NEWS}`).bind(Number(after), max).all();
+  // Only the internal notification id crosses the door for private proposals.
+  const privateNotice = n => n.type === "hermes.agency_proposal_ready";
+  const privateIds = results.filter(privateNotice).map(n => n.id);
   // OFE-02: a seller email to approve, a fixed line only: never the amount, the seller or the text.
-  const items = results.map(n => ({
+  const items = results.filter(n => !privateNotice(n)).map(n => ({
     id: n.id,
     text: n.category === "task" ? "Seller email to approve"
       : n.category === "new_applicant" ? n.type === "applicant.duplicate_submitted" ? "Repeat registration to compare" : "New applicant"
@@ -106,7 +122,8 @@ async function news({ request, env }) {
     link: panel(request, `inbox/notice/${n.id}`),
   }));
   // A cursor past the last notice (a restored database) comes back to it, so later notices are not skipped.
-  return json({ items, cursor: results.length === NEWS ? results.at(-1).id : max, chats_waiting });
+  return json({ items, cursor: results.length === NEWS ? results.at(-1).id : max, chats_waiting,
+    ...(privateIds.length && { private_proposals: privateIds }) });
 }
 
 // H8: one open job per listing and kind; asking again answers with the open one.
